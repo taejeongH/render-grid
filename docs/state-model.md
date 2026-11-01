@@ -97,16 +97,22 @@ Task가 모두 종료되었을 때 다음 규칙으로 Job 상태를 결정한�
 - 새로운 Task 할당을 중단한다.
 - `PENDING` Task는 `CANCELLED`로 변경한다.
 - `RUNNING` Task는 Worker의 Heartbeat 응답으로 대상 Attempt의 취소 명령을 전달하고 Blender 프로세스의 중단을 확인한 뒤 `CANCELLED`로 변경한다.
+- Worker는 Blender 프로세스의 중단을 확인한 후 전용 취소 확인 API로 보고한다. 중단 확인이 없으면 MVP에서는 Job을 `CANCELLING`으로 유지한다.
+- 취소 확인은 Lease가 만료되어도 요청 Worker와 대상 Attempt의 관계 및 취소 대상 여부를 검증해 수신한다. 이는 Lease 갱신이나 결과 확정 권한 복구가 아니다. 다른 Attempt로 소유권이 변경된 Task나 이미 확정된 결과를 변경하지 않는다.
+- 동일한 취소 확인 보고의 재전송은 성공으로 처리하며 상태를 다시 변경하지 않는다.
 - 모든 Task의 실행 또는 취소 처리가 끝나면 Job을 `CANCELLED`로 확정한다.
 - 이미 완료된 Task와 결과물은 유지한다.
 
-### Worker 장애 복구 (후속 단계)
+### Heartbeat 및 소유권 검증 (MVP)
 
 - Worker는 Heartbeat로 생존 상태와 가용 자원, 활성 Attempt를 보고하며, 서버는 같은 Heartbeat 처리에서 현재 소유권과 Lease가 유효한 활성 Attempt의 Lease를 갱신한다.
 - 만료되거나 소유권이 회수된 Attempt는 Heartbeat를 보내더라도 Lease를 갱신하지 않는다.
-- Scheduler는 Lease 만료를 통해 작업 소유권 상실을 감지한다.
-- 소유권이 상실된 Task는 재할당할 수 있도록 처리한다.
 - 이전 Worker가 뒤늦게 완료를 보고하더라도 유효하지 않은 실행 시도라면 거부한다.
+- MVP에서는 만료된 소유권으로 결과를 확정할 수 없지만 해당 Task를 자동으로 복구하지는 않는다. 따라서 Worker 장애나 Lease 만료로 미완료 작업이 남을 수 있다.
+
+### Worker 장애 복구 (2차)
+
+- Worker 장애와 Lease 만료에 따른 소유권 상실을 감지하고 미완료 Task를 재할당할 수 있도록 처리한다.
 - Scheduler 재시작 이후에도 DB에 저장된 작업 상태를 기준으로 복구한다.
 
 ### 결과물 확정
@@ -130,7 +136,7 @@ Task가 모두 종료되었을 때 다음 규칙으로 Job 상태를 결정한�
 
 ## 5. 추후 결정할 사항
 
-- Heartbeat 주기와 Lease 만료 시간
-- 취소 요청 이후 Worker가 응답하지 않을 때의 처리 방식
+- Heartbeat 주기와 Lease 만료 시간: 구현 직전 결정
+- 2차 장애 복구에서 취소 요청 이후 Worker 무응답 작업을 정리하는 방식 (MVP는 중단 확인 전 `CANCELLING` 유지)
 - 재시도 대기 시간 및 Backoff 정책
 - 결과물 저장과 DB 완료 처리 사이의 장애 대응 방식

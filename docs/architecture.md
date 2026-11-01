@@ -10,6 +10,8 @@ flowchart TB
         direction TB
         API["API Server"]
         SCH["Scheduler"]
+        META["Metadata Analysis Module"]
+        API -->|분석 요청 / 결과| META
         API --> SCH
     end
 
@@ -25,8 +27,8 @@ flowchart TB
         FS["File Storage"]
     end
 
-    META["Metadata Analysis - Logical Responsibility"]
-    API -.->|분석 요청 / 결과| META
+    ANALYZER["Blender Analysis Process"]
+    META -->|프로세스 실행| ANALYZER
 
     WEB <-->|HTTP| API
     W1 -->|HTTP Pull / Heartbeat| API
@@ -39,7 +41,7 @@ flowchart TB
     style PERSISTENCE fill:none,stroke:none
 ```
 
-Metadata Analysis는 논리적 책임을 나타낸다. 서버 내부 모듈 또는 독립 프로세스로 구현할지는 미정이며, 다이어그램의 배치는 실행 경계를 확정하지 않는다.
+MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 분석은 별도 Blender 프로세스를 실행해 수행한다. Render Worker는 렌더링 실행을 담당하며 Metadata 분석에는 참여하지 않는다.
 
 ## 2. 컴포넌트별 역할
 
@@ -49,7 +51,7 @@ Metadata Analysis는 논리적 책임을 나타낸다. 서버 내부 모듈 또�
 | API Server | 사용자 요청 처리, Job 및 프로젝트 관리, 결과 제공 |
 | Scheduler | Task 선택 및 할당, 작업 소유권 관리, 재시도 및 장애 복구 |
 | Render Worker | 렌더링 작업 요청 및 실행, 결과 및 상태 보고 |
-| Metadata Analysis | `.blend` 파일과 Scene 정보 분석. Render Worker의 렌더링 실행 책임과 분리 |
+| Metadata Analysis Module | 서버 내부에서 분석 요청을 처리하고 별도 Blender 프로세스로 `.blend` 파일과 Scene 정보를 분석 |
 | PostgreSQL | Job, Task, Worker, 실행 시도 및 작업 상태 저장 |
 | File Storage | 프로젝트 ZIP, 렌더링 결과물 및 관련 파일 저장 |
 
