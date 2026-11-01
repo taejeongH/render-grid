@@ -2,7 +2,9 @@ package io.rendergrid.server.domain.project.service;
 
 import io.rendergrid.server.common.config.ProjectUploadProperties;
 import io.rendergrid.server.common.config.RenderGridProperties;
-import io.rendergrid.server.domain.project.exception.ProjectException;
+import io.rendergrid.server.common.exception.BusinessException;
+import static io.rendergrid.server.domain.project.exception.ProjectErrorCode.*;
+
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -13,7 +15,6 @@ import java.util.zip.CRC32;
 import org.apache.commons.compress.archivers.zip.UnixStat;
 import org.apache.commons.compress.archivers.zip.ZipArchiveEntry;
 import org.apache.commons.compress.archivers.zip.ZipFile;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,8 +31,8 @@ public class ProjectStorage {
     public record StoredProject(String archivePath, List<String> blendFiles) {}
 
     public StoredProject store(MultipartFile file) throws IOException {
-        if (file.isEmpty()) throw ProjectException.invalid("비어 있는 프로젝트 파일은 업로드할 수 없습니다.");
-        if (file.getSize() > limits.maxArchiveSize().toBytes()) throw ProjectException.limit();
+        if (file.isEmpty()) throw new BusinessException(PROJECT_INVALID, "비어 있는 프로젝트 파일은 업로드할 수 없습니다.");
+        if (file.getSize() > limits.maxArchiveSize().toBytes()) throw new BusinessException(PROJECT_LIMIT_EXCEEDED);
         Files.createDirectories(directory);
         Path project = Files.createDirectory(directory.resolve(UUID.randomUUID().toString()));
         try {
@@ -50,63 +51,69 @@ public class ProjectStorage {
     }
 
     private List<String> extract(Path archive, Path files) throws IOException {
-        ZipFile opened;
-        try {
-            opened = ZipFile.builder().setPath(archive).get();
-        } catch (IOException | IllegalArgumentException failure) {
-            throw new ProjectException(HttpStatus.UNPROCESSABLE_ENTITY, "PROJECT_INVALID",
-                    "올바른 ZIP 파일을 업로드해야 합니다.", failure);
-        }
-        try (ZipFile zip = opened) {
-            List<String> blends = new ArrayList<>();
-            Map<String, String> spelling = new HashMap<>();
-            Set<String> filePaths = new HashSet<>();
-            Set<String> explicitPaths = new HashSet<>();
-            long expanded = 0;
-            int count = 0;
-            var entries = zip.getEntries();
-            while (entries.hasMoreElements()) {
-                ZipArchiveEntry entry = entries.nextElement();
-                if (++count > limits.maxEntries()) throw ProjectException.limit();
-                String name = validateName(entry.getName(), entry.isDirectory());
-                validateCollision(name, entry.isDirectory(), spelling, filePaths, explicitPaths);
-                int type = entry.getUnixMode() & UnixStat.FILE_TYPE_FLAG;
-                if (entry.isUnixSymlink() || (type != 0 && type != UnixStat.FILE_FLAG && type != UnixStat.DIR_FLAG)
-                        || !zip.canReadEntryData(entry)) {
-                    throw ProjectException.invalid("링크, 특수 파일, 암호화 또는 지원하지 않는 ZIP 항목은 허용하지 않습니다.");
-                }
-                if (entry.getSize() < 0 || entry.getCrc() < 0) {
-                    throw ProjectException.invalid("ZIP 항목의 크기 또는 체크섬이 올바르지 않습니다.");
-                }
-                if (entry.getSize() > limits.maxExpandedSize().toBytes() - expanded) throw ProjectException.limit();
-                Path target = files.resolve(name).normalize();
-                if (!target.startsWith(files)) throw ProjectException.invalid("프로젝트 영역 밖의 경로는 허용하지 않습니다.");
-                if (entry.isDirectory()) {
-                    if (entry.getSize() != 0) throw ProjectException.invalid("디렉터리 항목에는 파일 데이터가 없어야 합니다.");
-                    Files.createDirectories(target);
-                    continue;
-                }
-                Files.createDirectories(target.getParent());
-                CRC32 crc = new CRC32();
-                long written;
-                try (InputStream input = zip.getInputStream(entry);
-                     OutputStream output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, LinkOption.NOFOLLOW_LINKS)) {
-                    written = copyZipEntry(input, output, limits.maxExpandedSize().toBytes() - expanded, crc);
-                }
-                if (written != entry.getSize() || crc.getValue() != entry.getCrc()) {
-                    throw ProjectException.invalid("ZIP 항목의 실제 크기 또는 체크섬이 일치하지 않습니다.");
-                }
-                expanded += written;
-                if (name.toLowerCase(Locale.ROOT).endsWith(".blend")) blends.add(name);
+        try (var channel = new ZipReadChannel(Files.newByteChannel(archive, StandardOpenOption.READ))) {
+            ZipFile opened;
+            try {
+                opened = ZipFile.builder().setSeekableByteChannel(channel).get();
+            } catch (IOException | IllegalArgumentException failure) {
+                throw new BusinessException(PROJECT_INVALID,
+                        "올바른 ZIP 파일을 업로드해야 합니다.", failure);
             }
-            if (blends.isEmpty()) throw ProjectException.invalid("프로젝트에 .blend 파일이 하나 이상 있어야 합니다.");
-            return blends.stream().sorted().toList();
+            try (ZipFile zip = opened) {
+                return extract(zip, files);
+            }
         }
+    }
+
+    private List<String> extract(ZipFile zip, Path files) throws IOException {
+        List<String> blends = new ArrayList<>();
+        Map<String, String> spelling = new HashMap<>();
+        Set<String> filePaths = new HashSet<>();
+        Set<String> explicitPaths = new HashSet<>();
+        long expanded = 0;
+        int count = 0;
+        var entries = zip.getEntries();
+        while (entries.hasMoreElements()) {
+            ZipArchiveEntry entry = entries.nextElement();
+            if (++count > limits.maxEntries()) throw new BusinessException(PROJECT_LIMIT_EXCEEDED);
+            String name = validateName(entry.getName(), entry.isDirectory());
+            validateCollision(name, entry.isDirectory(), spelling, filePaths, explicitPaths);
+            int type = entry.getUnixMode() & UnixStat.FILE_TYPE_FLAG;
+            if (entry.isUnixSymlink() || (type != 0 && type != UnixStat.FILE_FLAG && type != UnixStat.DIR_FLAG)
+                    || !zip.canReadEntryData(entry)) {
+                throw new BusinessException(PROJECT_INVALID, "링크, 특수 파일, 암호화 또는 지원하지 않는 ZIP 항목은 허용하지 않습니다.");
+            }
+            if (entry.getSize() < 0 || entry.getCrc() < 0) {
+                throw new BusinessException(PROJECT_INVALID, "ZIP 항목의 크기 또는 체크섬이 올바르지 않습니다.");
+            }
+            if (entry.getSize() > limits.maxExpandedSize().toBytes() - expanded) throw new BusinessException(PROJECT_LIMIT_EXCEEDED);
+            Path target = files.resolve(name).normalize();
+            if (!target.startsWith(files)) throw new BusinessException(PROJECT_INVALID, "프로젝트 영역 밖의 경로는 허용하지 않습니다.");
+            if (entry.isDirectory()) {
+                if (entry.getSize() != 0) throw new BusinessException(PROJECT_INVALID, "디렉터리 항목에는 파일 데이터가 없어야 합니다.");
+                Files.createDirectories(target);
+                continue;
+            }
+            Files.createDirectories(target.getParent());
+            CRC32 crc = new CRC32();
+            long written;
+            try (InputStream input = zip.getInputStream(entry);
+                 OutputStream output = Files.newOutputStream(target, StandardOpenOption.CREATE_NEW, LinkOption.NOFOLLOW_LINKS)) {
+                written = copyZipEntry(input, output, limits.maxExpandedSize().toBytes() - expanded, crc);
+            }
+            if (written != entry.getSize() || crc.getValue() != entry.getCrc()) {
+                throw new BusinessException(PROJECT_INVALID, "ZIP 항목의 실제 크기 또는 체크섬이 일치하지 않습니다.");
+            }
+            expanded += written;
+            if (name.toLowerCase(Locale.ROOT).endsWith(".blend")) blends.add(name);
+        }
+        if (blends.isEmpty()) throw new BusinessException(PROJECT_INVALID, "프로젝트에 .blend 파일이 하나 이상 있어야 합니다.");
+        return blends.stream().sorted().toList();
     }
 
     private static String validateName(String name, boolean isDirectory) {
         if (name == null || name.isEmpty() || name.startsWith("/") || name.contains("\\")) {
-            throw ProjectException.invalid("ZIP에는 상대 경로만 사용할 수 있습니다.");
+            throw new BusinessException(PROJECT_INVALID, "ZIP에는 상대 경로만 사용할 수 있습니다.");
         }
         String result = isDirectory && name.endsWith("/") ? name.substring(0, name.length() - 1) : name;
         for (String part : result.split("/", -1)) {
@@ -114,7 +121,7 @@ public class ProjectStorage {
             if (part.isEmpty() || part.equals(".") || part.equals("..") || part.endsWith(".") || part.endsWith(" ")
                     || part.chars().anyMatch(c -> c < 32 || "<>:\"|?*".indexOf(c) >= 0)
                     || base.matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]")) {
-                throw ProjectException.invalid("ZIP에 허용되지 않는 파일 경로가 포함되어 있습니다.");
+                throw new BusinessException(PROJECT_INVALID, "ZIP에 허용되지 않는 파일 경로가 포함되어 있습니다.");
             }
         }
         return result;
@@ -131,7 +138,7 @@ public class ProjectStorage {
             boolean last = i == parts.length - 1;
             if ((previous != null && !previous.equals(path)) || files.contains(key)
                     || (last && !isDirectory && previous != null) || (last && !explicit.add(key))) {
-                throw ProjectException.invalid("ZIP에 중복되거나 충돌하는 파일 경로가 포함되어 있습니다.");
+                throw new BusinessException(PROJECT_INVALID, "ZIP에 중복되거나 충돌하는 파일 경로가 포함되어 있습니다.");
             }
             if (last && !isDirectory) files.add(key);
         }
@@ -145,7 +152,7 @@ public class ProjectStorage {
                 try {
                     return in.read(bytes, offset, length);
                 } catch (IOException failure) {
-                    throw new ProjectException(HttpStatus.UNPROCESSABLE_ENTITY, "PROJECT_INVALID",
+                    throw new BusinessException(PROJECT_INVALID,
                             "ZIP 항목의 압축 데이터를 읽을 수 없습니다.", failure);
                 }
             }
@@ -157,7 +164,7 @@ public class ProjectStorage {
         long total = 0;
         int read;
         while ((read = input.read(buffer)) != -1) {
-            if (read > max - total) throw ProjectException.limit();
+            if (read > max - total) throw new BusinessException(PROJECT_LIMIT_EXCEEDED);
             output.write(buffer, 0, read);
             if (crc != null) crc.update(buffer, 0, read);
             total += read;

@@ -2,7 +2,7 @@ package io.rendergrid.server.domain.project;
 
 import io.rendergrid.server.common.config.ProjectUploadProperties;
 import io.rendergrid.server.common.config.RenderGridProperties;
-import io.rendergrid.server.domain.project.exception.ProjectException;
+import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.project.service.ProjectStorage;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
@@ -70,9 +70,9 @@ class ProjectStorageTest {
             "//server/share/file.blend", "a/../escape.blend", "a/./file.blend", "a//file.blend", "a/file.blend:ads",
             "a/NUL.blend", "a/CON.blend", "a/trailing./file.blend", "a/trailing /file.blend"})
     void rejectsUnsafePathsAndCleansAllFiles(String name) throws Exception {
-        var failure = assertThrows(ProjectException.class,
+        var failure = assertThrows(BusinessException.class,
                 () -> storage(10000, 10000, 10).store(upload(zip("valid.blend", name))));
-        assertEquals(422, failure.getStatus().value());
+        assertEquals(422, failure.getErrorCode().getStatus().value());
         assertEmpty();
         assertFalse(Files.exists(root.resolve("escape.blend")));
     }
@@ -82,7 +82,7 @@ class ProjectStorageTest {
         for (String[] names : List.of(new String[]{"a.blend", "a.blend"},
                 new String[]{"A.blend", "a.blend"}, new String[]{"a", "a/main.blend"},
                 new String[]{"a/main.blend", "a"}, new String[]{"A/one.blend", "a/two.blend"})) {
-            assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(zip(names))));
+            assertThrows(BusinessException.class, () -> storage(10000, 10000, 10).store(upload(zip(names))));
             assertEmpty();
         }
     }
@@ -98,7 +98,7 @@ class ProjectStorageTest {
                 zip.write("../../outside".getBytes(StandardCharsets.UTF_8));
                 zip.closeArchiveEntry();
             }
-            assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(bytes.toByteArray())));
+            assertThrows(BusinessException.class, () -> storage(10000, 10000, 10).store(upload(bytes.toByteArray())));
             assertEmpty();
         }
     }
@@ -108,7 +108,7 @@ class ProjectStorageTest {
         byte[] valid = zip("main.blend");
         for (byte[] bytes : List.of(new byte[0], "not zip".getBytes(StandardCharsets.UTF_8),
                 Arrays.copyOf(valid, valid.length / 2), zip(), zip("textures/color.png"))) {
-            assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(bytes)));
+            assertThrows(BusinessException.class, () -> storage(10000, 10000, 10).store(upload(bytes)));
             assertEmpty();
         }
     }
@@ -119,12 +119,12 @@ class ProjectStorageTest {
         int central = signature(valid, new byte[]{0x50, 0x4b, 0x01, 0x02});
         byte[] wrongCrc = valid.clone();
         wrongCrc[central + 16] ^= 0x01;
-        assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(wrongCrc)));
+        assertThrows(BusinessException.class, () -> storage(10000, 10000, 10).store(upload(wrongCrc)));
         assertEmpty();
         byte[] wrongSize = valid.clone();
         Arrays.fill(wrongSize, central + 24, central + 28, (byte) 0);
-        var failure = assertThrows(ProjectException.class, () -> storage(10000, 5, 10).store(upload(wrongSize)));
-        assertEquals(413, failure.getStatus().value());
+        var failure = assertThrows(BusinessException.class, () -> storage(10000, 5, 10).store(upload(wrongSize)));
+        assertEquals(413, failure.getErrorCode().getStatus().value());
         assertEmpty();
     }
 
@@ -140,7 +140,7 @@ class ProjectStorageTest {
         byte[] bytes = zip("a.blend", "b.blend");
         for (ProjectStorage storage : List.of(storage(bytes.length - 1, 10000, 10),
                 storage(10000, 23, 10), storage(10000, 10000, 1))) {
-            assertEquals(413, assertThrows(ProjectException.class, () -> storage.store(upload(bytes))).getStatus().value());
+            assertEquals(413, assertThrows(BusinessException.class, () -> storage.store(upload(bytes))).getErrorCode().getStatus().value());
             assertEmpty();
         }
         var exact = storage(bytes.length, 24, 2).store(upload(bytes));
@@ -153,8 +153,8 @@ class ProjectStorageTest {
         var inaccurate = new MockMultipartFile("file", "sample.zip", "application/zip", bytes) {
             @Override public long getSize() { return 1; }
         };
-        assertEquals(413, assertThrows(ProjectException.class,
-                () -> storage(bytes.length - 1, 10000, 10).store(inaccurate)).getStatus().value());
+        assertEquals(413, assertThrows(BusinessException.class,
+                () -> storage(bytes.length - 1, 10000, 10).store(inaccurate)).getErrorCode().getStatus().value());
         assertEmpty();
     }
 
@@ -211,5 +211,18 @@ class ProjectStorageTest {
             zip.closeArchiveEntry();
         }
         assertEquals(List.of("main.blend"), storage(10000, 10000, 10).store(upload(bytes.toByteArray())).blendFiles());
+    }
+
+    @Test
+    void preservesMalformedZipCauseAndStorageFailuresAsDifferentTypes() throws Exception {
+        var invalid = assertThrows(BusinessException.class,
+                () -> storage(10000, 10000, 10).store(upload(new byte[]{1, 2, 3})));
+        assertInstanceOf(IOException.class, invalid.getCause());
+        assertEquals("PROJECT_INVALID", invalid.getErrorCode().getCode());
+        assertEmpty();
+        Files.createFile(root.resolve("projects/blocking-file"));
+        var brokenStorage = new ProjectStorage(new RenderGridProperties(root.resolve("projects/blocking-file"), root, root,
+                "blender"), new ProjectUploadProperties(DataSize.ofBytes(10000), DataSize.ofBytes(10000), 10));
+        assertThrows(FileAlreadyExistsException.class, () -> brokenStorage.store(upload(zip("main.blend"))));
     }
 }

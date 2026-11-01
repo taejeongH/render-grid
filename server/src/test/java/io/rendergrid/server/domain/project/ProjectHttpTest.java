@@ -2,10 +2,9 @@ package io.rendergrid.server.domain.project;
 
 import io.rendergrid.server.common.config.ProjectUploadConfiguration;
 import io.rendergrid.server.common.config.RenderGridProperties;
-import io.rendergrid.server.common.exception.ProjectMultipartErrorHandler;
+import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.project.controller.ProjectController;
 import io.rendergrid.server.domain.project.entity.Project;
-import io.rendergrid.server.domain.project.exception.ProjectErrorHandler;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.project.service.ProjectService;
 import io.rendergrid.server.domain.project.service.ProjectStorage;
@@ -48,7 +47,7 @@ class ProjectHttpTest {
             FlywayAutoConfiguration.class})
     @EnableConfigurationProperties(RenderGridProperties.class)
     @Import({ProjectUploadConfiguration.class, ProjectStorage.class, ProjectService.class,
-            ProjectController.class, ProjectErrorHandler.class, ProjectMultipartErrorHandler.class})
+            ProjectController.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
         @Bean
         ProjectRepository repository() throws Exception {
@@ -130,7 +129,7 @@ class ProjectHttpTest {
         for (int size : new int[]{1025, 1024 * 1024 + 2048}) {
             var response = post(new byte[size]);
             assertEquals(413, response.statusCode(), response.body());
-            assertTrue(response.body().contains("PROJECT_LIMIT_EXCEEDED"), response.body());
+            assertTrue(response.body().contains("UPLOAD_LIMIT_EXCEEDED"), response.body());
         }
         assertEquals(before, projects.size());
     }

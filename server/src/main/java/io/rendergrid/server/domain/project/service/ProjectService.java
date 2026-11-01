@@ -2,15 +2,16 @@ package io.rendergrid.server.domain.project.service;
 
 import io.rendergrid.server.domain.project.dto.ProjectResponse;
 import io.rendergrid.server.domain.project.entity.Project;
-import io.rendergrid.server.domain.project.exception.ProjectException;
+import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import static io.rendergrid.server.domain.project.exception.ProjectErrorCode.*;
+
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.data.domain.Sort;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -30,12 +31,12 @@ public class ProjectService {
 
     public ProjectResponse upload(MultipartFile file) throws IOException {
         String name = file.getOriginalFilename();
-        if (name == null) throw ProjectException.invalid("업로드 파일 이름이 필요합니다.");
+        if (name == null) throw new BusinessException(PROJECT_INVALID, "업로드 파일 이름이 필요합니다.");
         name = name.replace('\\', '/');
         name = name.substring(name.lastIndexOf('/') + 1);
         if (name.isBlank() || name.length() > 255 || name.chars().anyMatch(c -> c < 32)
                 || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
-            throw ProjectException.invalid("255자 이하의 .zip 파일 이름을 사용해야 합니다.");
+            throw new BusinessException(PROJECT_INVALID, "255자 이하의 .zip 파일 이름을 사용해야 합니다.");
         }
         var stored = storage.store(file);
         String projectName = name;
@@ -68,8 +69,7 @@ public class ProjectService {
     }
 
     private Project find(long id) {
-        return projects.findById(id).orElseThrow(() -> new ProjectException(HttpStatus.NOT_FOUND,
-                "PROJECT_NOT_FOUND", "프로젝트를 찾을 수 없습니다."));
+        return projects.findById(id).orElseThrow(() -> new BusinessException(PROJECT_NOT_FOUND));
     }
 
     private ProjectResponse response(Project project) throws IOException {

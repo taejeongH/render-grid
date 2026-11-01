@@ -2,21 +2,22 @@ package io.rendergrid.server.domain.project;
 
 import io.rendergrid.server.common.config.ProjectUploadProperties;
 import io.rendergrid.server.common.config.RenderGridProperties;
-import io.rendergrid.server.common.exception.ProjectMultipartErrorHandler;
+import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.project.controller.ProjectController;
 import io.rendergrid.server.domain.project.entity.Project;
-import io.rendergrid.server.domain.project.exception.ProjectErrorHandler;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.project.service.ProjectService;
 import io.rendergrid.server.domain.project.service.ProjectStorage;
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.Instant;
+import java.sql.SQLException;
 import java.util.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.data.domain.Sort;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -47,7 +48,7 @@ class ProjectApiTest {
         storage = new ProjectStorage(new RenderGridProperties(directory, directory, directory, "blender"),
                 new ProjectUploadProperties(DataSize.ofBytes(10000), DataSize.ofBytes(10000), 10));
         mvc = MockMvcBuilders.standaloneSetup(new ProjectController(new ProjectService(projects, storage, manager)))
-                .setControllerAdvice(new ProjectErrorHandler(), new ProjectMultipartErrorHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
     private void assertEmpty() throws IOException {
@@ -103,9 +104,9 @@ class ProjectApiTest {
         var service = mock(ProjectService.class);
         when(service.upload(any())).thenThrow(new MaxUploadSizeExceededException(10000));
         MockMvc servletLimit = MockMvcBuilders.standaloneSetup(new ProjectController(service))
-                .setControllerAdvice(new ProjectErrorHandler(), new ProjectMultipartErrorHandler()).build();
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
         servletLimit.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(new byte[]{1})))
-                .andExpect(status().isPayloadTooLarge());
+                .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("UPLOAD_LIMIT_EXCEEDED"));
     }
 
     @Test
@@ -113,14 +114,18 @@ class ProjectApiTest {
         for (boolean commitFailure : new boolean[]{false, true}) {
             reset(projects, manager);
             when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+            RuntimeException expectedFailure;
             if (commitFailure) {
                 when(projects.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
-                doThrow(new TransactionException("테스트 커밋 실패") {}).when(manager).commit(any());
+                expectedFailure = new TransactionException("테스트 커밋 실패", new SQLException("테스트 원본 DB 오류")) {};
+                doThrow(expectedFailure).when(manager).commit(any());
             } else {
-                when(projects.saveAndFlush(any())).thenThrow(new IllegalStateException("테스트 DB 저장 실패"));
+                expectedFailure = new DataAccessResourceFailureException("테스트 DB 저장 실패", new SQLException("테스트 원본 DB 오류"));
+                when(projects.saveAndFlush(any())).thenThrow(expectedFailure);
             }
             mvc.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(ProjectStorageTest.zip("main.blend"))))
-                    .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("PROJECT_STORAGE_ERROR"));
+                    .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
+                    .andExpect(result -> assertSame(expectedFailure, result.getResolvedException()));
             assertEmpty();
         }
     }
@@ -129,7 +134,7 @@ class ProjectApiTest {
     void deniesArchiveAccessOutsideStorageWithoutExposingPaths() throws Exception {
         when(projects.findById(1L)).thenReturn(Optional.of(new Project("sample.zip", "../secret.zip", Instant.now())));
         mvc.perform(get("/api/v1/internal/projects/1/archive")).andExpect(status().isInternalServerError())
-                .andExpect(jsonPath("$.message").value("프로젝트를 저장하거나 조회하지 못했습니다."));
+                .andExpect(jsonPath("$.message").value("서버 내부 오류가 발생했습니다."));
     }
 
 }
