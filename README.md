@@ -41,7 +41,26 @@ CREATE ROLE rendergrid LOGIN;
 CREATE DATABASE rendergrid OWNER rendergrid;
 ```
 
-이 작업은 애플리케이션 엔티티 스키마를 만들지 않는다. 테이블과 스키마 관리 방식은 #3 범위이며, 서버는 SQL 자동 초기화를 수행하지 않는다.
+이 작업은 애플리케이션 엔티티 스키마를 만들지 않는다. 서버 기동 시 Flyway가 `server/src/main/resources/db/migration`의 버전별 SQL을 적용한다. JPA는 `ddl-auto: validate`로 매핑을 검증하며 스키마를 생성하거나 변경하지 않는다. `schema.sql` 자동 초기화는 사용하지 않는다.
+
+## 저장 계층과 DB 통합 테스트
+
+Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring Data 저장소는 `server/.../persistence`에 있다. 관계는 Long ID로 매핑하고 DB FK로 검증하여 저장 순서와 삭제를 명시적으로 제어한다. 자동 cascade 저장·삭제나 도메인 상태 전이 서비스는 추가하지 않는다. Task의 `referenceAttempt`는 저장된 Attempt 참조만 연결하며 상태·Lease 갱신을 수행하지 않는다.
+
+서버 기동 시 Flyway와 JPA 검증에 DB 연결이 필요하므로 DB가 없거나 스키마가 일치하지 않으면 기동에 실패한다. 마이그레이션은 빈 DB에서 시작한다. 기존 마이그레이션을 배포한 뒤에는 수정하지 않고 다음 버전 파일을 추가한다. Flyway의 clean은 비활성화한다. 모든 모델의 제약조건과 NULL 허용 범위는 [ERD](docs/erd.md)를 따른다.
+
+단위 테스트와 빌드는 DB 없이 실행할 수 있다. 실제 PostgreSQL 검증은 별도 작업으로 실행한다.
+
+```powershell
+$env:TEST_DB_URL = 'jdbc:postgresql://localhost:5432/rendergrid_test'
+$env:TEST_DB_USERNAME = 'rendergrid_test'
+$env:TEST_DB_PASSWORD = Read-Host 'Test PostgreSQL password' -MaskInput
+.\gradlew.bat :server:integrationTest
+```
+
+테스트 전용 DB와 스키마 생성 권한을 가진 계정을 준비한다. 통합 테스트는 `rg_test_`로 시작하는 임의 이름의 스키마를 생성하고 종료 시 해당 스키마만 삭제한다. 운영 DB를 지정하지 않는다. 필수 환경 변수가 없으면 작업이 실패하며 테스트를 조용히 생략하지 않는다.
+
+통합 테스트는 6개 엔티티 저장·조회, 중복 프레임·Attempt 순번·결과물, 다른 Task의 Attempt 참조, 잘못된 FK·상태·실행 주기, 참조된 프로젝트 삭제 거부를 검사한다. Spring 애플리케이션 컨텍스트를 종료·재생성하여 커밋 데이터 보존과 마이그레이션 재실행도 확인한다. DB 프로세스 장애 복구나 미완료 작업 자동 복구 테스트는 아니다.
 
 ## 외부 설정
 
@@ -117,7 +136,8 @@ DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거�
 
 Windows에서 Temurin JDK 21.0.13, PostgreSQL 18.6, Node 22.19.0으로 확인했다.
 
-- Gradle 서버·Worker 빌드 및 테스트 5개 통과, Worker 실행 배포본 생성 성공.
+- Gradle 서버·Worker 빌드 및 단위 테스트 5개 통과, Worker 실행 배포본 생성 성공.
+- Flyway + JPA 저장 계층의 PostgreSQL 통합 테스트 18개 통과. 6개 엔티티 저장·조회 및 애플리케이션 컨텍스트 재기동 후 데이터 보존 확인.
 - TypeScript 검사 및 Vite 프로덕션 빌드 통과.
 - 실제 PostgreSQL 연결 상태 `UP`, 서버·독립 Worker 2개·웹 동시 기동 확인.
 - 동일 Worker 작업 공간 중복 사용 거부 확인.

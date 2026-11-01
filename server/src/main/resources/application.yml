@@ -11,6 +11,12 @@ spring:
   sql:
     init:
       mode: never
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    clean-disabled: true
 management:
   endpoints:
     web:
