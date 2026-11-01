@@ -13,7 +13,7 @@
 - PostgreSQL: 로컬 실행 인스턴스와 `rendergrid` 데이터베이스 및 접속 계정을 준비한다.
 - Blender: 렌더링 구현 단계에서 필요하다. 현재 기동 검증에서는 실행하지 않는다.
 
-Gradle은 별도 설치하지 않고 저장소의 Wrapper를 사용한다. 시스템 패키지 설치·Docker·MQ를 전제로 하지 않는다.
+Gradle은 별도 설치하지 않고 저장소의 Wrapper를 사용한다. PostgreSQL은 기존 인스턴스 또는 아래 Docker Compose 구성을 사용할 수 있다. MQ는 필요하지 않다.
 
 고정 버전: Spring Boot 4.1.2, Gradle 9.8.2, React 19.3.1, Vite 8.3.5, TypeScript 7.0.2, Tailwind CSS 4.3.3. Java 의존성은 Spring Boot BOM으로 관리하며 웹의 전이 의존성은 `web/package-lock.json`에 기록한다.
 
@@ -33,6 +33,35 @@ macOS/Linux에서는 `./gradlew build :worker:installDist`를 사용한다. Grad
 
 ## PostgreSQL 준비
 
+### Docker Compose로 준비
+
+Docker Desktop의 Linux 컨테이너 엔진을 실행한다. 저장소 루트에 `.env.example`을 `.env`로 복사하고 `DB_PASSWORD`와 `TEST_DB_PASSWORD`를 서로 다른 로컬 비밀번호로 변경한다. 이미 `.env`가 있으면 덮어쓰지 않고 누락된 키만 추가한다. `.env`는 Git에서 제외된다.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+비밀번호를 수정한 뒤 다음 명령을 실행한다.
+
+```powershell
+docker compose --profile test up -d --wait
+.\scripts\Load-LocalEnv.ps1
+.\gradlew.bat :server:integrationTest
+```
+
+Compose는 PostgreSQL 18.6 개발 DB와 테스트 DB를 별도 컨테이너·계정·볼륨으로 생성한다. 개발 DB는 `127.0.0.1:5432/rendergrid`, 테스트 DB는 `127.0.0.1:5433/rendergrid_test`이며 외부 인터페이스에는 포트를 공개하지 않는다. 포트가 사용 중이면 `.env`의 `POSTGRES_PORT` 또는 `POSTGRES_TEST_PORT`와 해당 JDBC URL의 포트를 함께 변경한다. 개발 DB만 필요하면 `docker compose up -d --wait postgres`를 사용한다.
+
+PowerShell의 `Load-LocalEnv.ps1`은 `.env`의 `KEY=VALUE`를 현재 프로세스 환경 변수로 전달한다. 값 안의 명령·변수 참조를 실행하거나 확장하지 않으며, 줄 전체 주석과 값을 감싼 따옴표를 지원한다. 값에는 실제 문자열을 넣고 인라인 주석은 사용하지 않는다. 새 터미널에서는 다시 실행해야 하며 다른 셸에서는 해당 셸의 환경 변수 기능으로 전달한다. Java·Gradle은 `.env`를 직접 읽지 않는다.
+
+```powershell
+docker compose --profile test stop
+docker compose --profile test up -d --wait
+```
+
+중지·재시작해도 볼륨의 DB 데이터는 유지한다. PostgreSQL 이미지의 초기 DB·계정·비밀번호는 빈 볼륨에서 최초 기동할 때만 적용된다. 기존 볼륨의 인증 정보는 `.env`만 수정해서 변경되지 않으므로 DB에서 별도로 변경해야 한다.
+
+### 기존 인스턴스로 준비
+
 기존 PostgreSQL 인스턴스에 관리자로 접속하여 개발용 계정과 DB를 만든다. 다음은 `psql`에서 실행하는 예시다. 실제 비밀번호는 대화형으로 입력한다.
 
 ```sql
@@ -49,12 +78,10 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 
 서버 기동 시 Flyway와 JPA 검증에 DB 연결이 필요하므로 DB가 없거나 스키마가 일치하지 않으면 기동에 실패한다. 마이그레이션은 빈 DB에서 시작한다. 기존 마이그레이션을 배포한 뒤에는 수정하지 않고 다음 버전 파일을 추가한다. Flyway의 clean은 비활성화한다. 모든 모델의 제약조건과 NULL 허용 범위는 [ERD](docs/erd.md)를 따른다.
 
-단위 테스트와 빌드는 DB 없이 실행할 수 있다. 실제 PostgreSQL 검증은 별도 작업으로 실행한다.
+단위 테스트와 빌드는 DB 없이 실행할 수 있다. 실제 PostgreSQL 검증은 별도 작업으로 실행한다. `.env`의 `TEST_DB_URL`, `TEST_DB_USERNAME`, `TEST_DB_PASSWORD`를 테스트 전용 DB에 맞춘다. 위 Compose 구성을 사용하면 테스트 DB는 이미 준비되어 있다. 기존 인스턴스를 사용하면 개발 DB와 별도로 테스트 계정과 DB를 만들고 해당 접속정보를 지정한다.
 
 ```powershell
-$env:TEST_DB_URL = 'jdbc:postgresql://localhost:5432/rendergrid_test'
-$env:TEST_DB_USERNAME = 'rendergrid_test'
-$env:TEST_DB_PASSWORD = Read-Host 'Test PostgreSQL password' -MaskInput
+.\scripts\Load-LocalEnv.ps1
 .\gradlew.bat :server:integrationTest
 ```
 
@@ -66,13 +93,16 @@ $env:TEST_DB_PASSWORD = Read-Host 'Test PostgreSQL password' -MaskInput
 
 ## 외부 설정
 
-[.env.example](.env.example)은 설정 목록 참고용이며 Java 프로세스가 자동으로 읽지 않는다. 각 터미널의 환경 변수로 전달한다. 실제 `.env`, 비밀번호 및 실행 데이터는 Git에서 제외한다.
+[.env.example](.env.example)은 로컬 설정 양식이다. Docker Compose는 `.env`를 자동으로 읽고, Java·Gradle에는 `scripts/Load-LocalEnv.ps1` 또는 각 셸의 환경 변수 기능으로 전달한다. 실제 `.env`, 비밀번호 및 실행 데이터는 Git에서 제외한다.
 
 | 프로세스 | 변수 | 기본값 / 용도 |
 |---|---|---|
+| Compose | `POSTGRES_PORT` / `POSTGRES_TEST_PORT` | `5432` / `5433`, 로컬 개발·테스트 DB 포트 |
 | Server | `DB_URL` | `jdbc:postgresql://localhost:5432/rendergrid` |
 | Server | `DB_USERNAME` | `rendergrid` |
 | Server | `DB_PASSWORD` | 필수. 실제 비밀번호 |
+| 통합 테스트 | `TEST_DB_URL` | `.env.example`: `jdbc:postgresql://localhost:5433/rendergrid_test` |
+| 통합 테스트 | `TEST_DB_USERNAME` / `TEST_DB_PASSWORD` | 테스트 전용 계정 / 필수 비밀번호 |
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
 | Server | `PROJECTS_DIRECTORY` | `./data/projects` |
 | Server | `PROJECT_MAX_ARCHIVE_SIZE` | `5GB` (5 GiB), ZIP 크기 제한 |
@@ -153,7 +183,11 @@ Windows에서 Temurin JDK 21.0.13, PostgreSQL 18.6, Node 22.19.0으로 확인했
 
 Blender 렌더링, Worker 등록·Heartbeat·작업 할당, 브라우저 UI 상호작용은 이번 기동 검증 대상이 아니다. 검증용 JDK·DB 바이너리와 데이터는 저장소에 포함하지 않는다.
 
-프로젝트 업로드 구현은 별도로 Windows, Microsoft JDK 21.0.10에서 전체 Gradle 빌드와 서버 45개·Worker 3개 테스트를 통과했다. 실제 HTTP multipart 요청·연결 중단, ZIP 경로·링크·충돌·CRC·용량 검증, DB 실패 시 파일 정리, 원인별 프로젝트 오류 코드와 고정 메시지, 공통 오류 응답의 상태·헤더 및 내부 원인 비노출·정리 실패 로그 보존을 포함한다. 대용량 제한은 작은 테스트 제한값과 ZIP64 파일로 검사했으며 실제 5 GiB 파일 전송 부하 테스트는 하지 않았다. PostgreSQL 통합 테스트는 `TEST_DB_URL` 등 환경 변수가 없어 실행 전 검증에서 중단되었으므로 새 업로드 DB 통합 테스트의 성공은 아직 확인하지 않았다.
+프로젝트 업로드 구현은 별도로 Windows, Microsoft JDK 21.0.10에서 전체 Gradle 빌드와 서버 45개·Worker 3개 테스트를 통과했다. 실제 HTTP multipart 요청·연결 중단, ZIP 경로·링크·충돌·CRC·용량 검증, DB 실패 시 파일 정리, 원인별 프로젝트 오류 코드와 고정 메시지, 공통 오류 응답의 상태·헤더 및 내부 원인 비노출·정리 실패 로그 보존을 포함한다. 대용량 제한은 작은 테스트 제한값과 ZIP64 파일로 검사했으며 실제 5 GiB 파일 전송 부하 테스트는 하지 않았다.
+
+Docker PostgreSQL 18.6을 준비한 뒤 `build :worker:installDist :server:integrationTest`를 실행해 DB 통합 테스트 19개도 통과했다. 업로드한 프로젝트의 실제 DB 저장, 여러 Job의 참조, 애플리케이션 재기동 후 원본 ZIP과 `.blend` 목록 보존을 확인했다. 실제 서버 JAR에서도 DB health `UP`, 두 `.blend` 파일 업로드·목록·상세·원본 ZIP 해시 일치, 경로 탈출 `422`와 파일 정리, 서버 재기동 후 재조회를 HTTP로 확인했다. 이 검증의 `.blend` 내용은 보관·전송용 합성 데이터이며 실제 Blender 렌더링 검증은 아니다.
+
+테스트 컨테이너를 재생성한 뒤 명명 볼륨의 검증 데이터 보존을 확인했고 검증용 임의 스키마는 모두 정리했다. Compose 설정 문법과 `.env` 로더의 따옴표·등호 포함 값, 문자열 비실행 및 잘못된 줄 거부도 검사했다.
 
 ## 공식 도구 문서
 
@@ -161,3 +195,4 @@ Blender 렌더링, Worker 등록·Heartbeat·작업 할당, 브라우저 UI 상�
 - [Vite 시작하기](https://vite.dev/guide/)
 - [Tailwind CSS Vite 연동](https://tailwindcss.com/docs/installation/using-vite)
 - [PostgreSQL Windows 배포](https://www.postgresql.org/download/windows/)
+- [PostgreSQL 공식 Docker 이미지](https://hub.docker.com/_/postgres)
