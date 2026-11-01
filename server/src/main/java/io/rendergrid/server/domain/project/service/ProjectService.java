@@ -1,13 +1,14 @@
 package io.rendergrid.server.domain.project.service;
 
-import io.rendergrid.server.domain.project.dto.ProjectResponse;
-import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.common.exception.BusinessException;
+import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
+import io.rendergrid.server.domain.project.dto.ProjectResponse;
+import io.rendergrid.server.domain.project.dto.StoredProjectFiles;
+import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import static io.rendergrid.server.domain.project.exception.ProjectErrorCode.*;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -19,61 +20,61 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 public class ProjectService {
-    private final ProjectRepository projects;
-    private final ProjectStorage storage;
-    private final TransactionTemplate transaction;
+    private final ProjectRepository projectRepository;
+    private final ProjectStorage projectStorage;
+    private final TransactionTemplate transactionTemplate;
 
-    public ProjectService(ProjectRepository projects, ProjectStorage storage, PlatformTransactionManager manager) {
-        this.projects = projects;
-        this.storage = storage;
-        this.transaction = new TransactionTemplate(manager);
+    public ProjectService(ProjectRepository projectRepository, ProjectStorage projectStorage,
+                          PlatformTransactionManager transactionManager) {
+        this.projectRepository = projectRepository;
+        this.projectStorage = projectStorage;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
-    public ProjectResponse upload(MultipartFile file) throws IOException {
-        String name = file.getOriginalFilename();
-        if (name == null) throw new BusinessException(PROJECT_FILENAME_REQUIRED);
-        name = name.replace('\\', '/');
-        name = name.substring(name.lastIndexOf('/') + 1);
-        if (name.isBlank() || name.length() > 255 || name.chars().anyMatch(c -> c < 32)
-                || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
+    public ProjectResponse uploadProject(MultipartFile multipartFile) throws IOException {
+        String fileName = multipartFile.getOriginalFilename();
+        if (fileName == null) throw new BusinessException(PROJECT_FILENAME_REQUIRED);
+        fileName = fileName.replace('\\', '/');
+        fileName = fileName.substring(fileName.lastIndexOf('/') + 1);
+        if (fileName.isBlank() || fileName.length() > 255 || fileName.chars().anyMatch(character -> character < 32)
+                || !fileName.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
             throw new BusinessException(PROJECT_INVALID_FILENAME);
         }
-        var stored = storage.store(file);
-        String projectName = name;
+        StoredProjectFiles storedProjectFiles = projectStorage.storeProject(multipartFile);
+        String projectName = fileName;
         try {
             // 파일 검증 이후에만 등록하고 DB 커밋 실패까지 감지해 생성 파일을 정리한다.
-            Project project = transaction.execute(status -> projects.saveAndFlush(
-                    new Project(projectName, stored.archivePath(), Instant.now())));
-            return new ProjectResponse(project.getId(), project.getName(), stored.blendFiles(), project.getCreatedAt());
+            Project project = transactionTemplate.execute(transactionStatus -> projectRepository.saveAndFlush(
+                    new Project(projectName, storedProjectFiles.archivePath(), Instant.now())));
+            return ProjectResponse.from(project, storedProjectFiles.blendFiles());
         } catch (RuntimeException | Error failure) {
-            storage.discard(stored.archivePath(), failure);
+            projectStorage.discardProject(storedProjectFiles.archivePath(), failure);
             throw failure;
         }
     }
 
-    public List<ProjectResponse> list() throws IOException {
-        List<ProjectResponse> result = new ArrayList<>();
-        for (Project project : projects.findAll(Sort.by(Sort.Direction.DESC, "id"))) result.add(response(project));
-        return result;
+    public List<ProjectResponse> getProjectList() throws IOException {
+        List<ProjectResponse> projectResponses = new ArrayList<>();
+        for (Project project : projectRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))) {
+            projectResponses.add(getProjectResponse(project));
+        }
+        return projectResponses;
     }
 
-    public ProjectResponse detail(long id) throws IOException {
-        return response(find(id));
+    public ProjectResponse getProjectDetail(long projectId) throws IOException {
+        return getProjectResponse(findProjectById(projectId));
     }
 
-    public record Archive(Path path, String name) {}
-
-    public Archive archive(long id) throws IOException {
-        Project project = find(id);
-        return new Archive(storage.archive(project.getArchivePath()), project.getName());
+    public ProjectArchiveFile getProjectArchive(long projectId) throws IOException {
+        Project project = findProjectById(projectId);
+        return new ProjectArchiveFile(projectStorage.getProjectArchivePath(project.getArchivePath()), project.getName());
     }
 
-    private Project find(long id) {
-        return projects.findById(id).orElseThrow(() -> new BusinessException(PROJECT_NOT_FOUND));
+    private Project findProjectById(long projectId) {
+        return projectRepository.findById(projectId).orElseThrow(() -> new BusinessException(PROJECT_NOT_FOUND));
     }
 
-    private ProjectResponse response(Project project) throws IOException {
-        return new ProjectResponse(project.getId(), project.getName(), storage.blendFiles(project.getArchivePath()),
-                project.getCreatedAt());
+    private ProjectResponse getProjectResponse(Project project) throws IOException {
+        return ProjectResponse.from(project, projectStorage.getBlendFilePaths(project.getArchivePath()));
     }
 }

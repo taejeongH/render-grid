@@ -102,7 +102,7 @@ class ProjectApiTest {
         verifyNoInteractions(projects);
         assertEmpty();
         var service = mock(ProjectService.class);
-        when(service.upload(any())).thenThrow(new MaxUploadSizeExceededException(10000));
+        when(service.uploadProject(any())).thenThrow(new MaxUploadSizeExceededException(10000));
         MockMvc servletLimit = MockMvcBuilders.standaloneSetup(new ProjectController(service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         servletLimit.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(new byte[]{1})))

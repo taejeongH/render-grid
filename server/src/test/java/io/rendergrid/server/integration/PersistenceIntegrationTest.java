@@ -225,19 +225,19 @@ class PersistenceIntegrationTest {
             zip.closeEntry();
         }
         var service = context.getBean(ProjectService.class);
-        var project = service.upload(new MockMultipartFile("file", "sample.zip", "application/zip", bytes.toByteArray()));
+        var project = service.uploadProject(new MockMultipartFile("file", "sample.zip", "application/zip", bytes.toByteArray()));
         Job first = repository(JobRepository.class).saveAndFlush(new Job(project.id(), "scene/main.blend", "Scene",
                 1, 2, JobStatus.PENDING, NOW, null, null));
         Job second = repository(JobRepository.class).saveAndFlush(new Job(project.id(), "scene/main.blend", "Scene",
                 3, 4, JobStatus.PENDING, NOW, null, null));
-        Path originalArchive = service.archive(project.id()).path();
+        Path originalArchive = service.getProjectArchive(project.id()).archivePath();
         context.close();
         context = openContext();
         service = context.getBean(ProjectService.class);
-        assertEquals(java.util.List.of("scene/main.blend"), service.detail(project.id()).blendFiles());
-        assertArrayEquals(bytes.toByteArray(), Files.readAllBytes(service.archive(project.id()).path()));
+        assertEquals(java.util.List.of("scene/main.blend"), service.getProjectDetail(project.id()).blendFiles());
+        assertArrayEquals(bytes.toByteArray(), Files.readAllBytes(service.getProjectArchive(project.id()).archivePath()));
         assertEquals(project.id(), repository(JobRepository.class).findById(first.getId()).orElseThrow().getProjectId());
         assertEquals(project.id(), repository(JobRepository.class).findById(second.getId()).orElseThrow().getProjectId());
-        assertEquals(originalArchive, service.archive(project.id()).path());
+        assertEquals(originalArchive, service.getProjectArchive(project.id()).archivePath());
     }
 }

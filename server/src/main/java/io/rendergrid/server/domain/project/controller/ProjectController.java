@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.project.controller;
 
+import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
 import io.rendergrid.server.domain.project.dto.ProjectResponse;
 import io.rendergrid.server.domain.project.service.ProjectService;
 import java.io.IOException;
@@ -15,30 +16,34 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequestMapping("/api/v1")
 public class ProjectController {
-    private final ProjectService service;
+    private final ProjectService projectService;
 
-    public ProjectController(ProjectService service) { this.service = service; }
+    public ProjectController(ProjectService projectService) { this.projectService = projectService; }
 
     @PostMapping(value = "/projects", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ProjectResponse> upload(@RequestPart("file") MultipartFile file) throws IOException {
-        ProjectResponse response = service.upload(file);
-        return ResponseEntity.created(URI.create("/api/v1/projects/" + response.id())).body(response);
+    public ResponseEntity<ProjectResponse> uploadProject(@RequestPart("file") MultipartFile multipartFile) throws IOException {
+        ProjectResponse projectResponse = projectService.uploadProject(multipartFile);
+        return ResponseEntity.created(URI.create("/api/v1/projects/" + projectResponse.id())).body(projectResponse);
     }
 
     @GetMapping("/projects")
-    public List<ProjectResponse> list() throws IOException { return service.list(); }
+    public List<ProjectResponse> getProjectList() throws IOException {
+        return projectService.getProjectList();
+    }
 
     @GetMapping("/projects/{projectId}")
-    public ProjectResponse detail(@PathVariable long projectId) throws IOException { return service.detail(projectId); }
+    public ProjectResponse getProjectDetail(@PathVariable long projectId) throws IOException {
+        return projectService.getProjectDetail(projectId);
+    }
 
     @GetMapping("/internal/projects/{projectId}/archive")
-    public ResponseEntity<Resource> archive(@PathVariable long projectId) throws IOException {
-        var archive = service.archive(projectId);
-        Resource resource = new FileSystemResource(archive.path());
+    public ResponseEntity<Resource> downloadProjectArchive(@PathVariable long projectId) throws IOException {
+        ProjectArchiveFile projectArchiveFile = projectService.getProjectArchive(projectId);
+        Resource archiveResource = new FileSystemResource(projectArchiveFile.archivePath());
         return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
-                .contentLength(resource.contentLength())
+                .contentLength(archiveResource.contentLength())
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename(archive.name(), StandardCharsets.UTF_8).build().toString())
-                .body(resource);
+                        .filename(projectArchiveFile.fileName(), StandardCharsets.UTF_8).build().toString())
+                .body(archiveResource);
     }
 }
