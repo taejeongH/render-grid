@@ -85,3 +85,10 @@ MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 
 | Rendering | Blender Cycles (CPU) |
 | File Storage | Local File System |
 | Frontend | React, TypeScript, Vite, Tailwind CSS |
+
+## 6. 소스 및 빌드 구성
+
+- 루트 Gradle Kotlin DSL 멀티프로젝트에 `server/`와 `worker/`를 둔다.
+- `server/`는 API와 Scheduler를 포함하는 Spring Boot 서버이다.
+- `worker/`는 웹 서버 없이 실행하는 독립 Java 애플리케이션이다.
+- `web/`는 npm으로 빌드하는 별도 프런트엔드 프로젝트이다.

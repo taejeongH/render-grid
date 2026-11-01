@@ -1,0 +1,23 @@
+# Gradle / Java
+.gradle/
+**/build/
+*.class
+
+# Frontend
+**/node_modules/
+web/dist/
+*.tsbuildinfo
+
+# Local settings and runtime data
+.env
+.env.*
+!.env.example
+data/
+*.log
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
