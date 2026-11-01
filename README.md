@@ -4,7 +4,7 @@
 
 ## 현재 구현 범위
 
-서버·Worker·웹의 개발 환경과 기동 기반을 제공한다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
+서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Metadata 분석·Job 실행·Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
 
 ## 필요한 도구
 
@@ -45,7 +45,7 @@ CREATE DATABASE rendergrid OWNER rendergrid;
 
 ## 저장 계층과 DB 통합 테스트
 
-Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring Data 저장소는 `server/.../persistence`에 있다. 엔티티의 getter와 protected 기본 생성자는 Lombok으로 생성하고, 명시적 생성자와 상태 변경 메서드는 직접 유지한다. 관계는 Long ID로 매핑하고 DB FK로 검증하여 저장 순서와 삭제를 명시적으로 제어한다. 자동 cascade 저장·삭제나 도메인 상태 전이 서비스는 추가하지 않는다. Task의 `referenceAttempt`는 저장된 Attempt 참조만 연결하며 상태·Lease 갱신을 수행하지 않는다.
+Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring Data 저장소는 도메인별 `entity`와 `repository` 패키지에 있다. 전체 패키지 배치는 [아키텍처](docs/architecture.md#6-소스-및-빌드-구성)를 따른다. 엔티티의 getter와 protected 기본 생성자는 Lombok으로 생성하고, 명시적 생성자와 상태 변경 메서드는 직접 유지한다. 관계는 Long ID로 매핑하고 DB FK로 검증하여 저장 순서와 삭제를 명시적으로 제어한다. 자동 cascade 저장·삭제나 도메인 상태 전이 서비스는 추가하지 않는다. Task의 `referenceAttempt`는 저장된 Attempt 참조만 연결하며 상태·Lease 갱신을 수행하지 않는다.
 
 서버 기동 시 Flyway와 JPA 검증에 DB 연결이 필요하므로 DB가 없거나 스키마가 일치하지 않으면 기동에 실패한다. 마이그레이션은 빈 DB에서 시작한다. 기존 마이그레이션을 배포한 뒤에는 수정하지 않고 다음 버전 파일을 추가한다. Flyway의 clean은 비활성화한다. 모든 모델의 제약조건과 NULL 허용 범위는 [ERD](docs/erd.md)를 따른다.
 
@@ -62,6 +62,8 @@ $env:TEST_DB_PASSWORD = Read-Host 'Test PostgreSQL password' -MaskInput
 
 통합 테스트는 6개 엔티티 저장·조회, 중복 프레임·Attempt 순번·결과물, 다른 Task의 Attempt 참조, 잘못된 FK·상태·실행 주기, 참조된 프로젝트 삭제 거부를 검사한다. Spring 애플리케이션 컨텍스트를 종료·재생성하여 커밋 데이터 보존과 마이그레이션 재실행도 확인한다. DB 프로세스 장애 복구나 미완료 작업 자동 복구 테스트는 아니다.
 
+프로젝트 업로드 통합 테스트는 업로드된 프로젝트를 여러 Job이 참조하고 애플리케이션 재기동 후에도 원본 ZIP과 `.blend` 목록을 다시 조회할 수 있는지 검사한다. 실제 Blender 렌더링이나 Job 수동 재실행의 전체 흐름은 후속 구현 대상이다.
+
 ## 외부 설정
 
 [.env.example](.env.example)은 설정 목록 참고용이며 Java 프로세스가 자동으로 읽지 않는다. 각 터미널의 환경 변수로 전달한다. 실제 `.env`, 비밀번호 및 실행 데이터는 Git에서 제외한다.
@@ -73,6 +75,9 @@ $env:TEST_DB_PASSWORD = Read-Host 'Test PostgreSQL password' -MaskInput
 | Server | `DB_PASSWORD` | 필수. 실제 비밀번호 |
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
 | Server | `PROJECTS_DIRECTORY` | `./data/projects` |
+| Server | `PROJECT_MAX_ARCHIVE_SIZE` | `5GB` (5 GiB), ZIP 크기 제한 |
+| Server | `PROJECT_MAX_EXPANDED_SIZE` | `25GB` (25 GiB), 압축 해제 크기 합계 제한 |
+| Server | `PROJECT_MAX_ENTRIES` | `10000`, 디렉터리를 포함한 ZIP 항목 수 제한 |
 | Server | `OUTPUTS_DIRECTORY` | `./data/outputs` |
 | Server | `ANALYSIS_DIRECTORY` | `./data/analysis` |
 | Worker | `WORKER_NAME` | 필수. 프로세스별 이름 |
@@ -82,6 +87,8 @@ $env:TEST_DB_PASSWORD = Read-Host 'Test PostgreSQL password' -MaskInput
 | Web 개발 서버 | `API_PROXY_TARGET` | `http://localhost:8080` |
 
 상대 경로는 각 프로세스의 작업 디렉터리 기준이다. 아래 서버 JAR 및 Worker 명령은 모두 저장소 루트에서 실행한다. 같은 Worker 작업 디렉터리를 두 프로세스에서 동시에 사용하면 기동을 거부한다. 이 잠금은 프로세스 작업 공간 보호용이며 Task 소유권이나 실행 슬롯 정책을 대신하지 않는다.
+
+프로젝트 저장소에는 `<임의 UUID>/archive.zip`과 `<임의 UUID>/files/`를 함께 보관하며 DB에는 원본 ZIP의 저장소 기준 상대 경로를 기록한다. ZIP과 압축 해제 파일을 동시에 보관하므로 두 파일 집합과 서블릿 업로드 임시 파일을 저장할 디스크 여유가 필요하다. 업로드는 메모리 전체 적재 없이 디스크와 스트림을 사용한다. 정상 처리 중 발생한 실패는 파일을 정리하지만, 프로세스 강제 종료나 정리 도중 디스크 오류가 발생하면 DB에 등록되지 않은 디렉터리가 남을 수 있다. 정리 실패 원인은 서버 로그에 보존하며 강제 종료 잔여 파일의 자동 정리는 구현하지 않는다.
 
 ## 로컬 실행
 
@@ -145,6 +152,8 @@ Windows에서 Temurin JDK 21.0.13, PostgreSQL 18.6, Node 22.19.0으로 확인했
 - DB 중단 시 health `503 / DOWN` 확인.
 
 Blender 렌더링, Worker 등록·Heartbeat·작업 할당, 브라우저 UI 상호작용은 이번 기동 검증 대상이 아니다. 검증용 JDK·DB 바이너리와 데이터는 저장소에 포함하지 않는다.
+
+프로젝트 업로드 구현은 별도로 Windows, Microsoft JDK 21.0.10에서 전체 Gradle 빌드와 서버 45개·Worker 3개 테스트를 통과했다. 실제 HTTP multipart 요청·연결 중단, ZIP 경로·링크·충돌·CRC·용량 검증, DB 실패 시 파일 정리, 원인별 프로젝트 오류 코드와 고정 메시지, 공통 오류 응답의 상태·헤더 및 내부 원인 비노출·정리 실패 로그 보존을 포함한다. 대용량 제한은 작은 테스트 제한값과 ZIP64 파일로 검사했으며 실제 5 GiB 파일 전송 부하 테스트는 하지 않았다. PostgreSQL 통합 테스트는 `TEST_DB_URL` 등 환경 변수가 없어 실행 전 검증에서 중단되었으므로 새 업로드 DB 통합 테스트의 성공은 아직 확인하지 않았다.
 
 ## 공식 도구 문서
 

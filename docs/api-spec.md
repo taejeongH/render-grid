@@ -27,6 +27,7 @@
 - Request: `multipart/form-data`
   - `file`: Blender 프로젝트 ZIP
 - Response: `201 Created`
+- `Location: /api/v1/projects/{id}`
 
 ```json
 {
@@ -35,9 +36,28 @@
   "blendFiles": [
     "scene/main.blend",
     "scene/test.blend"
-  ]
+  ],
+  "createdAt": "2026-11-01T12:00:00Z"
 }
 ```
+
+업로드 정책:
+
+- ZIP 최대 5 GiB, 압축 해제 후 파일 크기 합계 최대 25 GiB, 디렉터리를 포함한 ZIP 항목 최대 10,000개이다. 운영 설정으로 변경할 수 있으며 설정 키는 [실행 안내](../README.md#외부-설정)를 따른다. multipart 요청 전체에는 ZIP 제한 외에 경계·헤더용 1 MiB를 허용한다.
+- `file`은 255자 이하의 `.zip` 파일 이름이어야 하며, ZIP에 하나 이상의 `.blend` 파일이 있어야 한다. 업로드한 `.blend`의 실제 내용과 에셋 참조 분석은 Metadata 분석 단계에서 처리한다.
+- ZIP 중앙 디렉터리와 항목 데이터의 크기·CRC를 확인한다. 실제 복사·압축 해제 바이트 수도 제한하며 ZIP64를 지원한다.
+- ZIP 항목은 `/`로 구분한 상대 경로만 허용한다. 절대 경로, 상위·현재 경로 요소, 링크·특수 파일, 암호화·지원하지 않는 압축, 중복·대소문자 충돌 경로, 실행 환경에 따라 다르게 해석되는 이름(드라이브·대체 데이터 스트림·Windows 예약 이름 등)을 거부한다.
+- 원본 ZIP과 압축 해제한 파일은 프로젝트별로 분리 보관하며 검증 후 DB에 등록한다. 전송 중단·검증 실패·DB 등록 실패 시 해당 요청의 임시 파일을 정리한다. 재개 업로드는 지원하지 않으며 처음부터 다시 전송한다. 성공 응답을 받지 못한 요청의 재전송은 별도 프로젝트를 생성할 수 있다.
+- multipart 파싱 단계의 파일·요청 크기 초과는 `413 UPLOAD_LIMIT_EXCEEDED`, 프로젝트 검증 단계의 크기·압축 해제·항목 수 초과는 `413 PROJECT_LIMIT_EXCEEDED`를 반환한다. 유효하지 않은 프로젝트 입력은 원인에 따라 `422` 오류를 반환하며 코드는 [오류 응답](#4-오류-응답)을 따른다. 요청 형식 오류는 `400 INVALID_REQUEST`이다.
+- ZIP 외부의 절대 경로 에셋 참조는 지원하지 않는다. ZIP 내부 상대 경로를 유지하며 실제 에셋 참조·누락 검출은 Metadata 분석과 연결한다.
+
+`GET /projects`
+
+업로드 응답과 같은 객체의 배열을 ID 내림차순으로 반환한다. 프로젝트가 없으면 빈 배열을 반환한다. 목록과 상세의 `blendFiles`는 보관된 프로젝트 내부 `.blend` 파일의 상대 경로를 정렬한 목록이며 별도 `.blend` 목록 API를 두지 않는다.
+
+`GET /projects/{projectId}`
+
+업로드 응답과 같은 객체를 반환한다. 프로젝트가 없으면 `404 PROJECT_NOT_FOUND`이다. 서버의 실제 저장 경로는 응답에 포함하지 않는다.
 
 `GET /projects/{projectId}/scenes?blendFile=scene/main.blend`
 
@@ -260,6 +280,11 @@ Response: `204 No Content`
 | PUT | `/internal/attempts/{attemptId}/output` | 임시 렌더 결과 업로드 |
 | POST | `/internal/attempts/{attemptId}/complete` | 업로드한 결과 검증 및 확정 |
 
+`GET /internal/projects/{projectId}/archive`
+
+- Response: `200 OK`, `Content-Type: application/zip`, 첨부 파일 다운로드.
+- 업로드 시 보관한 원본 ZIP을 그대로 스트리밍한다. 반복 다운로드로 원본을 소비하거나 변경하지 않으므로 여러 Job과 수동 재실행에서 재사용할 수 있다. 프로젝트가 없으면 `404 PROJECT_NOT_FOUND`이다.
+
 `PUT /internal/attempts/{attemptId}/output`
 
 - Content-Type: `application/octet-stream`
@@ -301,16 +326,33 @@ Response: `200 OK`
 |---|---|
 | 400 | 잘못된 요청 데이터 |
 | 404 | 존재하지 않는 리소스 |
+| 405 | 지원하지 않는 HTTP 메서드 |
 | 409 | 상태 충돌, 유효하지 않은 실행 소유권 |
 | 413 | 업로드 용량 제한 초과 |
+| 415 | 지원하지 않는 Content-Type |
 | 422 | 유효하지 않은 프로젝트 파일 또는 렌더링 입력 |
 | 500 | 서버 내부 오류 |
 | 503 | 일시적인 서비스 이용 불가 |
 
+공통 요청·HTTP 형식 오류는 `INVALID_REQUEST`, multipart 업로드 제한 초과는 `UPLOAD_LIMIT_EXCEEDED`, 처리하지 못한 서버 장애는 `INTERNAL_SERVER_ERROR` 코드를 사용한다. 도메인 검증·조회 실패는 해당 도메인 코드를 사용한다. 파일 I/O·DB 장애는 `500 INTERNAL_SERVER_ERROR`로 반환하며 원본 예외 메시지·스택과 내부 경로는 HTTP 응답에 포함하지 않고 서버 로그에 보존한다. 비즈니스 오류 응답의 `message`는 오류 코드에 정의된 고정 메시지이다.
+
+프로젝트 오류 코드:
+
+| 코드 | HTTP Status | 실패 원인 |
+|---|---|---|
+| `PROJECT_FILENAME_REQUIRED` | 422 | 업로드 파일 이름이 제공되지 않음 |
+| `PROJECT_INVALID_FILENAME` | 422 | 빈 이름, 255자 초과, 제어 문자 또는 `.zip`이 아닌 확장자 |
+| `PROJECT_INVALID_ARCHIVE` | 422 | 빈 업로드, 잘못된 ZIP 형식, 손상된 압축 데이터 또는 크기·CRC 불일치 |
+| `PROJECT_UNSUPPORTED_ARCHIVE_ENTRY` | 422 | 링크·특수 파일·암호화·지원하지 않는 압축 항목 |
+| `PROJECT_INVALID_ARCHIVE_PATH` | 422 | 절대·상위 경로, 허용되지 않는 파일 이름 등 유효하지 않은 ZIP 내부 경로 |
+| `PROJECT_ARCHIVE_PATH_CONFLICT` | 422 | 중복·대소문자 충돌·파일과 디렉터리 간 경로 충돌 |
+| `PROJECT_BLEND_FILE_NOT_FOUND` | 422 | 정상 ZIP 내부에 `.blend` 파일이 없음 |
+| `PROJECT_LIMIT_EXCEEDED` | 413 | 프로젝트 업로드·압축 해제 크기 또는 ZIP 항목 수 제한 초과 |
+| `PROJECT_NOT_FOUND` | 404 | 해당 ID의 프로젝트가 없음 |
+
 ## 5. 추가 설계 사항
 
 - Worker 인증 및 내부 API 접근 제어
-- 파일 업로드 크기 제한 및 전송 중단 처리
 - Heartbeat 주기와 Lease 만료 시간: 구현 직전 결정
 - 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
 - 중복 결과 제출의 세부 응답 규약 및 결과물 확정 실패 복구 방식

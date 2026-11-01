@@ -11,6 +11,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    implementation("org.apache.commons:commons-compress:1.28.0")
     compileOnly("org.projectlombok:lombok")
     annotationProcessor(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
     annotationProcessor("org.projectlombok:lombok")
