@@ -15,13 +15,13 @@ erDiagram
         BIGINT id PK "프로젝트 ID"
         VARCHAR name "프로젝트 이름"
         VARCHAR archive_path "원본 ZIP 저장 경로"
-        VARCHAR blend_file_path "선택한 blend 파일의 상대 경로"
         TIMESTAMP created_at "등록 일시"
     }
 
     JOB {
         BIGINT id PK "Job ID"
         BIGINT project_id FK "프로젝트 ID"
+        VARCHAR blend_file_path "선택한 blend 파일의 상대 경로"
         VARCHAR scene_name "렌더링 대상 Scene"
         INT start_frame "시작 프레임"
         INT end_frame "종료 프레임"
@@ -91,6 +91,8 @@ erDiagram
 | `TASK_ATTEMPT` | `execution_round >= 1`, `attempt_number >= 1` |
 
 ## 3. 참조 관계 및 주의사항
+
+- `PROJECT`는 업로드한 ZIP 단위로 관리한다. 선택한 `.blend` 경로는 `JOB.blend_file_path`에 저장하므로 동일 프로젝트로 서로 다른 파일과 Scene의 Job을 생성할 수 있다.
 
 - `TASK.current_attempt_id`는 `TASK_ATTEMPT.id`를 참조하며 NULL을 허용한다.
 - `current_attempt_id`는 반드시 해당 Task에 속한 Attempt를 가리켜야 한다. 별도 Fencing Token 컬럼 없이 이 참조와 `TASK_ATTEMPT.id`로 현재 실행을 식별한다. 소유권 유효성 규칙은 [상태 모델](state-model.md)을 따른다.

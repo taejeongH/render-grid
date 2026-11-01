@@ -41,7 +41,7 @@
 
 `GET /projects/{projectId}/scenes?blendFile=scene/main.blend`
 
-`.blend` 파일과 Scene 정보는 Render Worker와 분리된 Metadata 분석 책임에서 제공한다. 분석 기능의 서버 내부 모듈 또는 독립 프로세스 여부는 미정이며, 이 API는 내부 실행 구조를 규정하지 않는다.
+선택한 `.blend` 파일의 분석 결과를 반환한다. Metadata 분석의 컴포넌트 책임과 실행 구조는 [아키텍처](architecture.md)를 따른다.
 
 ```json
 {
@@ -178,7 +178,7 @@ Response: `200 OK`
 - `activeAttemptIds`는 Worker가 보유한 활성 Attempt 목록이다. 서버는 요청 Worker에 할당되어 있고 현재 소유권과 Lease가 유효한 Attempt만 갱신한다.
 - `renewedLeases`는 갱신된 Attempt와 만료 시각을 반환한다. 만료되거나 소유권이 회수된 Attempt는 갱신하지 않으며, 갱신이 거부된 ID는 `rejectedAttemptIds`에 포함한다. Worker의 생존 보고만으로 소유권이 복구되지는 않는다.
 - `cancelAttemptIds`는 해당 Worker가 중단해야 할 Attempt 목록이다. Worker는 응답을 받아 대상 렌더링을 중단한다. Lease 갱신 여부와 취소 명령은 별개이며, 갱신된 Attempt에도 취소 명령이 전달될 수 있다.
-- 각 목록에 해당 항목이 없으면 빈 배열을 반환한다. Heartbeat 주기와 Lease 만료 시간은 미정이며, 예시 시각은 만료 간격을 규정하지 않는다.
+- 각 목록에 해당 항목이 없으면 빈 배열을 반환한다. Heartbeat 주기와 Lease 만료 시간은 구현 직전까지 결정을 보류하며, 예시 시각은 만료 간격을 규정하지 않는다.
 
 ### Task 할당
 
@@ -217,6 +217,7 @@ Request:
 | POST | `/internal/attempts/{attemptId}/start` | 렌더링 실행 시작 보고 |
 | POST | `/internal/attempts/{attemptId}/complete` | 결과 확정 요청 |
 | POST | `/internal/attempts/{attemptId}/fail` | 실행 실패 보고 |
+| POST | `/internal/attempts/{attemptId}/cancelled` | Blender 중단 확인 보고 |
 
 모든 실행 시도 API 요청에는 다음 헤더를 포함한다.
 
@@ -224,7 +225,7 @@ Request:
 X-Worker-Id: 1
 ```
 
-서버는 요청 Worker와 Attempt의 연결, `TaskAttempt.id`와 `Task.current_attempt_id`의 일치 여부 및 Lease 유효성을 검증한다. 별도 Fencing Token은 사용하지 않는다. 오래된 Attempt는 결과나 Task 상태를 변경할 수 없으며, 유효하지 않은 소유권으로 변경을 요청하면 `409 Conflict`를 반환한다. Lease 갱신과 취소 명령 수신은 Heartbeat에서만 처리한다.
+서버는 요청 Worker와 Attempt의 연결, `TaskAttempt.id`와 `Task.current_attempt_id`의 일치 여부 및 Lease 유효성을 검증한다. 별도 Fencing Token은 사용하지 않는다. 오래된 Attempt는 결과나 Task 상태를 변경할 수 없으며, 유효하지 않은 소유권으로 변경을 요청하면 `409 Conflict`를 반환한다. Lease 갱신과 취소 명령 수신은 Heartbeat에서만 처리한다. 단, `/cancelled`는 아래의 취소 확인 검증 규칙을 적용하며 Lease 만료만을 이유로 거부하지 않는다.
 
 `POST /internal/attempts/{attemptId}/start`
 
@@ -242,6 +243,14 @@ X-Worker-Id: 1
 ```
 
 Response: `204 No Content`
+
+`POST /internal/attempts/{attemptId}/cancelled`
+
+- Request: 없음. Worker는 대상 Blender 프로세스가 중단된 것을 확인한 뒤 보고한다.
+- Response: `204 No Content`. 이미 수락한 동일 Worker·Attempt의 취소 확인을 재전송해도 같은 성공 응답을 반환한다.
+- 요청 Worker가 해당 Attempt에 할당된 Worker인지, 해당 Attempt가 취소 대상인지 검증한다. Lease 만료 후에도 취소 확인을 수신할 수 있다.
+- 취소 대상이 아니거나 요청 Worker가 일치하지 않는 상태 충돌은 `409 Conflict`로 반환한다.
+- 취소 확인으로 Lease나 결과 확정 권한을 복구하지 않는다. 현재 소유권이 다른 Attempt로 변경된 Task 및 이미 확정된 결과는 변경하지 않는다. 상태 전이는 [상태 모델](state-model.md)의 취소 정책을 따른다.
 
 ### 프로젝트 및 결과물 전송
 
@@ -302,8 +311,8 @@ Response: `200 OK`
 
 - Worker 인증 및 내부 API 접근 제어
 - 파일 업로드 크기 제한 및 전송 중단 처리
-- Heartbeat 주기와 Lease 만료 시간
-- 취소 명령 수신 후 중단 확인 보고 규약 및 Worker 무응답 처리
+- Heartbeat 주기와 Lease 만료 시간: 구현 직전 결정
+- 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
 - 중복 결과 제출의 세부 응답 규약 및 결과물 확정 실패 복구 방식
 - Job 목록 및 Task 목록 페이지네이션
 - Dashboard 실시간 갱신 방식 (Polling 또는 SSE)
