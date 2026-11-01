@@ -4,14 +4,14 @@
 
 ## 현재 구현 범위
 
-서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Metadata 분석·Job 실행·Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
+서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 선택한 `.blend`의 전체 Scene과 기본 프레임 범위, 가능한 범위의 에셋 진단을 서버의 별도 Blender 프로세스로 분석한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Job 실행·Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
 
 ## 필요한 도구
 
 - JDK 21: `JAVA_HOME`이 JDK 21을 가리키도록 설정한다.
 - Node.js 22.12 이상인 22 LTS 또는 24 이상, npm.
 - PostgreSQL: 로컬 실행 인스턴스와 `rendergrid` 데이터베이스 및 접속 계정을 준비한다.
-- Blender: 렌더링 구현 단계에서 필요하다. 현재 기동 검증에서는 실행하지 않는다.
+- Blender: Scene Metadata 분석에 필요하다. `BLENDER_EXECUTABLE`에 PATH의 명령 또는 실행 파일 경로를 지정한다. 서버 기동 자체는 Blender를 실행하지 않는다.
 
 Gradle은 별도 설치하지 않고 저장소의 Wrapper를 사용한다. PostgreSQL은 기존 인스턴스 또는 아래 Docker Compose 구성을 사용할 수 있다. MQ는 필요하지 않다.
 
@@ -30,6 +30,13 @@ Pop-Location
 ```
 
 macOS/Linux에서는 `./gradlew build :worker:installDist`를 사용한다. Gradle 빌드는 서버 및 Worker의 설정·작업 디렉터리 테스트를 포함한다. PostgreSQL 연결 자체는 아래 기동 확인으로 별도 검증한다.
+
+실제 Blender 분석 검증은 별도로 실행한다. `BLENDER_EXECUTABLE`을 설치 환경에 맞게 지정한 뒤 아래 작업을 수행한다. 테스트는 실제 다중 `.blend`·Scene과 에셋 샘플을 임시 디렉터리에 생성하며 DB는 사용하지 않는다. 실행 파일 설정이 없으면 실패하며 조용히 생략하지 않는다.
+
+```powershell
+.\scripts\Load-LocalEnv.ps1
+.\gradlew.bat :server:blenderTest
+```
 
 ## PostgreSQL 준비
 
@@ -110,6 +117,7 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | Server | `PROJECT_MAX_ENTRIES` | `10000`, 디렉터리를 포함한 ZIP 항목 수 제한 |
 | Server | `OUTPUTS_DIRECTORY` | `./data/outputs` |
 | Server | `ANALYSIS_DIRECTORY` | `./data/analysis` |
+| Server | `METADATA_ANALYSIS_TIMEOUT` | `60s`, Blender 분석 제한 시간. 초기값이며 실제 데이터로 재검토할 [후속 이슈 #24](https://github.com/taejeongH/render-grid/issues/24)에서 추적 |
 | Worker | `WORKER_NAME` | 필수. 프로세스별 이름 |
 | Worker | `WORKER_WORK_DIRECTORY` | 필수. 프로세스별 별도 디렉터리 |
 | Worker | `SERVER_URL` | `http://localhost:8080` |
@@ -188,6 +196,8 @@ Blender 렌더링, Worker 등록·Heartbeat·작업 할당, 브라우저 UI 상�
 Docker PostgreSQL 18.6을 준비한 뒤 `build :worker:installDist :server:integrationTest`를 실행해 DB 통합 테스트 19개도 통과했다. 업로드한 프로젝트의 실제 DB 저장, 여러 Job의 참조, 애플리케이션 재기동 후 원본 ZIP과 `.blend` 목록 보존을 확인했다. 실제 서버 JAR에서도 DB health `UP`, 두 `.blend` 파일 업로드·목록·상세·원본 ZIP 해시 일치, 경로 탈출 `422`와 파일 정리, 서버 재기동 후 재조회를 HTTP로 확인했다. 이 검증의 `.blend` 내용은 보관·전송용 합성 데이터이며 실제 Blender 렌더링 검증은 아니다.
 
 테스트 컨테이너를 재생성한 뒤 명명 볼륨의 검증 데이터 보존을 확인했고 검증용 임의 스키마는 모두 정리했다. Compose 설정 문법과 `.env` 로더의 따옴표·등호 포함 값, 문자열 비실행 및 잘못된 줄 거부도 검사했다.
+
+Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `build :worker:installDist :server:blenderTest`를 실행해 서버 테스트 54개·Worker 테스트 3개와 실제 Blender 테스트 4개를 통과했다. 다중 `.blend`·Scene의 이름·프레임 범위, 한글·공백 경로, 누락·외부·패킹 에셋, 잘못된 Blender 파일, 동시·반복 조회, 원본 파일 해시 보존 및 시간 초과 후 프로세스·임시 파일 정리를 확인했다. PostgreSQL 통합 테스트 19개도 통과했다. 다른 OS·Blender 버전과 실제 대형 프로젝트의 분석 시간은 검증하지 않았다.
 
 ## 공식 도구 문서
 

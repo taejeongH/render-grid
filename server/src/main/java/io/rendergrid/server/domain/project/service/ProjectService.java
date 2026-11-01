@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.project.service;
 
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
+import io.rendergrid.server.domain.project.dto.ProjectBlendFile;
 import io.rendergrid.server.domain.project.dto.ProjectResponse;
 import io.rendergrid.server.domain.project.dto.StoredProjectFiles;
 import io.rendergrid.server.domain.project.entity.Project;
@@ -68,6 +69,11 @@ public class ProjectService {
     public ProjectArchiveFile getProjectArchive(long projectId) throws IOException {
         Project project = findProjectById(projectId);
         return new ProjectArchiveFile(projectStorage.getProjectArchivePath(project.getArchivePath()), project.getName());
+    }
+
+    public ProjectBlendFile getProjectBlendFile(long projectId, String blendFile) throws IOException {
+        Project project = findProjectById(projectId);
+        return projectStorage.getProjectBlendFile(project.getArchivePath(), blendFile);
     }
 
     private Project findProjectById(long projectId) {

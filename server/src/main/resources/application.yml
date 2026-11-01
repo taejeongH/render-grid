@@ -30,6 +30,8 @@ rendergrid:
   outputs-directory: ${OUTPUTS_DIRECTORY:./data/outputs}
   analysis-directory: ${ANALYSIS_DIRECTORY:./data/analysis}
   blender-executable: ${BLENDER_EXECUTABLE:blender}
+  metadata:
+    timeout: ${METADATA_ANALYSIS_TIMEOUT:60s}
   upload:
     max-archive-size: ${PROJECT_MAX_ARCHIVE_SIZE:5GB}
     max-expanded-size: ${PROJECT_MAX_EXPANDED_SIZE:25GB}

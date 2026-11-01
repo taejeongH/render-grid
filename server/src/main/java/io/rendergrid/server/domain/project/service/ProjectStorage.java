@@ -4,6 +4,7 @@ import io.rendergrid.server.common.config.ProjectUploadProperties;
 import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.project.dto.StoredProjectFiles;
+import io.rendergrid.server.domain.project.dto.ProjectBlendFile;
 import static io.rendergrid.server.domain.project.exception.ProjectErrorCode.*;
 
 import java.io.IOException;
@@ -183,6 +184,15 @@ public class ProjectStorage {
                     .map(files::relativize).map(Path::toString).map(name -> name.replace('\\', '/'))
                     .filter(name -> name.toLowerCase(Locale.ROOT).endsWith(".blend")).sorted().toList();
         }
+    }
+
+    public ProjectBlendFile getProjectBlendFile(String storedPath, String blendFile) throws IOException {
+        // 업로드 시 검증한 상대 경로 목록과 정확히 일치하는 파일만 분석한다.
+        if (blendFile == null || !getBlendFilePaths(storedPath).contains(blendFile)) {
+            throw new BusinessException(PROJECT_BLEND_SELECTION_INVALID);
+        }
+        Path files = resolveStoredArchivePath(storedPath, false).getParent().resolve("files");
+        return new ProjectBlendFile(files, files.resolve(blendFile));
     }
 
     private Path resolveStoredArchivePath(String storedPath, boolean requireFile) throws IOException {

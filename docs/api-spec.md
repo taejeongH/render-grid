@@ -61,7 +61,7 @@
 
 `GET /projects/{projectId}/scenes?blendFile=scene/main.blend`
 
-선택한 `.blend` 파일의 분석 결과를 반환한다. Metadata 분석의 컴포넌트 책임과 실행 구조는 [아키텍처](architecture.md)를 따른다.
+선택한 `.blend` 파일의 전체 Scene 목록과 각 Scene의 기본 프레임 범위를 이름순으로 반환한다. `blendFile`은 필수이며 프로젝트 상세의 `blendFiles`에서 반환한 상대 경로와 정확히 일치해야 한다. Scene 이름 필터는 받지 않으며 사용자는 목록을 조회한 후 렌더링할 Scene을 선택한다. Metadata 분석의 컴포넌트 책임과 실행 구조는 [아키텍처](architecture.md)를 따른다.
 
 ```json
 {
@@ -71,9 +71,28 @@
       "startFrame": 1,
       "endFrame": 120
     }
+  ],
+  "diagnostics": [
+    {
+      "code": "ASSET_MISSING",
+      "path": "//textures/missing.png",
+      "message": "참조하는 에셋 파일을 ZIP 내부에서 찾을 수 없습니다."
+    }
   ]
 }
 ```
+
+에셋 진단:
+
+- 누락 에셋과 ZIP 외부 참조가 있어도 Scene 분석 결과는 `200 OK`로 반환한다. 진단이 없으면 `diagnostics`는 빈 배열이다. 이는 렌더링 성공이나 모든 에셋의 유효성을 보장하지 않는다.
+- `ASSET_MISSING`: 프로젝트 내부 참조 파일이 없음. `path`는 `.blend`에 기록된 상대 참조이며 구분자는 `/`로 통일한다. Blender의 `//`는 해당 `.blend` 파일이 있는 디렉터리를 기준으로 한다.
+- `ASSET_EXTERNAL`: 절대 경로 참조 또는 ZIP 외부로 벗어나는 참조. `path`에는 파일 이름만 제공하고 실제 절대 경로는 노출하지 않는다.
+- `ASSET_CHECK_UNSUPPORTED`: UDIM·프레임 패턴 등 전체 파일의 존재 여부를 확인하지 못한 참조. 패턴 일부 파일의 존재만으로 전체 에셋이 유효하다고 판단하지 않는다.
+- Blender가 열거한 외부 파일 참조를 검사하며 패킹된 에셋은 검사 대상에서 제외한다. 스크립트가 동적으로 구성하는 경로, 시퀀스의 모든 프레임, 에셋 내용의 손상 여부는 검증하지 않는다. 진단은 파일 단위이며 개별 Scene과의 연결은 제공하지 않는다.
+
+분석은 조회 요청마다 수행하며 결과를 DB에 저장하거나 캐시하지 않는다. 기본 제한 시간은 60초이고 운영 설정으로 변경할 수 있다. 초과 시 해당 분석 프로세스를 종료하고 `503 METADATA_ANALYSIS_TIMEOUT`을 반환한다. 초기값의 재검토는 [후속 이슈 #24](https://github.com/taejeongH/render-grid/issues/24)에서 추적한다.
+
+프로젝트가 없으면 `404 PROJECT_NOT_FOUND`, 프로젝트 내부 `.blend` 선택이 유효하지 않으면 `422 PROJECT_BLEND_SELECTION_INVALID`, Blender가 파일을 열 수 없으면 `422 METADATA_INVALID_BLEND`이다. Blender 실행 파일 접근 실패, 예상하지 못한 프로세스 종료·스크립트 오류 및 파일 I/O 장애는 `500 INTERNAL_SERVER_ERROR`이며 원본 오류는 서버 로그에 보존한다. 없는 Scene 이름의 검증은 이 목록 조회 API의 입력에 해당하지 않으며 향후 Job 생성 시 처리한다.
 
 ### Job 관리
 
@@ -349,6 +368,14 @@ Response: `200 OK`
 | `PROJECT_BLEND_FILE_NOT_FOUND` | 422 | 정상 ZIP 내부에 `.blend` 파일이 없음 |
 | `PROJECT_LIMIT_EXCEEDED` | 413 | 프로젝트 업로드·압축 해제 크기 또는 ZIP 항목 수 제한 초과 |
 | `PROJECT_NOT_FOUND` | 404 | 해당 ID의 프로젝트가 없음 |
+| `PROJECT_BLEND_SELECTION_INVALID` | 422 | 프로젝트 내부 `.blend` 상대 경로와 일치하지 않는 선택 |
+
+Metadata 오류 코드:
+
+| 코드 | HTTP Status | 실패 원인 |
+|---|---|---|
+| `METADATA_INVALID_BLEND` | 422 | Blender가 선택한 파일을 열 수 없음 |
+| `METADATA_ANALYSIS_TIMEOUT` | 503 | 설정된 분석 제한 시간 초과 |
 
 ## 5. 추가 설계 사항
 

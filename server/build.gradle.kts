@@ -21,7 +21,20 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.test { useJUnitPlatform { excludeTags("postgres") } }
+tasks.test { useJUnitPlatform { excludeTags("postgres", "blender") } }
+
+tasks.register<Test>("blenderTest") {
+    description = "실제 Blender로 Scene 분석과 에셋 진단 및 프로세스 정리를 검증한다."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("blender") }
+    shouldRunAfter(tasks.test)
+    outputs.upToDateWhen { false }
+    doFirst {
+        require(!System.getenv("BLENDER_EXECUTABLE").isNullOrBlank()) { "BLENDER_EXECUTABLE 환경 변수를 설정해야 합니다." }
+    }
+}
 
 tasks.register<Test>("integrationTest") {
     description = "실제 PostgreSQL에서 스키마와 JPA 저장 계층을 검증한다."
