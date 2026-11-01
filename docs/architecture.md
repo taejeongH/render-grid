@@ -1,0 +1,85 @@
+# RenderGrid — System Architecture
+
+## 1. 시스템 아키텍처
+
+```mermaid
+flowchart TB
+    WEB["Web Dashboard"]
+
+    subgraph SERVER["RenderGrid Server - Spring Boot"]
+        direction TB
+        API["API Server"]
+        SCH["Scheduler"]
+        API --> SCH
+    end
+
+    subgraph WORKERS["Independent Workers"]
+        direction LR
+        W1["Worker A"]
+        W2["Worker B"]
+    end
+
+    subgraph PERSISTENCE["Persistence"]
+        direction LR
+        DB[("PostgreSQL")]
+        FS["File Storage"]
+    end
+
+    META["Metadata Analysis - Logical Responsibility"]
+    API -.->|분석 요청 / 결과| META
+
+    WEB <-->|HTTP| API
+    W1 -->|HTTP Pull / Heartbeat| API
+    W2 -->|HTTP Pull / Heartbeat| API
+
+    API --> DB
+    API --> FS
+    SCH --> DB
+
+    style PERSISTENCE fill:none,stroke:none
+```
+
+Metadata Analysis는 논리적 책임을 나타낸다. 서버 내부 모듈 또는 독립 프로세스로 구현할지는 미정이며, 다이어그램의 배치는 실행 경계를 확정하지 않는다.
+
+## 2. 컴포넌트별 역할
+
+| 컴포넌트 | 역할 |
+|---|---|
+| Web Dashboard | 프로젝트 업로드, Job 등록, 진행 상태 조회, 결과 다운로드 |
+| API Server | 사용자 요청 처리, Job 및 프로젝트 관리, 결과 제공 |
+| Scheduler | Task 선택 및 할당, 작업 소유권 관리, 재시도 및 장애 복구 |
+| Render Worker | 렌더링 작업 요청 및 실행, 결과 및 상태 보고 |
+| Metadata Analysis | `.blend` 파일과 Scene 정보 분석. Render Worker의 렌더링 실행 책임과 분리 |
+| PostgreSQL | Job, Task, Worker, 실행 시도 및 작업 상태 저장 |
+| File Storage | 프로젝트 ZIP, 렌더링 결과물 및 관련 파일 저장 |
+
+## 3. 작업 처리 흐름
+
+1. 사용자가 프로젝트 ZIP을 업로드하면 Metadata Analysis가 `.blend` 파일과 Scene 정보를 분석하고, 사용자는 분석 정보를 바탕으로 Job을 생성한다.
+2. 서버는 Job을 프레임 단위 Task로 분할해 DB에 저장한다.
+3. Worker가 서버 API를 통해 HTTP Pull 방식으로 Scheduler에 작업을 요청한다.
+4. Scheduler가 실행 가능한 Task를 선택하고 작업 소유권을 부여한다.
+5. Worker가 프로젝트 파일을 가져와 Blender로 렌더링한다.
+6. Worker가 결과물을 서버에 제출하고 실행 결과를 보고한다.
+7. 서버가 소유권과 결과물을 검증한 후 Task 상태를 확정한다.
+8. 모든 Task의 상태를 바탕으로 Job 상태를 갱신한다.
+
+## 4. 핵심 설계 원칙
+
+- **중앙 스케줄링:** Task 할당과 작업 상태의 최종 결정은 Scheduler가 담당한다.
+- **HTTP Pull:** Worker가 서버로 작업 요청과 Heartbeat를 보낸다. Heartbeat는 생존 상태·가용 자원 보고와 활성 Attempt의 Lease 갱신을 함께 처리하며, 응답으로 취소 명령을 전달한다. Scheduler는 Worker에게 직접 HTTP 요청을 보내지 않는다. 향후 MQ 도입 가능성은 열어둔다.
+- **프로세스 독립성:** Server와 Worker는 독립적인 프로세스로 실행하며 공유 메모리에 의존하지 않는다.
+- **상태 영속화:** PostgreSQL을 작업 상태의 Source of Truth로 사용한다.
+- **파일 분리:** Worker별 독립 작업 공간을 사용하고, 최종 결과물은 중앙 저장소에서 관리한다.
+
+## 5. 기술 스택
+
+| 영역 | 기술 |
+|---|---|
+| Backend / Scheduler | Java 21, Spring Boot |
+| Worker | Java 독립 프로세스 |
+| Database | PostgreSQL |
+| Communication | HTTP REST API (Pull) |
+| Rendering | Blender Cycles (CPU) |
+| File Storage | Local File System |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |

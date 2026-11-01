@@ -1,0 +1,309 @@
+# RenderGrid — API Specification
+
+## 1. 공통 규칙
+
+- Base URL: `/api/v1`
+- 통신 프로토콜: HTTP/JSON
+- 파일 업로드: `multipart/form-data`
+- 파일 다운로드: Binary Stream
+- 식별자: `Long` (`BIGINT`)
+- 날짜 및 시간: ISO 8601 (UTC)
+- Worker 내부 API는 `/internal` 경로로 분리한다.
+- Worker는 HTTP Pull 방식으로 서버에 작업을 요청하며, Scheduler는 Worker에 직접 HTTP 요청을 보내지 않는다. 취소 명령은 Heartbeat 응답으로 전달한다. 향후 MQ 도입 가능성은 열어둔다.
+
+## 2. Web API
+
+### 프로젝트 관리
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| POST | `/projects` | ZIP 프로젝트 업로드 |
+| GET | `/projects` | 프로젝트 목록 |
+| GET | `/projects/{projectId}` | 프로젝트 상세 정보 |
+| GET | `/projects/{projectId}/scenes` | 프로젝트 Scene 목록 및 기본 프레임 범위 |
+
+`POST /projects`
+
+- Request: `multipart/form-data`
+  - `file`: Blender 프로젝트 ZIP
+- Response: `201 Created`
+
+```json
+{
+  "id": 1,
+  "name": "sample.zip",
+  "blendFiles": [
+    "scene/main.blend",
+    "scene/test.blend"
+  ]
+}
+```
+
+`GET /projects/{projectId}/scenes?blendFile=scene/main.blend`
+
+`.blend` 파일과 Scene 정보는 Render Worker와 분리된 Metadata 분석 책임에서 제공한다. 분석 기능의 서버 내부 모듈 또는 독립 프로세스 여부는 미정이며, 이 API는 내부 실행 구조를 규정하지 않는다.
+
+```json
+{
+  "scenes": [
+    {
+      "name": "Scene",
+      "startFrame": 1,
+      "endFrame": 120
+    }
+  ]
+}
+```
+
+### Job 관리
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| POST | `/jobs` | 렌더링 Job 생성 |
+| GET | `/jobs` | Job 목록 |
+| GET | `/jobs/{jobId}` | Job 상세 및 진행률 |
+| GET | `/jobs/{jobId}/tasks` | 프레임별 Task 상태 조회 |
+| POST | `/jobs/{jobId}/cancel` | Job 취소 요청 |
+| POST | `/jobs/{jobId}/retry` | 최종 실패 Task 재실행 |
+| DELETE | `/jobs/{jobId}` | 종료된 Job 및 결과물 삭제 |
+
+`POST /jobs`
+
+```json
+{
+  "projectId": 1,
+  "blendFile": "scene/main.blend",
+  "sceneName": "Scene",
+  "startFrame": 1,
+  "endFrame": 120
+}
+```
+
+Response: `201 Created`
+
+```json
+{
+  "jobId": 10,
+  "status": "PENDING",
+  "totalTasks": 120
+}
+```
+
+`GET /jobs/{jobId}`
+
+```json
+{
+  "id": 10,
+  "status": "RUNNING",
+  "totalTasks": 120,
+  "completedTasks": 45,
+  "failedTasks": 2,
+  "runningTasks": 2,
+  "pendingTasks": 71,
+  "progressPercent": 37.5
+}
+```
+
+`POST /jobs/{jobId}/retry`
+
+- Request: 없음
+- Response: `202 Accepted`
+- 서버가 재실행 가능한 실패 Task를 대상으로 처리한다. `execution_round` 기반 실행 주기 및 재시도 정책은 [상태 모델](state-model.md)을 따른다.
+
+### 결과물 관리
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| GET | `/jobs/{jobId}/outputs` | 생성된 결과물 목록 |
+| GET | `/jobs/{jobId}/outputs/{frame}/preview` | 프레임 미리보기 |
+| GET | `/jobs/{jobId}/outputs/{frame}/download` | 개별 프레임 다운로드 |
+| GET | `/jobs/{jobId}/outputs/download` | 전체 결과 ZIP 다운로드 |
+
+미리보기는 브라우저에서 표시 가능한 이미지 형식으로 반환한다. 다운로드에서는 원본 EXR/PNG를 유지한다.
+
+## 3. Worker Internal API
+
+### Worker 등록 및 상태
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| POST | `/internal/workers/register` | Worker 등록 |
+| POST | `/internal/workers/{workerId}/heartbeat` | 생존·가용 자원 보고, 활성 Attempt Lease 갱신 및 취소 명령 수신 |
+| POST | `/internal/tasks/claim` | 실행 가능한 Task 요청 |
+
+`POST /internal/workers/register`
+
+```json
+{
+  "name": "worker-01",
+  "cpuCores": 6,
+  "memoryBytes": 68719476736
+}
+```
+
+Response:
+
+```json
+{
+  "workerId": 1
+}
+```
+
+`POST /internal/workers/{workerId}/heartbeat`
+
+```json
+{
+  "availableSlots": 0,
+  "cpuUsagePercent": 35.2,
+  "memoryAvailableBytes": 42000000000,
+  "activeAttemptIds": [101]
+}
+```
+
+Response: `200 OK`
+
+```json
+{
+  "renewedLeases": [
+    {
+      "attemptId": 101,
+      "leaseExpiresAt": "2026-10-31T12:00:00Z"
+    }
+  ],
+  "rejectedAttemptIds": [],
+  "cancelAttemptIds": [101]
+}
+```
+
+- `activeAttemptIds`는 Worker가 보유한 활성 Attempt 목록이다. 서버는 요청 Worker에 할당되어 있고 현재 소유권과 Lease가 유효한 Attempt만 갱신한다.
+- `renewedLeases`는 갱신된 Attempt와 만료 시각을 반환한다. 만료되거나 소유권이 회수된 Attempt는 갱신하지 않으며, 갱신이 거부된 ID는 `rejectedAttemptIds`에 포함한다. Worker의 생존 보고만으로 소유권이 복구되지는 않는다.
+- `cancelAttemptIds`는 해당 Worker가 중단해야 할 Attempt 목록이다. Worker는 응답을 받아 대상 렌더링을 중단한다. Lease 갱신 여부와 취소 명령은 별개이며, 갱신된 Attempt에도 취소 명령이 전달될 수 있다.
+- 각 목록에 해당 항목이 없으면 빈 배열을 반환한다. Heartbeat 주기와 Lease 만료 시간은 미정이며, 예시 시각은 만료 간격을 규정하지 않는다.
+
+### Task 할당
+
+`POST /internal/tasks/claim`
+
+Request:
+
+```json
+{
+  "workerId": 1
+}
+```
+
+할당 성공: `200 OK`
+
+```json
+{
+  "taskId": 100,
+  "attemptId": 101,
+  "leaseExpiresAt": "2026-10-31T12:00:00Z",
+  "projectId": 1,
+  "blendFile": "scene/main.blend",
+  "sceneName": "Scene",
+  "frameNumber": 10,
+  "renderEngine": "CYCLES",
+  "device": "CPU"
+}
+```
+
+할당 시 Attempt는 `ASSIGNED`이며, 실제 렌더링 시작은 `/start`로 보고한다. 할당 가능한 작업이 없으면 `204 No Content`를 반환한다.
+
+### 실행 상태 보고
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| POST | `/internal/attempts/{attemptId}/start` | 렌더링 실행 시작 보고 |
+| POST | `/internal/attempts/{attemptId}/complete` | 결과 확정 요청 |
+| POST | `/internal/attempts/{attemptId}/fail` | 실행 실패 보고 |
+
+모든 실행 시도 API 요청에는 다음 헤더를 포함한다.
+
+```http
+X-Worker-Id: 1
+```
+
+서버는 요청 Worker와 Attempt의 연결, `TaskAttempt.id`와 `Task.current_attempt_id`의 일치 여부 및 Lease 유효성을 검증한다. 별도 Fencing Token은 사용하지 않는다. 오래된 Attempt는 결과나 Task 상태를 변경할 수 없으며, 유효하지 않은 소유권으로 변경을 요청하면 `409 Conflict`를 반환한다. Lease 갱신과 취소 명령 수신은 Heartbeat에서만 처리한다.
+
+`POST /internal/attempts/{attemptId}/start`
+
+- Request: 없음
+- Response: `204 No Content`
+- 유효한 Attempt의 실제 렌더링 시작을 보고하여 `ASSIGNED`에서 `RUNNING`으로 전환한다.
+
+`POST /internal/attempts/{attemptId}/fail`
+
+```json
+{
+  "failureReason": "RENDER_ERROR",
+  "errorMessage": "Blender process exited with code 1"
+}
+```
+
+Response: `204 No Content`
+
+### 프로젝트 및 결과물 전송
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| GET | `/internal/projects/{projectId}/archive` | 프로젝트 ZIP 다운로드 |
+| PUT | `/internal/attempts/{attemptId}/output` | 임시 렌더 결과 업로드 |
+| POST | `/internal/attempts/{attemptId}/complete` | 업로드한 결과 검증 및 확정 |
+
+`PUT /internal/attempts/{attemptId}/output`
+
+- Content-Type: `application/octet-stream`
+- Request Body: EXR 또는 PNG 바이너리
+- Response: `201 Created`
+- 파일은 Attempt별 임시 영역에 저장한다. 업로드 성공만으로 Task가 완료되거나 다운로드 대상이 되지는 않는다.
+
+`POST /internal/attempts/{attemptId}/complete`
+
+```json
+{
+  "fileFormat": "EXR"
+}
+```
+
+Response: `200 OK`
+
+```json
+{
+  "taskId": 100,
+  "status": "COMPLETED"
+}
+```
+
+확정 요청은 현재 소유권과 임시 파일의 유효성을 검증한 후 결과를 확정한다. 동일 Attempt의 중복 업로드·완료 요청으로 결과가 중복 확정되거나 기존 확정 결과가 덮어써져서는 안 된다. 확정 실패 시에도 파일과 DB 완료 상태의 정합성을 유지해야 한다. 중복 요청의 세부 응답 규약과 파일 저장·DB 변경 사이의 장애 대응 알고리즘은 미정이다.
+
+## 4. 오류 응답
+
+공통 오류 형식:
+
+```json
+{
+  "code": "TASK_OWNERSHIP_INVALID",
+  "message": "현재 실행 소유권이 유효하지 않습니다."
+}
+```
+
+| HTTP Status | 사용 상황 |
+|---|---|
+| 400 | 잘못된 요청 데이터 |
+| 404 | 존재하지 않는 리소스 |
+| 409 | 상태 충돌, 유효하지 않은 실행 소유권 |
+| 413 | 업로드 용량 제한 초과 |
+| 422 | 유효하지 않은 프로젝트 파일 또는 렌더링 입력 |
+| 500 | 서버 내부 오류 |
+| 503 | 일시적인 서비스 이용 불가 |
+
+## 5. 추가 설계 사항
+
+- Worker 인증 및 내부 API 접근 제어
+- 파일 업로드 크기 제한 및 전송 중단 처리
+- Heartbeat 주기와 Lease 만료 시간
+- 취소 명령 수신 후 중단 확인 보고 규약 및 Worker 무응답 처리
+- 중복 결과 제출의 세부 응답 규약 및 결과물 확정 실패 복구 방식
+- Job 목록 및 Task 목록 페이지네이션
+- Dashboard 실시간 갱신 방식 (Polling 또는 SSE)

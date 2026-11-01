@@ -1,0 +1,136 @@
+# RenderGrid — Job / Task State Model
+
+## 1. Task 상태
+
+Task는 Worker가 실행하는 최소 작업 단위이며, 초기에는 하나의 프레임을 하나의 Task로 관리한다.
+
+| 상태          | 설명                                |
+| ----------- | --------------------------------- |
+| `PENDING`   | 실행 대기 중이거나 재시도를 기다리는 상태           |
+| `RUNNING`   | Worker에 할당되어 실행 중인 상태             |
+| `COMPLETED` | 렌더링 결과가 정상적으로 저장·확정된 상태           |
+| `FAILED`    | 재시도가 소진되었거나 복구 불가능한 오류로 최종 실패한 상태 |
+| `CANCELLED` | Job 취소에 따라 실행이 중단되거나 취소된 상태       |
+
+### 상태 전이
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING
+
+    PENDING --> RUNNING: 작업 할당
+    RUNNING --> COMPLETED: 결과 확정
+    RUNNING --> PENDING: 자동 재시도
+    RUNNING --> FAILED: 최종 실패
+
+    PENDING --> CANCELLED: Job 취소
+    RUNNING --> CANCELLED: 실행 중단 확인
+```
+
+## 2. Job 상태
+
+Job은 사용자가 요청한 전체 렌더링 작업이며, 여러 Task로 구성된다.
+
+| 상태                    | 설명                                 |
+| --------------------- | ---------------------------------- |
+| `PENDING`             | 생성 후 실행을 기다리는 상태                   |
+| `RUNNING`             | 하나 이상의 Task가 실행되었고 전체 작업이 진행 중인 상태 |
+| `COMPLETED`           | 모든 Task가 성공한 상태                    |
+| `PARTIALLY_COMPLETED` | 일부 Task가 성공하고 나머지는 최종 실패한 상태       |
+| `FAILED`              | 모든 Task가 최종 실패한 상태                 |
+| `CANCELLING`          | 취소 요청을 받아 실행 중인 작업을 종료하는 상태        |
+| `CANCELLED`           | 취소 처리가 완료된 상태                      |
+
+### 상태 전이
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING
+
+    PENDING --> RUNNING: 첫 Task 할당
+
+    RUNNING --> COMPLETED: 전체 성공
+    RUNNING --> PARTIALLY_COMPLETED: 일부 성공 / 일부 실패
+    RUNNING --> FAILED: 전체 실패
+
+    PENDING --> CANCELLING: 취소 요청
+    RUNNING --> CANCELLING: 취소 요청
+    CANCELLING --> CANCELLED: 취소 처리 완료
+
+    PARTIALLY_COMPLETED --> RUNNING: 실패 Task 재실행
+    FAILED --> RUNNING: 실패 Task 재실행
+```
+
+Task가 모두 종료되었을 때 다음 규칙으로 Job 상태를 결정한다.
+
+- 전체 성공 → `COMPLETED`
+- 일부 성공, 일부 최종 실패 → `PARTIALLY_COMPLETED`
+- 전체 최종 실패 → `FAILED`
+- 취소 요청에 따른 종료 → `CANCELLED`
+
+아직 `PENDING` 또는 `RUNNING` 상태인 Task가 있다면 Job을 성공·실패 종료 상태로 확정하지 않는다.
+
+## 3. 실행 정책
+
+### 작업 할당
+
+- Worker는 HTTP Pull 방식으로 작업을 요청한다.
+- Scheduler는 실행 가능한 Task를 선택하고 작업 소유권을 부여한다.
+- 할당 시 TaskAttempt를 `ASSIGNED`로 생성하고 `Task.current_attempt_id`에 연결한다. 실제 렌더링 시작 시 Attempt를 `RUNNING`으로 전환하며, Task는 할당 시점부터 `RUNNING`이다.
+- 하나의 Task에는 동시에 최대 하나의 유효한 실행 소유권만 존재한다.
+- 소유권 검증은 `TaskAttempt.id`와 `Task.current_attempt_id`의 일치 여부 및 Lease 유효성을 기준으로 한다. 만료되거나 소유권이 회수된 Attempt는 결과를 확정할 수 없다.
+- 작업 할당과 상태 변경은 DB 트랜잭션으로 처리한다.
+
+### 실패 및 재시도
+
+- 일시적인 오류는 최초 실행 이후 최대 3회 자동 재시도한다. (최대 4회 실행)
+- Worker 장애와 렌더링 실패는 동일한 자동 재시도 횟수에 포함한다.
+- 재시도 시 Task를 `PENDING` 상태로 전환한다.
+- 각 실행 시도는 별도로 기록한다.
+- 재시도 횟수가 소진되거나 복구 불가능한 오류가 발생하면 `FAILED`로 확정한다.
+- `PARTIALLY_COMPLETED` 또는 `FAILED` Job에서는 사용자가 실패한 Task만 수동으로 재실행할 수 있다.
+- 수동 재실행 시 `execution_round`를 증가시키고 `retry_count`를 초기화하여 새 실행 주기를 기준으로 자동 재시도 횟수를 계산한다. 기존 Attempt 이력과 성공 결과물은 유지한다.
+
+### 작업 취소
+
+- 사용자가 취소를 요청하면 Job을 `CANCELLING`으로 전환한다.
+- 새로운 Task 할당을 중단한다.
+- `PENDING` Task는 `CANCELLED`로 변경한다.
+- `RUNNING` Task는 Worker의 Heartbeat 응답으로 대상 Attempt의 취소 명령을 전달하고 Blender 프로세스의 중단을 확인한 뒤 `CANCELLED`로 변경한다.
+- 모든 Task의 실행 또는 취소 처리가 끝나면 Job을 `CANCELLED`로 확정한다.
+- 이미 완료된 Task와 결과물은 유지한다.
+
+### Worker 장애 복구 (후속 단계)
+
+- Worker는 Heartbeat로 생존 상태와 가용 자원, 활성 Attempt를 보고하며, 서버는 같은 Heartbeat 처리에서 현재 소유권과 Lease가 유효한 활성 Attempt의 Lease를 갱신한다.
+- 만료되거나 소유권이 회수된 Attempt는 Heartbeat를 보내더라도 Lease를 갱신하지 않는다.
+- Scheduler는 Lease 만료를 통해 작업 소유권 상실을 감지한다.
+- 소유권이 상실된 Task는 재할당할 수 있도록 처리한다.
+- 이전 Worker가 뒤늦게 완료를 보고하더라도 유효하지 않은 실행 시도라면 거부한다.
+- Scheduler 재시작 이후에도 DB에 저장된 작업 상태를 기준으로 복구한다.
+
+### 결과물 확정
+
+- 결과물은 Attempt별 임시 파일로 저장한 후 소유권과 파일을 검증하여 확정한다.
+- 오래된 Attempt의 제출은 현재 결과물이나 Task 상태를 변경할 수 없다.
+- 동일 Attempt의 중복 제출은 결과를 중복 확정하지 않으며, 확정 실패 시에도 검증된 결과물과 Task 완료 상태의 정합성을 유지해야 한다.
+- 파일 저장과 DB 상태 변경 사이의 장애 대응 및 중복 제출 처리의 구체적인 구현 알고리즘은 미정이다.
+
+## 4. 핵심 불변식
+
+| ID      | 불변식                                                   |
+| ------- | ----------------------------------------------------- |
+| INV-001 | 하나의 Task에는 최대 하나의 유효한 실행 소유권만 존재한다.                   |
+| INV-002 | 현재 유효한 실행 소유권을 가진 실행 시도만 Task 결과를 확정할 수 있다.           |
+| INV-003 | `COMPLETED` Task에는 검증된 결과물이 존재해야 한다.                  |
+| INV-004 | `CANCELLING` 또는 `CANCELLED` Job에는 새로운 Task를 할당하지 않는다. |
+| INV-005 | 동일 실행 시도의 중복 완료 보고는 결과를 중복 확정하지 않는다.                  |
+| INV-006 | 하나의 Task 실패가 다른 Task의 완료 결과를 무효화하지 않는다.               |
+| INV-007 | Job의 최종 상태는 포함된 Task들의 상태 및 취소 여부와 일치해야 한다.           |
+
+## 5. 추후 결정할 사항
+
+- Heartbeat 주기와 Lease 만료 시간
+- 취소 요청 이후 Worker가 응답하지 않을 때의 처리 방식
+- 재시도 대기 시간 및 Backoff 정책
+- 결과물 저장과 DB 완료 처리 사이의 장애 대응 방식
