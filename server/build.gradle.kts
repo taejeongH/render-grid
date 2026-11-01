@@ -8,11 +8,31 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 dependencies {
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
     implementation("org.springframework.boot:spring-boot-starter-webmvc")
-    implementation("org.springframework.boot:spring-boot-starter-jdbc")
+    implementation("org.springframework.boot:spring-boot-starter-data-jpa")
+    implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
+    compileOnly("org.projectlombok:lombok")
+    annotationProcessor(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
+    annotationProcessor("org.projectlombok:lombok")
     runtimeOnly("org.postgresql:postgresql")
+    runtimeOnly("org.flywaydb:flyway-database-postgresql")
     testImplementation("org.springframework.boot:spring-boot-starter-test")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test { useJUnitPlatform { excludeTags("postgres") } }
+
+tasks.register<Test>("integrationTest") {
+    description = "실제 PostgreSQL에서 스키마와 JPA 저장 계층을 검증한다."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("postgres") }
+    shouldRunAfter(tasks.test)
+    outputs.upToDateWhen { false }
+    doFirst {
+        require(!System.getenv("TEST_DB_URL").isNullOrBlank()) { "TEST_DB_URL 환경 변수를 설정해야 합니다." }
+        require(!System.getenv("TEST_DB_USERNAME").isNullOrBlank()) { "TEST_DB_USERNAME 환경 변수를 설정해야 합니다." }
+        require(!System.getenv("TEST_DB_PASSWORD").isNullOrBlank()) { "TEST_DB_PASSWORD 환경 변수를 설정해야 합니다." }
+    }
+}

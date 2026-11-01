@@ -19,7 +19,7 @@ final class WorkerWorkspace implements AutoCloseable {
         try {
             lock = channel.tryLock();
             if (lock == null) {
-                throw new IOException("Worker workspace is already in use: " + directory);
+                throw new IOException("Worker 작업 디렉터리를 이미 사용 중입니다: " + directory);
             }
         } catch (IOException | OverlappingFileLockException e) {
             try {

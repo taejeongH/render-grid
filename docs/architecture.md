@@ -81,6 +81,7 @@ MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 
 | Backend / Scheduler | Java 21, Spring Boot |
 | Worker | Java 독립 프로세스 |
 | Database | PostgreSQL |
+| Persistence / Migration | Spring Data JPA / Flyway |
 | Communication | HTTP REST API (Pull) |
 | Rendering | Blender Cycles (CPU) |
 | File Storage | Local File System |
