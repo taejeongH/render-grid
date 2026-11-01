@@ -158,7 +158,7 @@ class PersistenceIntegrationTest {
                 case "missing-project" -> sql.update("UPDATE job SET project_id = -1 WHERE id = ?", f.job.getId());
                 case "missing-worker" -> sql.update("UPDATE task_attempt SET worker_id = -1 WHERE id = ?", f.attempt.getId());
                 case "missing-task" -> sql.update("UPDATE task_attempt SET task_id = -1 WHERE id = ?", f.attempt.getId());
-                default -> throw new IllegalArgumentException(scenario);
+                default -> throw new IllegalArgumentException("정의되지 않은 테스트 시나리오입니다: " + scenario);
             }
             return null;
         }));

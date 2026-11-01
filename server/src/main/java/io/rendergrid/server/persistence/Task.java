@@ -62,7 +62,7 @@ public class Task {
     // 순환 참조는 Task와 Attempt를 저장한 후 연결하며, DB 복합 외래 키로도 소속을 검증한다.
     public void referenceAttempt(TaskAttempt attempt) {
         if (id == null || attempt.getId() == null || !id.equals(attempt.getTaskId())) {
-            throw new IllegalArgumentException("Attempt must be persisted and belong to this Task");
+            throw new IllegalArgumentException("Attempt는 저장된 상태여야 하며 현재 Task에 속해야 합니다.");
         }
         currentAttemptId = attempt.getId();
     }

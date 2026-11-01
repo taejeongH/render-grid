@@ -31,8 +31,8 @@ tasks.register<Test>("integrationTest") {
     shouldRunAfter(tasks.test)
     outputs.upToDateWhen { false }
     doFirst {
-        require(!System.getenv("TEST_DB_URL").isNullOrBlank()) { "TEST_DB_URL is required" }
-        require(!System.getenv("TEST_DB_USERNAME").isNullOrBlank()) { "TEST_DB_USERNAME is required" }
-        require(!System.getenv("TEST_DB_PASSWORD").isNullOrBlank()) { "TEST_DB_PASSWORD is required" }
+        require(!System.getenv("TEST_DB_URL").isNullOrBlank()) { "TEST_DB_URL 환경 변수를 설정해야 합니다." }
+        require(!System.getenv("TEST_DB_USERNAME").isNullOrBlank()) { "TEST_DB_USERNAME 환경 변수를 설정해야 합니다." }
+        require(!System.getenv("TEST_DB_PASSWORD").isNullOrBlank()) { "TEST_DB_PASSWORD 환경 변수를 설정해야 합니다." }
     }
 }
