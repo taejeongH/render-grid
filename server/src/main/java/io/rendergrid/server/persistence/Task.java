@@ -2,7 +2,12 @@ package io.rendergrid.server.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "task")
 public class Task {
@@ -35,8 +40,6 @@ public class Task {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
-    protected Task() {}
-
     public Task(
             Long jobId,
             int frameNumber,
@@ -55,16 +58,6 @@ public class Task {
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
-
-    public Long getId() { return id; }
-    public Long getJobId() { return jobId; }
-    public int getFrameNumber() { return frameNumber; }
-    public TaskStatus getStatus() { return status; }
-    public int getExecutionRound() { return executionRound; }
-    public int getRetryCount() { return retryCount; }
-    public Long getCurrentAttemptId() { return currentAttemptId; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getUpdatedAt() { return updatedAt; }
 
     // 순환 참조는 Task와 Attempt를 저장한 후 연결하며, DB 복합 외래 키로도 소속을 검증한다.
     public void referenceAttempt(TaskAttempt attempt) {

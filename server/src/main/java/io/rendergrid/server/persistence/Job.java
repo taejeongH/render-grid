@@ -2,7 +2,12 @@ package io.rendergrid.server.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "job")
 public class Job {
@@ -38,8 +43,6 @@ public class Job {
     @Column(name = "finished_at", nullable = true)
     private Instant finishedAt;
 
-    protected Job() {}
-
     public Job(
             Long projectId,
             String blendFilePath,
@@ -61,14 +64,4 @@ public class Job {
         this.finishedAt = finishedAt;
     }
 
-    public Long getId() { return id; }
-    public Long getProjectId() { return projectId; }
-    public String getBlendFilePath() { return blendFilePath; }
-    public String getSceneName() { return sceneName; }
-    public int getStartFrame() { return startFrame; }
-    public int getEndFrame() { return endFrame; }
-    public JobStatus getStatus() { return status; }
-    public Instant getCreatedAt() { return createdAt; }
-    public Instant getStartedAt() { return startedAt; }
-    public Instant getFinishedAt() { return finishedAt; }
 }

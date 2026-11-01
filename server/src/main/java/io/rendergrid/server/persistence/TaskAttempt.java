@@ -2,7 +2,12 @@ package io.rendergrid.server.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
@@ -44,8 +49,6 @@ public class TaskAttempt {
     @Column(name = "error_message", nullable = true, columnDefinition = "text")
     private String errorMessage;
 
-    protected TaskAttempt() {}
-
     public TaskAttempt(
             Long taskId,
             Long workerId,
@@ -71,16 +74,4 @@ public class TaskAttempt {
         this.errorMessage = errorMessage;
     }
 
-    public Long getId() { return id; }
-    public Long getTaskId() { return taskId; }
-    public Long getWorkerId() { return workerId; }
-    public int getExecutionRound() { return executionRound; }
-    public int getAttemptNumber() { return attemptNumber; }
-    public AttemptStatus getStatus() { return status; }
-    public Instant getLeaseExpiresAt() { return leaseExpiresAt; }
-    public Instant getAssignedAt() { return assignedAt; }
-    public Instant getStartedAt() { return startedAt; }
-    public Instant getFinishedAt() { return finishedAt; }
-    public String getFailureReason() { return failureReason; }
-    public String getErrorMessage() { return errorMessage; }
 }

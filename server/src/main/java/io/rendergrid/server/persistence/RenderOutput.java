@@ -2,7 +2,12 @@ package io.rendergrid.server.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "render_output")
 public class RenderOutput {
@@ -28,8 +33,6 @@ public class RenderOutput {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected RenderOutput() {}
-
     public RenderOutput(
             Long taskId,
             Long attemptId,
@@ -45,11 +48,4 @@ public class RenderOutput {
         this.createdAt = createdAt;
     }
 
-    public Long getId() { return id; }
-    public Long getTaskId() { return taskId; }
-    public Long getAttemptId() { return attemptId; }
-    public String getStoragePath() { return storagePath; }
-    public String getFileFormat() { return fileFormat; }
-    public long getFileSize() { return fileSize; }
-    public Instant getCreatedAt() { return createdAt; }
 }

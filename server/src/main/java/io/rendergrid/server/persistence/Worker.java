@@ -2,7 +2,12 @@ package io.rendergrid.server.persistence;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
 
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @Entity
 @Table(name = "worker")
 public class Worker {
@@ -28,8 +33,6 @@ public class Worker {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    protected Worker() {}
-
     public Worker(
             String name,
             String status,
@@ -45,11 +48,4 @@ public class Worker {
         this.createdAt = createdAt;
     }
 
-    public Long getId() { return id; }
-    public String getName() { return name; }
-    public String getStatus() { return status; }
-    public Integer getCpuCores() { return cpuCores; }
-    public Long getMemoryBytes() { return memoryBytes; }
-    public Instant getLastHeartbeatAt() { return lastHeartbeatAt; }
-    public Instant getCreatedAt() { return createdAt; }
 }
