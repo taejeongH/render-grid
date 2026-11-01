@@ -1,0 +1,212 @@
+package io.rendergrid.server.project;
+
+import io.rendergrid.server.RenderGridProperties;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.concurrent.*;
+import org.apache.commons.compress.archivers.zip.*;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.util.unit.DataSize;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class ProjectStorageTest {
+    @TempDir Path root;
+
+    ProjectStorage storage(long archive, long expanded, int entries) {
+        return new ProjectStorage(new RenderGridProperties(root.resolve("projects"), root.resolve("outputs"),
+                root.resolve("analysis"), "blender"), new ProjectUploadProperties(DataSize.ofBytes(archive),
+                DataSize.ofBytes(expanded), entries));
+    }
+
+    static MockMultipartFile upload(byte[] data) {
+        return new MockMultipartFile("file", "sample.zip", "application/zip", data);
+    }
+
+    static byte[] zip(String... names) throws IOException {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipArchiveOutputStream(bytes)) {
+            for (String name : names) {
+                zip.putArchiveEntry(new ZipArchiveEntry(name));
+                if (!name.endsWith("/")) zip.write(("data:" + name).getBytes(StandardCharsets.UTF_8));
+                zip.closeArchiveEntry();
+            }
+        }
+        return bytes.toByteArray();
+    }
+
+    void assertEmpty() throws IOException {
+        Path projects = root.resolve("projects");
+        if (Files.exists(projects)) {
+            try (var children = Files.list(projects)) { assertEquals(0, children.count()); }
+        }
+    }
+
+    @Test
+    void retainsOriginalArchiveAndRelativeAssetsAcrossStorageRestart() throws Exception {
+        byte[] original = zip("scene/", "scene/main.blend", "test.blend", "textures/color.png");
+        var storage = storage(10000, 10000, 10);
+        var result = storage.store(upload(original));
+        assertEquals(List.of("scene/main.blend", "test.blend"), result.blendFiles());
+        Path archive = storage.archive(result.archivePath());
+        assertArrayEquals(original, Files.readAllBytes(archive));
+        assertEquals("data:textures/color.png", Files.readString(archive.getParent().resolve("files/textures/color.png")));
+        var restarted = storage(10000, 10000, 10);
+        assertEquals(result.blendFiles(), restarted.blendFiles(result.archivePath()));
+        assertArrayEquals(original, Files.readAllBytes(restarted.archive(result.archivePath())));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"../escape.blend", "a/../../escape.blend", "/absolute.blend", "C:/escape.blend",
+            "//server/share/file.blend", "a/../escape.blend", "a/./file.blend", "a//file.blend", "a/file.blend:ads",
+            "a/NUL.blend", "a/CON.blend", "a/trailing./file.blend", "a/trailing /file.blend"})
+    void rejectsUnsafePathsAndCleansAllFiles(String name) throws Exception {
+        var failure = assertThrows(ProjectException.class,
+                () -> storage(10000, 10000, 10).store(upload(zip("valid.blend", name))));
+        assertEquals(422, failure.getStatus().value());
+        assertEmpty();
+        assertFalse(Files.exists(root.resolve("escape.blend")));
+    }
+
+    @Test
+    void rejectsDuplicateCaseCollisionsAndFileDirectoryConflicts() throws Exception {
+        for (String[] names : List.of(new String[]{"a.blend", "a.blend"},
+                new String[]{"A.blend", "a.blend"}, new String[]{"a", "a/main.blend"},
+                new String[]{"a/main.blend", "a"}, new String[]{"A/one.blend", "a/two.blend"})) {
+            assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(zip(names))));
+            assertEmpty();
+        }
+    }
+
+    @Test
+    void rejectsLinksAndSpecialFiles() throws Exception {
+        for (int mode : new int[]{UnixStat.LINK_FLAG | 0777, 0010000 | 0644}) {
+            var bytes = new ByteArrayOutputStream();
+            try (var zip = new ZipArchiveOutputStream(bytes)) {
+                var link = new ZipArchiveEntry("escape.blend");
+                link.setUnixMode(mode);
+                zip.putArchiveEntry(link);
+                zip.write("../../outside".getBytes(StandardCharsets.UTF_8));
+                zip.closeArchiveEntry();
+            }
+            assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(bytes.toByteArray())));
+            assertEmpty();
+        }
+    }
+
+    @Test
+    void rejectsInvalidTruncatedEmptyAndBlendlessArchives() throws Exception {
+        byte[] valid = zip("main.blend");
+        for (byte[] bytes : List.of(new byte[0], "not zip".getBytes(StandardCharsets.UTF_8),
+                Arrays.copyOf(valid, valid.length / 2), zip(), zip("textures/color.png"))) {
+            assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(bytes)));
+            assertEmpty();
+        }
+    }
+
+    @Test
+    void rejectsCrcMismatchAndForgedExpandedSize() throws Exception {
+        byte[] valid = zip("main.blend");
+        int central = signature(valid, new byte[]{0x50, 0x4b, 0x01, 0x02});
+        byte[] wrongCrc = valid.clone();
+        wrongCrc[central + 16] ^= 0x01;
+        assertThrows(ProjectException.class, () -> storage(10000, 10000, 10).store(upload(wrongCrc)));
+        assertEmpty();
+        byte[] wrongSize = valid.clone();
+        Arrays.fill(wrongSize, central + 24, central + 28, (byte) 0);
+        var failure = assertThrows(ProjectException.class, () -> storage(10000, 5, 10).store(upload(wrongSize)));
+        assertEquals(413, failure.getStatus().value());
+        assertEmpty();
+    }
+
+    private static int signature(byte[] data, byte[] signature) {
+        for (int i = 0; i <= data.length - signature.length; i++) {
+            if (Arrays.equals(data, i, i + signature.length, signature, 0, signature.length)) return i;
+        }
+        throw new IllegalArgumentException("테스트 ZIP에 중앙 디렉터리가 없습니다.");
+    }
+
+    @Test
+    void enforcesArchiveExpandedAndEntryLimitsIncludingExactBoundaries() throws Exception {
+        byte[] bytes = zip("a.blend", "b.blend");
+        for (ProjectStorage storage : List.of(storage(bytes.length - 1, 10000, 10),
+                storage(10000, 23, 10), storage(10000, 10000, 1))) {
+            assertEquals(413, assertThrows(ProjectException.class, () -> storage.store(upload(bytes))).getStatus().value());
+            assertEmpty();
+        }
+        var exact = storage(bytes.length, 24, 2).store(upload(bytes));
+        assertEquals(2, exact.blendFiles().size());
+    }
+
+    @Test
+    void countsArchiveBytesEvenWhenReportedLengthIsWrong() throws Exception {
+        byte[] bytes = zip("a.blend");
+        var inaccurate = new MockMultipartFile("file", "sample.zip", "application/zip", bytes) {
+            @Override public long getSize() { return 1; }
+        };
+        assertEquals(413, assertThrows(ProjectException.class,
+                () -> storage(bytes.length - 1, 10000, 10).store(inaccurate)).getStatus().value());
+        assertEmpty();
+    }
+
+    @Test
+    void cleansPartialCopyOnTransferFailureWithoutHidingCause() throws Exception {
+        var interrupted = new MockMultipartFile("file", "sample.zip", "application/zip", new byte[]{1}) {
+            @Override public InputStream getInputStream() {
+                return new InputStream() {
+                    int reads;
+                    @Override public int read() throws IOException {
+                        if (++reads > 4) throw new IOException("테스트 전송 중단");
+                        return 1;
+                    }
+                    @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+                        bytes[offset] = (byte) read();
+                        return 1;
+                    }
+                };
+            }
+        };
+        var failure = assertThrows(IOException.class, () -> storage(10000, 10000, 10).store(interrupted));
+        assertEquals("테스트 전송 중단", failure.getMessage());
+        assertEmpty();
+    }
+
+    @Test
+    void isolatesConcurrentUploadsWithTheSameName() throws Exception {
+        var storage = storage(10000, 10000, 10);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var first = executor.submit(() -> storage.store(upload(zip("main.blend"))));
+            var second = executor.submit(() -> storage.store(upload(zip("main.blend"))));
+            var a = first.get(10, TimeUnit.SECONDS);
+            var b = second.get(10, TimeUnit.SECONDS);
+            assertNotEquals(a.archivePath(), b.archivePath());
+            assertTrue(Files.exists(storage.archive(a.archivePath())));
+            assertTrue(Files.exists(storage.archive(b.archivePath())));
+        }
+    }
+
+    @Test
+    void rejectsStoredPathsOutsideRoot() {
+        var storage = storage(10000, 10000, 10);
+        assertThrows(IOException.class, () -> storage.archive("../outside.zip"));
+        assertThrows(IOException.class, () -> storage.archive(root.resolve("outside.zip").toString()));
+    }
+
+    @Test
+    void supportsZip64ArchivesWithoutLargeTestFixtures() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipArchiveOutputStream(bytes)) {
+            zip.setUseZip64(Zip64Mode.Always);
+            zip.putArchiveEntry(new ZipArchiveEntry("main.blend"));
+            zip.write(new byte[]{1});
+            zip.closeArchiveEntry();
+        }
+        assertEquals(List.of("main.blend"), storage(10000, 10000, 10).store(upload(bytes.toByteArray())).blendFiles());
+    }
+}

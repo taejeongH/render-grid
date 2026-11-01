@@ -1,6 +1,7 @@
 package io.rendergrid.server.persistence;
 
 import io.rendergrid.server.ServerApplication;
+import io.rendergrid.server.project.ProjectService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityManagerFactory;
 import org.springframework.orm.jpa.EntityManagerFactoryUtils;
@@ -22,6 +23,10 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
+import java.io.ByteArrayOutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.springframework.mock.web.MockMultipartFile;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -194,5 +199,30 @@ class PersistenceIntegrationTest {
         assertEquals("output.exr", repository(RenderOutputRepository.class).findById(ids[5]).orElseThrow().getStoragePath());
         assertEquals(1, context.getBean(JdbcTemplate.class)
                 .queryForObject("SELECT count(*) FROM flyway_schema_history WHERE version = '1' AND success", Integer.class));
+    }
+
+    @Test
+    void retainsUploadedProjectAndReusesItForMultipleJobsAcrossRestart() throws Exception {
+        var bytes = new ByteArrayOutputStream();
+        try (var zip = new ZipOutputStream(bytes)) {
+            zip.putNextEntry(new ZipEntry("scene/main.blend"));
+            zip.write(new byte[]{1, 2, 3});
+            zip.closeEntry();
+        }
+        var service = context.getBean(ProjectService.class);
+        var project = service.upload(new MockMultipartFile("file", "sample.zip", "application/zip", bytes.toByteArray()));
+        Job first = repository(JobRepository.class).saveAndFlush(new Job(project.id(), "scene/main.blend", "Scene",
+                1, 2, JobStatus.PENDING, NOW, null, null));
+        Job second = repository(JobRepository.class).saveAndFlush(new Job(project.id(), "scene/main.blend", "Scene",
+                3, 4, JobStatus.PENDING, NOW, null, null));
+        Path originalArchive = service.archive(project.id()).path();
+        context.close();
+        context = openContext();
+        service = context.getBean(ProjectService.class);
+        assertEquals(java.util.List.of("scene/main.blend"), service.detail(project.id()).blendFiles());
+        assertArrayEquals(bytes.toByteArray(), Files.readAllBytes(service.archive(project.id()).path()));
+        assertEquals(project.id(), repository(JobRepository.class).findById(first.getId()).orElseThrow().getProjectId());
+        assertEquals(project.id(), repository(JobRepository.class).findById(second.getId()).orElseThrow().getProjectId());
+        assertEquals(originalArchive, service.archive(project.id()).path());
     }
 }
