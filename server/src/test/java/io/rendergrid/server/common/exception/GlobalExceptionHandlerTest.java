@@ -33,9 +33,14 @@ class GlobalExceptionHandlerTest {
         final IOException infrastructureFailure = new IOException("테스트 저장 장애", new IOException("원본 디스크 오류"));
         final MultipartException multipartFailure = new MultipartException("테스트 multipart 저장 장애",
                 new FileSystemException("테스트 임시 파일"));
+        final IOException validationCause = new IOException("테스트 내부 ZIP 오류: /private/project/archive.zip");
+        final BusinessException businessFailure = new BusinessException(ProjectErrorCode.PROJECT_INVALID_ARCHIVE, validationCause);
 
         @GetMapping("/business")
         void business() { throw new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND); }
+
+        @GetMapping("/business-with-cause")
+        void businessWithCause() { throw businessFailure; }
 
         @GetMapping("/infrastructure")
         void infrastructure() throws IOException { throw infrastructureFailure; }
@@ -80,6 +85,30 @@ class GlobalExceptionHandlerTest {
             assertSame(controller.infrastructureFailure, logged);
             assertEquals("원본 디스크 오류", logged.getCause().getMessage());
             assertSame(cleanup, logged.getSuppressed()[0]);
+        } finally {
+            logger.detachAppender(appender);
+            appender.stop();
+        }
+    }
+
+    @Test
+    void preservesBusinessCauseAndLogsItWithoutExposingInternalDetails() throws Exception {
+        Logger logger = (Logger) LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        var appender = new ListAppender<ILoggingEvent>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            mvc.perform(get("/errors/business-with-cause")).andExpect(status().isUnprocessableEntity())
+                    .andExpect(jsonPath("$.code").value("PROJECT_INVALID_ARCHIVE"))
+                    .andExpect(jsonPath("$.message").value("비어 있지 않은 올바른 ZIP 파일을 업로드해야 합니다."))
+                    .andExpect(jsonPath("$.cause").doesNotExist()).andExpect(jsonPath("$.stackTrace").doesNotExist())
+                    .andExpect(result -> assertSame(controller.businessFailure, result.getResolvedException()));
+            assertSame(controller.validationCause, controller.businessFailure.getCause());
+            var logged = appender.list.stream().map(ILoggingEvent::getThrowableProxy)
+                    .filter(ThrowableProxy.class::isInstance).map(ThrowableProxy.class::cast)
+                    .map(ThrowableProxy::getThrowable).findFirst().orElseThrow();
+            assertSame(controller.businessFailure, logged);
+            assertSame(controller.validationCause, logged.getCause());
         } finally {
             logger.detachAppender(appender);
             appender.stop();

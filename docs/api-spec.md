@@ -48,7 +48,7 @@
 - ZIP 중앙 디렉터리와 항목 데이터의 크기·CRC를 확인한다. 실제 복사·압축 해제 바이트 수도 제한하며 ZIP64를 지원한다.
 - ZIP 항목은 `/`로 구분한 상대 경로만 허용한다. 절대 경로, 상위·현재 경로 요소, 링크·특수 파일, 암호화·지원하지 않는 압축, 중복·대소문자 충돌 경로, 실행 환경에 따라 다르게 해석되는 이름(드라이브·대체 데이터 스트림·Windows 예약 이름 등)을 거부한다.
 - 원본 ZIP과 압축 해제한 파일은 프로젝트별로 분리 보관하며 검증 후 DB에 등록한다. 전송 중단·검증 실패·DB 등록 실패 시 해당 요청의 임시 파일을 정리한다. 재개 업로드는 지원하지 않으며 처음부터 다시 전송한다. 성공 응답을 받지 못한 요청의 재전송은 별도 프로젝트를 생성할 수 있다.
-- multipart 파싱 단계의 파일·요청 크기 초과는 `413 UPLOAD_LIMIT_EXCEEDED`, 프로젝트 검증 단계의 크기·압축 해제·항목 수 초과는 `413 PROJECT_LIMIT_EXCEEDED`를 반환한다. 유효하지 않은 ZIP·프로젝트 경로는 `422 PROJECT_INVALID`, 요청 형식 오류는 `400 INVALID_REQUEST`이다.
+- multipart 파싱 단계의 파일·요청 크기 초과는 `413 UPLOAD_LIMIT_EXCEEDED`, 프로젝트 검증 단계의 크기·압축 해제·항목 수 초과는 `413 PROJECT_LIMIT_EXCEEDED`를 반환한다. 유효하지 않은 프로젝트 입력은 원인에 따라 `422` 오류를 반환하며 코드는 [오류 응답](#4-오류-응답)을 따른다. 요청 형식 오류는 `400 INVALID_REQUEST`이다.
 - ZIP 외부의 절대 경로 에셋 참조는 지원하지 않는다. ZIP 내부 상대 경로를 유지하며 실제 에셋 참조·누락 검출은 Metadata 분석과 연결한다.
 
 `GET /projects`
@@ -334,7 +334,21 @@ Response: `200 OK`
 | 500 | 서버 내부 오류 |
 | 503 | 일시적인 서비스 이용 불가 |
 
-공통 요청·HTTP 형식 오류는 `INVALID_REQUEST`, multipart 업로드 제한 초과는 `UPLOAD_LIMIT_EXCEEDED`, 처리하지 못한 서버 장애는 `INTERNAL_SERVER_ERROR` 코드를 사용한다. 도메인 검증·조회 실패는 `PROJECT_INVALID`, `PROJECT_LIMIT_EXCEEDED`, `PROJECT_NOT_FOUND` 등 해당 도메인 코드를 사용한다. 파일 I/O·DB 장애는 `500 INTERNAL_SERVER_ERROR`로 반환하며 원본 예외 메시지·스택과 내부 경로는 HTTP 응답에 포함하지 않고 서버 로그에 보존한다.
+공통 요청·HTTP 형식 오류는 `INVALID_REQUEST`, multipart 업로드 제한 초과는 `UPLOAD_LIMIT_EXCEEDED`, 처리하지 못한 서버 장애는 `INTERNAL_SERVER_ERROR` 코드를 사용한다. 도메인 검증·조회 실패는 해당 도메인 코드를 사용한다. 파일 I/O·DB 장애는 `500 INTERNAL_SERVER_ERROR`로 반환하며 원본 예외 메시지·스택과 내부 경로는 HTTP 응답에 포함하지 않고 서버 로그에 보존한다. 비즈니스 오류 응답의 `message`는 오류 코드에 정의된 고정 메시지이다.
+
+프로젝트 오류 코드:
+
+| 코드 | HTTP Status | 실패 원인 |
+|---|---|---|
+| `PROJECT_FILENAME_REQUIRED` | 422 | 업로드 파일 이름이 제공되지 않음 |
+| `PROJECT_INVALID_FILENAME` | 422 | 빈 이름, 255자 초과, 제어 문자 또는 `.zip`이 아닌 확장자 |
+| `PROJECT_INVALID_ARCHIVE` | 422 | 빈 업로드, 잘못된 ZIP 형식, 손상된 압축 데이터 또는 크기·CRC 불일치 |
+| `PROJECT_UNSUPPORTED_ARCHIVE_ENTRY` | 422 | 링크·특수 파일·암호화·지원하지 않는 압축 항목 |
+| `PROJECT_INVALID_ARCHIVE_PATH` | 422 | 절대·상위 경로, 허용되지 않는 파일 이름 등 유효하지 않은 ZIP 내부 경로 |
+| `PROJECT_ARCHIVE_PATH_CONFLICT` | 422 | 중복·대소문자 충돌·파일과 디렉터리 간 경로 충돌 |
+| `PROJECT_BLEND_FILE_NOT_FOUND` | 422 | 정상 ZIP 내부에 `.blend` 파일이 없음 |
+| `PROJECT_LIMIT_EXCEEDED` | 413 | 프로젝트 업로드·압축 해제 크기 또는 ZIP 항목 수 제한 초과 |
+| `PROJECT_NOT_FOUND` | 404 | 해당 ID의 프로젝트가 없음 |
 
 ## 5. 추가 설계 사항
 

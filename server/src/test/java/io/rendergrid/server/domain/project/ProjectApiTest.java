@@ -85,7 +85,7 @@ class ProjectApiTest {
     @Test
     void doesNotRegisterInvalidProjectsAndReturnsStructuredErrors() throws Exception {
         mvc.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(new byte[]{1, 2})))
-                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("PROJECT_INVALID"));
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("PROJECT_INVALID_ARCHIVE"));
         verifyNoInteractions(projects);
         assertEmpty();
         mvc.perform(multipart("/api/v1/projects")).andExpect(status().isBadRequest())
@@ -107,6 +107,38 @@ class ProjectApiTest {
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         servletLimit.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(new byte[]{1})))
                 .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("UPLOAD_LIMIT_EXCEEDED"));
+    }
+
+    @Test
+    void distinguishesMissingAndInvalidFilenamesWithoutChangingValidation() throws Exception {
+        byte[] bytes = ProjectStorageTest.zip("main.blend");
+        var missingName = new MockMultipartFile("file", "sample.zip", "application/zip", bytes) {
+            @Override public String getOriginalFilename() { return null; }
+        };
+        mvc.perform(multipart("/api/v1/projects").file(missingName))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("PROJECT_FILENAME_REQUIRED"))
+                .andExpect(jsonPath("$.message").value("업로드 파일 이름이 필요합니다."));
+        for (String name : new String[]{"", "sample.blend", "folder/", "bad\nname.zip", "a".repeat(252) + ".zip"}) {
+            mvc.perform(multipart("/api/v1/projects").file(new MockMultipartFile("file", name, "application/zip", bytes)))
+                    .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("PROJECT_INVALID_FILENAME"))
+                    .andExpect(jsonPath("$.message").value("255자 이하의 .zip 파일 이름을 사용해야 합니다."));
+        }
+        verifyNoInteractions(projects);
+        assertEmpty();
+    }
+
+    @Test
+    void returnsSpecificCodesForArchiveValidationFailures() throws Exception {
+        for (var scenario : Map.of(
+                "PROJECT_INVALID_ARCHIVE", new byte[0],
+                "PROJECT_BLEND_FILE_NOT_FOUND", ProjectStorageTest.zip("textures/color.png"),
+                "PROJECT_INVALID_ARCHIVE_PATH", ProjectStorageTest.zip("../main.blend"),
+                "PROJECT_ARCHIVE_PATH_CONFLICT", ProjectStorageTest.zip("main.blend", "MAIN.blend")).entrySet()) {
+            mvc.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(scenario.getValue())))
+                    .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value(scenario.getKey()));
+            assertEmpty();
+        }
+        verifyNoInteractions(projects);
     }
 
     @Test

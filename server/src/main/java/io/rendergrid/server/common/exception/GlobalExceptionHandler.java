@@ -21,7 +21,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             log.warn("비즈니스 요청 처리 또는 정리 중 오류가 발생했습니다.", failure);
         }
         ErrorCode code = failure.getErrorCode();
-        return ResponseEntity.status(code.getStatus()).body(new ApiError(code.getCode(), failure.getMessage()));
+        return ResponseEntity.status(code.getStatus()).body(new ApiError(code.getCode(), code.getMessage()));
     }
 
     @ExceptionHandler(MultipartException.class)

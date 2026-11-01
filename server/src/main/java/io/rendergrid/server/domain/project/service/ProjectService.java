@@ -31,12 +31,12 @@ public class ProjectService {
 
     public ProjectResponse upload(MultipartFile file) throws IOException {
         String name = file.getOriginalFilename();
-        if (name == null) throw new BusinessException(PROJECT_INVALID, "업로드 파일 이름이 필요합니다.");
+        if (name == null) throw new BusinessException(PROJECT_FILENAME_REQUIRED);
         name = name.replace('\\', '/');
         name = name.substring(name.lastIndexOf('/') + 1);
         if (name.isBlank() || name.length() > 255 || name.chars().anyMatch(c -> c < 32)
                 || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".zip")) {
-            throw new BusinessException(PROJECT_INVALID, "255자 이하의 .zip 파일 이름을 사용해야 합니다.");
+            throw new BusinessException(PROJECT_INVALID_FILENAME);
         }
         var stored = storage.store(file);
         String projectName = name;
