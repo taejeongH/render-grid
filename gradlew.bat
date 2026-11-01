@@ -17,18 +17,13 @@
 @rem
 
 @if "%DEBUG%"=="" @echo off
-@rem ##########################################################################
-@rem
-@rem  gradlew startup script for Windows
-@rem
-@rem ##########################################################################
+@rem Windows용 Gradle 실행 스크립트의 설명 주석을 한글로 정리했다.
 
-@rem Set local scope for the variables, and ensure extensions are enabled
+@rem 변수를 로컬 범위로 제한하고 명령 확장 기능을 활성화한다.
 setlocal EnableExtensions
 
-@rem Catch executions from older scripts and ensure they exit cleanly.
-@rem This can be removed once we can be reasonably confident that few people
-@rem will be migrating directly to this new wrapper.
+@rem 이전 스크립트에서 진입하는 실행 흐름도 정상 종료되도록 보호한다.
+@rem 이전 버전에서 직접 전환하는 사용자가 거의 없어지면 이 보호 구문을 제거할 수 있다.
 goto afterSafetyNet
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
 ::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::
@@ -55,17 +50,17 @@ goto exitWithErrorLevel
 
 set DIRNAME=%~dp0
 if "%DIRNAME%"=="" set DIRNAME=.
-@rem This is normally unused
+@rem 일반적으로 사용되지 않는 변수이다.
 set APP_BASE_NAME=%~n0
 set APP_HOME=%DIRNAME%
 
-@rem Resolve any "." and ".." in APP_HOME to make it shorter.
+@rem APP_HOME의 점 및 상위 디렉터리 표기를 정규화하여 경로를 줄인다.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
-@rem Add default JVM options here. You can also use JAVA_OPTS and GRADLE_OPTS to pass JVM options to this script.
+@rem 기본 JVM 옵션을 설정한다. JAVA_OPTS와 GRADLE_OPTS로 추가 옵션을 전달할 수 있다.
 set DEFAULT_JVM_OPTS="-Xmx64m" "-Xms64m"
 
-@rem Find java.exe
+@rem java.exe를 찾는다.
 if defined JAVA_HOME goto findJavaFromJavaHome
 
 set JAVA_EXE=java.exe
@@ -97,16 +92,15 @@ if exist "%JAVA_EXE%" goto execute
 goto exitWithErrorLevel
 
 :execute
-@rem Setup the command line
+@rem 명령행을 구성한다.
 
 
 
-@rem Execute gradlew
-@rem endlocal doesn't take effect until after the line is parsed and variables are expanded
-@rem which allows us to clear the local environment before executing the java command
+@rem Gradle을 실행한다.
+@rem endlocal은 현재 줄의 해석과 변수 확장이 끝난 뒤 적용되므로 Java 실행 전에 로컬 환경을 정리할 수 있다.
 endlocal & "%JAVA_EXE%" %DEFAULT_JVM_OPTS% %JAVA_OPTS% %GRADLE_OPTS% "-Dorg.gradle.appname=%APP_BASE_NAME%" -jar "%APP_HOME%\gradle\wrapper\gradle-wrapper.jar" %* & call :exitWithErrorLevel & goto exitWithErrorLevel
 
-@rem This label must not be changed. We rely on old scripts being able to jump to this point.
+@rem 이전 스크립트가 이 위치로 이동하므로 레이블 이름을 변경하지 않는다.
 :exitWithErrorLevel
-@rem Use "%COMSPEC%" /c exit to allow operators to work properly in scripts
+@rem 스크립트 연산자가 정상 동작하도록 "%COMSPEC%" /c exit로 종료 코드를 전달한다.
 "%COMSPEC%" /c exit %ERRORLEVEL%

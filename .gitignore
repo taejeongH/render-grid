@@ -1,21 +1,21 @@
-# Gradle / Java
+# Gradle 및 Java 빌드 산출물
 .gradle/
 **/build/
 *.class
 
-# Frontend
+# 프런트엔드 의존성과 빌드 산출물
 **/node_modules/
 web/dist/
 *.tsbuildinfo
 
-# Local settings and runtime data
+# 로컬 설정과 실행 데이터
 .env
 .env.*
 !.env.example
 data/
 *.log
 
-# IDE / OS
+# 편집기 및 운영체제 생성 파일
 .idea/
 *.iml
 .vscode/
