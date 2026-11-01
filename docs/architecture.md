@@ -93,3 +93,30 @@ MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 
 - `server/`는 API와 Scheduler를 포함하는 Spring Boot 서버이다.
 - `worker/`는 웹 서버 없이 실행하는 독립 Java 애플리케이션이다.
 - `web/`는 npm으로 빌드하는 별도 프런트엔드 프로젝트이다.
+
+서버의 기준 패키지는 `io.rendergrid.server`이며 `ServerApplication`은 해당 패키지에 둔다. 설정과 공통 오류 응답은 `common`으로, 기능 구현은 `domain` 아래 도메인별로 배치한다.
+
+```text
+io.rendergrid.server
+├── ServerApplication
+├── common
+│   ├── config
+│   └── exception
+└── domain
+    ├── project
+    │   ├── controller
+    │   ├── service
+    │   ├── repository
+    │   ├── entity
+    │   ├── dto
+    │   └── exception
+    ├── job
+    ├── task
+    ├── worker
+    └── output
+```
+
+- `common.config`는 저장 디렉터리·업로드 설정과 저장소 초기화를 담당한다. `common.exception`에는 공통 오류 응답과 Controller 선택 전에 필요한 multipart 오류 처리를 둔다.
+- 각 도메인의 엔티티와 상태 열거형은 `entity`, Spring Data 저장소는 `repository`에 둔다. 구현된 계층만 생성하며 Job·Task·Worker·결과물의 후속 기능을 위한 빈 계층은 추가하지 않는다.
+- 프로젝트의 파일 보관·검증은 `project.service`, 프로젝트 전용 예외와 오류 처리는 `project.exception`에 둔다. TaskAttempt는 `task`, RenderOutput은 `output`에서 관리한다.
+- 도메인별 테스트는 해당 `domain` 패키지, 설정 테스트는 `common.config`, 여러 도메인과 DB를 함께 검증하는 테스트는 `integration`에 둔다.
