@@ -40,6 +40,16 @@ macOS/Linux에서는 `./gradlew build :worker:installDist`를 사용한다. Grad
 
 `npm test`는 API 응답을 모의한 컴포넌트 테스트와 프레임 검증 테스트를 실행한다. 실제 서버·DB·Blender를 연결한 종단 검증은 포함하지 않는다. 업로드·분석·생성 요청 중에는 입력과 추가 제출을 잠근다. 네트워크 오류 후 자동으로 요청을 재전송하지 않으며, 업로드·생성 응답 유실 후 수동 재시도는 별도 프로젝트·Job을 만들 수 있음을 안내한다.
 
+화면은 [공식 shadcn/ui Vite 설치 안내](https://ui.shadcn.com/docs/installation/vite)에 따라 CLI `4.23.0`의 Radix 기반 `nova` 프리셋으로 도입했다. `web/components.json`에 설정을, `web/src/components/ui/`에 공식 생성 컴포넌트와 MIT 고지를 보관한다. 버튼·입력·Native Select·카드·알림·라벨·스피너·배지만 사용하며 네이티브 파일·선택 입력의 키보드 동작을 유지한다. 색상·라운딩·폰트는 `web/src/style.css`의 CSS 변수와 Tailwind 테마에서 관리하고 간격은 Tailwind 기본 spacing과 Card의 `--card-spacing`을 사용한다. 이번 컴포넌트가 사용하지 않는 shadcn 공용 CSS 유틸리티와 CLI 패키지, 별도 애니메이션 패키지는 설치 의존성에 남기지 않는다. 컴포넌트를 추가할 때는 해당 컴포넌트에 필요한 CSS·의존성도 함께 확인한다.
+
+브라우저 검증은 `web/`에서 아래처럼 실행한다. 프로덕션 빌드를 실제 Chromium으로 표시하고 데스크톱(1360×1000)·좁은 화면(390×844)의 입력 흐름, 키보드 포커스, 로딩·검증·API 오류와 생성 후 이동을 검사한다. API 응답은 테스트 안에서 모의하며 스크린샷은 Git에서 제외하는 `web/test-results/`에 저장한다. 테스트는 전용 로컬 preview 포트 5185를 사용하며 이미 사용 중이면 실패한다.
+
+```powershell
+npx playwright install chromium
+npm run build
+npm run test:e2e
+```
+
 실제 Blender 분석 검증은 별도로 실행한다. `BLENDER_EXECUTABLE`을 설치 환경에 맞게 지정한 뒤 아래 작업을 수행한다. 테스트는 실제 다중 `.blend`·Scene과 에셋 샘플을 임시 디렉터리에 생성하며 DB는 사용하지 않는다. 실행 파일 설정이 없으면 실패하며 조용히 생략하지 않는다.
 
 ```powershell

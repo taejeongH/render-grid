@@ -85,7 +85,7 @@ MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 
 | Communication | HTTP REST API (Pull) |
 | Rendering | Blender Cycles (CPU) |
 | File Storage | Local File System |
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix 기반) |
 
 ## 6. 소스 및 빌드 구성
 

@@ -2,6 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { request, validateFrames } from './api'
 import type { Metadata, Project } from './api'
+import { ArrowRightIcon, BoxIcon, CheckIcon, CircleAlertIcon, FileArchiveIcon, UploadIcon } from 'lucide-react'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Badge } from '@/components/ui/badge'
+import { Spinner } from '@/components/ui/spinner'
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname)
@@ -18,14 +27,20 @@ export default function App() {
   }
 
   const jobMatch = /^\/jobs\/([1-9]\d*)\/?$/.exec(path)
-  return <main className="shell">
-    <header><p className="brand">RENDERGRID</p><p className="subtitle">분산 렌더링 작업 관리</p></header>
-    {jobMatch ? <section className="panel">
-      <p className="eyebrow">JOB</p><h1>Job #{jobMatch[1]}</h1>
-      <p>등록한 작업의 상세 경로입니다.</p>
-      <button onClick={() => navigate('/')}>새 Job 만들기</button>
-    </section> : <CreateJob key={path} onCreated={jobId => navigate(`/jobs/${jobId}`)} />}
-  </main>
+  return <>
+    <header className="border-b bg-card">
+      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
+        <div className="flex items-center gap-2.5"><BoxIcon className="size-5" aria-hidden="true" /><span className="text-sm font-semibold tracking-tight">RenderGrid</span></div>
+        <span className="text-xs text-muted-foreground">렌더링 작업 관리</span>
+      </div>
+    </header>
+    <main className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
+      {jobMatch ? <Card className="[--card-spacing:--spacing(6)]">
+        <CardHeader><CardDescription>렌더링 작업</CardDescription><CardTitle><h1 className="text-2xl font-semibold tracking-tight">Job #{jobMatch[1]}</h1></CardTitle></CardHeader>
+        <CardContent><Button onClick={() => navigate('/')}>새 Job 만들기<ArrowRightIcon aria-hidden="true" /></Button></CardContent>
+      </Card> : <CreateJob key={path} onCreated={jobId => navigate(`/jobs/${jobId}`)} />}
+    </main>
+  </>
 }
 
 function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
@@ -38,6 +53,8 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
   const [endFrame, setEndFrame] = useState('')
   const [phase, setPhase] = useState<'upload' | 'analysis' | 'create' | null>(null)
   const [error, setError] = useState('')
+  const errorRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (error) errorRef.current?.focus() }, [error])
   const busyRef = useRef(false)
   const mountedRef = useRef(true)
   useEffect(() => {
@@ -119,57 +136,91 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
     })
   }
 
-  return <>
-    <div className="intro"><p className="eyebrow">NEW RENDER JOB</p><h1>새 렌더링 작업</h1><p>프로젝트를 업로드하고 렌더링할 Scene과 프레임 범위를 선택하세요.</p></div>
-    <section className="panel" aria-labelledby="upload-title">
-      <h2 id="upload-title">1. 프로젝트 업로드</h2>
-      <p>외부 에셋을 포함한 ZIP 파일을 선택하세요. 에셋은 ZIP 내부의 상대 경로로 참조해야 합니다.</p>
-      <form onSubmit={upload}>
-        <label htmlFor="archive">프로젝트 ZIP</label>
-        <input id="archive" type="file" accept=".zip" disabled={busy} onChange={event => {
-          setFile(event.target.files?.[0] ?? null)
-          setProject(null); setBlendFile(''); resetSelection(); setError('')
-        }} />
-        <button disabled={busy || !file || project !== null}>{phase === 'upload' ? '업로드 중…' : '프로젝트 업로드'}</button>
-      </form>
-      {project && <p className="success">업로드 완료: {project.name}</p>}
-    </section>
-    <section className="panel" aria-labelledby="scene-title">
-      <h2 id="scene-title">2. Blender 파일과 Scene</h2>
-      <label htmlFor="blend">Blender 파일</label>
-      <select id="blend" value={blendFile} disabled={!project || busy} onChange={event => {
-        setBlendFile(event.target.value); resetSelection(); setError('')
-      }}>
-        <option value="">.blend 파일을 선택하세요</option>
-        {project?.blendFiles.map(path => <option key={path} value={path}>{path}</option>)}
-      </select>
-      <button type="button" disabled={!blendFile || busy} onClick={analyze}>{phase === 'analysis' ? 'Scene 분석 중…' : 'Scene 분석'}</button>
-      <label htmlFor="scene">Scene</label>
-      <select id="scene" value={sceneName} disabled={!metadata || busy} onChange={event => selectScene(event.target.value)}>
-        <option value="">Scene을 선택하세요</option>
-        {metadata?.scenes.map(item => <option key={item.name} value={item.name}>{item.name}</option>)}
-      </select>
-      {metadata?.scenes.length === 0 && <p role="status">선택한 파일에 Scene이 없습니다. 다른 .blend 파일을 선택해 주세요.</p>}
-      {!!metadata?.diagnostics.length && <aside className="notice" aria-label="에셋 진단">
-        <strong>에셋 확인이 필요합니다</strong><p>Job을 생성할 수 있지만 렌더링이 실패할 수 있습니다.</p>
-        <ul>{metadata.diagnostics.map((item, index) => <li key={index}>{item.message} <code>{item.path}</code> ({item.code})</li>)}</ul>
-      </aside>}
-    </section>
-    <section className="panel" aria-labelledby="frames-title">
-      <h2 id="frames-title">3. 프레임 범위와 Job 생성</h2>
-      <form onSubmit={create} noValidate>
-        <fieldset disabled={!scene || busy}>
-          <div className="frames">
-            <div><label htmlFor="start">시작 프레임</label><input id="start" type="number" step="1" value={startFrame} aria-describedby="frame-help frame-validation" aria-invalid={!!frameError} onChange={event => setStartFrame(event.target.value)} /></div>
-            <div><label htmlFor="end">종료 프레임</label><input id="end" type="number" step="1" value={endFrame} aria-describedby="frame-help frame-validation" aria-invalid={!!frameError} onChange={event => setEndFrame(event.target.value)} /></div>
+  return <div className="space-y-5">
+    <div className="mb-8 space-y-3">
+      <p className="text-xs font-medium text-muted-foreground">작업 / 새 작업</p>
+      <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">새 렌더링 작업</h1>
+      <p className="text-sm leading-6 text-muted-foreground">프로젝트를 업로드하고 렌더링할 Scene과 프레임 범위를 선택하세요.</p>
+    </div>
+    {error && <Alert ref={errorRef} tabIndex={-1} variant="destructive" className="border-destructive/25 bg-destructive/5 p-4 outline-none focus-visible:ring-2 focus-visible:ring-destructive/40">
+      <CircleAlertIcon aria-hidden="true" /><AlertTitle>요청을 완료하지 못했습니다</AlertTitle>
+      <AlertDescription className="min-w-0 space-y-2 wrap-anywhere">
+        <p>{error}</p><p>입력과 연결 상태를 확인한 뒤 해당 단계를 다시 시도해 주세요. 업로드·Job 생성 응답을 받지 못한 경우 이미 등록되었을 수 있으며, 다시 요청하면 별도로 생성됩니다.</p>
+      </AlertDescription>
+    </Alert>}
+    <Card role="region" aria-labelledby="upload-title" className="[--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(6)]">
+      <CardHeader className="gap-3">
+        <CardTitle><h2 id="upload-title" className="flex items-center gap-3"><span className="step-number">1</span>프로젝트 업로드{project && <Badge variant="secondary" className="ml-auto"><CheckIcon aria-hidden="true" />완료</Badge>}</h2></CardTitle>
+        <CardDescription className="leading-6">외부 에셋을 포함한 ZIP 파일을 선택하세요. 에셋은 ZIP 내부의 상대 경로로 참조해야 합니다.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <form onSubmit={upload} className="space-y-4">
+          <div className="space-y-2"><Label htmlFor="archive">프로젝트 ZIP</Label>
+            <Input id="archive" type="file" accept=".zip" className="h-auto min-h-10 py-2 file:mr-3" disabled={busy} onChange={event => {
+              setFile(event.target.files?.[0] ?? null)
+              setProject(null); setBlendFile(''); resetSelection(); setError('')
+            }} />
           </div>
-        </fieldset>
-        <p id="frame-help">{scene ? `Scene 기본 범위: ${scene.startFrame} ~ ${scene.endFrame}. ` : ''}양 끝을 포함해 최대 10,000프레임을 요청할 수 있습니다. 기본 범위 밖의 프레임도 허용합니다.</p>
-        <p id="frame-validation" className={frameError ? 'validation' : ''}>{frameError ?? (scene ? `총 ${Number(endFrame) - Number(startFrame) + 1}프레임` : 'Scene을 선택하면 기본 프레임 범위가 표시됩니다.')}</p>
-        <button disabled={!scene || busy || !!frameError}>{phase === 'create' ? 'Job 생성 중…' : 'Job 생성'}</button>
-      </form>
-    </section>
-    <div aria-live="polite" role="status">{phase === 'upload' ? '프로젝트 ZIP을 업로드하고 있습니다.' : phase === 'analysis' ? 'Blender 파일을 분석하고 있습니다.' : phase === 'create' ? 'Scene을 다시 검증하고 Job을 생성하고 있습니다.' : ''}</div>
-    {error && <div className="error" role="alert"><strong>요청을 완료하지 못했습니다</strong><p>{error}</p>{phase === null && <p>입력과 연결 상태를 확인한 뒤 해당 단계를 다시 시도해 주세요. 업로드·Job 생성 응답을 받지 못한 경우 이미 등록되었을 수 있으며, 다시 요청하면 별도로 생성됩니다.</p>}</div>}
-  </>
+          <Button variant="outline" size="lg" disabled={busy || !file || project !== null}>
+            {phase === 'upload' ? <Spinner aria-hidden="true" /> : <UploadIcon aria-hidden="true" />}{phase === 'upload' ? '업로드 중…' : '프로젝트 업로드'}
+          </Button>
+        </form>
+        {project && <p className="flex items-start gap-2 text-sm wrap-anywhere"><FileArchiveIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span>업로드 완료: {project.name}</span></p>}
+      </CardContent>
+    </Card>
+    <Card role="region" aria-labelledby="scene-title" className="[--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(6)]">
+      <CardHeader className="gap-3">
+        <CardTitle><h2 id="scene-title" className="flex items-center gap-3"><span className="step-number">2</span>Blender 파일과 Scene</h2></CardTitle>
+        <CardDescription className="leading-6">렌더링할 파일을 선택하고 Scene을 분석하세요.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5">
+        <div className="space-y-2"><Label htmlFor="blend">Blender 파일</Label>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <NativeSelect id="blend" className="w-full min-w-0 flex-1 [&_select]:h-9 [&_select]:truncate" value={blendFile} disabled={!project || busy} onChange={event => {
+              setBlendFile(event.target.value); resetSelection(); setError('')
+            }}>
+              <NativeSelectOption value="">.blend 파일을 선택하세요</NativeSelectOption>
+              {project?.blendFiles.map(path => <NativeSelectOption key={path} value={path}>{path}</NativeSelectOption>)}
+            </NativeSelect>
+            <Button variant="outline" size="lg" type="button" disabled={!blendFile || busy} onClick={analyze}>
+              {phase === 'analysis' && <Spinner aria-hidden="true" />}{phase === 'analysis' ? 'Scene 분석 중…' : 'Scene 분석'}
+            </Button>
+          </div>
+        </div>
+        <div className="space-y-2"><Label htmlFor="scene">Scene</Label>
+          <NativeSelect id="scene" className="w-full min-w-0 [&_select]:h-9 [&_select]:truncate" value={sceneName} disabled={!metadata || busy} onChange={event => selectScene(event.target.value)}>
+            <NativeSelectOption value="">Scene을 선택하세요</NativeSelectOption>
+            {metadata?.scenes.map(item => <NativeSelectOption key={item.name} value={item.name}>{item.name}</NativeSelectOption>)}
+          </NativeSelect>
+        </div>
+        {metadata?.scenes.length === 0 && <p role="status" className="text-sm text-muted-foreground">선택한 파일에 Scene이 없습니다. 다른 .blend 파일을 선택해 주세요.</p>}
+        {!!metadata?.diagnostics.length && <Alert role="note" aria-label="에셋 진단" className="bg-muted/50 p-4">
+          <CircleAlertIcon aria-hidden="true" /><AlertTitle>에셋 확인이 필요합니다</AlertTitle>
+          <AlertDescription className="min-w-0 space-y-2 wrap-anywhere"><p>Job을 생성할 수 있지만 렌더링이 실패할 수 있습니다.</p>
+            <ul className="list-disc space-y-2 pl-4">{metadata.diagnostics.map((item, index) => <li key={index}>{item.message} <code className="text-xs">{item.path}</code> ({item.code})</li>)}</ul>
+          </AlertDescription>
+        </Alert>}
+      </CardContent>
+    </Card>
+    <Card role="region" aria-labelledby="frames-title" className="[--card-spacing:--spacing(5)] sm:[--card-spacing:--spacing(6)]">
+      <CardHeader className="gap-3">
+        <CardTitle><h2 id="frames-title" className="flex items-center gap-3"><span className="step-number">3</span>프레임 범위와 Job 생성</h2></CardTitle>
+        <CardDescription className="leading-6">Scene의 기본 범위를 확인하거나 원하는 프레임으로 변경하세요.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={create} noValidate className="space-y-4">
+          <fieldset disabled={!scene || busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
+            <div className="space-y-2"><Label htmlFor="start">시작 프레임</Label><Input className="h-9" id="start" type="number" step="1" value={startFrame} aria-describedby="frame-help frame-validation" aria-invalid={!!frameError} onChange={event => setStartFrame(event.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="end">종료 프레임</Label><Input className="h-9" id="end" type="number" step="1" value={endFrame} aria-describedby="frame-help frame-validation" aria-invalid={!!frameError} onChange={event => setEndFrame(event.target.value)} /></div>
+          </fieldset>
+          <p id="frame-help" className="text-xs leading-5 text-muted-foreground">{scene ? `Scene 기본 범위: ${scene.startFrame} ~ ${scene.endFrame}. ` : ''}양 끝을 포함해 최대 10,000프레임을 요청할 수 있습니다. 기본 범위 밖의 프레임도 허용합니다.</p>
+          <div className="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p id="frame-validation" className={`text-sm ${frameError ? 'text-destructive' : 'text-muted-foreground'}`}>{frameError ?? (scene ? `총 ${Number(endFrame) - Number(startFrame) + 1}프레임` : 'Scene을 선택하면 기본 프레임 범위가 표시됩니다.')}</p>
+            <Button size="lg" disabled={!scene || busy || !!frameError}>{phase === 'create' ? <Spinner aria-hidden="true" /> : null}{phase === 'create' ? 'Job 생성 중…' : 'Job 생성'}{phase !== 'create' && <ArrowRightIcon aria-hidden="true" />}</Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+    <div aria-live="polite" role="status" className="text-sm text-muted-foreground">{phase === 'upload' ? '프로젝트 ZIP을 업로드하고 있습니다.' : phase === 'analysis' ? 'Blender 파일을 분석하고 있습니다.' : phase === 'create' ? 'Scene을 다시 검증하고 Job을 생성하고 있습니다.' : ''}</div>
+  </div>
 }
