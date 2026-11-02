@@ -22,6 +22,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -54,7 +55,8 @@ public class TaskAssignmentService {
         for (Long jobId : jobRepository.findClaimableJobIds()) {
             Job job = jobRepository.findByIdForUpdate(jobId).orElse(null);
             if (job == null || !isExecutable(job)) continue;
-            Task task = taskRepository.findFirstByJobIdAndStatusOrderByFrameNumberAsc(jobId, TaskStatus.PENDING).orElse(null);
+            Task task = taskRepository.findReadyTasks(jobId, TaskStatus.PENDING, clock.instant(), PageRequest.of(0, 1))
+                    .stream().findFirst().orElse(null);
             if (task != null) {
                 selectedJob = job;
                 selectedTask = task;

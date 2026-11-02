@@ -180,6 +180,7 @@ class BlenderExecutionIntegrationTest {
             assertFalse(handle.isAlive());
             assertTrue(slot.activeAttemptIds().isEmpty());
             assertEquals("EXECUTION_INTERRUPTED", reports.getLast().get("failureReason").stringValue());
+            assertFalse(paths.stream().anyMatch(path -> path.endsWith("/fail")));
             assertTrue(outputs.isEmpty());
         }
     }
@@ -197,7 +198,7 @@ class BlenderExecutionIntegrationTest {
                     root.resolve("missing-executable").toString(), "test-token", Duration.ofSeconds(10));
             select("png");
             assertThrows(IOException.class, () -> new BlenderExecution(invalid, client, task(6), 1).run());
-            assertEquals("BLENDER_START_FAILED", reports.getLast().get("failureReason").stringValue());
+            assertEquals("BLENDER_EXECUTABLE_INVALID", reports.getLast().get("failureReason").stringValue());
             assertTrue(reports.getLast().get("exitCode").isNull());
             assertTrue(new String(logs.getLast()).contains("IOException"));
             select("external");
@@ -206,6 +207,9 @@ class BlenderExecutionIntegrationTest {
             select("failure");
             new BlenderExecution(configuration, client, task(10), 1).run();
             assertEquals("RENDER_ERROR", reports.getLast().get("failureReason").stringValue());
+            for (long attemptId : List.of(4L, 5L, 6L, 9L, 10L)) {
+                assertTrue(paths.contains("/api/v1/internal/attempts/" + attemptId + "/fail"));
+            }
             assertTrue(outputs.isEmpty());
         }
     }

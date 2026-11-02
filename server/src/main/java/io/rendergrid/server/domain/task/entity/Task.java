@@ -11,6 +11,31 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task")
 public class Task {
+    @Column(name = "retry_available_at")
+    private Instant retryAvailableAt;
+
+    public void fail(boolean retryable, Instant now, Instant availableAt) {
+        if (status != TaskStatus.RUNNING) throw new IllegalStateException("실행 중인 Task만 실패 처리할 수 있습니다.");
+        if (retryable && retryCount < 3) {
+            retryCount++;
+            status = TaskStatus.PENDING;
+            retryAvailableAt = availableAt;
+        } else {
+            status = TaskStatus.FAILED;
+            retryAvailableAt = null;
+        }
+        updatedAt = now;
+    }
+
+    public void retry(Instant now) {
+        if (status != TaskStatus.FAILED) throw new IllegalStateException("최종 실패 Task만 재실행할 수 있습니다.");
+        executionRound++;
+        retryCount = 0;
+        currentAttemptId = null;
+        retryAvailableAt = null;
+        status = TaskStatus.PENDING;
+        updatedAt = now;
+    }
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -74,6 +99,7 @@ public class Task {
         }
         referenceAttempt(attempt);
         status = TaskStatus.RUNNING;
+        retryAvailableAt = null;
         updatedAt = assignedAt;
     }
 
