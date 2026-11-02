@@ -123,6 +123,40 @@ class WorkerHeartbeatTest {
         }
     }
 
+    @Test void cancellationConfirmationRunsAfterExecutionStopsIncludingLateCommands() throws Exception {
+        CountDownLatch started = new CountDownLatch(1);
+        CountDownLatch stopped = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        CountDownLatch confirmed = new CountDownLatch(1);
+        try (var slot = new WorkerExecutionSlot()) {
+            var completion = slot.submit(101, new WorkerExecutionSlot.Execution() {
+                public void run() throws Exception {
+                    started.countDown();
+                    assertTrue(release.await(5, TimeUnit.SECONDS));
+                    stopped.countDown();
+                    throw new IllegalStateException("중단된 실행");
+                }
+                public void cancel() { release.countDown(); }
+                public void confirmCancellation() { assertEquals(0, stopped.getCount()); confirmed.countDown(); }
+            }).toCompletableFuture();
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            slot.cancelAndConfirm(101);
+            assertThrows(ExecutionException.class, () -> completion.get(5, TimeUnit.SECONDS));
+            assertTrue(confirmed.await(5, TimeUnit.SECONDS));
+        } finally { release.countDown(); }
+        CountDownLatch lateConfirmed = new CountDownLatch(1);
+        try (var slot = new WorkerExecutionSlot()) {
+            slot.submit(102, new WorkerExecutionSlot.Execution() {
+                public void run() {}
+                public void cancel() { fail("종료된 실행은 다시 중단하지 않습니다."); }
+                public void confirmCancellation() { lateConfirmed.countDown(); }
+            }).toCompletableFuture().get(5, TimeUnit.SECONDS);
+            slot.cancelAndConfirm(999);
+            slot.cancelAndConfirm(102);
+            assertTrue(lateConfirmed.await(5, TimeUnit.SECONDS));
+        }
+    }
+
     @Test void requiresAuthenticationAndValidInterval() {
         var env = new HashMap<>(Map.of("WORKER_NAME", "one", "WORKER_WORK_DIRECTORY", directory.toString()));
         assertThrows(IllegalArgumentException.class, () -> WorkerConfiguration.fromEnvironment(env));

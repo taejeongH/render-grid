@@ -15,6 +15,13 @@ public interface TaskAttemptRepository extends JpaRepository<TaskAttempt, Long> 
             + "where attempt.id in :attemptIds and attempt.taskId = task.id order by task.jobId")
     List<Long> findJobIds(@Param("attemptIds") Collection<Long> attemptIds);
 
+    @Query("select distinct task.jobId from TaskAttempt attempt, Task task where attempt.workerId = :workerId "
+            + "and task.currentAttemptId = attempt.id and task.id = attempt.taskId "
+            + "and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.RUNNING "
+            + "and attempt.status in (io.rendergrid.server.domain.task.entity.AttemptStatus.ASSIGNED, "
+            + "io.rendergrid.server.domain.task.entity.AttemptStatus.RUNNING) order by task.jobId")
+    List<Long> findCurrentActiveJobIdsByWorkerId(@Param("workerId") long workerId);
+
     @Query("select attempt from TaskAttempt attempt, Task task where attempt.workerId = :workerId "
             + "and task.currentAttemptId = attempt.id and task.id = attempt.taskId "
             + "and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.RUNNING "

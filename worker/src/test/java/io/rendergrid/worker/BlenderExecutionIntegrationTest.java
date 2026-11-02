@@ -16,6 +16,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -34,6 +35,7 @@ class BlenderExecutionIntegrationTest {
     List<byte[]> logs = new CopyOnWriteArrayList<>();
     List<JsonNode> reports = new CopyOnWriteArrayList<>();
     List<byte[]> outputs = new CopyOnWriteArrayList<>();
+    final CountDownLatch cancellationConfirmed = new CountDownLatch(1);
     byte[] archive;
     WorkerConfiguration configuration;
 
@@ -63,6 +65,7 @@ class BlenderExecutionIntegrationTest {
                 } else {
                     assertEquals("1", exchange.getRequestHeaders().getFirst("X-Worker-Id"));
                     byte[] body = exchange.getRequestBody().readAllBytes();
+                    if (path.endsWith("/cancelled")) cancellationConfirmed.countDown();
                     if (path.endsWith("/log")) logs.add(body);
                     if (path.endsWith("/execution")) reports.add(JsonMapper.builder().build().readTree(body));
                     if (path.endsWith("/output")) {
@@ -175,8 +178,9 @@ class BlenderExecutionIntegrationTest {
             }
             assertTrue(rendering, "Blender 렌더링 시작을 확인해야 합니다.");
             assertThrows(IllegalStateException.class, () -> slot.submit(8, new BlenderExecution(configuration, client, task(8), 1)));
-            slot.cancel(7);
+            slot.cancelAndConfirm(7);
             assertThrows(ExecutionException.class, () -> result.get(15, TimeUnit.SECONDS));
+            assertTrue(cancellationConfirmed.await(5, TimeUnit.SECONDS));
             assertFalse(handle.isAlive());
             assertTrue(slot.activeAttemptIds().isEmpty());
             assertEquals("EXECUTION_INTERRUPTED", reports.getLast().get("failureReason").stringValue());

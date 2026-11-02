@@ -64,6 +64,13 @@ public class Job {
         this.finishedAt = finishedAt;
     }
 
+    public void requestCancellation() {
+        if (status != JobStatus.PENDING && status != JobStatus.RUNNING) {
+            throw new IllegalStateException("대기 또는 실행 중인 Job만 취소를 시작할 수 있습니다.");
+        }
+        status = JobStatus.CANCELLING;
+    }
+
     public void aggregateStatus(TaskCounts taskCounts, Instant changedAt) {
         JobStatus nextStatus = taskCounts.aggregate(status);
         if (nextStatus == status) return;
