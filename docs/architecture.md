@@ -111,6 +111,7 @@ io.rendergrid.server
     │   ├── dto
     │   └── exception
     ├── job
+    ├── metadata
     ├── task
     ├── worker
     └── output
@@ -119,6 +120,8 @@ io.rendergrid.server
 - `common.config`는 저장 디렉터리·업로드 설정과 저장소 초기화를 담당한다. `common.exception`에는 `BusinessException`, 오류 코드 공통 계약인 `ErrorCode`, 요청 형식·서버 장애용 `CommonErrorCode`, 공통 오류 응답과 `GlobalExceptionHandler`를 둔다.
 - 각 도메인의 엔티티와 상태 열거형은 `entity`, Spring Data 저장소는 `repository`에 둔다. 구현된 계층만 생성하며 Job·Task·Worker·결과물의 후속 기능을 위한 빈 계층은 추가하지 않는다.
 - 프로젝트의 파일 보관·검증은 `project.service`, 오류 코드 열거형 `ProjectErrorCode`는 `project.exception`에 둔다. TaskAttempt는 `task`, RenderOutput은 `output`에서 관리한다.
+- Scene 조회 API와 Blender 분석 실행은 `metadata.controller`와 `metadata.service`에 둔다. 컨트롤러는 Metadata 분석기에 프로젝트 ID와 선택한 `.blend` 경로를 전달한다. 분석기가 `ProjectService`를 호출해 파일의 저장소 내부 경로를 확인한 뒤 분석을 실행한다. Render Worker에는 분석 책임을 추가하지 않는다.
+- Metadata 분석은 요청별로 `analysis-directory` 아래 임시 디렉터리를 만들고 `metadata.script-location`에 설정된 Python 스크립트를 복사해 별도 Blender 백그라운드 프로세스로 실행한다. 기본값은 서버에 포함된 스크립트이며 외부 파일을 지정할 수도 있다. 초기 설정을 사용하고 `.blend` 내 스크립트 자동 실행은 비활성화한다. JSON 결과 파일과 프로세스 로그를 분리하며, 완료·실패·시간 초과·대기 중단 시 프로세스 종료와 임시 파일 정리를 수행한다. 정리 실패는 원인 예외의 suppressed 정보로 보존한다. 프로세스 강제 종료로 남은 임시 파일의 자동 정리는 지원하지 않는다.
 - 도메인별 테스트는 해당 `domain` 패키지, 설정 테스트는 `common.config`, 여러 도메인과 DB를 함께 검증하는 테스트는 `integration`에 둔다.
 
 ### 예외 처리
