@@ -4,7 +4,8 @@ import io.rendergrid.server.common.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public enum TaskErrorCode implements ErrorCode {
-    TASK_OWNERSHIP_INVALID(HttpStatus.CONFLICT, "현재 실행 소유권이 유효하지 않습니다.");
+    TASK_OWNERSHIP_INVALID(HttpStatus.CONFLICT, "현재 실행 소유권이 유효하지 않습니다."),
+    TASK_EXECUTION_REPORT_CONFLICT(HttpStatus.CONFLICT, "이미 저장된 실행 보고 또는 로그와 내용이 다릅니다.");
 
     private final HttpStatus status;
     private final String message;

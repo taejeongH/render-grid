@@ -133,7 +133,11 @@ io.rendergrid.server
 
 - Worker 등록·현황·Heartbeat는 `worker.controller`와 `worker.service`가 담당한다. Heartbeat는 대상 Job ID만 먼저 조회하고 Job ID 오름차순 → Worker 순서로 비관적 쓰기 잠금을 얻은 뒤 Task와 Attempt를 읽고 Lease를 갱신한다. 후속 할당·실행 상태 변경에서 Worker 잠금이 필요하면 같은 순서를 따르고 Task·Attempt 변경 전에 Job을 잠근다. Worker 현황은 읽기 전용 `REPEATABLE_READ` 트랜잭션에서 조회한다.
 - `common.config.InternalApiAuthenticationFilter`는 `/api/v1/internal` 아래 요청을 공용 Bearer 토큰으로 검증한다. 인증 실패는 Controller 이전에 공통 오류 형식으로 반환한다. 공용 토큰은 허용된 Worker 집단을 구분하며 개별 Worker의 신원은 보장하지 않는다.
-- 독립 Worker는 시작 시 등록하고 `WorkerHeartbeat` 전용 스케줄러로 생존·시스템 자원·활성 Attempt를 보고한다. HTTP 요청 제한 시간은 5초이며 통신 실패는 원인을 기록한 후 다음 주기에 재시도한다. 등록 실패는 기동 실패로 처리한다. `WorkerExecutionSlot`은 별도 실행 스레드에서 하나의 작업만 수용하며 실행 종료 전에는 슬롯을 반환하지 않는다. 취소·소유권 거부 응답은 일치하는 활성 실행의 취소 콜백으로 전달한다. 실제 Blender 실행과 취소 확인 보고 연결은 #9·#12에서 구현한다.
+- 독립 Worker는 시작 시 등록하고 `WorkerHeartbeat` 전용 스케줄러로 생존·시스템 자원·활성 Attempt를 보고한다. HTTP 요청 제한 시간은 5초이며 Heartbeat 통신 실패는 원인을 기록한 후 다음 주기에 재시도한다. 등록 실패는 기동 실패로 처리한다. `WorkerExecutionSlot`은 별도 실행 스레드에서 하나의 작업만 수용하며 실행 종료 전에는 슬롯을 반환하지 않는다. 취소·소유권 거부 응답은 일치하는 활성 실행의 취소 콜백으로 전달한다. 취소 확인 보고 연결은 #12에서 구현한다.
+- Worker는 슬롯이 비었을 때 Heartbeat와 같은 간격으로 claim을 요청한다. 준비·렌더링·보고는 실행 슬롯에서 수행해 Heartbeat를 차단하지 않는다. `BlenderExecution`은 프로젝트 ZIP을 내부 API에서 스트리밍하고 Attempt마다 임의 이름의 독립 디렉터리에 풀어 사용한다. 캐시를 공유하지 않으며 경로 탈출·링크·특수 파일·경로 충돌·크기·CRC를 검사한다. Worker의 초기 제한은 ZIP 5 GiB, 해제 파일 합계 25 GiB, 항목 10,000개이다.
+- Blender 우선 지원·실제 검증 버전은 5.2이다. 번들 Python 스크립트를 별도 백그라운드 Blender로 실행하며 초기 설정을 사용하고 프로젝트 내 스크립트 자동 실행을 비활성화한다. 지정 Scene·프레임에 Cycles CPU를 적용하고 카메라·해상도·샘플·PNG/EXR 설정을 유지한다. 기본 Render Output에 포함된 AOV를 재인코딩하거나 제거하지 않는다. Blender 자체의 합성 최종 출력에 포함되지 않는 패스를 별도로 생성하지는 않는다. 출력 경로와 확장자 부여는 Worker가 관리하고 Compositor File Output은 억제한다. 영상과 GPU·추가 렌더러는 지원하지 않는다. ZIP 외부·누락 에셋을 가능한 범위에서 진단하되 패턴 전체·동적 경로·손상된 에셋까지 검증하지는 않는다. 신뢰하는 프로젝트만 사용하며 OS 수준의 파일 접근 격리를 제공하지 않는다.
+- stdout/stderr는 Attempt의 `blender.log`로 합쳐 리다이렉트하고, 프로세스 종료 코드·경과 시간·오류를 `report.json`으로 보관해 내부 API에 보고한다. Blender의 구조화된 진단은 별도 `execution.json`, 기본 출력은 `output/result.png` 또는 `output/result.exr`이다. 중단 시 다운로드 스트림을 닫고 실제 프로세스 종료를 확인한 뒤 슬롯을 반환한다. 로컬 작업 파일은 성공·실패 후에도 보존하며 자동 정리하지 않는다.
+- 서버는 Job 잠금 아래 현재 소유권을 확인해 실행 관측 정보와 로그를 저장한다. 로그는 출력 저장소의 `attempt-logs/<Attempt ID>.log`에 별도로 보관하며 결과물로 등록하지 않는다. 동일 보고·로그는 멱등 처리하고 다른 내용은 거부한다. 로그 파일 확정과 실행 정보 저장은 별도 요청이며 결과 완료·재시도 전이는 포함하지 않는다. #10·#11 연결 전에는 렌더링이 끝나도 Task·Attempt가 활성 상태로 남고 해당 Worker의 추가 할당은 서버에서 차단된다.
 
 ### 예외 처리
 

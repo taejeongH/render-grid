@@ -347,6 +347,8 @@ Request:
 | Method | Endpoint | 설명 |
 |---|---|---|
 | POST | `/internal/attempts/{attemptId}/start` | 렌더링 실행 시작 보고 |
+| POST | `/internal/attempts/{attemptId}/execution` | 실행 관측 정보 보고 |
+| PUT | `/internal/attempts/{attemptId}/log` | Attempt 원본 실행 로그 보관 |
 | POST | `/internal/attempts/{attemptId}/complete` | 결과 확정 요청 |
 | POST | `/internal/attempts/{attemptId}/fail` | 실행 실패 보고 |
 | POST | `/internal/attempts/{attemptId}/cancelled` | Blender 중단 확인 보고 |
@@ -367,6 +369,30 @@ X-Worker-Id: 1
 - `attemptId`와 `X-Worker-Id`는 양의 정수여야 한다. 헤더 누락·잘못된 형식은 `400 INVALID_REQUEST`이다.
 - 요청 Worker 불일치, 없는 Attempt, 현재 Attempt 참조 불일치, 종료된 Task·Attempt, Lease 만료 및 실행 불가능한 Job 상태는 `409 TASK_OWNERSHIP_INVALID`이다. 만료 시각과 같은 서버 시각도 거부한다.
 - 유효한 `RUNNING` Attempt의 재전송은 `204`이며 최초 시작 시각과 Lease는 유지한다. 취소 중인 Job에서는 시작 보고를 거부하며 Heartbeat의 취소 명령을 따른다.
+
+`POST /internal/attempts/{attemptId}/execution`
+
+```json
+{
+  "durationMillis": 12345,
+  "exitCode": 0,
+  "failureReason": null,
+  "errorMessage": null
+}
+```
+
+- Response: `204 No Content`. 프로젝트 준비 시작부터 프로세스 종료까지의 경과 시간을 밀리초로 보고한다. `durationMillis`는 필수 0 이상 정수이고 `exitCode`는 정수 또는 null이다. 프로세스를 시작하지 못하면 종료 코드는 null이다. 정수 문자열·소수·범위 초과는 거부한다.
+- 정상 실행은 종료 코드 0, 오류 필드 null이다. 실패 시 `failureReason`은 1~255자의 문자열, `errorMessage`는 null 또는 최대 16,384자의 문자열이다. 잘못된 형식은 `400 INVALID_REQUEST`이다. 전체 원본 오류와 스택은 로그 파일로 전송한다.
+- Worker가 사용하는 진단 코드는 `PROJECT_PREPARATION_FAILED`, `BLENDER_START_FAILED`, `RENDER_ERROR`, `SCENE_NOT_FOUND`, `OUTPUT_FORMAT_UNSUPPORTED`, `ASSET_MISSING`, `ASSET_EXTERNAL`, `EXECUTION_INTERRUPTED`이다. 이는 재시도 가능 여부를 결정하는 분류가 아니며 자동 재시도 정책은 #11에서 연결한다.
+- 현재 소유권·유효한 Lease·실행 가능한 Job 상태를 검사한다. 위반 시 `409 TASK_OWNERSHIP_INVALID`이며 상태나 기존 보고를 변경하지 않는다. 동일한 보고 재전송은 최초 수신 시각을 유지하고 성공하며, 내용이 달라지면 `409 TASK_EXECUTION_REPORT_CONFLICT`이다.
+- 이 API는 실행 관측 정보만 저장한다. 결과물 검증·완료 확정(#10), 실패·재시도 전이(#11), 취소 확인(#12)을 대신하지 않으며 Task·Attempt 상태와 Lease를 변경하지 않는다. 보고가 저장됐다는 사실은 렌더 결과가 검증됐다는 의미가 아니다.
+
+`PUT /internal/attempts/{attemptId}/log`
+
+- `Content-Type: application/octet-stream`, Body: stdout/stderr를 합친 원본 로그 파일. Response: `204 No Content`.
+- 실행 보고와 같은 소유권 조건을 검사하고, 업로드 종료 시 Lease를 다시 확인한다. 서버의 Attempt별 파일로 보관하며 기존 파일을 덮어쓰지 않는다. 같은 바이트의 재전송은 성공, 다른 내용은 `409 TASK_EXECUTION_REPORT_CONFLICT`이다.
+- 전송 중단·저장 실패 시 해당 요청의 임시 파일을 정리하고 원인 예외 및 정리 실패를 보존한다. 프로세스 강제 종료 후 남은 임시 파일의 자동 정리는 제공하지 않는다. Web 로그 조회는 #16에서 구현한다.
+- 실행 보고와 로그 저장은 독립 요청이다. 한 요청이 실패해도 다른 요청을 시도하며, Worker는 로컬 보고·로그·결과를 보존하고 전송 실패를 기록한다. 자동 전송 재시도·재시작 후 재전송은 현재 제공하지 않는다.
 
 `POST /internal/attempts/{attemptId}/fail`
 
@@ -484,7 +510,7 @@ Job 오류 코드:
 
 Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공통 인증 오류 코드는 `401 INTERNAL_API_UNAUTHORIZED`이며 메시지는 “내부 API 인증 정보가 유효하지 않습니다.”이다.
 
-Task 시작 보고 오류 코드는 `409 TASK_OWNERSHIP_INVALID`이며 메시지는 “현재 실행 소유권이 유효하지 않습니다.”이다. 소유권·Lease·실행 가능 상태를 만족하지 않는 보고는 Task와 Attempt를 변경하지 않는다.
+Task 시작·실행·로그 보고의 소유권 오류 코드는 `409 TASK_OWNERSHIP_INVALID`이며 메시지는 “현재 실행 소유권이 유효하지 않습니다.”이다. 소유권·Lease·실행 가능 상태를 만족하지 않는 보고는 Task와 Attempt를 변경하지 않는다. 기존 실행 보고·로그와 다른 내용의 재전송은 `409 TASK_EXECUTION_REPORT_CONFLICT`, “이미 저장된 실행 보고 또는 로그와 내용이 다릅니다.”이다.
 
 ## 5. 추가 설계 사항
 

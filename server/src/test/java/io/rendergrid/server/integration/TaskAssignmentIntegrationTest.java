@@ -38,6 +38,9 @@ import java.util.function.Function;
 
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
+import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
+import io.rendergrid.server.domain.task.service.AttemptExecutionService;
+import java.io.ByteArrayInputStream;
 import io.rendergrid.server.common.exception.BusinessException;
 import java.util.Optional;
 import org.springframework.data.domain.PageRequest;
@@ -124,6 +127,58 @@ class TaskAssignmentIntegrationTest {
         long workerId = workerService.register(new RegisterWorkerRequest("worker", 4, 1000L));
         workerService.heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
         return workerId;
+    }
+
+    @Test
+    void executionReportPersistsAcrossRestartWithoutFinalizingTask() throws Exception {
+        pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        var report = new ExecutionReportRequest(120L, 0, null, null);
+        AttemptExecutionService service = repository(AttemptExecutionService.class);
+        byte[] log = new byte[]{1, 2, 3};
+        service.storeLog(claim.attemptId(), workerId, new ByteArrayInputStream(log));
+        service.report(claim.attemptId(), workerId, report);
+        context.close();
+        context = openContext();
+        repository(AttemptExecutionService.class).report(claim.attemptId(), workerId, report);
+        TaskAttempt attempt = repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow();
+        assertEquals(120L, attempt.getExecutionDurationMillis());
+        assertEquals(0, attempt.getProcessExitCode());
+        assertNotNull(attempt.getExecutionReportedAt());
+        assertEquals(AttemptStatus.RUNNING, attempt.getStatus());
+        assertEquals(TaskStatus.RUNNING, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+        assertArrayEquals(log, Files.readAllBytes(storage.resolve("outputs/attempt-logs/" + claim.attemptId() + ".log")));
+        assertTrue(repository(TaskAssignmentService.class).claim(workerId).isEmpty());
+    }
+
+    @Test
+    void concurrentDuplicateExecutionReportsAndLogsRemainSingleAndImmutable() throws Exception {
+        pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        var report = new ExecutionReportRequest(12L, null, "BLENDER_START_FAILED", "실행 파일을 열 수 없습니다.");
+        AttemptExecutionService service = repository(AttemptExecutionService.class);
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> results = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                results.add(executor.submit(() -> {
+                    assertTrue(go.await(5, TimeUnit.SECONDS));
+                    service.storeLog(claim.attemptId(), workerId, new ByteArrayInputStream(new byte[]{1, 2}));
+                    service.report(claim.attemptId(), workerId, report);
+                    return null;
+                }));
+            }
+            go.countDown();
+            for (Future<?> result : results) result.get(10, TimeUnit.SECONDS);
+        }
+        assertThrows(BusinessException.class, () -> service.report(claim.attemptId(), workerId,
+                new ExecutionReportRequest(13L, 0, null, null)));
+        assertThrows(BusinessException.class, () -> service.storeLog(claim.attemptId(), workerId, new ByteArrayInputStream(new byte[]{3})));
+        assertEquals(12L, repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getExecutionDurationMillis());
+        assertArrayEquals(new byte[]{1, 2}, Files.readAllBytes(storage.resolve("outputs/attempt-logs/" + claim.attemptId() + ".log")));
     }
 
     @Test
