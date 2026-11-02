@@ -4,7 +4,7 @@
 
 ## 현재 구현 범위
 
-서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 선택한 `.blend`의 전체 Scene과 기본 프레임 범위, 가능한 범위의 에셋 진단을 서버의 별도 Blender 프로세스로 분석한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Job 실행·Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
+서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 선택한 `.blend`의 전체 Scene과 기본 프레임 범위, 가능한 범위의 에셋 진단을 서버의 별도 Blender 프로세스로 분석한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Job 생성·프레임별 Task 분할·목록·상세·상태별 개수와 진행률 조회를 제공한다. 목록은 Spring Data Pageable로 조회하며 계약은 [Job API 명세](docs/api-spec.md#job-관리)를 따른다. Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
 
 ## 필요한 도구
 
@@ -81,7 +81,7 @@ CREATE DATABASE rendergrid OWNER rendergrid;
 
 ## 저장 계층과 DB 통합 테스트
 
-Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring Data 저장소는 도메인별 `entity`와 `repository` 패키지에 있다. 전체 패키지 배치는 [아키텍처](docs/architecture.md#6-소스-및-빌드-구성)를 따른다. 엔티티의 getter와 protected 기본 생성자는 Lombok으로 생성하고, 명시적 생성자와 상태 변경 메서드는 직접 유지한다. 관계는 Long ID로 매핑하고 DB FK로 검증하여 저장 순서와 삭제를 명시적으로 제어한다. 자동 cascade 저장·삭제나 도메인 상태 전이 서비스는 추가하지 않는다. Task의 `referenceAttempt`는 저장된 Attempt 참조만 연결하며 상태·Lease 갱신을 수행하지 않는다.
+Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring Data 저장소는 도메인별 `entity`와 `repository` 패키지에 있다. 전체 패키지 배치는 [아키텍처](docs/architecture.md#6-소스-및-빌드-구성)를 따른다. 엔티티의 getter와 protected 기본 생성자는 Lombok으로 생성하고, 명시적 생성자와 상태 변경 메서드는 직접 유지한다. 관계는 Long ID로 매핑하고 DB FK로 검증하여 저장 순서와 삭제를 명시적으로 제어한다. 자동 cascade 저장·삭제는 사용하지 않는다. Job 집계와 트랜잭션·잠금 규약은 [아키텍처](docs/architecture.md#6-소스-및-빌드-구성)를 따른다. Task의 `referenceAttempt`는 저장된 Attempt 참조만 연결하며 상태·Lease 갱신을 수행하지 않는다.
 
 서버 기동 시 Flyway와 JPA 검증에 DB 연결이 필요하므로 DB가 없거나 스키마가 일치하지 않으면 기동에 실패한다. 마이그레이션은 빈 DB에서 시작한다. 기존 마이그레이션을 배포한 뒤에는 수정하지 않고 다음 버전 파일을 추가한다. Flyway의 clean은 비활성화한다. 모든 모델의 제약조건과 NULL 허용 범위는 [ERD](docs/erd.md)를 따른다.
 
@@ -96,7 +96,7 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 
 통합 테스트는 6개 엔티티 저장·조회, 중복 프레임·Attempt 순번·결과물, 다른 Task의 Attempt 참조, 잘못된 FK·상태·실행 주기, 참조된 프로젝트 삭제 거부를 검사한다. Spring 애플리케이션 컨텍스트를 종료·재생성하여 커밋 데이터 보존과 마이그레이션 재실행도 확인한다. DB 프로세스 장애 복구나 미완료 작업 자동 복구 테스트는 아니다.
 
-프로젝트 업로드 통합 테스트는 업로드된 프로젝트를 여러 Job이 참조하고 애플리케이션 재기동 후에도 원본 ZIP과 `.blend` 목록을 다시 조회할 수 있는지 검사한다. 실제 Blender 렌더링이나 Job 수동 재실행의 전체 흐름은 후속 구현 대상이다.
+프로젝트 업로드 통합 테스트는 업로드된 프로젝트를 여러 Job이 참조하고 애플리케이션 재기동 후에도 원본 ZIP과 `.blend` 목록을 다시 조회할 수 있는지 검사한다. Job 통합 테스트는 생성 실패의 원자적 롤백, 동일 요청의 별도 Job 생성, 페이지 정렬·전체 개수, 동시 Task 변경 시 Job 잠금과 상태 집계를 검증한다. 실제 Blender 렌더링이나 Job 수동 재실행의 전체 흐름은 후속 구현 대상이다.
 
 ## 외부 설정
 
@@ -209,3 +209,5 @@ Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `buil
 - [Tailwind CSS Vite 연동](https://tailwindcss.com/docs/installation/using-vite)
 - [PostgreSQL Windows 배포](https://www.postgresql.org/download/windows/)
 - [PostgreSQL 공식 Docker 이미지](https://hub.docker.com/_/postgres)
+
+Job 생성·조회 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `build :server:integrationTest --offline`를 실행해 서버 테스트 72개와 PostgreSQL 통합 테스트 22개를 통과했다. Worker 테스트 3개는 기존 결과가 최신으로 판정되어 재실행하지 않았다. 프레임 경계·상한, 정수 입력 형식, Scene·프로젝트 선택 오류, 실제 HTTP Pageable 연결, 생성 실패 롤백, 중복 생성 요청, 페이지 조회와 동시 Task 변경의 상태 집계를 검증했다. 실제 Blender 분석과 DB 저장을 함께 연결한 Job 생성의 전체 흐름은 이번 테스트에 포함하지 않았다.

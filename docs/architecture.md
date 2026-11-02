@@ -124,6 +124,10 @@ io.rendergrid.server
 - Metadata 분석은 요청별로 `analysis-directory` 아래 임시 디렉터리를 만들고 `metadata.script-location`에 설정된 Python 스크립트를 복사해 별도 Blender 백그라운드 프로세스로 실행한다. 기본값은 서버에 포함된 스크립트이며 외부 파일을 지정할 수도 있다. 초기 설정을 사용하고 `.blend` 내 스크립트 자동 실행은 비활성화한다. JSON 결과 파일과 프로세스 로그를 분리하며, 완료·실패·시간 초과·대기 중단 시 프로세스 종료와 임시 파일 정리를 수행한다. 정리 실패는 원인 예외의 suppressed 정보로 보존한다. 프로세스 강제 종료로 남은 임시 파일의 자동 정리는 지원하지 않는다.
 - 도메인별 테스트는 해당 `domain` 패키지, 설정 테스트는 `common.config`, 여러 도메인과 DB를 함께 검증하는 테스트는 `integration`에 둔다.
 
+- Job API는 `job.controller`와 `job.service`에서 생성·조회한다. 생성 전 Metadata 분석은 DB 트랜잭션 밖에서 수행하며 Job과 프레임별 Task 저장만 하나의 트랜잭션으로 묶는다. 목록은 Spring Data `Pageable`·`Page`를 사용하고 `common.dto.PageResponse`로 응답한다. `common.config.PaginationConfiguration`은 잘못된 페이지 입력을 거부한다.
+- Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. 후속 Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다. 현재 이 메서드를 외부에서 호출하는 상태 변경 API는 제공하지 않는다.
+- Job 목록·상세와 Task 목록은 읽기 전용 `REPEATABLE_READ` 트랜잭션을 사용한다. Job 목록은 해당 페이지의 Job ID들을 한 번의 그룹 집계 쿼리로 처리해 상태별 개수를 가져온다. 조회 요청은 상태 전이를 수행하지 않는다.
+
 ### 예외 처리
 
 - `BusinessException`은 `ErrorCode` 또는 `ErrorCode`와 원인 예외만 받는다. 현재 프로젝트 코드는 `ProjectErrorCode`에 구현하며 `JobErrorCode` 등은 해당 기능을 구현할 때 추가한다. 예외 작성과 오류 코드 분류 규칙은 [개발 규칙](../AGENTS.md#예외-처리-규칙)을 따른다.
