@@ -39,6 +39,7 @@ import java.util.function.Function;
 
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
@@ -223,6 +224,147 @@ class TaskAssignmentIntegrationTest {
         assertEquals(0, task.getRetryCount());
         assertEquals(1, repository(TaskAttemptRepository.class).count());
     }
+    @Test
+    void cancellationPreservesSuccessCancelsRetryWaitAndRequiresExpiredAttemptAcknowledgement() throws Exception {
+        Job job = pendingJob(1, 2, 3, 4);
+        long workerId = readyWorker();
+        TaskAssignmentService assignment = repository(TaskAssignmentService.class);
+        TaskCancellationService cancellation = repository(TaskCancellationService.class);
+        ClaimTaskResponse success = assignment.claim(workerId).orElseThrow();
+        assignment.start(success.attemptId(), workerId);
+        byte[] bytes = png();
+        repository(OutputService.class).upload(success.attemptId(), workerId, new ByteArrayInputStream(bytes));
+        repository(OutputService.class).complete(success.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        ClaimTaskResponse retry = assignment.claim(workerId).orElseThrow();
+        repository(TaskFailureService.class).fail(retry.attemptId(), workerId, new FailAttemptRequest("RENDER_ERROR", null));
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        ClaimTaskResponse active = assignment.claim(workerId).orElseThrow();
+        assignment.start(active.attemptId(), workerId);
+        cancellation.cancel(job.getId());
+        cancellation.cancel(job.getId());
+        assertEquals(JobStatus.CANCELLING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        Task cancelledRetry = repository(TaskRepository.class).findById(retry.taskId()).orElseThrow();
+        assertEquals(TaskStatus.CANCELLED, cancelledRetry.getStatus());
+        assertNull(cancelledRetry.getRetryAvailableAt());
+        assertEquals(1, cancelledRetry.getRetryCount());
+        assertEquals(AttemptStatus.FAILED, repository(TaskAttemptRepository.class).findById(retry.attemptId()).orElseThrow().getStatus());
+        assertTrue(assignment.claim(readyWorker()).isEmpty());
+        assertThrows(BusinessException.class, () -> cancellation.confirm(active.attemptId(), readyWorker()));
+        assertThrows(BusinessException.class, () -> cancellation.confirm(success.attemptId(), workerId));
+        assertThrows(BusinessException.class, () -> repository(TaskFailureService.class).fail(active.attemptId(), workerId, new FailAttemptRequest("RENDER_ERROR", null)));
+        context.getBean(JdbcTemplate.class).update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = ?", active.attemptId());
+        TaskAttempt expired = repository(TaskAttemptRepository.class).findById(active.attemptId()).orElseThrow();
+        var heartbeat = repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(0, null, null, List.of(active.attemptId())));
+        assertEquals(List.of(active.attemptId()), heartbeat.cancelAttemptIds());
+        assertEquals(List.of(active.attemptId()), heartbeat.rejectedAttemptIds());
+        assertTrue(heartbeat.renewedLeases().isEmpty());
+        var idleHeartbeat = repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        assertEquals(List.of(active.attemptId()), idleHeartbeat.cancelAttemptIds());
+        cancellation.confirm(active.attemptId(), workerId);
+        Instant finished = repository(TaskAttemptRepository.class).findById(active.attemptId()).orElseThrow().getFinishedAt();
+        cancellation.confirm(active.attemptId(), workerId);
+        cancellation.cancel(job.getId());
+        assertEquals(finished, repository(TaskAttemptRepository.class).findById(active.attemptId()).orElseThrow().getFinishedAt());
+        assertEquals(expired.getLeaseExpiresAt(), repository(TaskAttemptRepository.class).findById(active.attemptId()).orElseThrow().getLeaseExpiresAt());
+        assertEquals(JobStatus.CANCELLED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        RenderOutput output = repository(RenderOutputRepository.class).findByTaskId(success.taskId()).orElseThrow();
+        assertArrayEquals(bytes, Files.readAllBytes(storage.resolve("outputs").resolve(output.getStoragePath())));
+    }
+
+    @Test
+    void pendingJobCancelsImmediatelyAndRepeatedRequestsKeepFinishTime() {
+        Job job = pendingJob(1, 2);
+        repository(TaskCancellationService.class).cancel(job.getId());
+        Job cancelled = repository(JobRepository.class).findById(job.getId()).orElseThrow();
+        assertEquals(JobStatus.CANCELLED, cancelled.getStatus());
+        assertNotNull(cancelled.getFinishedAt());
+        repository(TaskCancellationService.class).cancel(job.getId());
+        assertEquals(cancelled.getFinishedAt(), repository(JobRepository.class).findById(job.getId()).orElseThrow().getFinishedAt());
+        assertTrue(repository(TaskAssignmentService.class).claim(readyWorker()).isEmpty());
+        assertEquals(0, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void pendingCancellationAndConcurrentClaimsNeverLeaveAssignableTasks() throws Exception {
+        Job job = pendingJob(1, 2);
+        long workerId = readyWorker();
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Future<Optional<ClaimTaskResponse>> claimed = executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                return repository(TaskAssignmentService.class).claim(workerId);
+            });
+            Future<?> cancelled = executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                repository(TaskCancellationService.class).cancel(job.getId());
+                return null;
+            });
+            go.countDown();
+            Optional<ClaimTaskResponse> claim = claimed.get(10, TimeUnit.SECONDS);
+            cancelled.get(10, TimeUnit.SECONDS);
+            assertTrue(repository(TaskAssignmentService.class).claim(readyWorker()).isEmpty());
+            if (claim.isPresent()) {
+                assertEquals(JobStatus.CANCELLING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+                repository(TaskCancellationService.class).confirm(claim.get().attemptId(), workerId);
+            }
+            assertEquals(JobStatus.CANCELLED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+            assertEquals(2, repository(TaskRepository.class).findByJobIdAndStatus(job.getId(), TaskStatus.CANCELLED).size());
+        }
+    }
+
+    @Test
+    void cancellationSerializesWithCompletionFailureAndHeartbeat() throws Exception {
+        for (String operation : List.of("complete", "fail", "heartbeat")) {
+            clearFixtures();
+            Job job = pendingJob(1, 2);
+            long workerId = readyWorker();
+            ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+            repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+            repository(OutputService.class).upload(claim.attemptId(), workerId, new ByteArrayInputStream(png()));
+            CountDownLatch go = new CountDownLatch(1);
+            try (var executor = Executors.newFixedThreadPool(2)) {
+                Future<?> cancellation = executor.submit(() -> {
+                    assertTrue(go.await(5, TimeUnit.SECONDS));
+                    repository(TaskCancellationService.class).cancel(job.getId());
+                    return null;
+                });
+                Future<Boolean> competing = executor.submit(() -> {
+                    assertTrue(go.await(5, TimeUnit.SECONDS));
+                    try {
+                        switch (operation) {
+                            case "complete" -> repository(OutputService.class).complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+                            case "fail" -> repository(TaskFailureService.class).fail(claim.attemptId(), workerId, new FailAttemptRequest("RENDER_ERROR", null));
+                            case "heartbeat" -> repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(0, null, null, List.of(claim.attemptId())));
+                            default -> throw new IllegalStateException("알 수 없는 경합 테스트입니다.");
+                        }
+                        return true;
+                    } catch (BusinessException conflict) {
+                        assertEquals("TASK_OWNERSHIP_INVALID", conflict.getErrorCode().getCode());
+                        return false;
+                    }
+                });
+                go.countDown();
+                cancellation.get(10, TimeUnit.SECONDS);
+                boolean accepted = competing.get(10, TimeUnit.SECONDS);
+                Task current = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+                if (current.getStatus() == TaskStatus.RUNNING) {
+                    var heartbeat = repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(0, null, null, List.of(claim.attemptId())));
+                    assertEquals(List.of(claim.attemptId()), heartbeat.cancelAttemptIds());
+                    repository(TaskCancellationService.class).confirm(claim.attemptId(), workerId);
+                }
+                assertEquals(JobStatus.CANCELLED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+                assertTrue(repository(TaskAssignmentService.class).claim(readyWorker()).isEmpty());
+                assertEquals(operation.equals("complete") && accepted ? 1 : 0, repository(RenderOutputRepository.class).count());
+                if (operation.equals("fail") && accepted) {
+                    assertEquals(1, current.getRetryCount());
+                    assertEquals(TaskStatus.CANCELLED, current.getStatus());
+                    assertNull(current.getRetryAvailableAt());
+                }
+            }
+        }
+    }
+
     private static final String SCHEMA = "rg_test_" + UUID.randomUUID().toString().replace("-", "");
     private static final Instant NOW = Instant.parse("2026-11-01T01:02:03Z");
     private static ConfigurableApplicationContext context;

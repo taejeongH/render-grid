@@ -34,7 +34,6 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
     @Override public void run() throws Exception {
         synchronized (this) {
             executionThread = Thread.currentThread();
-            if (cancelled) throw new InterruptedException("렌더링 시작 전에 취소되었습니다.");
         }
         long started = System.nanoTime();
         Path directory = null;
@@ -46,6 +45,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         boolean interrupted = false;
         String phase = "PROJECT_PREPARATION_FAILED";
         try {
+            synchronized (this) { if (cancelled) throw new InterruptedException("렌더링 시작 전에 취소되었습니다."); }
             directory = Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-");
             log = Files.createFile(directory.resolve("blender.log"));
             Path archive = directory.resolve("archive.zip");
@@ -139,14 +139,14 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             if (reportingFailure == null) reportingFailure = failure;
             else reportingFailure.addSuppressed(failure);
         }
-        if (reason != null && !interrupted && !"EXECUTION_INTERRUPTED".equals(reason)) {
+        if (reason != null && !isCancelled() && !interrupted && !"EXECUTION_INTERRUPTED".equals(reason)) {
             try { workerApiClient.fail(assignedTask.attemptId(), workerId, report); }
             catch (Exception failure) {
                 if (reportingFailure == null) reportingFailure = failure;
                 else reportingFailure.addSuppressed(failure);
             }
         }
-        if (executionFailure == null && reason == null && Integer.valueOf(0).equals(exitCode) && !interrupted) {
+        if (executionFailure == null && reason == null && Integer.valueOf(0).equals(exitCode) && !interrupted && !isCancelled()) {
             try {
                 Path png = directory.resolve("output/result.png");
                 boolean isPng = Files.isRegularFile(png);
@@ -171,6 +171,18 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             if (cause instanceof InvalidProjectException || cause instanceof ZipException) return true;
         }
         return false;
+    }
+
+    private synchronized boolean isCancelled() { return cancelled; }
+
+    @Override public void confirmCancellation() throws IOException, InterruptedException {
+        synchronized (this) {
+            if (process != null && process.isAlive()) {
+                throw new IllegalStateException("Blender 프로세스 종료가 확인되지 않았습니다.");
+            }
+        }
+        // 실행 큐가 run 종료 뒤 호출하며 일반 보고 실패와 독립적으로 확인한다.
+        workerApiClient.cancelled(assignedTask.attemptId(), workerId);
     }
 
     @Override public synchronized void cancel() {

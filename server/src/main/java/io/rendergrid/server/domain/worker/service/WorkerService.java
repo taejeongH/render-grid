@@ -53,10 +53,10 @@ public class WorkerService {
     public HeartbeatResponse heartbeat(long workerId, HeartbeatRequest request) {
         // 식별자만 먼저 조회하고 Job → Worker 순서로 잠근 뒤 변경할 상태를 읽는다.
         Map<Long, Job> jobs = new HashMap<>();
-        if (!request.activeAttemptIds().isEmpty()) {
-            for (Long jobId : taskAttemptRepository.findJobIds(request.activeAttemptIds())) {
-                jobRepository.findByIdForUpdate(jobId).ifPresent(job -> jobs.put(jobId, job));
-            }
+        Set<Long> jobIds = new TreeSet<>(taskAttemptRepository.findCurrentActiveJobIdsByWorkerId(workerId));
+        if (!request.activeAttemptIds().isEmpty()) jobIds.addAll(taskAttemptRepository.findJobIds(request.activeAttemptIds()));
+        for (Long jobId : jobIds) {
+            jobRepository.findByIdForUpdate(jobId).ifPresent(job -> jobs.put(jobId, job));
         }
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
@@ -80,7 +80,18 @@ public class WorkerService {
             Job job = task == null ? null : jobs.get(task.getJobId());
             if (owned && job != null && job.getStatus() == JobStatus.CANCELLING) { cancelled.add(attemptId); }
         }
-        boolean hasCurrentAttempt = !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty();
+        // 실행 종료와 보고 거부가 Heartbeat 사이에 발생해도 서버에 남은 취소 대상을 전달한다.
+        List<TaskAttempt> currentAttempts = taskAttemptRepository.findCurrentActiveByWorkerId(workerId);
+        for (TaskAttempt attempt : currentAttempts) {
+            Task task = taskRepository.findById(attempt.getTaskId()).orElseThrow();
+            Job job = jobs.get(task.getJobId());
+            if (job != null && job.getStatus() == JobStatus.CANCELLING
+                    && attempt.getWorkerId().equals(workerId) && attempt.getId().equals(task.getCurrentAttemptId())
+                    && task.getStatus() == TaskStatus.RUNNING && attempt.isActive() && !cancelled.contains(attempt.getId())) {
+                cancelled.add(attempt.getId());
+            }
+        }
+        boolean hasCurrentAttempt = !currentAttempts.isEmpty();
         worker.recordHeartbeat(request.availableSlots(), request.cpuUsagePercent(), request.memoryAvailableBytes(), hasCurrentAttempt, now);
         return new HeartbeatResponse(renewed, rejected, cancelled);
     }

@@ -85,7 +85,7 @@ MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 
 | Communication | HTTP REST API (Pull) |
 | Rendering | Blender Cycles (CPU) |
 | File Storage | Local File System |
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, shadcn/ui (Radix 기반) |
 
 ## 6. 소스 및 빌드 구성
 
@@ -131,20 +131,21 @@ io.rendergrid.server
 
 - Task 할당과 시작 보고는 `task.controller.TaskAssignmentController`와 `task.service.TaskAssignmentService`가 담당한다. 할당은 후보 Job ID만 먼저 조회하고 오름차순으로 Job을 잠근 뒤 상태와 대기 Task를 다시 조회한다. Worker를 잠그고 보고된 슬롯과 현재 활성 Attempt를 확인한 뒤 Attempt 생성·Task 소유권 연결·슬롯 점유·Job 집계를 한 트랜잭션으로 처리한다. 시작 보고도 Job → Worker 순서로 잠근 뒤 Task·Attempt를 읽고 소유권과 Lease를 검사한다. 선택·슬롯·재보고 정책은 [상태 모델](state-model.md#작업-할당)을 따른다.
 
-- Worker 등록·현황·Heartbeat는 `worker.controller`와 `worker.service`가 담당한다. Heartbeat는 대상 Job ID만 먼저 조회하고 Job ID 오름차순 → Worker 순서로 비관적 쓰기 잠금을 얻은 뒤 Task와 Attempt를 읽고 Lease를 갱신한다. 후속 할당·실행 상태 변경에서 Worker 잠금이 필요하면 같은 순서를 따르고 Task·Attempt 변경 전에 Job을 잠근다. Worker 현황은 읽기 전용 `REPEATABLE_READ` 트랜잭션에서 조회한다.
+- Worker 등록·현황·Heartbeat는 `worker.controller`와 `worker.service`가 담당한다. Heartbeat는 요청의 활성 Attempt와 서버에 남은 현재 Worker Attempt의 대상 Job ID를 먼저 조회하고 Job ID 오름차순 → Worker 순서로 비관적 쓰기 잠금을 얻은 뒤 Task와 Attempt를 읽고 Lease를 갱신한다. 후속 할당·실행 상태 변경에서 Worker 잠금이 필요하면 같은 순서를 따르고 Task·Attempt 변경 전에 Job을 잠근다. Worker 현황은 읽기 전용 `REPEATABLE_READ` 트랜잭션에서 조회한다.
 - `common.config.InternalApiAuthenticationFilter`는 `/api/v1/internal` 아래 요청을 공용 Bearer 토큰으로 검증한다. 인증 실패는 Controller 이전에 공통 오류 형식으로 반환한다. 공용 토큰은 허용된 Worker 집단을 구분하며 개별 Worker의 신원은 보장하지 않는다.
-- 독립 Worker는 시작 시 등록하고 `WorkerHeartbeat` 전용 스케줄러로 생존·시스템 자원·활성 Attempt를 보고한다. HTTP 요청 제한 시간은 5초이며 Heartbeat 통신 실패는 원인을 기록한 후 다음 주기에 재시도한다. 등록 실패는 기동 실패로 처리한다. `WorkerExecutionSlot`은 별도 실행 스레드에서 하나의 작업만 수용하며 실행 종료 전에는 슬롯을 반환하지 않는다. 취소·소유권 거부 응답은 일치하는 활성 실행의 취소 콜백으로 전달한다. 취소 확인 보고 연결은 #12에서 구현한다.
+- 독립 Worker는 시작 시 등록하고 `WorkerHeartbeat` 전용 스케줄러로 생존·시스템 자원·활성 Attempt를 보고한다. HTTP 요청 제한 시간은 5초이며 Heartbeat 통신 실패는 원인을 기록한 후 다음 주기에 재시도한다. 등록 실패는 기동 실패로 처리한다. `WorkerExecutionSlot`은 별도 실행 스레드에서 하나의 작업만 수용하며 실행 종료 전에는 슬롯을 반환하지 않는다. 취소·소유권 거부 응답은 일치하는 활성 실행의 취소 콜백으로 전달한다. 취소 명령은 실행 큐에 중단 확인을 예약하고 실행 종료 후 전용 API로 보고한다. 실행 종료 직후 도착한 Heartbeat 응답은 마지막 실행을 대상으로 확인한다. 소유권 거부만으로는 취소 확인을 보내지 않는다.
 - Worker는 슬롯이 비었을 때 Heartbeat와 같은 간격으로 claim을 요청한다. 준비·렌더링·보고는 실행 슬롯에서 수행해 Heartbeat를 차단하지 않는다. `BlenderExecution`은 프로젝트 ZIP을 내부 API에서 스트리밍하고 Attempt마다 임의 이름의 독립 디렉터리에 풀어 사용한다. 캐시를 공유하지 않으며 경로 탈출·링크·특수 파일·경로 충돌·크기·CRC를 검사한다. Worker의 초기 제한은 ZIP 5 GiB, 해제 파일 합계 25 GiB, 항목 10,000개이다.
 - Blender 우선 지원·실제 검증 버전은 5.2이다. 번들 Python 스크립트를 별도 백그라운드 Blender로 실행하며 초기 설정을 사용하고 프로젝트 내 스크립트 자동 실행을 비활성화한다. 지정 Scene·프레임에 Cycles CPU를 적용하고 카메라·해상도·샘플·PNG/EXR 설정을 유지한다. 기본 Render Output에 포함된 AOV를 재인코딩하거나 제거하지 않는다. Blender 자체의 합성 최종 출력에 포함되지 않는 패스를 별도로 생성하지는 않는다. 출력 경로와 확장자 부여는 Worker가 관리하고 Compositor File Output은 억제한다. 영상과 GPU·추가 렌더러는 지원하지 않는다. ZIP 외부·누락 에셋을 가능한 범위에서 진단하되 패턴 전체·동적 경로·손상된 에셋까지 검증하지는 않는다. 신뢰하는 프로젝트만 사용하며 OS 수준의 파일 접근 격리를 제공하지 않는다.
 - stdout/stderr는 Attempt의 `blender.log`로 합쳐 리다이렉트하고, 프로세스 종료 코드·경과 시간·오류를 `report.json`으로 보관해 내부 API에 보고한다. Blender의 구조화된 진단은 별도 `execution.json`, 기본 출력은 `output/result.png` 또는 `output/result.exr`이다. 중단 시 다운로드 스트림을 닫고 실제 프로세스 종료를 확인한 뒤 슬롯을 반환한다. 로컬 작업 파일은 성공·실패 후에도 보존하며 자동 정리하지 않는다.
 - 서버는 Job 잠금 아래 현재 소유권을 확인해 실행 관측 정보와 로그를 저장한다. 로그는 출력 저장소의 `attempt-logs/<Attempt ID>.log`에 별도로 보관하며 결과물로 등록하지 않는다. 동일 보고·로그는 멱등 처리하고 다른 내용은 거부한다. 로그 파일 확정과 실행 정보 저장은 별도 요청이며 결과 완료·재시도 전이는 포함하지 않는다.
 - 결과 업로드와 완료 처리는 `output.controller.OutputController`와 `output.service.OutputService`가 담당한다. `OutputStorage`는 전송 파일을 디스크에 기록·동기화한 후 같은 저장소의 `attempt-results/<Attempt ID>/result`에 원자적으로 이동한다. DB에는 저장소 기준 상대 경로를 기록하며 공개 여부는 RenderOutput 등록으로 결정한다. `OutputValidator`는 원본을 수정하지 않고 PNG 청크와 EXR 헤더·전체 파트의 청크 범위를 검사한다. EXR 검사 기준은 [공식 파일 구조](https://openexr.com/en/latest/OpenEXRFileLayout.html)와 [압축 속성](https://openexr.com/en/latest/StandardAttributes.html)을 따른다. 검사 범위와 HTTP 응답은 [API 명세](api-spec.md#프로젝트-및-결과물-전송), 트랜잭션과 장애 대응 정책은 [상태 모델](state-model.md#결과물-확정)을 따른다.
-- Worker는 성공한 PNG/EXR을 실행 정보·로그 보고 후 업로드하고 작업 완료를 요청한다. 실패·중단된 렌더링은 결과를 제출하지 않는다. 서버에서 완료 처리가 끝나고 Worker가 실행 슬롯을 반환한 뒤 다음 Heartbeat가 슬롯 1을 보고하면 추가 할당을 받을 수 있다. 결과 전송·완료 통신 오류는 원인과 로컬 파일을 보존하며 자동 재전송·재시작 후 전송 재개는 제공하지 않는다. Worker는 중단을 제외한 실행 실패를 관측 정보·로그 전송 시도 후 실패 API에 보고한다. 보고·전송 실패 원인은 보존하며 자동 통신 재전송은 제공하지 않는다. 취소 확인(#12)과 장애 자동 복구 전에는 중단·Lease 만료 실행이 서버에서 활성 상태로 남을 수 있다.
+- Worker는 성공한 PNG/EXR을 실행 정보·로그 보고 후 업로드하고 작업 완료를 요청한다. 실패·중단된 렌더링은 결과를 제출하지 않는다. 서버에서 완료 처리가 끝나고 Worker가 실행 슬롯을 반환한 뒤 다음 Heartbeat가 슬롯 1을 보고하면 추가 할당을 받을 수 있다. 결과 전송·완료 통신 오류는 원인과 로컬 파일을 보존하며 자동 재전송·재시작 후 전송 재개는 제공하지 않는다. Worker는 중단을 제외한 실행 실패를 관측 정보·로그 전송 시도 후 실패 API에 보고한다. 보고·전송 실패 원인은 보존하며 자동 통신 재전송은 제공하지 않는다. 취소 확인 통신 실패나 취소 대상이 아닌 중단·Lease 만료 실행은 장애 자동 복구 전까지 서버에서 활성 상태로 남을 수 있다.
 
 - 실패 보고와 수동 재실행은 `task.controller.TaskFailureController`와 `task.service.TaskFailureService`가 담당한다. Job 잠금 아래 실패 전이·재시도 예약·집계를 원자적으로 처리한다. 할당 시 DB의 재시도 가능 시각을 검사하며 Worker 실행 스레드에서 백오프를 기다리지 않는다. 정책과 중복 요청 처리는 [상태 모델](state-model.md#실패-및-재시도)을 따른다.
 
 - 결과 조회·원본·ZIP 다운로드는 `output.controller.OutputQueryController`와 `output.service.OutputQueryService`가 담당한다. 조회는 읽기 전용 `REPEATABLE_READ`에서 Job 존재와 RenderOutput·Task 조인을 확인하며 상태를 변경하지 않는다. ZIP은 확정 목록의 원본만 스트리밍해 전체 아카이브를 메모리에 적재하지 않는다.
 - `output.service.OutputPreviewService`는 기존 `blender-executable`을 사용해 EXR 미리보기를 생성한다. 요청별 `analysis-directory/preview-*`에서 번들 `output/preview.py`를 실행하고 전송 종료 후 정리한다. 원본을 읽고 별도 PNG에만 기록하며 RenderOutput 등록·Task 상태와 독립적이다. 변환 정책·HTTP 오류는 [API 명세](api-spec.md#결과물-관리)를 따른다. 강제 프로세스 종료로 남은 임시 사본의 자동 정리는 제공하지 않는다.
+- Job 취소와 중단 확인은 `task.controller.TaskCancellationController`와 `task.service.TaskCancellationService`가 담당한다. Job 잠금 아래 재시도 대기를 포함한 PENDING Task를 취소하고, 현재 Worker·Attempt의 중단 확인으로만 RUNNING Task와 활성 Attempt를 취소한다. 상태 변경과 Job 집계는 같은 트랜잭션에서 수행한다.
 
 ### 예외 처리
 

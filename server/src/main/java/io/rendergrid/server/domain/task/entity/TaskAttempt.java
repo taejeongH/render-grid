@@ -35,6 +35,12 @@ public class TaskAttempt {
         executionReportedAt = now;
     }
 
+    public void cancel(Instant now) {
+        if (!isActive()) throw new IllegalStateException("활성 Attempt만 취소할 수 있습니다.");
+        status = AttemptStatus.CANCELLED;
+        finishedAt = now;
+    }
+
     public void complete(Instant now) {
         if (status != AttemptStatus.RUNNING) {
             throw new IllegalStateException("실행 중인 Attempt만 완료할 수 있습니다.");

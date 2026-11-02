@@ -106,6 +106,13 @@
 | POST | `/jobs/{jobId}/retry` | 최종 실패 Task 재실행 |
 | DELETE | `/jobs/{jobId}` | 종료된 Job 및 결과물 삭제 |
 
+`POST /jobs/{jobId}/cancel`
+
+- Request: 없음. Response: `202 Accepted`, 빈 본문.
+- `PENDING`·`RUNNING` Job의 취소를 시작한다. `CANCELLING`·`CANCELLED` 반복 요청도 `202`이며 최초 종료 시각은 유지한다.
+- `COMPLETED`·`PARTIALLY_COMPLETED`·`FAILED`에는 `409 JOB_CANCEL_NOT_ALLOWED`를 반환한다. 없는 Job은 `404 JOB_NOT_FOUND`, 양수가 아닌 ID는 `400 INVALID_REQUEST`이다.
+- 실행 중 Attempt의 중단 확인이 없으면 `CANCELLING`을 유지한다. 대기 Task·재시도 예약 취소와 성공 결과 보존은 [상태 모델](state-model.md#작업-취소)을 따른다.
+
 `POST /jobs`
 
 ```json
@@ -290,7 +297,7 @@ Response: `200 OK`
 
 - `activeAttemptIds`는 Worker가 보유한 활성 Attempt 목록이다. 서버는 요청 Worker에 할당되어 있고 현재 소유권과 Lease가 유효한 Attempt만 갱신한다.
 - `renewedLeases`는 갱신된 Attempt와 만료 시각을 반환한다. 만료되거나 소유권이 회수된 Attempt는 갱신하지 않으며, 갱신이 거부된 ID는 `rejectedAttemptIds`에 포함한다. Worker의 생존 보고만으로 소유권이 복구되지는 않는다.
-- `cancelAttemptIds`는 해당 Worker가 중단해야 할 Attempt 목록이다. Worker는 응답을 받아 대상 렌더링을 중단한다. Lease 갱신 여부와 취소 명령은 별개이며, 갱신된 Attempt에도 취소 명령이 전달될 수 있다.
+- `cancelAttemptIds`는 해당 Worker가 중단해야 할 Attempt 목록이다. 실행 종료 후 완료·실패 보고가 취소와 경합해 거부된 경우를 위해, 요청의 활성 ID 목록이 비어 있어도 서버에 남은 해당 Worker의 현재 취소 대상이 포함될 수 있다. Worker는 응답을 받아 대상 렌더링을 중단한다. Lease 갱신 여부와 취소 명령은 별개이며, 갱신된 Attempt에도 취소 명령이 전달될 수 있다.
 - 각 목록에 해당 항목이 없으면 빈 배열을 반환한다. 주기와 Lease 정책은 [상태 모델](state-model.md#heartbeat-및-소유권-검증-mvp)을 따른다.
 - `availableSlots`는 필수 정수 0 또는 1, `activeAttemptIds`는 필수 배열이며 양의 정수 ID를 최대 하나 받는다. 활성 ID를 보고하면서 가용 슬롯 1을 보고할 수 없다. CPU 사용률은 0~100의 유한한 수, 가용 메모리는 0 이상의 정수이며 두 자원값은 미수집 시 생략·null이 가능하다. 잘못된 입력은 `400 INVALID_REQUEST`, 없는 Worker는 `404 WORKER_NOT_FOUND`이다.
 - 요청 Worker와 현재 Task 소유권이 일치하고 Task가 `RUNNING`, Attempt가 `ASSIGNED` 또는 `RUNNING`이며 서버 현재 시각이 Lease 만료 시각보다 앞설 때만 갱신한다. 만료 시각과 같은 시각도 갱신을 거부한다. 새 만료 시각은 서버 현재 시각 + 설정 유효기간이며 이미 더 긴 Lease를 줄이지 않는다.
@@ -435,7 +442,7 @@ Response: `204 No Content`
 - Request: 없음. Worker는 대상 Blender 프로세스가 중단된 것을 확인한 뒤 보고한다.
 - Response: `204 No Content`. 이미 수락한 동일 Worker·Attempt의 취소 확인을 재전송해도 같은 성공 응답을 반환한다.
 - 요청 Worker가 해당 Attempt에 할당된 Worker인지, 해당 Attempt가 취소 대상인지 검증한다. Lease 만료 후에도 취소 확인을 수신할 수 있다.
-- 취소 대상이 아니거나 요청 Worker가 일치하지 않는 상태 충돌은 `409 Conflict`로 반환한다.
+- 취소 대상이 아니거나 요청 Worker가 일치하지 않는 상태 충돌은 `409 TASK_OWNERSHIP_INVALID`로 반환한다. 양수가 아닌 ID·잘못된 Worker 헤더는 `400 INVALID_REQUEST`이다.
 - 취소 확인으로 Lease나 결과 확정 권한을 복구하지 않는다. 현재 소유권이 다른 Attempt로 변경된 Task 및 이미 확정된 결과는 변경하지 않는다. 상태 전이는 [상태 모델](state-model.md)의 취소 정책을 따른다.
 
 ### 프로젝트 및 결과물 전송
@@ -537,6 +544,7 @@ Job 오류 코드:
 
 | 코드 | HTTP Status | 실패 원인 |
 |---|---|---|
+| `JOB_CANCEL_NOT_ALLOWED` | 409 | 대기·실행 중이 아닌 종료 Job에 새 취소 요청 |
 | `JOB_NOT_FOUND` | 404 | 해당 ID의 Job이 없음 |
 | `JOB_SCENE_NOT_FOUND` | 422 | 선택한 `.blend` 파일에 Scene 이름이 없음 |
 | `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |

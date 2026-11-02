@@ -41,6 +41,7 @@ class WorkerServiceTest {
         attempt = new TaskAttempt(20L, 1L, 1, 1, AttemptStatus.RUNNING, NOW.plusSeconds(5), NOW, NOW, null, null, null);
         ReflectionTestUtils.setField(attempt, "id", 100L);
         when(workerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(worker));
+        when(taskAttemptRepository.findCurrentActiveJobIdsByWorkerId(1L)).thenReturn(List.of(10L));
         when(taskAttemptRepository.findJobIds(List.of(100L))).thenReturn(List.of(10L));
         when(jobRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(job));
         when(taskAttemptRepository.findById(100L)).thenReturn(Optional.of(attempt));

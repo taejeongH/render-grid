@@ -9,6 +9,10 @@ import java.nio.file.Path;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -20,6 +24,35 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class FailureReportingTest {
     @TempDir Path directory;
+
+    @Test void cancellationBeforeStartConfirmsEvenWhenDiagnosticReportIsRejected() throws Exception {
+        List<String> paths = new CopyOnWriteArrayList<>();
+        CountDownLatch confirmed = new CountDownLatch(1);
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        server.createContext("/api/v1/internal/", exchange -> {
+            try {
+                String path = exchange.getRequestURI().getPath();
+                paths.add(path.substring(path.lastIndexOf('/') + 1));
+                exchange.getRequestBody().readAllBytes();
+                assertEquals("1", exchange.getRequestHeaders().getFirst("X-Worker-Id"));
+                exchange.sendResponseHeaders(path.endsWith("/cancelled") ? 204 : 409, -1);
+                if (path.endsWith("/cancelled")) confirmed.countDown();
+            } finally { exchange.close(); }
+        });
+        server.start();
+        WorkerConfiguration config = new WorkerConfiguration("worker", URI.create("http://127.0.0.1:" + server.getAddress().getPort()),
+                directory, "blender", "token", Duration.ofSeconds(10));
+        try (WorkerApiClient client = new WorkerApiClient(config); WorkerExecutionSlot slot = new WorkerExecutionSlot()) {
+            BlenderExecution execution = new BlenderExecution(config, client,
+                    new AssignedTask(1, 1, 1, "scene.blend", "Scene", 1, "CYCLES", "CPU"), 1);
+            execution.cancel();
+            var completion = slot.submit(1, execution).toCompletableFuture();
+            slot.cancelAndConfirm(1);
+            assertThrows(ExecutionException.class, () -> completion.get(5, TimeUnit.SECONDS));
+            assertTrue(confirmed.await(5, TimeUnit.SECONDS));
+            assertEquals(List.of("execution", "cancelled"), paths);
+        } finally { server.stop(0); }
+    }
 
     @Test void workspaceCreationFailureStillReportsFailureAndPreservesOriginalCause() throws Exception {
         List<String> paths = new ArrayList<>();
