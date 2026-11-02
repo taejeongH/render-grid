@@ -126,8 +126,10 @@ io.rendergrid.server
 
 - Job API는 `job.controller`와 `job.service`에서 생성·조회한다. 생성 전 Metadata 분석은 DB 트랜잭션 밖에서 수행하며 Job과 프레임별 Task 저장만 하나의 트랜잭션으로 묶는다. 목록은 Spring Data `Pageable`·`Page`를 사용하고 `common.dto.PageResponse`로 응답한다. `common.config.PaginationConfiguration`은 잘못된 페이지 입력을 거부한다.
 - Job별 Task 목록 조회는 `task.controller.TaskController`와 `task.service.TaskService`가 담당한다. URL은 `/api/v1/jobs/{jobId}/tasks`이며 TaskService에서 Job 존재 확인과 Task 페이지 조회를 수행한다.
-- Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. 후속 Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다. 현재 이 메서드를 외부에서 호출하는 상태 변경 API는 제공하지 않는다.
+- Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다.
 - Job 목록·상세와 Task 목록은 읽기 전용 `REPEATABLE_READ` 트랜잭션을 사용한다. Job 목록은 해당 페이지의 Job ID들을 한 번의 그룹 집계 쿼리로 처리해 상태별 개수를 가져온다. 조회 요청은 상태 전이를 수행하지 않는다.
+
+- Task 할당과 시작 보고는 `task.controller.TaskAssignmentController`와 `task.service.TaskAssignmentService`가 담당한다. 할당은 후보 Job ID만 먼저 조회하고 오름차순으로 Job을 잠근 뒤 상태와 대기 Task를 다시 조회한다. Worker를 잠그고 보고된 슬롯과 현재 활성 Attempt를 확인한 뒤 Attempt 생성·Task 소유권 연결·슬롯 점유·Job 집계를 한 트랜잭션으로 처리한다. 시작 보고도 Job → Worker 순서로 잠근 뒤 Task·Attempt를 읽고 소유권과 Lease를 검사한다. 선택·슬롯·재보고 정책은 [상태 모델](state-model.md#작업-할당)을 따른다.
 
 - Worker 등록·현황·Heartbeat는 `worker.controller`와 `worker.service`가 담당한다. Heartbeat는 대상 Job ID만 먼저 조회하고 Job ID 오름차순 → Worker 순서로 비관적 쓰기 잠금을 얻은 뒤 Task와 Attempt를 읽고 Lease를 갱신한다. 후속 할당·실행 상태 변경에서 Worker 잠금이 필요하면 같은 순서를 따르고 Task·Attempt 변경 전에 Job을 잠근다. Worker 현황은 읽기 전용 `REPEATABLE_READ` 트랜잭션에서 조회한다.
 - `common.config.InternalApiAuthenticationFilter`는 `/api/v1/internal` 아래 요청을 공용 Bearer 토큰으로 검증한다. 인증 실패는 Controller 이전에 공통 오류 형식으로 반환한다. 공용 토큰은 허용된 Worker 집단을 구분하며 개별 Worker의 신원은 보장하지 않는다.

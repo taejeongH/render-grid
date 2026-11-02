@@ -90,10 +90,13 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 
 - Worker는 HTTP Pull 방식으로 작업을 요청한다.
 - Scheduler는 실행 가능한 Task를 선택하고 작업 소유권을 부여한다.
+- 실행 가능한 `PENDING`·`RUNNING` Job의 ID 오름차순, 같은 Job에서는 `PENDING` Task의 프레임 오름차순으로 선택한다. 잠금 대기 후에는 Job·Task 상태를 다시 확인한다.
+- 최초 Heartbeat에서 가용 슬롯 1을 보고한 Worker만 할당받는다. 서버에 현재 활성 Attempt가 남아 있으면 Lease 만료 여부와 관계없이 추가 할당하지 않는다. 할당과 동시에 서버의 가용 슬롯을 0으로 변경하며, 이후 Heartbeat가 슬롯 1을 보고해도 현재 활성 Attempt가 있으면 슬롯을 반환하지 않는다.
 - 할당 시 TaskAttempt를 `ASSIGNED`로 생성하고 `Task.current_attempt_id`에 연결한다. 실제 렌더링 시작 시 Attempt를 `RUNNING`으로 전환하며, Task는 할당 시점부터 `RUNNING`이다.
 - 하나의 Task에는 동시에 최대 하나의 유효한 실행 소유권만 존재한다.
 - 소유권 검증은 `TaskAttempt.id`와 `Task.current_attempt_id`의 일치 여부 및 Lease 유효성을 기준으로 한다. 만료되거나 소유권이 회수된 Attempt는 결과를 확정할 수 없다.
 - 작업 할당과 상태 변경은 DB 트랜잭션으로 처리한다.
+- 시작 보고는 현재 소유권과 Lease가 유효하고 Job이 `PENDING` 또는 `RUNNING`일 때만 수락한다. 유효한 `RUNNING` Attempt의 시작 재보고는 최초 시작 시각을 유지하며 성공 처리한다. 시작 보고로 Lease를 갱신하지 않는다.
 
 ### 실패 및 재시도
 

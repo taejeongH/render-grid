@@ -59,6 +59,15 @@ public class Task {
         this.updatedAt = updatedAt;
     }
 
+    public void assign(TaskAttempt attempt, Instant assignedAt) {
+        if (status != TaskStatus.PENDING) {
+            throw new IllegalStateException("대기 중인 Task만 할당할 수 있습니다.");
+        }
+        referenceAttempt(attempt);
+        status = TaskStatus.RUNNING;
+        updatedAt = assignedAt;
+    }
+
     // 순환 참조는 Task와 Attempt를 저장한 후 연결하며, DB 복합 외래 키로도 소속을 검증한다.
     public void referenceAttempt(TaskAttempt attempt) {
         if (id == null || attempt.getId() == null || !id.equals(attempt.getTaskId())) {

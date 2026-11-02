@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TaskAttemptRepository extends JpaRepository<TaskAttempt, Long> {
+    @Query("select coalesce(max(attempt.attemptNumber), 0) from TaskAttempt attempt where attempt.taskId = :taskId")
+    int findMaxAttemptNumber(@Param("taskId") long taskId);
+
     @Query("select distinct task.jobId from Task task, TaskAttempt attempt "
             + "where attempt.id in :attemptIds and attempt.taskId = task.id order by task.jobId")
     List<Long> findJobIds(@Param("attemptIds") Collection<Long> attemptIds);

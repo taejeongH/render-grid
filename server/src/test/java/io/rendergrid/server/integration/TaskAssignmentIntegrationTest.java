@@ -1,0 +1,320 @@
+package io.rendergrid.server.integration;
+
+import io.rendergrid.server.domain.job.entity.Job;
+import io.rendergrid.server.domain.job.entity.JobStatus;
+import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.project.entity.Project;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.task.entity.AttemptStatus;
+import io.rendergrid.server.domain.task.entity.Task;
+import io.rendergrid.server.domain.task.entity.TaskAttempt;
+import io.rendergrid.server.domain.task.entity.TaskStatus;
+import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
+import io.rendergrid.server.domain.task.repository.TaskRepository;
+import io.rendergrid.server.domain.worker.entity.WorkerStatus;
+import io.rendergrid.server.domain.worker.service.WorkerService;
+import io.rendergrid.server.domain.worker.dto.HeartbeatRequest;
+import io.rendergrid.server.domain.worker.dto.RegisterWorkerRequest;
+import io.rendergrid.server.domain.worker.repository.WorkerRepository;
+import io.rendergrid.server.ServerApplication;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.EntityManagerFactory;
+import org.springframework.orm.jpa.EntityManagerFactoryUtils;
+import org.junit.jupiter.api.*;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Function;
+
+import io.rendergrid.server.domain.task.service.TaskAssignmentService;
+import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
+import io.rendergrid.server.common.exception.BusinessException;
+import java.util.Optional;
+import org.springframework.data.domain.PageRequest;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@Tag("postgres")
+class TaskAssignmentIntegrationTest {
+    private static final String SCHEMA = "rg_test_" + UUID.randomUUID().toString().replace("-", "");
+    private static final Instant NOW = Instant.parse("2026-11-01T01:02:03Z");
+    private static ConfigurableApplicationContext context;
+    private static Path storage;
+
+    @BeforeAll
+    static void start() throws Exception {
+        storage = Files.createTempDirectory("rendergrid-persistence-");
+        context = openContext();
+    }
+
+    private static ConfigurableApplicationContext openContext() {
+        return new SpringApplicationBuilder(ServerApplication.class)
+                .web(WebApplicationType.NONE)
+                .initializers(app -> app.getEnvironment().getPropertySources().addFirst(
+                        new MapPropertySource("integration", Map.ofEntries(
+                                Map.entry("rendergrid.worker.api-token", "integration-token"),
+                                Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")),
+                                Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
+                                Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
+                                Map.entry("spring.datasource.hikari.schema", SCHEMA),
+                                Map.entry("spring.flyway.default-schema", SCHEMA),
+                                Map.entry("spring.jpa.properties.hibernate.default_schema", SCHEMA),
+                                Map.entry("rendergrid.projects-directory", storage.resolve("projects").toString()),
+                                Map.entry("rendergrid.outputs-directory", storage.resolve("outputs").toString()),
+                                Map.entry("rendergrid.analysis-directory", storage.resolve("analysis").toString())
+                        ))))
+                .run();
+    }
+
+    @AfterAll
+    static void stop() {
+        if (context != null) {
+            try {
+                // 테스트가 생성한 임의 이름의 스키마만 정리한다.
+                context.getBean(JdbcTemplate.class).execute("DROP SCHEMA " + SCHEMA + " CASCADE");
+            } finally {
+                context.close();
+            }
+        }
+    }
+
+    private static <T> T transaction(Function<EntityManager, T> work) {
+        return new TransactionTemplate(context.getBean(PlatformTransactionManager.class))
+                .execute(status -> work.apply(EntityManagerFactoryUtils.getTransactionalEntityManager(context.getBean(EntityManagerFactory.class))));
+    }
+
+    private static <T> T repository(Class<T> type) { return context.getBean(type); }
+
+    @BeforeEach
+    void clearFixtures() {
+        context.getBean(JdbcTemplate.class).execute("TRUNCATE render_output, task_attempt, task, job, project, worker CASCADE");
+    }
+
+    private static Job pendingJob(int... frames) {
+        return transaction(em -> {
+            Project project = repository(ProjectRepository.class).save(new Project("sample", "sample/archive.zip", NOW));
+            Job job = repository(JobRepository.class).save(new Job(project.getId(), "scene.blend", "Scene", -10, 100,
+                    JobStatus.PENDING, NOW, null, null));
+            for (int frame : frames) {
+                repository(TaskRepository.class).save(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, NOW, NOW));
+            }
+            return job;
+        });
+    }
+
+    private static long readyWorker() {
+        WorkerService workerService = repository(WorkerService.class);
+        long workerId = workerService.register(new RegisterWorkerRequest("worker", 4, 1000L));
+        workerService.heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        return workerId;
+    }
+
+    @Test
+    void claimsInJobAndFrameOrderAndStartsIdempotentlyWithoutRenewingLease() {
+        Job first = pendingJob(10, -2);
+        pendingJob(-10);
+        long workerId = readyWorker();
+        TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
+        ClaimTaskResponse claimed = taskAssignmentService.claim(workerId).orElseThrow();
+        assertEquals(-2, claimed.frameNumber());
+        assertEquals(first.getProjectId(), claimed.projectId());
+        assertEquals("CYCLES", claimed.renderEngine());
+        assertEquals("CPU", claimed.device());
+        Task task = repository(TaskRepository.class).findById(claimed.taskId()).orElseThrow();
+        assertEquals(TaskStatus.RUNNING, task.getStatus());
+        assertEquals(claimed.attemptId(), task.getCurrentAttemptId());
+        TaskAttempt assigned = repository(TaskAttemptRepository.class).findById(claimed.attemptId()).orElseThrow();
+        assertEquals(AttemptStatus.ASSIGNED, assigned.getStatus());
+        assertNull(assigned.getStartedAt());
+        assertEquals(1, assigned.getAttemptNumber());
+        assertEquals(1, assigned.getExecutionRound());
+        assertEquals(assigned.getAssignedAt().plusSeconds(60), assigned.getLeaseExpiresAt());
+        assertEquals(JobStatus.RUNNING, repository(JobRepository.class).findById(first.getId()).orElseThrow().getStatus());
+        assertEquals(WorkerStatus.BUSY, repository(WorkerService.class).getWorker(workerId).status());
+        assertTrue(taskAssignmentService.claim(workerId).isEmpty());
+        taskAssignmentService.start(claimed.attemptId(), workerId);
+        TaskAttempt started = repository(TaskAttemptRepository.class).findById(claimed.attemptId()).orElseThrow();
+        taskAssignmentService.start(claimed.attemptId(), workerId);
+        TaskAttempt repeated = repository(TaskAttemptRepository.class).findById(claimed.attemptId()).orElseThrow();
+        assertEquals(AttemptStatus.RUNNING, repeated.getStatus());
+        assertNotNull(repeated.getStartedAt());
+        assertEquals(started.getStartedAt(), repeated.getStartedAt());
+        assertEquals(assigned.getLeaseExpiresAt(), repeated.getLeaseExpiresAt());
+        assertEquals(10, taskAssignmentService.claim(readyWorker()).orElseThrow().frameNumber());
+        assertEquals(-10, taskAssignmentService.claim(readyWorker()).orElseThrow().frameNumber());
+        assertTrue(taskAssignmentService.claim(readyWorker()).isEmpty());
+    }
+
+    private static List<Optional<ClaimTaskResponse>> concurrentClaims(long firstWorkerId, long secondWorkerId) throws Exception {
+        TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            List<Future<Optional<ClaimTaskResponse>>> results = new ArrayList<>();
+            for (long workerId : new long[]{firstWorkerId, secondWorkerId}) {
+                results.add(executor.submit(() -> {
+                    ready.countDown();
+                    assertTrue(go.await(5, TimeUnit.SECONDS));
+                    return taskAssignmentService.claim(workerId);
+                }));
+            }
+            assertTrue(ready.await(5, TimeUnit.SECONDS));
+            go.countDown();
+            return List.of(results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS));
+        }
+    }
+
+    @Test
+    void twoWorkersCannotOwnSameTask() throws Exception {
+        pendingJob(1);
+        var claims = concurrentClaims(readyWorker(), readyWorker());
+        assertEquals(1, claims.stream().filter(Optional::isPresent).count());
+        assertEquals(1, repository(TaskAttemptRepository.class).count());
+        ClaimTaskResponse claim = claims.stream().flatMap(Optional::stream).findFirst().orElseThrow();
+        assertEquals(claim.attemptId(), repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getCurrentAttemptId());
+    }
+
+    @Test
+    void sameWorkerCannotClaimTwoTasksEvenAcrossDifferentJobs() throws Exception {
+        pendingJob(1);
+        pendingJob(2);
+        long workerId = readyWorker();
+        assertEquals(1, concurrentClaims(workerId, workerId).stream().filter(Optional::isPresent).count());
+        assertEquals(1, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void concurrentWorkersCanClaimDistinctFrames() throws Exception {
+        pendingJob(1, 2);
+        var claims = concurrentClaims(readyWorker(), readyWorker());
+        assertEquals(2, claims.stream().filter(Optional::isPresent).count());
+        assertEquals(2, claims.stream().flatMap(Optional::stream).map(ClaimTaskResponse::taskId).distinct().count());
+        assertEquals(2, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void cancellationCommittedWhileClaimWaitsPreventsAssignment() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            Future<?>[] claim = new Future<?>[1];
+            transaction(em -> {
+                repository(JobRepository.class).findByIdForUpdate(job.getId()).orElseThrow();
+                CountDownLatch started = new CountDownLatch(1);
+                claim[0] = executor.submit(() -> {
+                    started.countDown();
+                    return repository(TaskAssignmentService.class).claim(workerId);
+                });
+                try {
+                    assertTrue(started.await(5, TimeUnit.SECONDS));
+                    assertThrows(TimeoutException.class, () -> claim[0].get(200, TimeUnit.MILLISECONDS));
+                } catch (InterruptedException failure) {
+                    Thread.currentThread().interrupt();
+                    throw new IllegalStateException("테스트 대기가 중단되었습니다.", failure);
+                }
+                em.createNativeQuery("UPDATE job SET status = 'CANCELLING' WHERE id = :id").setParameter("id", job.getId()).executeUpdate();
+                return null;
+            });
+            assertEquals(Optional.empty(), claim[0].get(10, TimeUnit.SECONDS));
+        }
+        assertEquals(0, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void blocksUnreportedAndOccupiedSlotsAndCancelledJobs() {
+        Job job = pendingJob(1);
+        WorkerService workerService = repository(WorkerService.class);
+        TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
+        long workerId = workerService.register(new RegisterWorkerRequest("new", null, null));
+        assertTrue(taskAssignmentService.claim(workerId).isEmpty());
+        workerService.heartbeat(workerId, new HeartbeatRequest(0, null, null, List.of()));
+        assertTrue(taskAssignmentService.claim(workerId).isEmpty());
+        workerService.heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        for (String status : List.of("CANCELLING", "CANCELLED", "COMPLETED", "FAILED", "PARTIALLY_COMPLETED")) {
+            context.getBean(JdbcTemplate.class).update("UPDATE job SET status = ? WHERE id = ?", status, job.getId());
+            assertTrue(taskAssignmentService.claim(workerId).isEmpty(), status);
+        }
+        assertEquals(0, repository(TaskAttemptRepository.class).count());
+        var failure = assertThrows(BusinessException.class, () -> taskAssignmentService.claim(Long.MAX_VALUE));
+        assertEquals("WORKER_NOT_FOUND", failure.getErrorCode().getCode());
+    }
+
+    @Test
+    void expiredCurrentAttemptStillBlocksAdditionalClaimsDespiteIdleSlotReport() {
+        pendingJob(1, 2);
+        long workerId = readyWorker();
+        TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
+        var claim = taskAssignmentService.claim(workerId).orElseThrow();
+        JdbcTemplate sql = context.getBean(JdbcTemplate.class);
+        sql.update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP WHERE id = ?", claim.attemptId());
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        assertEquals(0, repository(WorkerRepository.class).findById(workerId).orElseThrow().getAvailableSlots());
+        // 슬롯 보고가 뒤늦게 덮어써져도 서버의 현재 활성 Attempt 검증으로 추가 할당을 막는다.
+        sql.update("UPDATE worker SET available_slots = 1, status = 'IDLE' WHERE id = ?", workerId);
+        assertTrue(taskAssignmentService.claim(workerId).isEmpty());
+        assertEquals(1, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void rejectsForeignExpiredRevokedFinishedAndCancellingStartWithoutMutatingState() {
+        for (String scenario : List.of("foreign", "expired", "revoked", "finished", "task-finished", "cancelling", "missing")) {
+            clearFixtures();
+            Job job = pendingJob(1);
+            long workerId = readyWorker();
+            TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
+            var claim = taskAssignmentService.claim(workerId).orElseThrow();
+            JdbcTemplate sql = context.getBean(JdbcTemplate.class);
+            switch (scenario) {
+                case "expired" -> sql.update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP WHERE id = ?", claim.attemptId());
+                case "revoked" -> sql.update("UPDATE task SET current_attempt_id = NULL WHERE id = ?", claim.taskId());
+                case "finished" -> sql.update("UPDATE task_attempt SET status = 'FAILED' WHERE id = ?", claim.attemptId());
+                case "task-finished" -> sql.update("UPDATE task SET status = 'FAILED' WHERE id = ?", claim.taskId());
+                case "cancelling" -> sql.update("UPDATE job SET status = 'CANCELLING' WHERE id = ?", job.getId());
+            }
+            long requestedWorkerId = scenario.equals("foreign") ? readyWorker() : workerId;
+            long requestedAttemptId = scenario.equals("missing") ? Long.MAX_VALUE : claim.attemptId();
+            var failure = assertThrows(BusinessException.class, () -> taskAssignmentService.start(requestedAttemptId, requestedWorkerId), scenario);
+            assertEquals("TASK_OWNERSHIP_INVALID", failure.getErrorCode().getCode());
+            assertNull(repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getStartedAt());
+        }
+    }
+
+    @Test
+    void assignmentRollsBackAtomicallyAndUsesCumulativeAttemptNumber() {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        Task task = repository(TaskRepository.class).findByJobId(job.getId(), PageRequest.of(0, 1)).getContent().getFirst();
+        repository(TaskAttemptRepository.class).saveAndFlush(new TaskAttempt(task.getId(), workerId, 1, 4, AttemptStatus.FAILED,
+                NOW, NOW, null, NOW, "RENDER_ERROR", "렌더링 실패"));
+        context.getBean(JdbcTemplate.class).update("UPDATE task SET execution_round = 2 WHERE id = ?", task.getId());
+        assertThrows(IllegalStateException.class, () -> transaction(em -> {
+            repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+            throw new IllegalStateException("테스트용 트랜잭션 롤백");
+        }));
+        assertEquals(TaskStatus.PENDING, repository(TaskRepository.class).findById(task.getId()).orElseThrow().getStatus());
+        assertNull(repository(TaskRepository.class).findById(task.getId()).orElseThrow().getCurrentAttemptId());
+        assertEquals(JobStatus.PENDING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertEquals(1, repository(WorkerRepository.class).findById(workerId).orElseThrow().getAvailableSlots());
+        assertEquals(1, repository(TaskAttemptRepository.class).count());
+        repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        assertEquals(5, repository(TaskAttemptRepository.class).findCurrentActiveByWorkerId(workerId).getFirst().getAttemptNumber());
+        assertEquals(2, repository(TaskAttemptRepository.class).findCurrentActiveByWorkerId(workerId).getFirst().getExecutionRound());
+    }
+}
