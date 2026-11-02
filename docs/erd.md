@@ -38,6 +38,7 @@ erDiagram
         VARCHAR status "Task 상태"
         INT execution_round "현재 실행 주기"
         INT retry_count "현재 주기의 재시도 횟수"
+        TIMESTAMPTZ retry_available_at "자동 재시도 가능 시각"
         BIGINT current_attempt_id FK "현재 실행 소유권을 검증할 Attempt ID"
         TIMESTAMPTZ created_at "생성 일시"
         TIMESTAMPTZ updated_at "수정 일시"
@@ -102,9 +103,11 @@ erDiagram
 
 시각은 PostgreSQL `TIMESTAMP WITH TIME ZONE`과 Java `Instant`로 저장한다. Worker 상태는 `IDLE`, `BUSY`만 허용하며 기본값은 지정하지 않는다. 가용 슬롯은 0~1, CPU 사용률은 0~100, 가용 메모리는 0 이상이다. 상태·자원 제약은 V2 마이그레이션에서 추가하며 기존 임의 상태값은 자동 변환하지 않는다.
 
-NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`, Attempt 오류 정보(`failure_reason`, `error_message`)와 실행 관측 정보(`execution_duration_millis`, `process_exit_code`, `execution_reported_at`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
+NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`와 `TASK.retry_available_at`, Attempt 오류 정보(`failure_reason`, `error_message`)와 실행 관측 정보(`execution_duration_millis`, `process_exit_code`, `execution_reported_at`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
 
 V3 마이그레이션은 Attempt 실행 관측 정보를 추가하며 기존 데이터는 null을 유지한다. 프로세스 시작 실패 시 종료 코드는 null이며 오류는 기존 오류 정보에 기록한다. 실행 보고 수신 시각은 상태 전이에 따른 `finished_at`과 구분한다. 로그 파일은 Attempt ID로 보관하고 별도 DB 경로 컬럼은 두지 않는다.
+
+V4 마이그레이션은 `TASK.retry_available_at`을 추가한다. 기존 데이터는 null이며 할당 즉시 가능함을 뜻한다. 예약 정책은 [상태 모델](state-model.md#실패-및-재시도)을 따른다.
 
 ## 3. 참조 관계 및 주의사항
 

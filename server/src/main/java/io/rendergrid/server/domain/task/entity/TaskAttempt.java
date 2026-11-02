@@ -11,6 +11,13 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
+    public void fail(String reason, String message, Instant now) {
+        if (!isActive()) throw new IllegalStateException("활성 Attempt만 실패 처리할 수 있습니다.");
+        failureReason = reason;
+        errorMessage = message;
+        status = AttemptStatus.FAILED;
+        finishedAt = now;
+    }
     @Column(name = "execution_duration_millis")
     private Long executionDurationMillis;
 

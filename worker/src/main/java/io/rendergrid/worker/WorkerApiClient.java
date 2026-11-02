@@ -58,6 +58,13 @@ public final class WorkerApiClient implements AutoCloseable {
         sendAttempt(attemptId, workerId, "execution", "POST", HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(report)), "application/json");
     }
 
+    public void fail(long attemptId, long workerId, ExecutionReport report) throws IOException, InterruptedException {
+        var body = new HashMap<String, Object>();
+        body.put("failureReason", report.failureReason());
+        body.put("errorMessage", report.errorMessage());
+        sendAttempt(attemptId, workerId, "fail", "POST", HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body)), "application/json");
+    }
+
     public void uploadLog(long attemptId, long workerId, Path log) throws IOException, InterruptedException {
         sendAttempt(attemptId, workerId, "log", "PUT", HttpRequest.BodyPublishers.ofFile(log), "application/octet-stream");
     }

@@ -32,11 +32,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
+import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
@@ -70,6 +73,156 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
+    @Test
+    void completionAndFailureRaceAcceptsOneTransitionAndNeverInvalidatesCommittedOutput() throws Exception {
+        pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        repository(OutputService.class).upload(claim.attemptId(), workerId, new ByteArrayInputStream(png()));
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Future<Boolean> completed = executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                try { repository(OutputService.class).complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")); return true; }
+                catch (BusinessException conflict) { assertEquals("TASK_OWNERSHIP_INVALID", conflict.getErrorCode().getCode()); return false; }
+            });
+            Future<Boolean> failed = executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                try { repository(TaskFailureService.class).fail(claim.attemptId(), workerId, new FailAttemptRequest("RENDER_ERROR", null)); return true; }
+                catch (BusinessException conflict) { assertEquals("TASK_OWNERSHIP_INVALID", conflict.getErrorCode().getCode()); return false; }
+            });
+            go.countDown();
+            boolean didComplete = completed.get(10, TimeUnit.SECONDS);
+            assertNotEquals(didComplete, failed.get(10, TimeUnit.SECONDS));
+            assertEquals(didComplete ? 1 : 0, repository(RenderOutputRepository.class).count());
+            assertEquals(didComplete ? TaskStatus.COMPLETED : TaskStatus.PENDING,
+                    repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+        }
+    }
+
+    @Test
+    void retryScheduleSurvivesRestartAndFailedTransactionRollsBackBudgetAndAttempt() {
+        pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        var failure = new FailAttemptRequest("RENDER_ERROR", null);
+        assertThrows(IllegalStateException.class, () -> transaction(em -> {
+            repository(TaskFailureService.class).fail(claim.attemptId(), workerId, failure);
+            throw new IllegalStateException("커밋 전 실패");
+        }));
+        assertEquals(0, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getRetryCount());
+        assertEquals(AttemptStatus.ASSIGNED, repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getStatus());
+        repository(TaskFailureService.class).fail(claim.attemptId(), workerId, failure);
+        Instant ready = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getRetryAvailableAt();
+        context.close();
+        context = openContext();
+        Task persisted = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+        assertEquals(ready.truncatedTo(ChronoUnit.MICROS), persisted.getRetryAvailableAt());
+        assertEquals(1, persisted.getRetryCount());
+        repository(TaskFailureService.class).fail(claim.attemptId(), workerId, failure);
+        assertEquals(1, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getRetryCount());
+    }
+    @Test
+    void retryBudgetBackoffAndNewRoundSurviveRestartWhilePreservingSuccessfulOutput() throws Exception {
+        Job job = pendingJob(1, 2);
+        long workerId = readyWorker();
+        TaskAssignmentService assignment = repository(TaskAssignmentService.class);
+        ClaimTaskResponse success = assignment.claim(workerId).orElseThrow();
+        assignment.start(success.attemptId(), workerId);
+        byte[] bytes = png();
+        repository(OutputService.class).upload(success.attemptId(), workerId, new ByteArrayInputStream(bytes));
+        repository(OutputService.class).complete(success.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        RenderOutput originalOutput = repository(RenderOutputRepository.class).findByTaskId(success.taskId()).orElseThrow();
+        ClaimTaskResponse lastFailure = null;
+        for (int execution = 1; execution <= 4; execution++) {
+            repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+            ClaimTaskResponse claim = assignment.claim(workerId).orElseThrow();
+            lastFailure = claim;
+            var failure = new FailAttemptRequest("RENDER_ERROR", "일시적 렌더 오류");
+            repository(TaskFailureService.class).fail(claim.attemptId(), workerId, failure);
+            repository(TaskFailureService.class).fail(claim.attemptId(), workerId, failure);
+            Task task = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+            assertEquals(Math.min(execution, 3), task.getRetryCount());
+            if (execution < 4) {
+                assertEquals(TaskStatus.PENDING, task.getStatus());
+                repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+                assertTrue(assignment.claim(workerId).isEmpty());
+                context.getBean(JdbcTemplate.class).update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = ?", claim.taskId());
+            } else assertEquals(TaskStatus.FAILED, task.getStatus());
+        }
+        assertEquals(JobStatus.PARTIALLY_COMPLETED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        long staleAttemptId = lastFailure.attemptId();
+        context.close();
+        context = openContext();
+        repository(TaskFailureService.class).retry(job.getId());
+        assertThrows(BusinessException.class, () -> repository(TaskFailureService.class).retry(job.getId()));
+        Task retried = repository(TaskRepository.class).findById(lastFailure.taskId()).orElseThrow();
+        assertEquals(2, retried.getExecutionRound());
+        assertEquals(0, retried.getRetryCount());
+        assertEquals(JobStatus.RUNNING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertThrows(BusinessException.class, () -> repository(TaskFailureService.class).fail(staleAttemptId, workerId,
+                new FailAttemptRequest("RENDER_ERROR", "오래된 보고")));
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        ClaimTaskResponse retry = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        TaskAttempt nextAttempt = repository(TaskAttemptRepository.class).findById(retry.attemptId()).orElseThrow();
+        assertEquals(2, nextAttempt.getExecutionRound());
+        assertEquals(5, nextAttempt.getAttemptNumber());
+        repository(TaskAssignmentService.class).start(retry.attemptId(), workerId);
+        repository(OutputService.class).upload(retry.attemptId(), workerId, new ByteArrayInputStream(bytes));
+        repository(OutputService.class).complete(retry.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        assertEquals(JobStatus.COMPLETED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertEquals(6, repository(TaskAttemptRepository.class).count());
+        assertEquals(originalOutput.getId(), repository(RenderOutputRepository.class).findByTaskId(success.taskId()).orElseThrow().getId());
+        assertArrayEquals(bytes, Files.readAllBytes(storage.resolve("outputs").resolve(originalOutput.getStoragePath())));
+    }
+
+    @Test
+    void waitingRetryDoesNotBlockOtherFramesAndReadyBoundaryIsInclusive() {
+        Job job = pendingJob(1, 2);
+        long workerId = readyWorker();
+        ClaimTaskResponse first = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskFailureService.class).fail(first.attemptId(), workerId, new FailAttemptRequest("RENDER_ERROR", null));
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        ClaimTaskResponse second = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        assertEquals(2, second.frameNumber());
+        repository(TaskFailureService.class).fail(second.attemptId(), workerId, new FailAttemptRequest("ASSET_MISSING", null));
+        TaskRepository tasks = repository(TaskRepository.class);
+        Instant readyAt = tasks.findById(first.taskId()).orElseThrow().getRetryAvailableAt();
+        assertTrue(tasks.findReadyTasks(job.getId(), TaskStatus.PENDING, readyAt.minusNanos(1000), PageRequest.of(0, 1)).isEmpty());
+        assertEquals(first.taskId(), tasks.findReadyTasks(job.getId(), TaskStatus.PENDING, readyAt, PageRequest.of(0, 1)).getFirst().getId());
+    }
+
+    @Test
+    void concurrentPermanentFailureReportsAndManualRetriesCreateOneRound() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> requests = new ArrayList<>();
+            for (int i = 0; i < 2; i++) requests.add(executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                repository(TaskFailureService.class).fail(claim.attemptId(), workerId, new FailAttemptRequest("ASSET_MISSING", null));
+                return null;
+            }));
+            go.countDown();
+            for (Future<?> request : requests) request.get(10, TimeUnit.SECONDS);
+            assertEquals(JobStatus.FAILED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+            List<Future<Boolean>> retries = new ArrayList<>();
+            for (int i = 0; i < 2; i++) retries.add(executor.submit(() -> {
+                try { repository(TaskFailureService.class).retry(job.getId()); return true; }
+                catch (BusinessException conflict) { assertEquals("JOB_RETRY_NOT_ALLOWED", conflict.getErrorCode().getCode()); return false; }
+            }));
+            int accepted = 0;
+            for (Future<Boolean> request : retries) if (request.get(10, TimeUnit.SECONDS)) accepted++;
+            assertEquals(1, accepted);
+        }
+        Task task = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+        assertEquals(2, task.getExecutionRound());
+        assertEquals(0, task.getRetryCount());
+        assertEquals(1, repository(TaskAttemptRepository.class).count());
+    }
     private static final String SCHEMA = "rg_test_" + UUID.randomUUID().toString().replace("-", "");
     private static final Instant NOW = Instant.parse("2026-11-01T01:02:03Z");
     private static ConfigurableApplicationContext context;

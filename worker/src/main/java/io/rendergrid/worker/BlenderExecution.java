@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.concurrent.TimeUnit;
+import java.util.zip.ZipException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -36,8 +37,8 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             if (cancelled) throw new InterruptedException("렌더링 시작 전에 취소되었습니다.");
         }
         long started = System.nanoTime();
-        Path directory = Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-");
-        Path log = Files.createFile(directory.resolve("blender.log"));
+        Path directory = null;
+        Path log = null;
         Integer exitCode = null;
         String reason = null;
         String message = null;
@@ -45,6 +46,8 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         boolean interrupted = false;
         String phase = "PROJECT_PREPARATION_FAILED";
         try {
+            directory = Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-");
+            log = Files.createFile(directory.resolve("blender.log"));
             Path archive = directory.resolve("archive.zip");
             try (InputStream input = workerApiClient.openProject(assignedTask.projectId());
                  OutputStream output = Files.newOutputStream(archive)) {
@@ -67,6 +70,10 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             Path result = directory.resolve("execution.json");
             workerApiClient.start(assignedTask.attemptId(), workerId);
             phase = "BLENDER_START_FAILED";
+            if (!BlenderExecutable.isAvailable(workerConfiguration.blenderExecutable())) {
+                phase = "BLENDER_EXECUTABLE_INVALID";
+                throw new IOException("Blender 실행 파일이 없거나 실행 권한이 없습니다.");
+            }
             synchronized (this) {
                 if (cancelled) throw new InterruptedException("Blender 실행이 취소되었습니다.");
                 process = new ProcessBuilder(workerConfiguration.blenderExecutable(), "--background", "--factory-startup",
@@ -95,11 +102,11 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             executionFailure = failure;
             boolean interruptFlag = Thread.interrupted();
             interrupted = failure instanceof InterruptedException || interruptFlag;
-            reason = interrupted ? "EXECUTION_INTERRUPTED" : phase;
+            reason = interrupted ? "EXECUTION_INTERRUPTED" : isInvalidProject(failure) ? "PROJECT_INVALID" : phase;
             message = failure.toString();
             StringWriter details = new StringWriter();
             failure.printStackTrace(new PrintWriter(details));
-            try { Files.writeString(log, details.toString(), StandardOpenOption.APPEND); }
+            try { if (log != null) Files.writeString(log, details.toString(), StandardOpenOption.APPEND); }
             catch (IOException logFailure) { failure.addSuppressed(logFailure); }
         } finally {
             // 프로세스가 실제로 종료된 뒤에만 실행 슬롯을 반환한다.
@@ -118,11 +125,11 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         }
         ExecutionReport report = new ExecutionReport(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), exitCode,
                 reason, message == null ? null : message.substring(0, Math.min(message.length(), 16384)));
-        // 보고 실패 시 원인과 로컬 결과를 보존한다. 실패·재시도 전이는 후속 기능이 담당한다.
+        // 보고 실패 시 원인과 로컬 결과를 보존한다. 실패 전이는 관측 정보·로그 전송 후 요청한다.
         Exception reportingFailure = null;
-        try { Files.writeString(directory.resolve("report.json"), JsonMapper.builder().build().writeValueAsString(report)); }
+        try { if (directory != null) Files.writeString(directory.resolve("report.json"), JsonMapper.builder().build().writeValueAsString(report)); }
         catch (IOException failure) { reportingFailure = failure; }
-        try { workerApiClient.uploadLog(assignedTask.attemptId(), workerId, log); }
+        try { if (log != null) workerApiClient.uploadLog(assignedTask.attemptId(), workerId, log); }
         catch (Exception failure) {
             if (reportingFailure == null) reportingFailure = failure;
             else reportingFailure.addSuppressed(failure);
@@ -131,6 +138,13 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         catch (Exception failure) {
             if (reportingFailure == null) reportingFailure = failure;
             else reportingFailure.addSuppressed(failure);
+        }
+        if (reason != null && !interrupted && !"EXECUTION_INTERRUPTED".equals(reason)) {
+            try { workerApiClient.fail(assignedTask.attemptId(), workerId, report); }
+            catch (Exception failure) {
+                if (reportingFailure == null) reportingFailure = failure;
+                else reportingFailure.addSuppressed(failure);
+            }
         }
         if (executionFailure == null && reason == null && Integer.valueOf(0).equals(exitCode) && !interrupted) {
             try {
@@ -150,6 +164,13 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             throw executionFailure;
         }
         if (reportingFailure != null) throw reportingFailure;
+    }
+
+    private boolean isInvalidProject(Throwable failure) {
+        for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
+            if (cause instanceof InvalidProjectException || cause instanceof ZipException) return true;
+        }
+        return false;
     }
 
     @Override public synchronized void cancel() {

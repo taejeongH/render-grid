@@ -23,6 +23,8 @@ stateDiagram-v2
     RUNNING --> PENDING: 자동 재시도
     RUNNING --> FAILED: 최종 실패
 
+    FAILED --> PENDING: 수동 재실행
+
     PENDING --> CANCELLED: Job 취소
     RUNNING --> CANCELLED: 실행 중단 확인
 ```
@@ -103,6 +105,12 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 - 일시적인 오류는 최초 실행 이후 최대 3회 자동 재시도한다. (최대 4회 실행)
 - Worker 장애와 렌더링 실패는 동일한 자동 재시도 횟수에 포함한다.
 - 재시도 시 Task를 `PENDING` 상태로 전환한다.
+- 자동 재시도 대기는 서버의 `Task.retry_available_at`에 영속화한다. 실패 수락 시 재시도 횟수를 증가시키고 1·2·3번째 재시도에 각각 10·20·40초와 해당 간격의 0~20% jitter를 더한다. 해당 시각 이상인 Task만 다음 claim에서 할당하며, 대기 중인 프레임이 다른 실행 가능한 Task를 막지 않는다. Worker는 대기 중 슬롯을 점유하지 않는다.
+- 재시도 가능 시각은 할당 시 해제한다. 수동 재실행은 대기 없이 새 주기를 시작하며 기존 Job 시작 시각을 유지하고 종료 시각을 해제한다.
+- Scene 없음, 미지원 출력 형식, 누락·외부 에셋, 유효하지 않은 프로젝트 ZIP·선택 파일 및 Blender 실행 파일 없음·실행 권한 없음은 영구 오류다. 다운로드 통신·기타 준비·일시적 프로세스 시작 실패, 일반 렌더 오류와 미등록 오류는 제한된 자동 재시도 대상으로 처리한다. 현재 식별 가능한 진단 코드로 분류하며 오류 문자열을 분석해 분류하지 않는다.
+- 취소·소유권 상실에 따른 `EXECUTION_INTERRUPTED`는 실패 전이·자동 재시도 대상에서 제외한다. Lease 만료나 취소 중 실패 보고도 거부하며 장애 자동 복구와 취소 확인은 별도 기능이 담당한다.
+- 실패 보고는 Job을 먼저 잠그고 현재 Worker·Attempt·Task 소유권과 유효한 Lease를 검증한 뒤 Attempt 실패, Task 재시도·최종 실패 및 Job 집계를 같은 트랜잭션에서 처리한다. 이미 저장한 실행 관측 정보와 원인이 다르면 거부한다.
+- 현재 Attempt에 대해 같은 Worker가 보낸 동일 실패 보고는 Lease 만료·Job 종료 이후에도 성공 응답만 재현하며 재시도 횟수·예약 시각·종료 시각을 변경하지 않는다. 다른 내용, 소유권 교체 이후의 보고는 거부한다.
 - 각 실행 시도는 별도로 기록한다.
 - 재시도 횟수가 소진되거나 복구 불가능한 오류가 발생하면 `FAILED`로 확정한다.
 - `PARTIALLY_COMPLETED` 또는 `FAILED` Job에서는 사용자가 실패한 Task만 수동으로 재실행할 수 있다.
@@ -159,4 +167,4 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 
 - Heartbeat 주기와 Lease 유효기간의 운영 기준: #27에서 측정 후 재검토
 - 2차 장애 복구에서 취소 요청 이후 Worker 무응답 작업을 정리하는 방식 (MVP는 중단 확인 전 `CANCELLING` 유지)
-- 재시도 대기 시간 및 Backoff 정책
+- 재시도 횟수·Backoff·jitter와 오류 분류의 운영 기준: 초기 최대 3회와 10·20·40초 + 0~20% jitter는 [후속 이슈 #32](https://github.com/taejeongH/render-grid/issues/32)에서 복구율·비용을 측정한 후 재검토

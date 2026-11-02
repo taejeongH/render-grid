@@ -3,6 +3,7 @@ package io.rendergrid.server.domain.task.repository;
 import io.rendergrid.server.domain.task.entity.Task;
 import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Collection;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
@@ -12,6 +13,12 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
+    @Query("select task from Task task where task.jobId = :jobId and task.status = :status "
+            + "and (task.retryAvailableAt is null or task.retryAvailableAt <= :now) order by task.frameNumber")
+    List<Task> findReadyTasks(@Param("jobId") long jobId, @Param("status") TaskStatus status,
+                             @Param("now") Instant now, Pageable pageable);
+
+    List<Task> findByJobIdAndStatus(long jobId, TaskStatus status);
     Optional<Task> findFirstByJobIdAndStatusOrderByFrameNumberAsc(long jobId, TaskStatus status);
 
     Page<Task> findByJobId(long jobId, Pageable pageable);

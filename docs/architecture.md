@@ -139,7 +139,9 @@ io.rendergrid.server
 - stdout/stderr는 Attempt의 `blender.log`로 합쳐 리다이렉트하고, 프로세스 종료 코드·경과 시간·오류를 `report.json`으로 보관해 내부 API에 보고한다. Blender의 구조화된 진단은 별도 `execution.json`, 기본 출력은 `output/result.png` 또는 `output/result.exr`이다. 중단 시 다운로드 스트림을 닫고 실제 프로세스 종료를 확인한 뒤 슬롯을 반환한다. 로컬 작업 파일은 성공·실패 후에도 보존하며 자동 정리하지 않는다.
 - 서버는 Job 잠금 아래 현재 소유권을 확인해 실행 관측 정보와 로그를 저장한다. 로그는 출력 저장소의 `attempt-logs/<Attempt ID>.log`에 별도로 보관하며 결과물로 등록하지 않는다. 동일 보고·로그는 멱등 처리하고 다른 내용은 거부한다. 로그 파일 확정과 실행 정보 저장은 별도 요청이며 결과 완료·재시도 전이는 포함하지 않는다.
 - 결과 업로드와 완료 처리는 `output.controller.OutputController`와 `output.service.OutputService`가 담당한다. `OutputStorage`는 전송 파일을 디스크에 기록·동기화한 후 같은 저장소의 `attempt-results/<Attempt ID>/result`에 원자적으로 이동한다. DB에는 저장소 기준 상대 경로를 기록하며 공개 여부는 RenderOutput 등록으로 결정한다. `OutputValidator`는 원본을 수정하지 않고 PNG 청크와 EXR 헤더·전체 파트의 청크 범위를 검사한다. EXR 검사 기준은 [공식 파일 구조](https://openexr.com/en/latest/OpenEXRFileLayout.html)와 [압축 속성](https://openexr.com/en/latest/StandardAttributes.html)을 따른다. 검사 범위와 HTTP 응답은 [API 명세](api-spec.md#프로젝트-및-결과물-전송), 트랜잭션과 장애 대응 정책은 [상태 모델](state-model.md#결과물-확정)을 따른다.
-- Worker는 성공한 PNG/EXR을 실행 정보·로그 보고 후 업로드하고 작업 완료를 요청한다. 실패·중단된 렌더링은 결과를 제출하지 않는다. 서버에서 완료 처리가 끝나고 Worker가 실행 슬롯을 반환한 뒤 다음 Heartbeat가 슬롯 1을 보고하면 추가 할당을 받을 수 있다. 결과 전송·완료 통신 오류는 원인과 로컬 파일을 보존하며 자동 재전송·재시작 후 전송 재개는 제공하지 않는다. 실패·재시도 전이(#11)와 취소 확인(#12)을 연결하기 전에는 실패한 실행이 서버에서 활성 상태로 남는다.
+- Worker는 성공한 PNG/EXR을 실행 정보·로그 보고 후 업로드하고 작업 완료를 요청한다. 실패·중단된 렌더링은 결과를 제출하지 않는다. 서버에서 완료 처리가 끝나고 Worker가 실행 슬롯을 반환한 뒤 다음 Heartbeat가 슬롯 1을 보고하면 추가 할당을 받을 수 있다. 결과 전송·완료 통신 오류는 원인과 로컬 파일을 보존하며 자동 재전송·재시작 후 전송 재개는 제공하지 않는다. Worker는 중단을 제외한 실행 실패를 관측 정보·로그 전송 시도 후 실패 API에 보고한다. 보고·전송 실패 원인은 보존하며 자동 통신 재전송은 제공하지 않는다. 취소 확인(#12)과 장애 자동 복구 전에는 중단·Lease 만료 실행이 서버에서 활성 상태로 남을 수 있다.
+
+- 실패 보고와 수동 재실행은 `task.controller.TaskFailureController`와 `task.service.TaskFailureService`가 담당한다. Job 잠금 아래 실패 전이·재시도 예약·집계를 원자적으로 처리한다. 할당 시 DB의 재시도 가능 시각을 검사하며 Worker 실행 스레드에서 백오프를 기다리지 않는다. 정책과 중복 요청 처리는 [상태 모델](state-model.md#실패-및-재시도)을 따른다.
 
 ### 예외 처리
 

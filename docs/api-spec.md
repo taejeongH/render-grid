@@ -198,6 +198,7 @@ Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재�
 
 - Request: 없음
 - Response: `202 Accepted`
+- `FAILED`·`PARTIALLY_COMPLETED` Job의 최종 실패 Task만 처리한다. 다른 상태나 실패 Task 없음은 `409 JOB_RETRY_NOT_ALLOWED`, 없는 Job은 `404 JOB_NOT_FOUND`이다. 같은 요청의 동시·중복 전송도 상태를 다시 검사하며 이미 재실행 중이면 `409`이다. 성공한 Task·결과물과 기존 Attempt 이력은 보존한다.
 - 서버가 재실행 가능한 실패 Task를 대상으로 처리한다. `execution_round` 기반 실행 주기 및 재시도 정책은 [상태 모델](state-model.md)을 따른다.
 
 ### 결과물 관리
@@ -383,7 +384,7 @@ X-Worker-Id: 1
 
 - Response: `204 No Content`. 프로젝트 준비 시작부터 프로세스 종료까지의 경과 시간을 밀리초로 보고한다. `durationMillis`는 필수 0 이상 정수이고 `exitCode`는 정수 또는 null이다. 프로세스를 시작하지 못하면 종료 코드는 null이다. 정수 문자열·소수·범위 초과는 거부한다.
 - 정상 실행은 종료 코드 0, 오류 필드 null이다. 실패 시 `failureReason`은 1~255자의 문자열, `errorMessage`는 null 또는 최대 16,384자의 문자열이다. 잘못된 형식은 `400 INVALID_REQUEST`이다. 전체 원본 오류와 스택은 로그 파일로 전송한다.
-- Worker가 사용하는 진단 코드는 `PROJECT_PREPARATION_FAILED`, `BLENDER_START_FAILED`, `RENDER_ERROR`, `SCENE_NOT_FOUND`, `OUTPUT_FORMAT_UNSUPPORTED`, `ASSET_MISSING`, `ASSET_EXTERNAL`, `EXECUTION_INTERRUPTED`이다. 이는 재시도 가능 여부를 결정하는 분류가 아니며 자동 재시도 정책은 #11에서 연결한다.
+- Worker가 사용하는 진단 코드는 `PROJECT_PREPARATION_FAILED`, `BLENDER_START_FAILED`, `RENDER_ERROR`, `SCENE_NOT_FOUND`, `OUTPUT_FORMAT_UNSUPPORTED`, `ASSET_MISSING`, `ASSET_EXTERNAL`, `EXECUTION_INTERRUPTED`, `PROJECT_INVALID`, `BLENDER_EXECUTABLE_INVALID`이다. 실패 코드별 재시도 분류와 간격은 [상태 모델](state-model.md#실패-및-재시도)을 따른다.
 - 현재 소유권·유효한 Lease·실행 가능한 Job 상태를 검사한다. 위반 시 `409 TASK_OWNERSHIP_INVALID`이며 상태나 기존 보고를 변경하지 않는다. 동일한 보고 재전송은 최초 수신 시각을 유지하고 성공하며, 내용이 달라지면 `409 TASK_EXECUTION_REPORT_CONFLICT`이다.
 - 이 API는 실행 관측 정보만 저장한다. 결과물 검증·완료 확정(#10), 실패·재시도 전이(#11), 취소 확인(#12)을 대신하지 않으며 Task·Attempt 상태와 Lease를 변경하지 않는다. 보고가 저장됐다는 사실은 렌더 결과가 검증됐다는 의미가 아니다.
 
@@ -404,6 +405,12 @@ X-Worker-Id: 1
 ```
 
 Response: `204 No Content`
+
+- `failureReason`은 필수 1~255자 문자열, `errorMessage`는 null 또는 최대 16,384자 문자열이다. 숫자 등 잘못된 타입·양수가 아닌 ID·잘못된 Worker 헤더는 `400 INVALID_REQUEST`이다.
+- 현재 Worker·Task 소유권과 Lease가 유효하고 Job이 `RUNNING`이며 Attempt가 `ASSIGNED` 또는 `RUNNING`일 때 수락한다. 위반 및 `EXECUTION_INTERRUPTED`는 `409 TASK_OWNERSHIP_INVALID`이다.
+- 동일한 현재 Attempt·Worker·실패 내용의 재전송은 Lease 만료·Job 종료 이후에도 성공하며 상태·재시도 예산·시각을 변경하지 않는다. 수동 재실행이나 새 할당으로 현재 Attempt가 변경되면 거부한다.
+- 기존 실행 관측 정보 또는 수락한 실패 내용과 다르면 `409 TASK_EXECUTION_REPORT_CONFLICT`이다. 실행 관측 정보·로그 저장은 별도 API이며 실패 전이 성공을 위한 필수 조건은 아니다.
+- 자동 재시도 대기·상한·영구 오류·수동 재실행 정책은 [상태 모델](state-model.md#실패-및-재시도)을 따른다. 이 API는 Lease를 갱신하거나 Worker 슬롯을 직접 반환하지 않는다. 프로세스 종료 후 Worker의 후속 Heartbeat로 슬롯을 보고한다.
 
 `POST /internal/attempts/{attemptId}/cancelled`
 
