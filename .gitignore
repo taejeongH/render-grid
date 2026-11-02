@@ -6,6 +6,8 @@
 # 프런트엔드 의존성과 빌드 산출물
 **/node_modules/
 web/dist/
+web/test-results/
+web/playwright-report/
 *.tsbuildinfo
 
 # 로컬 설정과 실행 데이터

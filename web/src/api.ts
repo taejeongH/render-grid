@@ -1,0 +1,57 @@
+export interface Project {
+  id: number
+  name: string
+  blendFiles: string[]
+}
+
+export interface Scene {
+  name: string
+  startFrame: number
+  endFrame: number
+}
+
+export interface Metadata {
+  scenes: Scene[]
+  diagnostics: { code: string; path: string; message: string }[]
+}
+
+export interface JobInput {
+  projectId: number
+  blendFile: string
+  sceneName: string
+  startFrame: number
+  endFrame: number
+}
+
+export async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`/api/v1${path}`, options)
+  } catch {
+    throw new Error('서버에 연결할 수 없습니다. 네트워크 상태를 확인해 주세요.')
+  }
+  if (!response.ok) {
+    const error = await response.json().catch(() => null)
+    if (typeof error?.code === 'string' && typeof error?.message === 'string') {
+      throw new Error(`${error.message} (${error.code})`)
+    }
+    throw new Error(`요청을 처리하지 못했습니다. (HTTP ${response.status})`)
+  }
+  try {
+    return await response.json() as T
+  } catch {
+    throw new Error('서버 응답을 읽을 수 없습니다.')
+  }
+}
+
+export function validateFrames(start: string, end: string): string | null {
+  if (!/^-?\d+$/.test(start) || !/^-?\d+$/.test(end)) return '시작·종료 프레임을 정수로 입력해 주세요.'
+  const startFrame = Number(start)
+  const endFrame = Number(end)
+  if (startFrame < -1048574 || endFrame > 1048574 || startFrame > 1048574 || endFrame < -1048574) {
+    return '프레임은 -1,048,574부터 1,048,574까지 입력할 수 있습니다.'
+  }
+  if (startFrame > endFrame) return '시작 프레임은 종료 프레임 이하여야 합니다.'
+  if (endFrame - startFrame + 1 > 10000) return '한 Job은 최대 10,000프레임까지 요청할 수 있습니다.'
+  return null
+}

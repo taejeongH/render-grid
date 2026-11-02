@@ -1,0 +1,173 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, expect, it, vi } from 'vitest'
+import App from './App'
+
+const fetchMock = vi.fn<typeof fetch>()
+const project = { id: 7, name: 'project.zip', blendFiles: ['a.blend', '폴더/b & c.blend'] }
+const metadata = { scenes: [{ name: 'First', startFrame: 1, endFrame: 120 }, { name: 'Second', startFrame: -2, endFrame: 8 }], diagnostics: [] }
+const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+
+beforeEach(() => {
+  window.history.replaceState(null, '', '/')
+  vi.stubGlobal('fetch', fetchMock.mockReset())
+  vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+})
+
+async function upload() {
+  const user = userEvent.setup()
+  await user.upload(screen.getByLabelText('프로젝트 ZIP'), new File(['zip'], 'project.zip'))
+  await user.click(screen.getByRole('button', { name: '프로젝트 업로드' }))
+  await screen.findByText('업로드 완료: project.zip')
+  return user
+}
+
+async function analyze() {
+  const user = await upload()
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), project.blendFiles[1])
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  await screen.findByRole('option', { name: 'Second' })
+  await user.selectOptions(screen.getByLabelText('Scene'), 'Second')
+  return user
+}
+
+it('다중 파일·Scene 선택, 기본 범위 변경 후 정확한 요청을 보내고 상세 경로로 이동한다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response(metadata)).mockResolvedValueOnce(response({ jobId: 42 }, 201))
+  render(<App />)
+  const user = await analyze()
+  expect(screen.getByLabelText('시작 프레임')).toHaveValue(-2)
+  expect(screen.getByLabelText('종료 프레임')).toHaveValue(8)
+  await user.clear(screen.getByLabelText('시작 프레임'))
+  await user.type(screen.getByLabelText('시작 프레임'), '-5')
+  await user.click(screen.getByRole('button', { name: 'Job 생성' }))
+  await screen.findByRole('heading', { name: 'Job #42' })
+  expect(window.location.pathname).toBe('/jobs/42')
+  const formData = fetchMock.mock.calls[0][1]?.body as FormData
+  expect((formData.get('file') as File).name).toBe('project.zip')
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/projects/7/scenes?blendFile=%ED%8F%B4%EB%8D%94%2Fb+%26+c.blend')
+  expect(JSON.parse(fetchMock.mock.calls[2][1]?.body as string)).toEqual({ projectId: 7, blendFile: project.blendFiles[1], sceneName: 'Second', startFrame: -5, endFrame: 8 })
+})
+
+it('Scene 변경 시 기본값을 복구하고 파일 변경 시 이전 분석·프레임을 폐기한다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response(metadata))
+  render(<App />)
+  const user = await analyze()
+  await user.selectOptions(screen.getByLabelText('Scene'), 'First')
+  expect(screen.getByLabelText('시작 프레임')).toHaveValue(1)
+  expect(screen.getByLabelText('종료 프레임')).toHaveValue(120)
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), 'a.blend')
+  expect(screen.getByLabelText('Scene')).toHaveValue('')
+  expect(screen.getByLabelText('시작 프레임')).toHaveValue(null)
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+})
+
+it('잘못된 파일과 빈 ZIP을 서버에 보내지 않는다', async () => {
+  const user = userEvent.setup({ applyAccept: false })
+  render(<App />)
+  for (const file of [new File(['blend'], 'a.blend'), new File([], 'empty.zip')]) {
+    await user.upload(screen.getByLabelText('프로젝트 ZIP'), file)
+    await user.click(screen.getByRole('button', { name: '프로젝트 업로드' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('내용이 있는 .zip 파일')
+  }
+  expect(fetchMock).not.toHaveBeenCalled()
+})
+
+it('업로드 실패를 안내하고 재시도를 허용한다', async () => {
+  fetchMock.mockResolvedValueOnce(response({ code: 'PROJECT_INVALID_ARCHIVE', message: '유효하지 않은 ZIP입니다.' }, 422)).mockResolvedValueOnce(response(project))
+  render(<App />)
+  const user = userEvent.setup()
+  await user.upload(screen.getByLabelText('프로젝트 ZIP'), new File(['zip'], 'project.zip'))
+  await user.click(screen.getByRole('button', { name: '프로젝트 업로드' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('유효하지 않은 ZIP입니다. (PROJECT_INVALID_ARCHIVE)')
+  await user.click(screen.getByRole('button', { name: '프로젝트 업로드' }))
+  await screen.findByText('업로드 완료: project.zip')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+})
+
+it('분석 실패 후 재시도하며 에셋 진단은 생성 자체를 막지 않는다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project))
+    .mockResolvedValueOnce(response({ code: 'METADATA_ANALYSIS_TIMEOUT', message: '분석 시간이 초과되었습니다.' }, 503))
+    .mockResolvedValueOnce(response({ ...metadata, diagnostics: [{ code: 'ASSET_MISSING', path: '//missing.png', message: '에셋 파일을 찾을 수 없습니다.' }] }))
+  render(<App />)
+  const user = await upload()
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), 'a.blend')
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('METADATA_ANALYSIS_TIMEOUT')
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  expect(await screen.findByLabelText('에셋 진단')).toHaveTextContent('//missing.png')
+  await user.selectOptions(screen.getByLabelText('Scene'), 'First')
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeEnabled()
+})
+
+it('생성 중 입력과 중복 제출을 막고 실패 시 선택을 보존한다', async () => {
+  let resolveCreate!: (response: Response) => void
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response(metadata))
+    .mockImplementationOnce(() => new Promise(resolve => { resolveCreate = resolve }))
+  render(<App />)
+  const user = await analyze()
+  await user.dblClick(screen.getByRole('button', { name: 'Job 생성' }))
+  expect(screen.getByRole('button', { name: 'Job 생성 중…' })).toBeDisabled()
+  expect(screen.getByLabelText('Blender 파일')).toBeDisabled()
+  expect(screen.getByLabelText('시작 프레임')).toBeDisabled()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  resolveCreate(response({ code: 'JOB_SCENE_NOT_FOUND', message: 'Scene을 찾을 수 없습니다.' }, 422))
+  expect(await screen.findByRole('alert')).toHaveTextContent('JOB_SCENE_NOT_FOUND')
+  expect(screen.getByLabelText('Scene')).toHaveValue('Second')
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeEnabled()
+})
+
+it('업로드·분석 중 로딩과 입력 잠금을 표시한다', async () => {
+  let finish!: (response: Response) => void
+  fetchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  render(<App />)
+  const user = userEvent.setup()
+  await user.upload(screen.getByLabelText('프로젝트 ZIP'), new File(['zip'], 'project.zip'))
+  await user.dblClick(screen.getByRole('button', { name: '프로젝트 업로드' }))
+  expect(screen.getByRole('button', { name: '업로드 중…' })).toBeDisabled()
+  expect(screen.getByLabelText('프로젝트 ZIP')).toBeDisabled()
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+  finish(response({ ...project, blendFiles: ['a.blend'] }))
+  await screen.findByText('업로드 완료: project.zip')
+  expect(screen.getByLabelText('Blender 파일')).toHaveValue('a.blend')
+  fetchMock.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  expect(screen.getByRole('button', { name: 'Scene 분석 중…' })).toBeDisabled()
+  expect(screen.getByLabelText('Blender 파일')).toBeDisabled()
+  finish(response({ ...metadata, scenes: [metadata.scenes[0]] }))
+  await waitFor(() => expect(screen.getByLabelText('Scene')).toHaveValue('First'))
+})
+
+it('빈 Scene 목록에서 생성을 허용하지 않는다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response({ scenes: [], diagnostics: [] }))
+  render(<App />)
+  const user = await upload()
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), 'a.blend')
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  await screen.findByText(/선택한 파일에 Scene이 없습니다/)
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+})
+
+it('프레임이 비었거나 범위를 벗어나면 생성 버튼을 비활성화한다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response(metadata))
+  render(<App />)
+  const user = await analyze()
+  await user.clear(screen.getByLabelText('시작 프레임'))
+  expect(screen.getByText('시작·종료 프레임을 정수로 입력해 주세요.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+  await user.type(screen.getByLabelText('시작 프레임'), '10')
+  expect(screen.getByText('시작 프레임은 종료 프레임 이하여야 합니다.')).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+it('브라우저 뒤로가기를 처리하고 상세 경로를 새로 열 수 있다', async () => {
+  window.history.replaceState(null, '', '/jobs/99')
+  render(<App />)
+  expect(screen.getByRole('heading', { name: 'Job #99' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: '새 Job 만들기' }))
+  expect(screen.getByRole('heading', { name: '새 렌더링 작업' })).toBeInTheDocument()
+  window.history.replaceState(null, '', '/jobs/99')
+  window.dispatchEvent(new PopStateEvent('popstate'))
+  await screen.findByRole('heading', { name: 'Job #99' })
+  expect(fetchMock).not.toHaveBeenCalled()
+})
