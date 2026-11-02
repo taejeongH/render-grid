@@ -25,11 +25,20 @@ Gradle은 별도 설치하지 않고 저장소의 Wrapper를 사용한다. Postg
 .\gradlew.bat build :worker:installDist
 Push-Location web
 npm ci
+npm test
 npm run build
 Pop-Location
 ```
 
 macOS/Linux에서는 `./gradlew build :worker:installDist`를 사용한다. Gradle 빌드는 서버 및 Worker의 설정·작업 디렉터리 테스트를 포함한다. PostgreSQL 연결 자체는 아래 기동 확인으로 별도 검증한다.
+
+### 웹에서 Job 생성
+
+`web/`에서 `npm run dev`로 실행하고 `/`에 접속한다. 프로젝트 ZIP을 업로드한 뒤 `.blend` 파일을 선택하고 **Scene 분석**을 누른다. Scene을 선택하면 기본 프레임 범위가 표시되며 수정 후 **Job 생성**을 요청할 수 있다. 파일 또는 Scene이 하나라면 자동 선택한다. 서버가 반환한 에셋 진단은 화면에 표시하며 생성 자체를 차단하지 않는다. 입력 제한과 API 오류 정책은 [API 명세](docs/api-spec.md)를 따른다.
+
+생성 성공 시 `/jobs/{jobId}`로 이동한다. 현재는 Job ID와 새 Job 생성 버튼을 제공하는 최소 확인 화면이며, 상태·프레임·로그·작업 제어·결과 UI는 #16에서 이 경로를 이어받는다. 별도 라우팅 라이브러리 없이 History API와 `popstate`를 사용한다. 배포 시 `/jobs/*` 직접 접근도 `index.html`로 전달하도록 호스팅 서버를 설정해야 한다.
+
+`npm test`는 API 응답을 모의한 컴포넌트 테스트와 프레임 검증 테스트를 실행한다. 실제 서버·DB·Blender를 연결한 종단 검증은 포함하지 않는다. 업로드·분석·생성 요청 중에는 입력과 추가 제출을 잠근다. 네트워크 오류 후 자동으로 요청을 재전송하지 않으며, 업로드·생성 응답 유실 후 수동 재시도는 별도 프로젝트·Job을 만들 수 있음을 안내한다.
 
 실제 Blender 분석 검증은 별도로 실행한다. `BLENDER_EXECUTABLE`을 설치 환경에 맞게 지정한 뒤 아래 작업을 수행한다. 테스트는 실제 다중 `.blend`·Scene과 에셋 샘플을 임시 디렉터리에 생성하며 DB는 사용하지 않는다. 실행 파일 설정이 없으면 실패하며 조용히 생략하지 않는다.
 
