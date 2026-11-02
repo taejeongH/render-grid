@@ -200,7 +200,7 @@ Docker PostgreSQL 18.6을 준비한 뒤 `build :worker:installDist :server:integ
 
 테스트 컨테이너를 재생성한 뒤 명명 볼륨의 검증 데이터 보존을 확인했고 검증용 임의 스키마는 모두 정리했다. Compose 설정 문법과 `.env` 로더의 따옴표·등호 포함 값, 문자열 비실행 및 잘못된 줄 거부도 검사했다.
 
-Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `build :worker:installDist :server:blenderTest`를 실행해 서버 테스트 58개·Worker 테스트 3개와 실제 Blender 테스트 5개를 통과했다. 다중 `.blend`·Scene의 이름·프레임 범위, 한글·공백 경로, 누락·외부·패킹 에셋, 잘못된 Blender 파일, 동시·반복 조회, 원본 파일 해시 보존, 시간 초과 후 프로세스·임시 파일 정리와 외부 경로의 사용자 지정 분석 스크립트 실행을 확인했다. 초기 구현에서는 PostgreSQL 통합 테스트 19개도 통과했다. 이번 리뷰 반영 후 DB 회귀 테스트는 Docker 엔진 연결 실패로 실행되지 못했으며, Docker Desktop 기동도 제한 시간을 초과했다. 다른 OS·Blender 버전과 실제 대형 프로젝트의 분석 시간은 검증하지 않았다.
+Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `build :worker:installDist :server:blenderTest`를 실행해 서버 테스트 58개·Worker 테스트 3개와 실제 Blender 테스트 5개를 통과했다. 다중 `.blend`·Scene의 이름·프레임 범위, 한글·공백 경로, 누락·외부·패킹 에셋, 잘못된 Blender 파일, 동시·반복 조회, 원본 파일 해시 보존, 시간 초과 후 프로세스·임시 파일 정리와 외부 경로의 사용자 지정 분석 스크립트 실행을 확인했다. 리뷰 반영 후 Docker PostgreSQL 18.6에서 `:server:integrationTest`를 다시 실행해 통합 테스트 19개도 통과했다. 다른 OS·Blender 버전과 실제 대형 프로젝트의 분석 시간은 검증하지 않았다.
 
 ## 공식 도구 문서
 
