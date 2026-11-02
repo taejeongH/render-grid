@@ -1,21 +1,41 @@
 package io.rendergrid.worker;
 
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.lang.management.ManagementFactory;
+import com.sun.management.OperatingSystemMXBean;
 
 public final class WorkerApplication {
     private WorkerApplication() {}
 
     public static void main(String[] args) throws Exception {
-        WorkerConfiguration config = WorkerConfiguration.fromEnvironment(System.getenv());
+        WorkerConfiguration workerConfiguration = WorkerConfiguration.fromEnvironment(System.getenv());
         CountDownLatch stop = new CountDownLatch(1);
-        try (WorkerWorkspace workspace = new WorkerWorkspace(config.workDirectory())) {
-            Runtime.getRuntime().addShutdownHook(new Thread(() -> {
-                stop.countDown();
-            }, "worker-shutdown"));
-            System.out.printf("Worker %s started. Server=%s workspace=%s%n",
-                    config.name(), config.serverUrl(), config.workDirectory());
-            System.out.println("Bootstrap mode: registration, heartbeat and rendering are not implemented yet.");
-            stop.await();
-        }
+        CountDownLatch stopped = new CountDownLatch(1);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            stop.countDown();
+            try {
+                if (!stopped.await(40, TimeUnit.SECONDS)) {
+                    System.err.println("Worker 종료 처리가 제한 시간 안에 완료되지 않았습니다.");
+                }
+            } catch (InterruptedException failure) {
+                Thread.currentThread().interrupt();
+                failure.printStackTrace(System.err);
+            }
+        }, "worker-shutdown"));
+        try (WorkerWorkspace workspace = new WorkerWorkspace(workerConfiguration.workDirectory());
+             WorkerApiClient workerApiClient = new WorkerApiClient(workerConfiguration);
+             WorkerExecutionSlot workerExecutionSlot = new WorkerExecutionSlot()) {
+            Long memoryBytes = null;
+            if (ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean os) {
+                long total = os.getTotalMemorySize();
+                if (total > 0) { memoryBytes = total; }
+            }
+            long workerId = workerApiClient.register(Runtime.getRuntime().availableProcessors(), memoryBytes);
+            try (WorkerHeartbeat workerHeartbeat = new WorkerHeartbeat(workerApiClient, workerExecutionSlot, workerId, workerConfiguration.heartbeatInterval())) {
+                System.out.printf("Worker 등록 완료. ID=%d 이름=%s%n", workerId, workerConfiguration.name());
+                stop.await();
+            }
+        } finally { stopped.countDown(); }
     }
 }

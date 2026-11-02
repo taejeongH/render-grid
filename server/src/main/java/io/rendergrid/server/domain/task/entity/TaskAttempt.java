@@ -11,6 +11,9 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
+    public boolean isActive() { return status == AttemptStatus.ASSIGNED || status == AttemptStatus.RUNNING; }
+
+    public void renewLease(Instant expiresAt) { leaseExpiresAt = expiresAt; }
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

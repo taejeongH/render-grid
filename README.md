@@ -111,6 +111,9 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | 통합 테스트 | `TEST_DB_URL` | `.env.example`: `jdbc:postgresql://localhost:5433/rendergrid_test` |
 | 통합 테스트 | `TEST_DB_USERNAME` / `TEST_DB_PASSWORD` | 테스트 전용 계정 / 필수 비밀번호 |
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
+| Server / Worker | `INTERNAL_API_TOKEN` | 필수. 서버와 Worker에 동일한 공용 Bearer 토큰. 공백 없는 임의 비밀값을 설정하며 저장소·로그에 남기지 않음 |
+| Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간. 운영 기준은 [#27](https://github.com/taejeongH/render-grid/issues/27)에서 측정 후 재검토 |
+| Worker | `WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10`, Heartbeat 요청 처리 후 다음 전송까지의 대기 시간(정수 초). 렌더링 실행과 별도 스레드 사용 |
 | Server | `PROJECTS_DIRECTORY` | `./data/projects` |
 | Server | `PROJECT_MAX_ARCHIVE_SIZE` | `5GB` (5 GiB), ZIP 크기 제한 |
 | Server | `PROJECT_MAX_EXPANDED_SIZE` | `25GB` (25 GiB), 압축 해제 크기 합계 제한 |
@@ -139,6 +142,7 @@ Metadata 분석 스크립트는 `rendergrid.metadata.script-location`에 경로�
 
 ```powershell
 $env:DB_PASSWORD = Read-Host 'Local PostgreSQL password' -MaskInput
+$env:INTERNAL_API_TOKEN = Read-Host 'Shared Worker token' -MaskInput
 java -jar server/build/libs/server-0.1.0-SNAPSHOT.jar
 ```
 
@@ -148,6 +152,7 @@ Worker 1:
 
 ```powershell
 $env:WORKER_NAME = 'worker-1'
+$env:INTERNAL_API_TOKEN = Read-Host 'Shared Worker token' -MaskInput
 $env:WORKER_WORK_DIRECTORY = './data/worker-1'
 .\worker\build\install\worker\bin\worker.bat
 ```
@@ -156,6 +161,7 @@ Worker 2:
 
 ```powershell
 $env:WORKER_NAME = 'worker-2'
+$env:INTERNAL_API_TOKEN = Read-Host 'Shared Worker token' -MaskInput
 $env:WORKER_WORK_DIRECTORY = './data/worker-2'
 .\worker\build\install\worker\bin\worker.bat
 ```
@@ -178,7 +184,9 @@ Invoke-RestMethod http://127.0.0.1:8080/actuator/health
 Invoke-RestMethod http://127.0.0.1:5173/actuator/health
 ```
 
-DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거나 접속정보가 잘못되면 health 요청이 실패하거나 `DOWN`을 반환하므로 서버 로그와 DB 설정을 확인한다. Worker 두 터미널에 서로 다른 이름·작업 경로와 `Bootstrap mode` 로그가 출력되는지 확인한다. 각 터미널에서 Ctrl+C로 종료한다.
+DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거나 접속정보가 잘못되면 health 요청이 실패하거나 `DOWN`을 반환하므로 서버 로그와 DB 설정을 확인한다. Worker 두 터미널에 서로 다른 등록 ID가 출력되는지 확인하고 `GET /api/v1/workers`에서 이름·상태·마지막 Heartbeat 시각과 자원값을 조회한다. 각 터미널에서 Ctrl+C로 종료한다. 서버와 Worker의 토큰은 같아야 하며, 등록 실패 시 Worker는 종료한다. Heartbeat 통신 실패는 원인을 기록하고 다음 주기에 재시도한다.
+
+Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 자동 OFFLINE 판정은 제공하지 않으므로 마지막 Heartbeat 시각을 함께 확인한다. 가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 실제 Task Pull, Blender 렌더링 및 취소 확인 보고 연결은 #8·#9·#12에서 구현한다.
 
 ## 검증 기록
 
@@ -211,3 +219,5 @@ Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `buil
 - [PostgreSQL 공식 Docker 이미지](https://hub.docker.com/_/postgres)
 
 Job 생성·조회 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `build :server:integrationTest --offline`를 실행해 서버 테스트 77개와 PostgreSQL 통합 테스트 22개를 통과했다. Worker 테스트 3개는 기존 결과가 최신으로 판정되어 재실행하지 않았다. 프레임 경계·상한, 정수 입력 형식, Scene·프로젝트 선택 오류, 실제 HTTP Pageable 연결, 생성 실패 롤백, 중복 생성 요청, 페이지 조회와 동시 Task 변경의 상태 집계를 검증했다. 실제 Blender 분석과 DB 저장을 함께 연결한 Job 생성의 전체 흐름은 이번 테스트에 포함하지 않았다.
+
+Worker 등록·Heartbeat 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `build :worker:installDist :server:integrationTest --offline`와 종료 처리 보강 후 `:worker:test :worker:installDist --offline`를 실행해 서버 86개·Worker 8개·PostgreSQL 통합 24개 테스트를 통과했다. 유효·만료 경계·회수·다른 Worker의 Lease 검증, 취소와 동시 Heartbeat의 Job 잠금, 최초 Heartbeat 전 null 자원 조회, 정수 입력·단일 슬롯·인증 경로를 검증했다. 실행 작업을 차단한 테스트에서는 Heartbeat 지속·취소 및 소유권 거부 수신·실제 종료 전 슬롯 유지·통신 실패 후 재전송과 취소 실패 원인 보존을 확인했다. 테스트 DB의 임의 스키마에서 서버 JAR와 독립 Worker 두 프로세스를 기동해 별도 등록 ID·시스템 자원·기본 10초 Heartbeat 재갱신·현황 조회·미인증 401도 확인한 뒤 프로세스와 스키마를 정리했다. 실행 중 Heartbeat 테스트는 제어 가능한 실행 대역을 사용하며 실제 Blender 렌더링·프로세스 중단·취소 확인 API 연결은 #9·#12의 검증 대상이다.

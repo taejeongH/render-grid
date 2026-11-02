@@ -64,6 +64,9 @@ erDiagram
         VARCHAR status "Worker 상태"
         INT cpu_cores "CPU 코어 수"
         BIGINT memory_bytes "메모리 용량"
+        INT available_slots "최근 보고 기준 가용 슬롯 0 또는 1"
+        DOUBLE cpu_usage_percent "최근 시스템 CPU 사용률"
+        BIGINT memory_available_bytes "최근 시스템 가용 메모리"
         TIMESTAMPTZ last_heartbeat_at "마지막 Heartbeat 시각"
         TIMESTAMPTZ created_at "등록 일시"
     }
@@ -93,9 +96,9 @@ erDiagram
 | `RENDER_OUTPUT` | `(task_id, attempt_id)` → `TASK_ATTEMPT(task_id, id)` 복합 FK |
 | `JOB`, `TASK`, `TASK_ATTEMPT` | `status`는 [상태 모델](state-model.md)에 정의된 값만 허용 |
 
-시각은 PostgreSQL `TIMESTAMP WITH TIME ZONE`과 Java `Instant`로 저장한다. Worker의 상태 목록은 #7에서 결정하므로 `VARCHAR NOT NULL`만 적용하고 값 목록이나 기본값은 지정하지 않는다.
+시각은 PostgreSQL `TIMESTAMP WITH TIME ZONE`과 Java `Instant`로 저장한다. Worker 상태는 `IDLE`, `BUSY`만 허용하며 기본값은 지정하지 않는다. 가용 슬롯은 0~1, CPU 사용률은 0~100, 가용 메모리는 0 이상이다. 상태·자원 제약은 V2 마이그레이션에서 추가하며 기존 임의 상태값은 자동 변환하지 않는다.
 
-NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`, Attempt 오류 정보(`failure_reason`, `error_message`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
+NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`, Attempt 오류 정보(`failure_reason`, `error_message`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
 
 ## 3. 참조 관계 및 주의사항
 

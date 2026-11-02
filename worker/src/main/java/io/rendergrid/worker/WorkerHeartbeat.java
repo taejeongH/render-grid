@@ -1,0 +1,67 @@
+package io.rendergrid.worker;
+
+import com.sun.management.OperatingSystemMXBean;
+import java.io.IOException;
+import java.lang.management.ManagementFactory;
+import java.time.Duration;
+import java.util.List;
+import java.util.concurrent.*;
+import java.util.logging.Level;
+import java.util.logging.Logger;
+import tools.jackson.databind.JsonNode;
+
+public final class WorkerHeartbeat implements AutoCloseable {
+    private static final Logger logger = Logger.getLogger(WorkerHeartbeat.class.getName());
+    private final WorkerApiClient workerApiClient;
+    private final WorkerExecutionSlot workerExecutionSlot;
+    private final long workerId;
+    private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("worker-heartbeat").factory());
+
+    public WorkerHeartbeat(WorkerApiClient workerApiClient, WorkerExecutionSlot workerExecutionSlot, long workerId, Duration interval) {
+        this.workerApiClient = workerApiClient;
+        this.workerExecutionSlot = workerExecutionSlot;
+        this.workerId = workerId;
+        scheduler.scheduleWithFixedDelay(this::report, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
+    }
+
+    private void report() {
+        try {
+            Double cpuUsagePercent = null;
+            Long memoryAvailableBytes = null;
+            if (ManagementFactory.getOperatingSystemMXBean() instanceof OperatingSystemMXBean os) {
+                double load = os.getCpuLoad();
+                if (load >= 0 && Double.isFinite(load)) { cpuUsagePercent = Math.min(load * 100, 100); }
+                long available = os.getFreeMemorySize();
+                if (available >= 0) { memoryAvailableBytes = available; }
+            }
+            List<Long> reportedIds = workerExecutionSlot.activeAttemptIds();
+            JsonNode response = workerApiClient.heartbeat(workerId, reportedIds, cpuUsagePercent, memoryAvailableBytes);
+            for (String field : List.of("rejectedAttemptIds", "cancelAttemptIds")) {
+                JsonNode ids = response.get(field);
+                if (ids == null || !ids.isArray()) { throw new IOException("Heartbeat 응답의 Attempt 목록이 유효하지 않습니다."); }
+                for (JsonNode id : ids) {
+                    if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() < 1) {
+                        throw new IOException("Heartbeat 응답의 Attempt 식별자가 유효하지 않습니다.");
+                    }
+                    if (reportedIds.contains(id.longValue())) { workerExecutionSlot.cancel(id.longValue()); }
+                }
+            }
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            logger.log(Level.WARNING, "Heartbeat 전송이 중단되었습니다.", failure);
+        } catch (IOException | RuntimeException failure) {
+            // 일시적인 통신 실패로 주기 실행이 중단되지 않게 하되 원인은 로그에 남긴다.
+            logger.log(Level.WARNING, "Heartbeat 처리에 실패했습니다. 다음 주기에 다시 시도합니다.", failure);
+        }
+    }
+
+    @Override public void close() {
+        scheduler.shutdownNow();
+        try {
+            if (!scheduler.awaitTermination(10, TimeUnit.SECONDS)) { throw new IllegalStateException("Heartbeat 작업이 종료되지 않았습니다."); }
+        } catch (InterruptedException failure) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Heartbeat 종료 대기가 중단되었습니다.", failure);
+        }
+    }
+}

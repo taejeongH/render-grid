@@ -213,6 +213,8 @@ Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재�
 
 ## 3. Worker Internal API
 
+모든 `/api/v1/internal` 요청은 `Authorization: Bearer <INTERNAL_API_TOKEN>` 헤더가 필요하다. 등록 API도 포함하며 누락·불일치는 `401 INTERNAL_API_UNAUTHORIZED`와 `WWW-Authenticate: Bearer`를 반환한다. 토큰은 서버와 Worker에 같은 환경 변수로 주입하며 응답·로그에 기록하지 않는다. 공용 토큰은 개별 Worker의 신원을 보장하지 않으므로 신뢰하는 Worker 환경에서 사용한다. 원격 통신에서는 HTTPS를 사용한다. Web API의 사용자 인증은 이 토큰의 대상이 아니다.
+
 ### Worker 등록 및 상태
 
 | Method | Endpoint | 설명 |
@@ -222,6 +224,8 @@ Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재�
 | POST | `/internal/tasks/claim` | 실행 가능한 Task 요청 |
 
 `POST /internal/workers/register`
+
+응답은 `201 Created`, `Location: /api/v1/workers/{workerId}`이다. 이름은 필수이며 공백만 있는 이름·제어 문자·255자 초과는 허용하지 않는다. `cpuCores`, `memoryBytes`는 생략 또는 null이 가능하며 제공 시 양의 정수여야 한다. 숫자 문자열·소수는 정수로 변환하지 않는다. 잘못된 입력은 `400 INVALID_REQUEST`이다. 등록마다 새 ID를 생성하며 같은 이름도 허용한다. 재시작하면 새 ID로 등록하고 기존 등록은 보존한다. 등록 응답 유실 시 자동 재전송하지 않으며 기존 등록을 이름으로 재사용하지 않는다.
 
 ```json
 {
@@ -268,7 +272,41 @@ Response: `200 OK`
 - `activeAttemptIds`는 Worker가 보유한 활성 Attempt 목록이다. 서버는 요청 Worker에 할당되어 있고 현재 소유권과 Lease가 유효한 Attempt만 갱신한다.
 - `renewedLeases`는 갱신된 Attempt와 만료 시각을 반환한다. 만료되거나 소유권이 회수된 Attempt는 갱신하지 않으며, 갱신이 거부된 ID는 `rejectedAttemptIds`에 포함한다. Worker의 생존 보고만으로 소유권이 복구되지는 않는다.
 - `cancelAttemptIds`는 해당 Worker가 중단해야 할 Attempt 목록이다. Worker는 응답을 받아 대상 렌더링을 중단한다. Lease 갱신 여부와 취소 명령은 별개이며, 갱신된 Attempt에도 취소 명령이 전달될 수 있다.
-- 각 목록에 해당 항목이 없으면 빈 배열을 반환한다. Heartbeat 주기와 Lease 만료 시간은 구현 직전까지 결정을 보류하며, 예시 시각은 만료 간격을 규정하지 않는다.
+- 각 목록에 해당 항목이 없으면 빈 배열을 반환한다. 주기와 Lease 정책은 [상태 모델](state-model.md#heartbeat-및-소유권-검증-mvp)을 따른다.
+- `availableSlots`는 필수 정수 0 또는 1, `activeAttemptIds`는 필수 배열이며 양의 정수 ID를 최대 하나 받는다. 활성 ID를 보고하면서 가용 슬롯 1을 보고할 수 없다. CPU 사용률은 0~100의 유한한 수, 가용 메모리는 0 이상의 정수이며 두 자원값은 미수집 시 생략·null이 가능하다. 잘못된 입력은 `400 INVALID_REQUEST`, 없는 Worker는 `404 WORKER_NOT_FOUND`이다.
+- 요청 Worker와 현재 Task 소유권이 일치하고 Task가 `RUNNING`, Attempt가 `ASSIGNED` 또는 `RUNNING`이며 서버 현재 시각이 Lease 만료 시각보다 앞설 때만 갱신한다. 만료 시각과 같은 시각도 갱신을 거부한다. 새 만료 시각은 서버 현재 시각 + 설정 유효기간이며 이미 더 긴 Lease를 줄이지 않는다.
+- 존재하지 않는 ID, 다른 Worker의 ID, 종료·회수·만료된 Attempt는 `rejectedAttemptIds`에 포함한다. `CANCELLING` Job의 현재 활성 Attempt는 Lease 만료 후에도 `cancelAttemptIds`에 포함하되 소유권을 복구하지 않는다. 해당 응답만으로 Task나 Attempt의 종료 상태를 변경하지 않는다.
+
+### Worker 현황 조회 (Web API)
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| GET | `/workers` | Worker 전체 목록, ID 내림차순 |
+| GET | `/workers/{workerId}` | Worker 상세, 없으면 `404 WORKER_NOT_FOUND` |
+
+목록은 상세와 같은 객체의 배열이며 빈 목록은 `[]`이다. 조회는 상태를 변경하지 않는다.
+
+```json
+{
+  "id": 1,
+  "name": "worker-01",
+  "status": "BUSY",
+  "cpuCores": 6,
+  "memoryBytes": 68719476736,
+  "availableSlots": 0,
+  "cpuUsagePercent": 35.2,
+  "memoryAvailableBytes": 42000000000,
+  "lastHeartbeatAt": "2026-11-02T00:00:00Z",
+  "createdAt": "2026-11-02T00:00:00Z",
+  "activeTasks": [
+    {"jobId": 10, "taskId": 100, "attemptId": 101, "frameNumber": 10, "leaseExpiresAt": "2026-11-02T00:01:00Z"}
+  ]
+}
+```
+
+- `IDLE`은 슬롯이 비어 있음, `BUSY`는 실행·준비·정리 등으로 슬롯을 사용할 수 없음을 뜻한다. 등록 직후는 `IDLE`이며 Heartbeat 미수집값은 null이다. CPU·메모리는 프로세스별 예약량이 아닌 시스템 자원 보고값이며 자원 기반 배치에는 사용하지 않는다.
+- 서버에 현재 활성 Attempt가 남아 있으면 Worker가 이를 보고하지 않아도 가용 슬롯을 0, 상태를 `BUSY`로 제공한다. `activeTasks`는 현재 소유권에 연결되고 Task가 `RUNNING`, Attempt가 `ASSIGNED`·`RUNNING`인 항목이다. Lease 만료 항목도 포함하므로 목록에 있다는 사실이 결과 확정 권한을 뜻하지 않는다.
+- 자동 `OFFLINE` 판정은 제공하지 않는다. 통신 단절 시 마지막 상태와 자원값이 남으므로 `lastHeartbeatAt`을 함께 확인한다. 작업 할당·취소 완료 전이·자동 장애 복구는 이 조회의 책임이 아니다.
 
 ### Task 할당
 
@@ -395,6 +433,7 @@ Response: `200 OK`
 | HTTP Status | 사용 상황 |
 |---|---|
 | 400 | 잘못된 요청 데이터 |
+| 401 | 내부 API 인증 정보 누락 또는 불일치 |
 | 404 | 존재하지 않는 리소스 |
 | 405 | 지원하지 않는 HTTP 메서드 |
 | 409 | 상태 충돌, 유효하지 않은 실행 소유권 |
@@ -436,10 +475,12 @@ Job 오류 코드:
 | `JOB_SCENE_NOT_FOUND` | 422 | 선택한 `.blend` 파일에 Scene 이름이 없음 |
 | `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |
 
+Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공통 인증 오류 코드는 `401 INTERNAL_API_UNAUTHORIZED`이며 메시지는 “내부 API 인증 정보가 유효하지 않습니다.”이다.
+
 ## 5. 추가 설계 사항
 
-- Worker 인증 및 내부 API 접근 제어
-- Heartbeat 주기와 Lease 만료 시간: 구현 직전 결정
+- 신뢰하는 Worker 환경을 넘어서는 개별 Worker 인증 및 자격 증명 수명주기
+- Heartbeat 주기와 Lease 유효기간 운영 기준: #27에서 측정 후 재검토
 - 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
 - 중복 결과 제출의 세부 응답 규약 및 결과물 확정 실패 복구 방식
 - Dashboard 실시간 갱신 방식 (Polling 또는 SSE)

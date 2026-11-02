@@ -129,6 +129,10 @@ io.rendergrid.server
 - Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. 후속 Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다. 현재 이 메서드를 외부에서 호출하는 상태 변경 API는 제공하지 않는다.
 - Job 목록·상세와 Task 목록은 읽기 전용 `REPEATABLE_READ` 트랜잭션을 사용한다. Job 목록은 해당 페이지의 Job ID들을 한 번의 그룹 집계 쿼리로 처리해 상태별 개수를 가져온다. 조회 요청은 상태 전이를 수행하지 않는다.
 
+- Worker 등록·현황·Heartbeat는 `worker.controller`와 `worker.service`가 담당한다. Heartbeat는 대상 Job ID만 먼저 조회하고 Job ID 오름차순 → Worker 순서로 비관적 쓰기 잠금을 얻은 뒤 Task와 Attempt를 읽고 Lease를 갱신한다. 후속 할당·실행 상태 변경에서 Worker 잠금이 필요하면 같은 순서를 따르고 Task·Attempt 변경 전에 Job을 잠근다. Worker 현황은 읽기 전용 `REPEATABLE_READ` 트랜잭션에서 조회한다.
+- `common.config.InternalApiAuthenticationFilter`는 `/api/v1/internal` 아래 요청을 공용 Bearer 토큰으로 검증한다. 인증 실패는 Controller 이전에 공통 오류 형식으로 반환한다. 공용 토큰은 허용된 Worker 집단을 구분하며 개별 Worker의 신원은 보장하지 않는다.
+- 독립 Worker는 시작 시 등록하고 `WorkerHeartbeat` 전용 스케줄러로 생존·시스템 자원·활성 Attempt를 보고한다. HTTP 요청 제한 시간은 5초이며 통신 실패는 원인을 기록한 후 다음 주기에 재시도한다. 등록 실패는 기동 실패로 처리한다. `WorkerExecutionSlot`은 별도 실행 스레드에서 하나의 작업만 수용하며 실행 종료 전에는 슬롯을 반환하지 않는다. 취소·소유권 거부 응답은 일치하는 활성 실행의 취소 콜백으로 전달한다. 실제 Blender 실행과 취소 확인 보고 연결은 #9·#12에서 구현한다.
+
 ### 예외 처리
 
 - `BusinessException`은 `ErrorCode` 또는 `ErrorCode`와 원인 예외만 받는다. 현재 프로젝트 코드는 `ProjectErrorCode`에 구현하며 `JobErrorCode` 등은 해당 기능을 구현할 때 추가한다. 예외 작성과 오류 코드 분류 규칙은 [개발 규칙](../AGENTS.md#예외-처리-규칙)을 따른다.

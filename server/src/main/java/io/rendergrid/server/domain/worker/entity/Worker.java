@@ -19,7 +19,12 @@ public class Worker {
     private String name;
 
     @Column(name = "status", nullable = false)
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private WorkerStatus status;
+
+    private Integer availableSlots;
+    private Double cpuUsagePercent;
+    private Long memoryAvailableBytes;
 
     @Column(name = "cpu_cores", nullable = true)
     private Integer cpuCores;
@@ -35,7 +40,7 @@ public class Worker {
 
     public Worker(
             String name,
-            String status,
+            WorkerStatus status,
             Integer cpuCores,
             Long memoryBytes,
             Instant lastHeartbeatAt,
@@ -46,6 +51,15 @@ public class Worker {
         this.memoryBytes = memoryBytes;
         this.lastHeartbeatAt = lastHeartbeatAt;
         this.createdAt = createdAt;
+    }
+
+    public void recordHeartbeat(int availableSlots, Double cpuUsagePercent, Long memoryAvailableBytes,
+                                boolean hasCurrentAttempt, Instant now) {
+        this.availableSlots = hasCurrentAttempt ? 0 : availableSlots;
+        this.cpuUsagePercent = cpuUsagePercent;
+        this.memoryAvailableBytes = memoryAvailableBytes;
+        this.status = this.availableSlots == 1 ? WorkerStatus.IDLE : WorkerStatus.BUSY;
+        this.lastHeartbeatAt = now;
     }
 
 }
