@@ -118,7 +118,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         }
         ExecutionReport report = new ExecutionReport(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), exitCode,
                 reason, message == null ? null : message.substring(0, Math.min(message.length(), 16384)));
-        // 보고 실패 시 원인과 로컬 결과를 보존한다. 상태 확정과 재시도 전이는 서버의 후속 기능이 담당한다.
+        // 보고 실패 시 원인과 로컬 결과를 보존한다. 실패·재시도 전이는 후속 기능이 담당한다.
         Exception reportingFailure = null;
         try { Files.writeString(directory.resolve("report.json"), JsonMapper.builder().build().writeValueAsString(report)); }
         catch (IOException failure) { reportingFailure = failure; }
@@ -131,6 +131,18 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         catch (Exception failure) {
             if (reportingFailure == null) reportingFailure = failure;
             else reportingFailure.addSuppressed(failure);
+        }
+        if (executionFailure == null && reason == null && Integer.valueOf(0).equals(exitCode) && !interrupted) {
+            try {
+                Path png = directory.resolve("output/result.png");
+                boolean isPng = Files.isRegularFile(png);
+                Path output = isPng ? png : directory.resolve("output/result.exr");
+                workerApiClient.uploadOutput(assignedTask.attemptId(), workerId, output);
+                workerApiClient.complete(assignedTask.attemptId(), workerId, isPng ? "PNG" : "EXR");
+            } catch (Exception failure) {
+                if (reportingFailure == null) reportingFailure = failure;
+                else reportingFailure.addSuppressed(failure);
+            }
         }
         if (interrupted) Thread.currentThread().interrupt();
         if (executionFailure != null) {

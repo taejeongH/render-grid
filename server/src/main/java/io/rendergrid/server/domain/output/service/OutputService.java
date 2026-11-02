@@ -1,0 +1,134 @@
+package io.rendergrid.server.domain.output.service;
+
+import io.rendergrid.server.common.exception.BusinessException;
+import io.rendergrid.server.domain.job.entity.Job;
+import io.rendergrid.server.domain.job.entity.JobStatus;
+import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.output.dto.CompleteOutputRequest;
+import io.rendergrid.server.domain.output.dto.CompleteOutputResponse;
+import io.rendergrid.server.domain.output.entity.RenderOutput;
+import io.rendergrid.server.domain.output.exception.OutputErrorCode;
+import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.task.entity.AttemptStatus;
+import io.rendergrid.server.domain.task.entity.Task;
+import io.rendergrid.server.domain.task.entity.TaskAttempt;
+import io.rendergrid.server.domain.task.entity.TaskStatus;
+import io.rendergrid.server.domain.task.exception.TaskErrorCode;
+import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
+import io.rendergrid.server.domain.task.repository.TaskRepository;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+@Service
+public class OutputService {
+    private final JobRepository jobRepository;
+    private final TaskRepository taskRepository;
+    private final TaskAttemptRepository taskAttemptRepository;
+    private final RenderOutputRepository renderOutputRepository;
+    private final JobService jobService;
+    private final OutputStorage outputStorage;
+    private final OutputValidator outputValidator;
+    private final Clock clock;
+    private final TransactionTemplate transactionTemplate;
+
+    public OutputService(JobRepository jobRepository, TaskRepository taskRepository,
+                         TaskAttemptRepository taskAttemptRepository, RenderOutputRepository renderOutputRepository,
+                         JobService jobService, OutputStorage outputStorage, OutputValidator outputValidator,
+                         Clock clock, PlatformTransactionManager transactionManager) {
+        this.jobRepository = jobRepository;
+        this.taskRepository = taskRepository;
+        this.taskAttemptRepository = taskAttemptRepository;
+        this.renderOutputRepository = renderOutputRepository;
+        this.jobService = jobService;
+        this.outputStorage = outputStorage;
+        this.outputValidator = outputValidator;
+        this.clock = clock;
+        transactionTemplate = new TransactionTemplate(transactionManager);
+    }
+
+    public void upload(long attemptId, long workerId, InputStream input) throws IOException {
+        transactionTemplate.executeWithoutResult(status -> lockOwned(attemptId, workerId));
+        // 전송 중에는 Job 잠금을 해제해 Heartbeat의 Lease 갱신을 허용한다.
+        Path staged = outputStorage.stage(input);
+        Throwable failure = null;
+        try {
+            outputValidator.validate(staged);
+            transactionTemplate.executeWithoutResult(status -> {
+                Owned owned = lockOwned(attemptId, workerId);
+                try {
+                    if (owned.output() != null && !Files.isRegularFile(outputStorage.file(attemptId))) {
+                        throw new IOException("등록된 결과 파일이 없습니다.");
+                    }
+                    outputStorage.install(attemptId, staged);
+                }
+                catch (IOException storageFailure) { throw new UncheckedIOException(storageFailure); }
+            });
+        } catch (UncheckedIOException storageFailure) {
+            failure = storageFailure.getCause();
+            throw storageFailure.getCause();
+        } catch (IOException | RuntimeException | Error uploadFailure) {
+            failure = uploadFailure;
+            throw uploadFailure;
+        } finally {
+            outputStorage.discard(staged, failure);
+        }
+    }
+
+    @Transactional(rollbackFor = IOException.class)
+    public CompleteOutputResponse complete(long attemptId, long workerId, CompleteOutputRequest request) throws IOException {
+        Owned owned = lockOwned(attemptId, workerId);
+        Path file = outputStorage.file(attemptId);
+        if (!Files.exists(file)) {
+            if (owned.output() != null) throw new IOException("등록된 결과 파일이 없습니다.");
+            throw new BusinessException(OutputErrorCode.OUTPUT_NOT_UPLOADED);
+        }
+        String format = outputValidator.validate(file);
+        if (!format.equals(request.fileFormat())) throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
+        if (owned.output() != null) {
+            if (!format.equals(owned.output().getFileFormat()) || Files.size(file) != owned.output().getFileSize()) {
+                throw new IOException("등록된 결과 파일의 정보가 일치하지 않습니다.");
+            }
+            return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
+        }
+        // 파일은 업로드 단계에서 변경 불가능하게 보관한다. DB 실패 시에도 재요청에 사용한다.
+        Instant now = clock.instant();
+        renderOutputRepository.save(new RenderOutput(owned.task().getId(), attemptId,
+                outputStorage.relativePath(attemptId), format, Files.size(file), now));
+        owned.task().complete(owned.attempt(), now);
+        owned.attempt().complete(now);
+        jobService.aggregateJobStatus(owned.task().getJobId());
+        // 파일 검사와 집계 도중 Lease가 만료된 경우 DB 변경을 모두 취소한다.
+        if (!owned.attempt().getLeaseExpiresAt().isAfter(clock.instant())) throw invalidOwnership();
+        return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
+    }
+
+    private Owned lockOwned(long attemptId, long workerId) {
+        List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
+        if (jobIds.isEmpty()) throw invalidOwnership();
+        Job job = jobRepository.findByIdForUpdate(jobIds.getFirst()).orElseThrow(this::invalidOwnership);
+        TaskAttempt attempt = taskAttemptRepository.findById(attemptId).orElseThrow(this::invalidOwnership);
+        Task task = taskRepository.findById(attempt.getTaskId()).orElseThrow(this::invalidOwnership);
+        if (!attempt.getWorkerId().equals(workerId) || !Long.valueOf(attemptId).equals(task.getCurrentAttemptId())) throw invalidOwnership();
+        RenderOutput output = renderOutputRepository.findByTaskId(task.getId()).orElse(null);
+        if (output != null && output.getAttemptId().equals(attemptId) && task.getStatus() == TaskStatus.COMPLETED
+                && attempt.getStatus() == AttemptStatus.COMPLETED) return new Owned(task, attempt, output);
+        if (output != null || (job.getStatus() != JobStatus.PENDING && job.getStatus() != JobStatus.RUNNING)
+                || task.getStatus() != TaskStatus.RUNNING || attempt.getStatus() != AttemptStatus.RUNNING
+                || !attempt.getLeaseExpiresAt().isAfter(clock.instant())) throw invalidOwnership();
+        return new Owned(task, attempt, null);
+    }
+
+    private BusinessException invalidOwnership() { return new BusinessException(TaskErrorCode.TASK_OWNERSHIP_INVALID); }
+    private record Owned(Task task, TaskAttempt attempt, RenderOutput output) {}
+}

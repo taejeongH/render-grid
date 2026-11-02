@@ -62,6 +62,25 @@ public final class WorkerApiClient implements AutoCloseable {
         sendAttempt(attemptId, workerId, "log", "PUT", HttpRequest.BodyPublishers.ofFile(log), "application/octet-stream");
     }
 
+    public void uploadOutput(long attemptId, long workerId, Path output) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/output")
+                .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", "application/octet-stream")
+                .PUT(HttpRequest.BodyPublishers.ofFile(output)).build();
+        checkStatus(httpClient.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 201);
+    }
+
+    public void complete(long attemptId, long workerId, String format) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/complete")
+                .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(Map.of("fileFormat", format)))).build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        checkStatus(response.statusCode(), 200);
+        JsonNode result = jsonMapper.readTree(response.body());
+        if (result.get("status") == null || !"COMPLETED".equals(result.get("status").stringValue())) {
+            throw new IOException("작업 완료 응답이 유효하지 않습니다.");
+        }
+    }
+
     private void sendAttempt(long attemptId, long workerId, String action, String method, HttpRequest.BodyPublisher body, String contentType)
             throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/" + action)

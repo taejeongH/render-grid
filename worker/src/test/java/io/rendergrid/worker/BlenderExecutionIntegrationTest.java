@@ -12,6 +12,7 @@ import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.TimeUnit;
@@ -32,6 +33,7 @@ class BlenderExecutionIntegrationTest {
     List<String> paths = new CopyOnWriteArrayList<>();
     List<byte[]> logs = new CopyOnWriteArrayList<>();
     List<JsonNode> reports = new CopyOnWriteArrayList<>();
+    List<byte[]> outputs = new CopyOnWriteArrayList<>();
     byte[] archive;
     WorkerConfiguration configuration;
 
@@ -63,7 +65,15 @@ class BlenderExecutionIntegrationTest {
                     byte[] body = exchange.getRequestBody().readAllBytes();
                     if (path.endsWith("/log")) logs.add(body);
                     if (path.endsWith("/execution")) reports.add(JsonMapper.builder().build().readTree(body));
-                    exchange.sendResponseHeaders(204, -1);
+                    if (path.endsWith("/output")) {
+                        outputs.add(body);
+                        exchange.sendResponseHeaders(201, -1);
+                    } else if (path.endsWith("/complete")) {
+                        assertTrue(new String(body, StandardCharsets.UTF_8).contains("fileFormat"));
+                        byte[] result = "{\"taskId\":1,\"status\":\"COMPLETED\"}".getBytes(StandardCharsets.UTF_8);
+                        exchange.sendResponseHeaders(200, result.length);
+                        exchange.getResponseBody().write(result);
+                    } else exchange.sendResponseHeaders(204, -1);
                 }
             } finally { exchange.close(); }
         });
@@ -123,6 +133,16 @@ class BlenderExecutionIntegrationTest {
             }
         }
         assertEquals(3, logs.size());
+        assertEquals(3, outputs.size());
+        assertEquals(3, paths.stream().filter(path -> path.endsWith("/complete")).count());
+        for (byte[] uploaded : outputs) {
+            assertTrue(workspaces.stream().anyMatch(workspace -> {
+                try {
+                    Path png = workspace.resolve("output/result.png");
+                    return Arrays.equals(uploaded, Files.readAllBytes(Files.exists(png) ? png : workspace.resolve("output/result.exr")));
+                } catch (IOException failure) { throw new IllegalStateException("결과 파일을 읽을 수 없습니다.", failure); }
+            }));
+        }
         assertFalse(Files.exists(root.resolve("금지 출력")));
         assertTrue(logs.stream().allMatch(log -> log.length > 0));
         assertEquals(3, paths.stream().filter(path -> path.endsWith("/start")).count());
@@ -160,6 +180,7 @@ class BlenderExecutionIntegrationTest {
             assertFalse(handle.isAlive());
             assertTrue(slot.activeAttemptIds().isEmpty());
             assertEquals("EXECUTION_INTERRUPTED", reports.getLast().get("failureReason").stringValue());
+            assertTrue(outputs.isEmpty());
         }
     }
 
@@ -185,6 +206,7 @@ class BlenderExecutionIntegrationTest {
             select("failure");
             new BlenderExecution(configuration, client, task(10), 1).run();
             assertEquals("RENDER_ERROR", reports.getLast().get("failureReason").stringValue());
+            assertTrue(outputs.isEmpty());
         }
     }
 
