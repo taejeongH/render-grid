@@ -186,7 +186,9 @@ Invoke-RestMethod http://127.0.0.1:5173/actuator/health
 
 DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거나 접속정보가 잘못되면 health 요청이 실패하거나 `DOWN`을 반환하므로 서버 로그와 DB 설정을 확인한다. Worker 두 터미널에 서로 다른 등록 ID가 출력되는지 확인하고 `GET /api/v1/workers`에서 이름·상태·마지막 Heartbeat 시각과 자원값을 조회한다. 각 터미널에서 Ctrl+C로 종료한다. 서버와 Worker의 토큰은 같아야 하며, 등록 실패 시 Worker는 종료한다. Heartbeat 통신 실패는 원인을 기록하고 다음 주기에 재시도한다.
 
-Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 자동 OFFLINE 판정은 제공하지 않으므로 마지막 Heartbeat 시각을 함께 확인한다. 가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 서버의 Task claim·시작 보고 API는 구현되어 있으며, 독립 Worker의 Pull 반복 실행과 Blender 렌더링 및 취소 확인 보고 연결은 #9·#12에서 구현한다.
+Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 자동 OFFLINE 판정은 제공하지 않으므로 마지막 Heartbeat 시각을 함께 확인한다. 가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 독립 Worker는 Pull 반복 요청으로 할당을 받아 Blender 5.2의 Cycles CPU로 실행하고 실행 정보·로그를 보고한다. 작업 공간·출력 보존과 지원 범위는 [아키텍처](docs/architecture.md)를 따른다. `BLENDER_EXECUTABLE`은 PATH에서 찾을 실행 파일 이름 또는 실행 파일의 절대 경로로 설정한다.
+
+현재 실행 보고는 관측 정보만 저장한다. 결과 업로드·검증·완료 확정(#10), 실패·재시도 전이(#11), 취소 확인 API 연결(#12), Web 로그 조회(#16)는 후속 구현 대상이다. 이 기능들을 연결하기 전에는 렌더링이 끝나도 서버의 활성 Attempt가 남아 해당 Worker의 추가 할당을 차단한다. 작업 파일과 로그는 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
 
 ## 검증 기록
 
@@ -223,3 +225,7 @@ Job 생성·조회 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `buil
 Worker 등록·Heartbeat 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `build :worker:installDist :server:integrationTest --offline`와 종료 처리 보강 후 `:worker:test :worker:installDist --offline`를 실행해 서버 86개·Worker 8개·PostgreSQL 통합 24개 테스트를 통과했다. 유효·만료 경계·회수·다른 Worker의 Lease 검증, 취소와 동시 Heartbeat의 Job 잠금, 최초 Heartbeat 전 null 자원 조회, 정수 입력·단일 슬롯·인증 경로를 검증했다. 실행 작업을 차단한 테스트에서는 Heartbeat 지속·취소 및 소유권 거부 수신·실제 종료 전 슬롯 유지·통신 실패 후 재전송과 취소 실패 원인 보존을 확인했다. 테스트 DB의 임의 스키마에서 서버 JAR와 독립 Worker 두 프로세스를 기동해 별도 등록 ID·시스템 자원·기본 10초 Heartbeat 재갱신·현황 조회·미인증 401도 확인한 뒤 프로세스와 스키마를 정리했다. 실행 중 Heartbeat 테스트는 제어 가능한 실행 대역을 사용하며 실제 Blender 렌더링·프로세스 중단·취소 확인 API 연결은 #9·#12의 검증 대상이다.
 
 Task 할당·시작 보고 구현은 Windows와 Docker PostgreSQL에서 `build :server:integrationTest --offline`를 실행해 서버 테스트 90개와 PostgreSQL 통합 테스트 32개를 통과했다. 최종 보강 후 `:server:integrationTest --offline`를 실행해 통합 테스트 33개를 통과했다. 두 Worker의 동일 Task 경합, 같은 Worker의 중복 claim, 서로 다른 프레임 동시 할당, 잠금 대기 중 취소, 슬롯 미보고·점유·만료 Attempt 차단, 실행 주기와 누적 Attempt 순번, 할당 롤백을 검증했다. 실제 HTTP 요청의 인증·입력·상태 코드와 시작 재보고·Lease 만료 경계도 확인했다. Worker 테스트는 Gradle의 최신 결과 판정으로 재실행하지 않았으며 실제 Blender 렌더링과 독립 Worker의 Pull 반복 실행은 이 검증에 포함하지 않았다.
+
+Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 LTS, Docker PostgreSQL 18.6에서 `build :worker:installDist :worker:blenderTest :server:integrationTest --offline`를 실행해 서버 94개·Worker 11개·Blender 3개·PostgreSQL 35개 테스트를 통과했다. PNG·EXR·다중 레이어 EXR의 실제 CPU 렌더링, 원본 `.blend`와 카메라·해상도·샘플·출력 형식 유지, multipart EXR의 사용자 AOV 채널, 별도 Compositor 출력 억제, 누락·외부 에셋·영상 형식·실행 파일 오류와 렌더링 실패 보고를 확인했다. 실제 렌더링 중 취소 후 프로세스 종료·슬롯 반환, ZIP 경로·링크·충돌·CRC·크기 제한과 작업 공간 분리, 중복·충돌 보고 및 DB 재시작 후 보존도 검증했다.
+
+테스트 전용 임의 DB 스키마에서 서버 JAR와 독립 Worker 두 프로세스를 기동해 프로젝트 업로드·Job 생성·두 프레임 렌더링·DB 실행 보고 2건·서버 로그 2개를 확인하고 프로세스와 스키마를 정리했다. 실행 보고가 Task 완료를 확정하지 않는 것도 확인했다. 다른 OS·Blender 버전, 실제 대형 프로젝트 및 네트워크 부하·대용량 로그 전송은 검증하지 않았다.

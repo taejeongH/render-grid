@@ -11,6 +11,23 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
+    @Column(name = "execution_duration_millis")
+    private Long executionDurationMillis;
+
+    @Column(name = "process_exit_code")
+    private Integer processExitCode;
+
+    @Column(name = "execution_reported_at")
+    private Instant executionReportedAt;
+
+    public void recordExecution(long durationMillis, Integer exitCode, String reason, String message, Instant now) {
+        executionDurationMillis = durationMillis;
+        processExitCode = exitCode;
+        failureReason = reason;
+        errorMessage = message;
+        executionReportedAt = now;
+    }
+
     public boolean isActive() { return status == AttemptStatus.ASSIGNED || status == AttemptStatus.RUNNING; }
 
     public void renewLease(Instant expiresAt) { leaseExpiresAt = expiresAt; }

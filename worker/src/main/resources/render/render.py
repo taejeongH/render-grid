@@ -1,0 +1,75 @@
+import json
+import ntpath
+import os
+from pathlib import Path
+import sys
+import traceback
+
+import bpy
+
+
+class RenderInputError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def render(blend_file, project_root, scene_name, frame, output_root):
+    bpy.ops.wm.open_mainfile(filepath=str(blend_file), load_ui=False)
+    scene = bpy.data.scenes.get(scene_name)
+    if scene is None:
+        raise RenderInputError("SCENE_NOT_FOUND", "선택한 Scene이 없습니다.")
+    if (getattr(scene.render.image_settings, "media_type", "IMAGE") == "VIDEO"
+            or scene.render.image_settings.file_format not in {"PNG", "OPEN_EXR", "OPEN_EXR_MULTILAYER"}):
+        raise RenderInputError("OUTPUT_FORMAT_UNSUPPORTED", "PNG 또는 EXR 기본 Render Output만 지원합니다.")
+    # 패킹되지 않은 외부 참조를 가능한 범위에서 검사한다. 패턴 전체의 유효성은 보장하지 않는다.
+    for reference, absolute in zip(bpy.utils.blend_paths(absolute=False, packed=False),
+                                   bpy.utils.blend_paths(absolute=True, packed=False), strict=True):
+        if not reference:
+            continue
+        target = Path(absolute).resolve()
+        external = not reference.startswith("//") and (os.path.isabs(reference) or ntpath.isabs(reference)
+                                                       or bool(ntpath.splitdrive(reference)[0]))
+        if external or not target.is_relative_to(project_root):
+            raise RenderInputError("ASSET_EXTERNAL", "ZIP 외부 에셋은 지원하지 않습니다: " + reference)
+        if any(pattern in reference for pattern in ("<UDIM>", "#", "%")):
+            print("에셋 패턴 전체 검사를 지원하지 않습니다: " + reference, flush=True)
+        elif not target.is_file():
+            raise RenderInputError("ASSET_MISSING", "참조하는 에셋이 없습니다: " + reference)
+    # 별도 File Output을 억제하되 Scene의 카메라·해상도·샘플·채널 설정은 유지한다.
+    for node_group in bpy.data.node_groups:
+        if node_group.bl_idname == "CompositorNodeTree":
+            for node in node_group.nodes:
+                if node.bl_idname == "CompositorNodeOutputFile":
+                    node.mute = True
+    for candidate in bpy.data.scenes:
+        node_tree = getattr(candidate, "node_tree", None)
+        if node_tree:
+            for node in node_tree.nodes:
+                if node.bl_idname == "CompositorNodeOutputFile":
+                    node.mute = True
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.frame_set(frame)
+    scene.render.filepath = str(output_root / "result")
+    scene.render.use_file_extension = True
+    print("RenderGrid: CYCLES CPU, Scene=" + scene.name + ", frame=" + str(frame), flush=True)
+    bpy.ops.render.render(write_still=True, scene=scene.name)
+    return {"failureReason": None, "errorMessage": None, "fileFormat": scene.render.image_settings.file_format,
+            "frame": scene.frame_current, "camera": scene.camera.name if scene.camera else None,
+            "resolutionX": scene.render.resolution_x, "resolutionY": scene.render.resolution_y,
+            "resolutionPercentage": scene.render.resolution_percentage, "samples": scene.cycles.samples,
+            "engine": scene.render.engine, "device": scene.cycles.device}
+
+
+arguments = sys.argv[sys.argv.index("--") + 1:]
+blend, root, scene_name, frame, output, report = arguments
+try:
+    result = render(Path(blend), Path(root).resolve(), scene_name, int(frame), Path(output))
+except Exception as failure:
+    traceback.print_exc()
+    result = {"failureReason": failure.code if isinstance(failure, RenderInputError) else "RENDER_ERROR",
+              "errorMessage": str(failure)[:16384]}
+    Path(report).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
+    raise
+Path(report).write_text(json.dumps(result, ensure_ascii=False), encoding="utf-8")
