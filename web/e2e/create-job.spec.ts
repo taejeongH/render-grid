@@ -40,6 +40,25 @@ test('업로드부터 생성까지 화면·키보드·로딩·오류 상태를 �
 
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
+  const fontSession = await page.context().newCDPSession(page)
+  await fontSession.send('DOM.enable')
+  await fontSession.send('CSS.enable')
+  const { root } = await fontSession.send('DOM.getDocument')
+  const renderedFonts = []
+  for (const selector of ['h1', 'header span']) {
+    const { nodeId } = await fontSession.send('DOM.querySelector', { nodeId: root.nodeId, selector })
+    const { fonts } = await fontSession.send('CSS.getPlatformFontsForNode', { nodeId })
+    expect(fonts.length).toBeGreaterThan(0)
+    expect(fonts.every(font => font.isCustomFont && font.familyName.includes('Pretendard') && font.glyphCount > 0)).toBe(true)
+    renderedFonts.push({ selector, fonts })
+  }
+  const fontResources = await page.evaluate(() => performance.getEntriesByType('resource')
+    .filter(entry => entry.name.includes('Pretendard') && entry.name.includes('.woff2'))
+    .map(entry => entry.name))
+  expect(fontResources.length).toBeGreaterThan(0)
+  expect(fontResources.every(url => new URL(url).origin === 'http://127.0.0.1:5185')).toBe(true)
+  await testInfo.attach('pretendard-fonts', { body: JSON.stringify({ renderedFonts, fontResources }, null, 2), contentType: 'application/json' })
+  await fontSession.detach()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('프로젝트 ZIP')).toBeFocused()
   expect(await page.getByLabel('프로젝트 ZIP').evaluate(element => getComputedStyle(element).boxShadow)).not.toBe('none')

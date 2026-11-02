@@ -44,6 +44,8 @@ macOS/Linux에서는 `./gradlew build :worker:installDist`를 사용한다. Grad
 
 브라우저 검증은 `web/`에서 아래처럼 실행한다. 프로덕션 빌드를 실제 Chromium으로 표시하고 데스크톱(1360×1000)·좁은 화면(390×844)의 입력 흐름, 키보드 포커스, 로딩·검증·API 오류와 생성 후 이동을 검사한다. API 응답은 테스트 안에서 모의하며 스크린샷은 Git에서 제외하는 `web/test-results/`에 저장한다. 테스트는 전용 로컬 preview 포트 5185를 사용하며 이미 사용 중이면 실패한다.
 
+한글·영문 UI는 공식 `pretendard` npm 패키지의 가변 다이나믹 서브셋을 사용한다. 폰트는 Vite 빌드에 포함해 같은 출처에서 제공하며 외부 CDN이나 로컬 설치 폰트에 의존하지 않는다. 공통 sans·heading·mono 폰트 토큰을 Pretendard로 통일했다. 브라우저 테스트는 폰트 파일 로딩과 Chromium의 실제 글리프 사용 정보를 확인해 한글 제목과 영문 브랜드에 Pretendard 웹폰트가 적용되는지 검증한다.
+
 ```powershell
 npx playwright install chromium
 npm run build
