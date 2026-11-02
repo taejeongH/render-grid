@@ -118,11 +118,14 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | Server | `OUTPUTS_DIRECTORY` | `./data/outputs` |
 | Server | `ANALYSIS_DIRECTORY` | `./data/analysis` |
 | Server | `METADATA_ANALYSIS_TIMEOUT` | `60s`, Blender 분석 제한 시간. 초기값이며 실제 데이터로 재검토할 [후속 이슈 #24](https://github.com/taejeongH/render-grid/issues/24)에서 추적 |
+| Server | `METADATA_ANALYSIS_SCRIPT_LOCATION` | `classpath:/metadata/analyze.py`, 분석 스크립트 경로와 파일명. 외부 파일은 `file:./scripts/custom-analysis.py` 또는 `file:` URI로 지정 |
 | Worker | `WORKER_NAME` | 필수. 프로세스별 이름 |
 | Worker | `WORKER_WORK_DIRECTORY` | 필수. 프로세스별 별도 디렉터리 |
 | Worker | `SERVER_URL` | `http://localhost:8080` |
 | Server / Worker | `BLENDER_EXECUTABLE` | `blender` (PATH 또는 외부 지정 경로) |
 | Web 개발 서버 | `API_PROXY_TARGET` | `http://localhost:8080` |
+
+Metadata 분석 스크립트는 `rendergrid.metadata.script-location`에 경로와 파일명을 포함해 지정한다. 외부 스크립트도 기본 스크립트와 같은 명령행 인자와 결과 JSON 규약을 따라야 한다. 서버는 원본 스크립트를 변경하지 않고 요청별 임시 공간으로 복사해 실행한다.
 
 상대 경로는 각 프로세스의 작업 디렉터리 기준이다. 아래 서버 JAR 및 Worker 명령은 모두 저장소 루트에서 실행한다. 같은 Worker 작업 디렉터리를 두 프로세스에서 동시에 사용하면 기동을 거부한다. 이 잠금은 프로세스 작업 공간 보호용이며 Task 소유권이나 실행 슬롯 정책을 대신하지 않는다.
 
@@ -197,7 +200,7 @@ Docker PostgreSQL 18.6을 준비한 뒤 `build :worker:installDist :server:integ
 
 테스트 컨테이너를 재생성한 뒤 명명 볼륨의 검증 데이터 보존을 확인했고 검증용 임의 스키마는 모두 정리했다. Compose 설정 문법과 `.env` 로더의 따옴표·등호 포함 값, 문자열 비실행 및 잘못된 줄 거부도 검사했다.
 
-Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `build :worker:installDist :server:blenderTest`를 실행해 서버 테스트 54개·Worker 테스트 3개와 실제 Blender 테스트 4개를 통과했다. 다중 `.blend`·Scene의 이름·프레임 범위, 한글·공백 경로, 누락·외부·패킹 에셋, 잘못된 Blender 파일, 동시·반복 조회, 원본 파일 해시 보존 및 시간 초과 후 프로세스·임시 파일 정리를 확인했다. PostgreSQL 통합 테스트 19개도 통과했다. 다른 OS·Blender 버전과 실제 대형 프로젝트의 분석 시간은 검증하지 않았다.
+Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `build :worker:installDist :server:blenderTest`를 실행해 서버 테스트 58개·Worker 테스트 3개와 실제 Blender 테스트 5개를 통과했다. 다중 `.blend`·Scene의 이름·프레임 범위, 한글·공백 경로, 누락·외부·패킹 에셋, 잘못된 Blender 파일, 동시·반복 조회, 원본 파일 해시 보존, 시간 초과 후 프로세스·임시 파일 정리와 외부 경로의 사용자 지정 분석 스크립트 실행을 확인했다. 초기 구현에서는 PostgreSQL 통합 테스트 19개도 통과했다. 이번 리뷰 반영 후 DB 회귀 테스트는 Docker 엔진 연결 실패로 실행되지 못했으며, Docker Desktop 기동도 제한 시간을 초과했다. 다른 OS·Blender 버전과 실제 대형 프로젝트의 분석 시간은 검증하지 않았다.
 
 ## 공식 도구 문서
 

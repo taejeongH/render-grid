@@ -14,6 +14,7 @@ import java.util.concurrent.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.core.io.DefaultResourceLoader;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
@@ -52,9 +53,17 @@ class BlenderMetadataIntegrationTest {
         }
     }
 
-    private BlenderMetadataAnalyzer analyzer(Duration timeout) {
+    private BlenderMetadataAnalyzer blenderMetadataAnalyzer(Duration timeout) throws Exception {
+        return blenderMetadataAnalyzer(timeout, "classpath:/metadata/analyze.py");
+    }
+
+    private BlenderMetadataAnalyzer blenderMetadataAnalyzer(Duration timeout, String scriptLocation) throws Exception {
+        ProjectService projectService = mock(ProjectService.class);
+        when(projectService.getProjectBlendFile(eq(1L), anyString()))
+                .thenAnswer(invocation -> input(invocation.getArgument(1)));
         return new BlenderMetadataAnalyzer(new RenderGridProperties(project, project,
-                directory.resolve("analysis"), blender), new MetadataProperties(timeout));
+                directory.resolve("analysis"), blender), new MetadataProperties(timeout, scriptLocation),
+                projectService, new DefaultResourceLoader());
     }
 
     private ProjectBlendFile input(String name) {
@@ -65,10 +74,8 @@ class BlenderMetadataIntegrationTest {
     void returnsRealScenesRangesAndAssetDiagnosticsOverHttpWithoutChangingBlend() throws Exception {
         var input = input("장면 폴더/main.blend");
         byte[] before = MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(input.blendFile()));
-        var projects = mock(ProjectService.class);
-        when(projects.getProjectBlendFile(eq(1L), eq("장면 폴더/main.blend"))).thenReturn(input);
-        var analyzer = analyzer(Duration.ofSeconds(60));
-        var mvc = MockMvcBuilders.standaloneSetup(new MetadataController(projects, analyzer))
+        var blenderMetadataAnalyzer = blenderMetadataAnalyzer(Duration.ofSeconds(60));
+        var mvc = MockMvcBuilders.standaloneSetup(new MetadataController(blenderMetadataAnalyzer))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(get("/api/v1/projects/1/scenes").param("blendFile", "장면 폴더/main.blend"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.scenes.length()").value(3))
@@ -83,9 +90,7 @@ class BlenderMetadataIntegrationTest {
 
     @Test
     void rejectsActualInvalidBlendWithFixedHttpMessage() throws Exception {
-        var projects = mock(ProjectService.class);
-        when(projects.getProjectBlendFile(anyLong(), anyString())).thenReturn(input("invalid.blend"));
-        var mvc = MockMvcBuilders.standaloneSetup(new MetadataController(projects, analyzer(Duration.ofSeconds(60))))
+        var mvc = MockMvcBuilders.standaloneSetup(new MetadataController(blenderMetadataAnalyzer(Duration.ofSeconds(60))))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(get("/api/v1/projects/1/scenes").param("blendFile", "invalid.blend"))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("METADATA_INVALID_BLEND"))
@@ -96,7 +101,7 @@ class BlenderMetadataIntegrationTest {
     @Test
     void terminatesActualBlenderOnTimeout() throws Exception {
         BusinessException failure = assertThrows(BusinessException.class,
-                () -> analyzer(Duration.ofMillis(1)).analyze(input("other.blend")));
+                () -> blenderMetadataAnalyzer(Duration.ofMillis(1)).analyze(1L, "other.blend"));
         assertEquals("METADATA_ANALYSIS_TIMEOUT", failure.getErrorCode().getCode());
         assertEquals(0, failure.getSuppressed().length, () -> java.util.Arrays.toString(failure.getSuppressed()));
         assertClean();
@@ -104,10 +109,10 @@ class BlenderMetadataIntegrationTest {
 
     @Test
     void concurrentFilesAndRepeatedRequestsKeepTheirOwnResults() throws Exception {
-        var analyzer = analyzer(Duration.ofSeconds(60));
+        var blenderMetadataAnalyzer = blenderMetadataAnalyzer(Duration.ofSeconds(60));
         try (var executor = Executors.newFixedThreadPool(2)) {
-            var first = executor.submit(() -> analyzer.analyze(input("장면 폴더/main.blend")));
-            var second = executor.submit(() -> analyzer.analyze(input("other.blend")));
+            var first = executor.submit(() -> blenderMetadataAnalyzer.analyze(1L, "장면 폴더/main.blend"));
+            var second = executor.submit(() -> blenderMetadataAnalyzer.analyze(1L, "other.blend"));
             assertEquals(3, first.get(60, TimeUnit.SECONDS).scenes().size());
             var other = second.get(60, TimeUnit.SECONDS);
             assertEquals(2, other.scenes().size());
@@ -115,7 +120,7 @@ class BlenderMetadataIntegrationTest {
                     .findFirst().orElseThrow().endFrame());
             assertTrue(other.diagnostics().isEmpty());
         }
-        assertTrue(analyzer.analyze(input("other.blend")).diagnostics().isEmpty());
+        assertTrue(blenderMetadataAnalyzer.analyze(1L, "other.blend").diagnostics().isEmpty());
         assertClean();
     }
 
@@ -123,5 +128,23 @@ class BlenderMetadataIntegrationTest {
         try (var children = Files.walk(directory.resolve("analysis"))) {
             assertEquals(java.util.List.of(directory.resolve("analysis")), children.toList());
         }
+    }
+
+    @Test
+    void usesConfiguredExternalScriptPathAndFilename() throws Exception {
+        Path scriptDirectory = Files.createDirectories(directory.resolve("사용자 스크립트"));
+        Path customScript = scriptDirectory.resolve("custom-scene-analysis.py");
+        try (var source = getClass().getResourceAsStream("/metadata/analyze.py")) {
+            assertNotNull(source);
+            String scriptContent = new String(source.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            Files.writeString(customScript, scriptContent.replace("\"name\": scene.name",
+                    "\"name\": \"사용자 스크립트:\" + scene.name"));
+        }
+        var blenderMetadataAnalyzer = blenderMetadataAnalyzer(Duration.ofSeconds(60), customScript.toUri().toString());
+        var sceneMetadataResponse = blenderMetadataAnalyzer.analyze(1L, "other.blend");
+        assertEquals(2, sceneMetadataResponse.scenes().size());
+        assertTrue(sceneMetadataResponse.scenes().stream().allMatch(scene -> scene.name().startsWith("사용자 스크립트:")));
+        assertTrue(Files.isRegularFile(customScript));
+        assertClean();
     }
 }

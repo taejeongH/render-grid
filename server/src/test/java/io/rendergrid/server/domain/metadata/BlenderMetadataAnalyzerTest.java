@@ -5,6 +5,8 @@ import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
 import io.rendergrid.server.domain.project.dto.ProjectBlendFile;
+import io.rendergrid.server.domain.project.service.ProjectService;
+import org.springframework.core.io.DefaultResourceLoader;
 import java.io.IOException;
 import java.nio.file.*;
 import java.time.Duration;
@@ -20,9 +22,16 @@ import static org.mockito.Mockito.*;
 class BlenderMetadataAnalyzerTest {
     @TempDir Path directory;
 
-    private BlenderMetadataAnalyzer analyzer() {
+    private BlenderMetadataAnalyzer blenderMetadataAnalyzer() throws IOException {
         return new BlenderMetadataAnalyzer(new RenderGridProperties(directory, directory, directory, "blender"),
-                new MetadataProperties(Duration.ofSeconds(60)));
+                new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService(), new DefaultResourceLoader());
+    }
+
+    private ProjectService projectService() throws IOException {
+        ProjectService projectService = mock(ProjectService.class);
+        when(projectService.getProjectBlendFile(1L, "main.blend"))
+                .thenReturn(new ProjectBlendFile(directory, directory.resolve("main.blend")));
+        return projectService;
     }
 
     private MockedConstruction<ProcessBuilder> process(String result, int exit, boolean finishes) throws Exception {
@@ -52,7 +61,7 @@ class BlenderMetadataAnalyzerTest {
                 {"status":"SUCCESS","scenes":[{"name":"한글 Scene","startFrame":-5,"endFrame":120}],
                  "diagnostics":[{"code":"ASSET_MISSING","path":"//missing.png","message":"누락"}]}
                 """, 0, true)) {
-            var result = analyzer().analyze(new ProjectBlendFile(directory, directory.resolve("main.blend")));
+            var result = blenderMetadataAnalyzer().analyze(1L, "main.blend");
             assertEquals("한글 Scene", result.scenes().getFirst().name());
             assertEquals(-5, result.scenes().getFirst().startFrame());
             assertEquals("ASSET_MISSING", result.diagnostics().getFirst().code());
@@ -64,7 +73,7 @@ class BlenderMetadataAnalyzerTest {
     void distinguishesInvalidBlendAndPreservesBlenderOutput() throws Exception {
         try (var construction = process("{\"status\":\"INVALID_BLEND\"}", 0, true)) {
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> analyzer().analyze(new ProjectBlendFile(directory, directory.resolve("main.blend"))));
+                    () -> blenderMetadataAnalyzer().analyze(1L, "main.blend"));
             assertEquals("METADATA_INVALID_BLEND", failure.getErrorCode().getCode());
             assertTrue(failure.getCause().getMessage().contains("테스트 Blender 원본 오류"));
         }
@@ -76,14 +85,14 @@ class BlenderMetadataAnalyzerTest {
         for (String result : new String[]{null, "{}", "invalid-json"}) {
             try (var construction = process(result, 0, true)) {
                 Exception failure = assertThrows(Exception.class,
-                        () -> analyzer().analyze(new ProjectBlendFile(directory, directory.resolve("main.blend"))));
+                        () -> blenderMetadataAnalyzer().analyze(1L, "main.blend"));
                 assertFalse(failure instanceof BusinessException);
             }
             assertEmpty();
         }
         try (var construction = process(null, 1, true)) {
             IOException failure = assertThrows(IOException.class,
-                    () -> analyzer().analyze(new ProjectBlendFile(directory, directory.resolve("main.blend"))));
+                    () -> blenderMetadataAnalyzer().analyze(1L, "main.blend"));
             assertTrue(failure.getMessage().contains("테스트 Blender 원본 오류"));
         }
         assertEmpty();
@@ -93,7 +102,7 @@ class BlenderMetadataAnalyzerTest {
     void timesOutStopsProcessAndCleansWorkspace() throws Exception {
         try (var construction = process(null, 0, false)) {
             BusinessException failure = assertThrows(BusinessException.class,
-                    () -> analyzer().analyze(new ProjectBlendFile(directory, directory.resolve("main.blend"))));
+                    () -> blenderMetadataAnalyzer().analyze(1L, "main.blend"));
             assertEquals("METADATA_ANALYSIS_TIMEOUT", failure.getErrorCode().getCode());
             Process process = construction.constructed().getFirst().start();
             verify(process).destroyForcibly();
@@ -105,15 +114,15 @@ class BlenderMetadataAnalyzerTest {
     void rejectsInvalidTimeoutSettings() {
         for (Duration duration : new Duration[]{null, Duration.ZERO, Duration.ofSeconds(-1), Duration.ofNanos(1),
                 Duration.ofSeconds(Long.MAX_VALUE)}) {
-            assertThrows(IllegalArgumentException.class, () -> new MetadataProperties(duration));
+            assertThrows(IllegalArgumentException.class, () -> new MetadataProperties(duration, "classpath:/metadata/analyze.py"));
         }
     }
 
     @Test
     void missingExecutableRemainsIoFailureAndCleansWorkspace() throws Exception {
-        var analyzer = new BlenderMetadataAnalyzer(new RenderGridProperties(directory, directory, directory,
-                directory.resolve("missing-blender").toString()), new MetadataProperties(Duration.ofSeconds(60)));
-        assertThrows(IOException.class, () -> analyzer.analyze(new ProjectBlendFile(directory, directory.resolve("main.blend"))));
+        var blenderMetadataAnalyzer = new BlenderMetadataAnalyzer(new RenderGridProperties(directory, directory, directory,
+                directory.resolve("missing-blender").toString()), new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService(), new DefaultResourceLoader());
+        assertThrows(IOException.class, () -> blenderMetadataAnalyzer.analyze(1L, "main.blend"));
         assertEmpty();
     }
 
@@ -130,11 +139,24 @@ class BlenderMetadataAnalyzerTest {
         })) {
             try {
                 IOException failure = assertThrows(IOException.class,
-                        () -> analyzer().analyze(new ProjectBlendFile(directory, directory.resolve("main.blend"))));
+                        () -> blenderMetadataAnalyzer().analyze(1L, "main.blend"));
                 assertInstanceOf(InterruptedException.class, failure.getCause());
                 assertTrue(Thread.currentThread().isInterrupted());
                 verify(process).destroyForcibly();
             } finally { Thread.interrupted(); }
+        }
+        assertEmpty();
+    }
+
+    @Test
+    void missingConfiguredScriptFailsBeforeProcessStartAndCleansWorkspace() throws Exception {
+        var blenderMetadataAnalyzer = new BlenderMetadataAnalyzer(
+                new RenderGridProperties(directory, directory, directory, "blender"),
+                new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/missing-script.py"),
+                projectService(), new DefaultResourceLoader());
+        try (var construction = mockConstruction(ProcessBuilder.class)) {
+            assertThrows(IOException.class, () -> blenderMetadataAnalyzer.analyze(1L, "main.blend"));
+            assertTrue(construction.constructed().isEmpty());
         }
         assertEmpty();
     }

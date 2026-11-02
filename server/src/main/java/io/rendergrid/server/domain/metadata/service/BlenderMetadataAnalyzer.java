@@ -5,40 +5,47 @@ import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.project.dto.ProjectBlendFile;
+import io.rendergrid.server.domain.project.service.ProjectService;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Comparator;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
+import org.springframework.core.io.ResourceLoader;
 import tools.jackson.databind.json.JsonMapper;
 
 import static io.rendergrid.server.domain.metadata.exception.MetadataErrorCode.*;
 
 @Component
 public class BlenderMetadataAnalyzer {
-    private final RenderGridProperties storage;
-    private final MetadataProperties properties;
-    private final JsonMapper json = JsonMapper.builder().build();
+    private final RenderGridProperties renderGridProperties;
+    private final MetadataProperties metadataProperties;
+    private final ProjectService projectService;
+    private final ResourceLoader resourceLoader;
+    private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
-    public BlenderMetadataAnalyzer(RenderGridProperties storage, MetadataProperties properties) {
-        this.storage = storage;
-        this.properties = properties;
+    public BlenderMetadataAnalyzer(RenderGridProperties renderGridProperties, MetadataProperties metadataProperties,
+                                   ProjectService projectService, ResourceLoader resourceLoader) {
+        this.renderGridProperties = renderGridProperties;
+        this.metadataProperties = metadataProperties;
+        this.projectService = projectService;
+        this.resourceLoader = resourceLoader;
     }
 
-    public SceneMetadataResponse analyze(ProjectBlendFile input) throws IOException {
-        Path root = storage.analysisDirectory().toAbsolutePath().normalize();
+    public SceneMetadataResponse analyze(long projectId, String blendFile) throws IOException {
+        ProjectBlendFile input = projectService.getProjectBlendFile(projectId, blendFile);
+        Path root = renderGridProperties.analysisDirectory().toAbsolutePath().normalize();
         Files.createDirectories(root);
         // 요청마다 독립 공간을 만들어 동시 조회와 재요청의 결과가 섞이지 않게 한다.
         try (Workspace workspace = new Workspace(Files.createTempDirectory(root, "metadata-"))) {
             Path script = workspace.path().resolve("analyze.py");
-            try (var source = getClass().getResourceAsStream("/metadata/analyze.py")) {
-                if (source == null) throw new IOException("Metadata 분석 스크립트를 찾을 수 없습니다.");
+            try (var source = resourceLoader.getResource(metadataProperties.scriptLocation()).getInputStream()) {
                 Files.copy(source, script);
             }
             Path result = workspace.path().resolve("result.json");
             Path log = workspace.path().resolve("process.log");
-            String executable = storage.blenderExecutable();
+            String executable = renderGridProperties.blenderExecutable();
             Path executablePath = Path.of(executable);
             if (executablePath.isAbsolute() || executablePath.getNameCount() > 1) {
                 executable = executablePath.toAbsolutePath().normalize().toString();
@@ -49,13 +56,13 @@ public class BlenderMetadataAnalyzer {
                     result.toString())
                     .directory(workspace.path().toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
             try {
-                if (!process.waitFor(properties.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
+                if (!process.waitFor(metadataProperties.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
                     stop(process);
                     throw new BusinessException(METADATA_ANALYSIS_TIMEOUT, processFailure(log, "Metadata 분석 제한 시간을 초과했습니다."));
                 }
                 if (process.exitValue() != 0) throw processFailure(log, "Blender 분석 프로세스가 비정상 종료되었습니다.");
                 if (!Files.isRegularFile(result)) throw processFailure(log, "Blender 분석 결과 파일이 없습니다.");
-                var tree = json.readTree(Files.readString(result, StandardCharsets.UTF_8));
+                var tree = jsonMapper.readTree(Files.readString(result, StandardCharsets.UTF_8));
                 if ("INVALID_BLEND".equals(tree.path("status").asText())) {
                     throw new BusinessException(METADATA_INVALID_BLEND, processFailure(log, "Blender 파일을 읽을 수 없습니다."));
                 }
@@ -64,9 +71,9 @@ public class BlenderMetadataAnalyzer {
                     throw processFailure(log, "Blender 분석 결과 형식이 올바르지 않습니다.");
                 }
                 return new SceneMetadataResponse(
-                        json.convertValue(tree.get("scenes"), json.getTypeFactory().constructCollectionType(
+                        jsonMapper.convertValue(tree.get("scenes"), jsonMapper.getTypeFactory().constructCollectionType(
                                 java.util.List.class, SceneMetadataResponse.Scene.class)),
-                        json.convertValue(tree.get("diagnostics"), json.getTypeFactory().constructCollectionType(
+                        jsonMapper.convertValue(tree.get("diagnostics"), jsonMapper.getTypeFactory().constructCollectionType(
                                 java.util.List.class, SceneMetadataResponse.AssetDiagnostic.class)));
             } catch (InterruptedException failure) {
                 Thread.currentThread().interrupt();
