@@ -64,4 +64,22 @@ public class Job {
         this.finishedAt = finishedAt;
     }
 
+    public void aggregateStatus(TaskCounts taskCounts, Instant changedAt) {
+        JobStatus nextStatus = taskCounts.aggregate(status);
+        if (nextStatus == status) return;
+        boolean allowed = switch (status) {
+            case PENDING -> nextStatus == JobStatus.RUNNING;
+            case RUNNING -> nextStatus == JobStatus.COMPLETED || nextStatus == JobStatus.PARTIALLY_COMPLETED || nextStatus == JobStatus.FAILED;
+            case PARTIALLY_COMPLETED, FAILED -> nextStatus == JobStatus.RUNNING;
+            case CANCELLING -> nextStatus == JobStatus.CANCELLED;
+            case COMPLETED, CANCELLED -> false;
+        };
+        if (!allowed) throw new IllegalStateException("정의되지 않은 Job 상태 전이입니다.");
+        if (nextStatus == JobStatus.RUNNING && startedAt == null) startedAt = changedAt;
+        finishedAt = switch (nextStatus) {
+            case COMPLETED, PARTIALLY_COMPLETED, FAILED, CANCELLED -> changedAt;
+            default -> null;
+        };
+        status = nextStatus;
+    }
 }

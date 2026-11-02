@@ -120,6 +120,8 @@
 
 Response: `201 Created`
 
+`Location: /api/v1/jobs/{jobId}`
+
 ```json
 {
   "jobId": 10,
@@ -128,18 +130,67 @@ Response: `201 Created`
 }
 ```
 
+Job 생성 정책:
+
+- 모든 필드는 필수이다. `projectId`는 양의 정수, `blendFile`과 `sceneName`은 비어 있지 않은 문자열, 프레임은 정수이다. 누락·잘못된 요청 형식은 `400 INVALID_REQUEST`이다.
+- 프로젝트와 선택한 `.blend` 경로 검증은 프로젝트 API와 같다. 생성 요청마다 Metadata 분석기로 Scene 존재를 다시 검증한다. Scene 이름은 정확히 일치해야 하며, 없으면 `422 JOB_SCENE_NOT_FOUND`이다. 분석 실패 응답은 Scene 조회와 같다. 에셋 진단은 생성 자체를 차단하지 않는다.
+- 프레임은 -1,048,574~1,048,574 범위이고 시작은 종료 이하여야 한다. 양 끝을 포함해 최대 10,000프레임까지 요청할 수 있다. Scene 기본 프레임 범위 밖의 값도 허용하며, 위반 시 `422 JOB_FRAME_RANGE_INVALID`이다.
+- Job과 프레임당 하나의 Task를 같은 DB 트랜잭션에서 생성한다. 초기 Job·Task 상태는 `PENDING`, Task의 실행 주기는 1, 재시도 횟수는 0, 현재 Attempt는 없다.
+- 동일 생성 요청을 재전송하면 별도 Job을 생성한다. 요청 중복 제거는 제공하지 않는다.
+
+`GET /jobs?page=0&size=20`
+
+Job 목록과 Task 목록은 Spring Data `Pageable`로 조회하고 아래 공통 형식으로 반환한다. `page`는 0부터 시작하며 기본값 0, `size`는 기본값 20이고 1~100만 허용한다. 음수·숫자가 아닌 값·범위 초과·빈 값·동일 매개변수 중복은 `400 INVALID_REQUEST`이다. Job은 ID 내림차순, Task는 프레임 오름차순으로 고정하며 `sort`로 변경하지 않는다. 결과가 없거나 마지막 페이지를 넘으면 `items`는 빈 배열이다.
+
+```json
+{
+  "items": [],
+  "page": 0,
+  "size": 20,
+  "totalElements": 0,
+  "totalPages": 0
+}
+```
+
+Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재하지 않는 Job의 상세·Task 목록은 `404 JOB_NOT_FOUND`이다.
+
 `GET /jobs/{jobId}`
 
 ```json
 {
   "id": 10,
+  "projectId": 1,
+  "blendFile": "scene/main.blend",
+  "sceneName": "Scene",
+  "startFrame": 1,
+  "endFrame": 120,
   "status": "RUNNING",
+  "createdAt": "2026-11-02T00:00:00Z",
+  "startedAt": "2026-11-02T00:00:01Z",
+  "finishedAt": null,
   "totalTasks": 120,
   "completedTasks": 45,
   "failedTasks": 2,
   "runningTasks": 2,
   "pendingTasks": 71,
+  "cancelledTasks": 0,
   "progressPercent": 37.5
+}
+```
+
+상태별 개수는 전체 Task를 대상으로 집계한다. 진행률은 `completedTasks / totalTasks × 100`이며 실패·취소 프레임을 성공으로 계산하지 않는다. 시작·종료 전 시각은 `null`이다. 목록·상세 조회는 저장된 Job 상태와 Task 집계를 같은 DB 스냅샷에서 읽고 상태를 변경하지 않는다.
+
+`GET /jobs/{jobId}/tasks?page=0&size=20`
+
+공통 페이지 응답의 `items`는 다음 객체를 포함한다. Attempt 이력·오류·로그는 이 목록에 포함하지 않는다.
+
+```json
+{
+  "id": 100,
+  "frameNumber": 1,
+  "status": "PENDING",
+  "executionRound": 1,
+  "retryCount": 0
 }
 ```
 
@@ -377,11 +428,18 @@ Metadata 오류 코드:
 | `METADATA_INVALID_BLEND` | 422 | Blender가 선택한 파일을 열 수 없음 |
 | `METADATA_ANALYSIS_TIMEOUT` | 503 | 설정된 분석 제한 시간 초과 |
 
+Job 오류 코드:
+
+| 코드 | HTTP Status | 실패 원인 |
+|---|---|---|
+| `JOB_NOT_FOUND` | 404 | 해당 ID의 Job이 없음 |
+| `JOB_SCENE_NOT_FOUND` | 422 | 선택한 `.blend` 파일에 Scene 이름이 없음 |
+| `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |
+
 ## 5. 추가 설계 사항
 
 - Worker 인증 및 내부 API 접근 제어
 - Heartbeat 주기와 Lease 만료 시간: 구현 직전 결정
 - 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
 - 중복 결과 제출의 세부 응답 규약 및 결과물 확정 실패 복구 방식
-- Job 목록 및 Task 목록 페이지네이션
 - Dashboard 실시간 갱신 방식 (Polling 또는 SSE)

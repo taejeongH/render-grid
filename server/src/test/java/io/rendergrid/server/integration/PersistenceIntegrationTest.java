@@ -43,6 +43,24 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import org.springframework.mock.web.MockMultipartFile;
 
+import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.job.dto.CreateJobRequest;
+import io.rendergrid.server.domain.job.dto.JobResponse;
+import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
+import io.rendergrid.server.domain.task.dto.TaskResponse;
+import io.rendergrid.server.domain.task.service.TaskService;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.IllegalTransactionStateException;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.mockito.Mockito.*;
+import static org.mockito.ArgumentMatchers.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("postgres")
@@ -113,6 +131,107 @@ class PersistenceIntegrationTest {
 
     private static RenderOutput output(Fixture f, Long attemptId) {
         return new RenderOutput(f.task.getId(), attemptId, "output.exr", "EXR", 4096L, NOW);
+    }
+
+    private static JobService jobCreationService(TaskRepository taskRepository) throws Exception {
+        var analyzer = mock(BlenderMetadataAnalyzer.class);
+        when(analyzer.analyze(anyLong(), eq("scene.blend")))
+                .thenReturn(new SceneMetadataResponse(List.of(
+                        new SceneMetadataResponse.Scene("Scene", 1, 120)), List.of()));
+        return new JobService(repository(JobRepository.class), taskRepository,
+                analyzer, context.getBean(PlatformTransactionManager.class));
+    }
+
+    @Test
+    void createsJobsAtomicallyAndReadsPagedTasksAndCounts() throws Exception {
+        Project project = repository(ProjectRepository.class).saveAndFlush(new Project("job-project", "job.zip", NOW));
+        var service = jobCreationService(repository(TaskRepository.class));
+        var request = new CreateJobRequest(project.getId(), "scene.blend", "Scene", -2, 2);
+        var first = service.createJob(request);
+        var second = service.createJob(request);
+        assertNotEquals(first.jobId(), second.jobId());
+        var queryService = context.getBean(JobService.class);
+        var detail = queryService.getJob(first.jobId());
+        assertEquals(5, detail.totalTasks());
+        assertEquals(5, detail.pendingTasks());
+        assertEquals(0.0, detail.progressPercent());
+        assertEquals(project.getId(), detail.projectId());
+        assertEquals("scene.blend", detail.blendFile());
+        var taskService = context.getBean(TaskService.class);
+        var tasks = taskService.getTasks(first.jobId(), PageRequest.of(1, 2));
+        assertEquals(List.of(0, 1), tasks.items().stream().map(TaskResponse::frameNumber).toList());
+        assertEquals(5, tasks.totalElements());
+        assertEquals(3, tasks.totalPages());
+        assertTrue(taskService.getTasks(first.jobId(), PageRequest.of(9, 2)).items().isEmpty());
+        var jobs = queryService.getJobs(PageRequest.of(0, 100));
+        var jobIds = jobs.items().stream().map(JobResponse::id).toList();
+        assertTrue(jobIds.indexOf(second.jobId()) < jobIds.indexOf(first.jobId()));
+        assertEquals(5, jobs.items().stream().filter(job -> job.id() == first.jobId()).findFirst().orElseThrow().pendingTasks());
+    }
+
+    @Test
+    void rollsBackPersistedJobWhenTaskCreationFails() throws Exception {
+        Project project = repository(ProjectRepository.class).saveAndFlush(new Project("rollback", "rollback.zip", NOW));
+        long countBefore = repository(JobRepository.class).count();
+        var taskRepository = mock(TaskRepository.class);
+        when(taskRepository.saveAll(any()))
+                .thenThrow(new IllegalStateException("Task 저장 실패 테스트"));
+        var service = jobCreationService(taskRepository);
+        assertThrows(IllegalStateException.class, () -> service.createJob(new CreateJobRequest(
+                project.getId(), "scene.blend", "Scene", 1, 2)));
+        assertEquals(countBefore, repository(JobRepository.class).count());
+    }
+
+    @Test
+    void serializesConcurrentTaskChangesAndAggregatesJobWithinSameTransaction() throws Exception {
+        Project project = repository(ProjectRepository.class).saveAndFlush(new Project("concurrent", "concurrent.zip", NOW));
+        long jobId = jobCreationService(repository(TaskRepository.class)).createJob(
+                new CreateJobRequest(project.getId(), "scene.blend", "Scene", 1, 2)).jobId();
+        var service = context.getBean(JobService.class);
+        var sql = context.getBean(JdbcTemplate.class);
+        transaction(em -> {
+            repository(JobRepository.class).findByIdForUpdate(jobId).orElseThrow();
+            sql.update("UPDATE task SET status = 'RUNNING' WHERE job_id = ?", jobId);
+            service.aggregateJobStatus(jobId);
+            return null;
+        });
+        var ready = new CountDownLatch(2);
+        var start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var futures = new ArrayList<Future<?>>();
+            for (int frame = 1; frame <= 2; frame++) {
+                int targetFrame = frame;
+                futures.add(executor.submit(() -> {
+                    ready.countDown();
+                    try {
+                        if (!start.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("동시 실행 대기 시간 초과");
+                    } catch (InterruptedException failure) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException("동시 실행 대기가 중단되었습니다.", failure);
+                    }
+                    transaction(em -> {
+                        repository(JobRepository.class).findByIdForUpdate(jobId).orElseThrow();
+                        sql.update("UPDATE task SET status = 'FAILED' WHERE job_id = ? AND frame_number = ?", jobId, targetFrame);
+                        service.aggregateJobStatus(jobId);
+                        return null;
+                    });
+                }));
+            }
+            assertTrue(ready.await(10, TimeUnit.SECONDS));
+            start.countDown();
+            for (var future : futures) future.get(20, TimeUnit.SECONDS);
+        }
+        var result = service.getJob(jobId);
+        assertEquals(JobStatus.FAILED, result.status());
+        assertEquals(2, result.failedTasks());
+        assertNotNull(result.startedAt());
+        assertNotNull(result.finishedAt());
+        transaction(em -> {
+            service.aggregateJobStatus(jobId);
+            return null;
+        });
+        assertEquals(result.finishedAt(), service.getJob(jobId).finishedAt());
+        assertThrows(IllegalTransactionStateException.class, () -> service.aggregateJobStatus(jobId));
     }
 
     @Test
@@ -234,7 +353,7 @@ class PersistenceIntegrationTest {
         context.close();
         context = openContext();
         service = context.getBean(ProjectService.class);
-        assertEquals(java.util.List.of("scene/main.blend"), service.getProjectDetail(project.id()).blendFiles());
+        assertEquals(List.of("scene/main.blend"), service.getProjectDetail(project.id()).blendFiles());
         assertArrayEquals(bytes.toByteArray(), Files.readAllBytes(service.getProjectArchive(project.id()).archivePath()));
         assertEquals(project.id(), repository(JobRepository.class).findById(first.getId()).orElseThrow().getProjectId());
         assertEquals(project.id(), repository(JobRepository.class).findById(second.getId()).orElseThrow().getProjectId());
