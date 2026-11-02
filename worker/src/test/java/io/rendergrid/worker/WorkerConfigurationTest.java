@@ -20,7 +20,7 @@ class WorkerConfigurationTest {
     @Test
     void readsExternalSettingsAndRejectsInvalidServerOrigin() {
         var env = new HashMap<>(Map.of("WORKER_NAME", "one", "WORKER_WORK_DIRECTORY", directory.toString(),
-                "SERVER_URL", "http://localhost:8090", "BLENDER_EXECUTABLE", "custom-blender"));
+                "SERVER_URL", "http://localhost:8090", "BLENDER_EXECUTABLE", "custom-blender", "INTERNAL_API_TOKEN", "test-token"));
         var config = WorkerConfiguration.fromEnvironment(env);
         assertEquals("custom-blender", config.blenderExecutable());
         assertEquals(8090, config.serverUrl().getPort());

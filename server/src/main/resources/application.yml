@@ -26,6 +26,9 @@ management:
     health:
       show-details: never
 rendergrid:
+  worker:
+    api-token: ${INTERNAL_API_TOKEN:}
+    lease-duration: ${WORKER_LEASE_DURATION:60s}
   projects-directory: ${PROJECTS_DIRECTORY:./data/projects}
   outputs-directory: ${OUTPUTS_DIRECTORY:./data/outputs}
   analysis-directory: ${ANALYSIS_DIRECTORY:./data/analysis}

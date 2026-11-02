@@ -3,9 +3,20 @@ package io.rendergrid.worker;
 import java.net.URI;
 import java.nio.file.Path;
 import java.util.Map;
+import java.time.Duration;
 
 public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory,
-                                  String blenderExecutable) {
+                                  String blenderExecutable, String apiToken, Duration heartbeatInterval) {
+    public WorkerConfiguration {
+        if (apiToken == null || apiToken.isBlank() || apiToken.chars().anyMatch(Character::isWhitespace)) {
+            throw new IllegalArgumentException("INTERNAL_API_TOKEN은 공백 없이 설정해야 합니다.");
+        }
+        if (heartbeatInterval == null || heartbeatInterval.toMillis() < 1 || heartbeatInterval.compareTo(Duration.ofDays(365)) > 0) {
+            throw new IllegalArgumentException("Heartbeat 주기는 1밀리초 이상 365일 이하여야 합니다.");
+        }
+    }
+
+    @Override public String toString() { return "WorkerConfiguration[name=" + name + ", 인증 정보 보호됨]"; }
     public static WorkerConfiguration fromEnvironment(Map<String, String> env) {
         String name = required(env, "WORKER_NAME");
         Path directory = Path.of(required(env, "WORKER_WORK_DIRECTORY")).toAbsolutePath().normalize();
@@ -20,7 +31,16 @@ public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory
         if (blender.isBlank()) {
             throw new IllegalArgumentException("BLENDER_EXECUTABLE은 비어 있을 수 없습니다.");
         }
-        return new WorkerConfiguration(name, server, directory, blender);
+        long seconds;
+        try {
+            seconds = Long.parseLong(env.getOrDefault("WORKER_HEARTBEAT_INTERVAL_SECONDS", "10"));
+        } catch (NumberFormatException failure) {
+            throw new IllegalArgumentException("WORKER_HEARTBEAT_INTERVAL_SECONDS는 정수여야 합니다.", failure);
+        }
+        if (seconds < 1 || seconds > 31536000) {
+            throw new IllegalArgumentException("WORKER_HEARTBEAT_INTERVAL_SECONDS는 1 이상 31536000 이하여야 합니다.");
+        }
+        return new WorkerConfiguration(name, server, directory, blender, required(env, "INTERNAL_API_TOKEN"), Duration.ofSeconds(seconds));
     }
 
     private static String required(Map<String, String> env, String key) {

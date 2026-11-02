@@ -119,6 +119,7 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 
 ### Heartbeat 및 소유권 검증 (MVP)
 
+- Heartbeat 주기는 초기 10초, Lease 유효기간은 초기 60초이며 외부 설정으로 변경한다. 운영 기준은 [후속 이슈 #27](https://github.com/taejeongH/render-grid/issues/27)에서 실제 수신 간격·지연·실패율과 Lease 만료 및 서버 부하를 측정한 후 재검토한다.
 - Worker는 Heartbeat로 생존 상태와 가용 자원, 활성 Attempt를 보고하며, 서버는 같은 Heartbeat 처리에서 현재 소유권과 Lease가 유효한 활성 Attempt의 Lease를 갱신한다.
 - 만료되거나 소유권이 회수된 Attempt는 Heartbeat를 보내더라도 Lease를 갱신하지 않는다.
 - 이전 Worker가 뒤늦게 완료를 보고하더라도 유효하지 않은 실행 시도라면 거부한다.
@@ -150,7 +151,7 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 
 ## 6. 추후 결정할 사항
 
-- Heartbeat 주기와 Lease 만료 시간: 구현 직전 결정
+- Heartbeat 주기와 Lease 유효기간의 운영 기준: #27에서 측정 후 재검토
 - 2차 장애 복구에서 취소 요청 이후 Worker 무응답 작업을 정리하는 방식 (MVP는 중단 확인 전 `CANCELLING` 유지)
 - 재시도 대기 시간 및 Backoff 정책
 - 결과물 저장과 DB 완료 처리 사이의 장애 대응 방식

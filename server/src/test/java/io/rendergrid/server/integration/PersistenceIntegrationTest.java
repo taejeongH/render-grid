@@ -15,6 +15,10 @@ import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.worker.entity.Worker;
+import io.rendergrid.server.domain.worker.entity.WorkerStatus;
+import io.rendergrid.server.domain.worker.service.WorkerService;
+import io.rendergrid.server.domain.worker.dto.HeartbeatRequest;
+import io.rendergrid.server.domain.worker.dto.RegisterWorkerRequest;
 import io.rendergrid.server.domain.worker.repository.WorkerRepository;
 import io.rendergrid.server.ServerApplication;
 import jakarta.persistence.EntityManager;
@@ -35,6 +39,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.time.Duration;
 import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
@@ -56,6 +61,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -81,6 +87,7 @@ class PersistenceIntegrationTest {
                 .web(WebApplicationType.NONE)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(
                         new MapPropertySource("integration", Map.ofEntries(
+                                Map.entry("rendergrid.worker.api-token", "integration-token"),
                                 Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")),
                                 Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
                                 Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
@@ -115,11 +122,99 @@ class PersistenceIntegrationTest {
 
     private record Fixture(Project project, Job job, Worker worker, Task task, TaskAttempt attempt) {}
 
+    @Test
+    void registersTwoWorkersAndPersistsHeartbeatAndCurrentTaskQuery() {
+        WorkerService workerService = context.getBean(WorkerService.class);
+        long firstId = workerService.register(new RegisterWorkerRequest("same-host-one", 4, 1000L));
+        long secondId = workerService.register(new RegisterWorkerRequest("same-host-two", 4, 1000L));
+        assertNotEquals(firstId, secondId);
+        workerService.heartbeat(firstId, new HeartbeatRequest(1, 25.0, 500L, List.of()));
+        var first = workerService.getWorker(firstId);
+        assertEquals(WorkerStatus.IDLE, first.status());
+        assertEquals(1, first.availableSlots());
+        assertEquals(500L, first.memoryAvailableBytes());
+        assertNotNull(first.lastHeartbeatAt());
+        assertTrue(first.activeTasks().isEmpty());
+        assertTrue(workerService.getWorkers().stream().anyMatch(worker -> worker.id() == secondId));
+
+        Fixture f = transaction(em -> {
+            Fixture fixture = fixture();
+            fixture.task.referenceAttempt(fixture.attempt);
+            em.flush();
+            return fixture;
+        });
+        JdbcTemplate sql = context.getBean(JdbcTemplate.class);
+        sql.update("UPDATE job SET status = 'RUNNING' WHERE id = ?", f.job.getId());
+        sql.update("UPDATE task SET status = 'RUNNING' WHERE id = ?", f.task.getId());
+        sql.update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP + INTERVAL '60 seconds' WHERE id = ?", f.attempt.getId());
+        var response = workerService.heartbeat(f.worker.getId(), new HeartbeatRequest(0, 75.0, 100L, List.of(f.attempt.getId())));
+        assertEquals(f.attempt.getId(), response.renewedLeases().getFirst().attemptId());
+        var busy = workerService.getWorker(f.worker.getId());
+        assertEquals(WorkerStatus.BUSY, busy.status());
+        assertEquals(f.task.getId(), busy.activeTasks().getFirst().taskId());
+        Instant renewed = repository(TaskAttemptRepository.class).findById(f.attempt.getId()).orElseThrow().getLeaseExpiresAt();
+        assertTrue(Duration.between(response.renewedLeases().getFirst().leaseExpiresAt(), renewed).abs().compareTo(Duration.ofNanos(1000)) <= 0);
+
+        var foreign = workerService.heartbeat(secondId, new HeartbeatRequest(0, null, null, List.of(f.attempt.getId())));
+        assertEquals(List.of(f.attempt.getId()), foreign.rejectedAttemptIds());
+        sql.update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = ?", f.attempt.getId());
+        sql.update("UPDATE job SET status = 'CANCELLING' WHERE id = ?", f.job.getId());
+        var expired = workerService.heartbeat(f.worker.getId(), new HeartbeatRequest(0, null, null, List.of(f.attempt.getId())));
+        assertEquals(List.of(f.attempt.getId()), expired.rejectedAttemptIds());
+        assertEquals(List.of(f.attempt.getId()), expired.cancelAttemptIds());
+        sql.update("UPDATE task SET current_attempt_id = NULL WHERE id = ?", f.task.getId());
+        var revoked = workerService.heartbeat(f.worker.getId(), new HeartbeatRequest(0, null, null, List.of(f.attempt.getId())));
+        assertEquals(List.of(f.attempt.getId()), revoked.rejectedAttemptIds());
+        assertTrue(revoked.cancelAttemptIds().isEmpty());
+    }
+
+    @Test
+    void serializesHeartbeatWithJobCancellationAndConcurrentReports() throws Exception {
+        Fixture f = transaction(em -> {
+            Fixture fixture = fixture();
+            fixture.task.referenceAttempt(fixture.attempt);
+            em.flush();
+            return fixture;
+        });
+        JdbcTemplate sql = context.getBean(JdbcTemplate.class);
+        sql.update("UPDATE job SET status = 'RUNNING' WHERE id = ?", f.job.getId());
+        sql.update("UPDATE task SET status = 'RUNNING' WHERE id = ?", f.task.getId());
+        sql.update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP + INTERVAL '60 seconds' WHERE id = ?", f.attempt.getId());
+        CountDownLatch locked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(3)) {
+            var cancelling = executor.submit(() -> transaction(em -> {
+                repository(JobRepository.class).findByIdForUpdate(f.job.getId()).orElseThrow();
+                sql.update("UPDATE job SET status = 'CANCELLING' WHERE id = ?", f.job.getId());
+                locked.countDown();
+                try { if (!release.await(10, TimeUnit.SECONDS)) { throw new IllegalStateException("잠금 해제 신호를 받지 못했습니다."); } }
+                catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new IllegalStateException("잠금 대기가 중단되었습니다.", failure); }
+                return null;
+            }));
+            assertTrue(locked.await(10, TimeUnit.SECONDS));
+            WorkerService workerService = context.getBean(WorkerService.class);
+            var request = new HeartbeatRequest(0, null, null, List.of(f.attempt.getId()));
+            CountDownLatch started = new CountDownLatch(2);
+            var first = executor.submit(() -> { started.countDown(); return workerService.heartbeat(f.worker.getId(), request); });
+            var second = executor.submit(() -> { started.countDown(); return workerService.heartbeat(f.worker.getId(), request); });
+            try {
+                assertTrue(started.await(10, TimeUnit.SECONDS));
+                assertThrows(TimeoutException.class, () -> first.get(150, TimeUnit.MILLISECONDS));
+            } finally { release.countDown(); }
+            cancelling.get(10, TimeUnit.SECONDS);
+            for (var response : List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS))) {
+                assertEquals(List.of(f.attempt.getId()), response.cancelAttemptIds());
+                assertEquals(1, response.renewedLeases().size());
+                assertTrue(response.rejectedAttemptIds().isEmpty());
+            }
+        } finally { release.countDown(); }
+    }
+
     private static Fixture fixture() {
         Project project = repository(ProjectRepository.class).saveAndFlush(new Project("sample", "project.zip", NOW));
         Job job = repository(JobRepository.class).saveAndFlush(new Job(project.getId(), "scene.blend", "Scene",
                 1, 2, JobStatus.PENDING, NOW, null, null));
-        Worker worker = repository(WorkerRepository.class).saveAndFlush(new Worker("worker", "TEST_ONLY",
+        Worker worker = repository(WorkerRepository.class).saveAndFlush(new Worker("worker", WorkerStatus.IDLE,
                 null, null, null, NOW));
         Task task = repository(TaskRepository.class).saveAndFlush(new Task(job.getId(), 1, TaskStatus.PENDING,
                 1, 0, null, NOW, NOW));
@@ -252,7 +347,7 @@ class PersistenceIntegrationTest {
             assertEquals(AttemptStatus.ASSIGNED, attempt.getStatus());
             assertNull(attempt.getFinishedAt());
             Worker worker = repository(WorkerRepository.class).findById(f.worker.getId()).orElseThrow();
-            assertEquals("TEST_ONLY", worker.getStatus());
+            assertEquals(WorkerStatus.IDLE, worker.getStatus());
             assertNull(worker.getCpuCores());
             assertEquals(4096L, repository(RenderOutputRepository.class).findById(result.getId()).orElseThrow().getFileSize());
             assertTrue(result.getId() > 0);
@@ -327,7 +422,7 @@ class PersistenceIntegrationTest {
         context = openContext();
         assertEquals("sample", repository(ProjectRepository.class).findById(ids[0]).orElseThrow().getName());
         assertEquals("scene.blend", repository(JobRepository.class).findById(ids[1]).orElseThrow().getBlendFilePath());
-        assertEquals("TEST_ONLY", repository(WorkerRepository.class).findById(ids[2]).orElseThrow().getStatus());
+        assertEquals(WorkerStatus.IDLE, repository(WorkerRepository.class).findById(ids[2]).orElseThrow().getStatus());
         assertEquals(ids[4], repository(TaskRepository.class).findById(ids[3]).orElseThrow().getCurrentAttemptId());
         assertEquals(AttemptStatus.ASSIGNED, repository(TaskAttemptRepository.class).findById(ids[4]).orElseThrow().getStatus());
         assertEquals("output.exr", repository(RenderOutputRepository.class).findById(ids[5]).orElseThrow().getStoragePath());
