@@ -125,6 +125,7 @@ io.rendergrid.server
 - 도메인별 테스트는 해당 `domain` 패키지, 설정 테스트는 `common.config`, 여러 도메인과 DB를 함께 검증하는 테스트는 `integration`에 둔다.
 
 - Job API는 `job.controller`와 `job.service`에서 생성·조회한다. 생성 전 Metadata 분석은 DB 트랜잭션 밖에서 수행하며 Job과 프레임별 Task 저장만 하나의 트랜잭션으로 묶는다. 목록은 Spring Data `Pageable`·`Page`를 사용하고 `common.dto.PageResponse`로 응답한다. `common.config.PaginationConfiguration`은 잘못된 페이지 입력을 거부한다.
+- Job별 Task 목록 조회는 `task.controller.TaskController`와 `task.service.TaskService`가 담당한다. URL은 `/api/v1/jobs/{jobId}/tasks`이며 TaskService에서 Job 존재 확인과 Task 페이지 조회를 수행한다.
 - Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. 후속 Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다. 현재 이 메서드를 외부에서 호출하는 상태 변경 API는 제공하지 않는다.
 - Job 목록·상세와 Task 목록은 읽기 전용 `REPEATABLE_READ` 트랜잭션을 사용한다. Job 목록은 해당 페이지의 Job ID들을 한 번의 그룹 집계 쿼리로 처리해 상태별 개수를 가져온다. 조회 요청은 상태 전이를 수행하지 않는다.
 

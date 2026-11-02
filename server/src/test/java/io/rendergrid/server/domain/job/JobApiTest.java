@@ -143,7 +143,7 @@ class JobApiTest {
     }
 
     @Test
-    void returnsDetailedJobCountsAndOrderedTaskPage() throws Exception {
+    void returnsDetailedJobCounts() throws Exception {
         Instant now = Instant.parse("2026-11-02T00:00:00Z");
         Job job = jobRepository.save(new Job(1L, "main.blend", "Scene", 1, 8, JobStatus.RUNNING, now, now, null));
         when(jobRepository.findById(10L)).thenReturn(Optional.of(job));
@@ -164,23 +164,12 @@ class JobApiTest {
                 .andExpect(jsonPath("$.failedTasks").value(1)).andExpect(jsonPath("$.runningTasks").value(1))
                 .andExpect(jsonPath("$.pendingTasks").value(3)).andExpect(jsonPath("$.cancelledTasks").value(0))
                 .andExpect(jsonPath("$.progressPercent").value(37.5));
-        Task task = new Task(10L, 3, TaskStatus.PENDING, 2, 1, null, now, now);
-        var field = Task.class.getDeclaredField("id");
-        field.setAccessible(true);
-        field.set(task, 101L);
-        when(taskRepository.findByJobId(eq(10L), any())).thenAnswer(invocation -> new PageImpl<>(List.of(task), invocation.getArgument(1), 8));
-        mvc.perform(get("/api/v1/jobs/10/tasks").param("page", "1").param("size", "2").param("sort", "id,desc"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(8))
-                .andExpect(jsonPath("$.items[0].id").value(101)).andExpect(jsonPath("$.items[0].frameNumber").value(3))
-                .andExpect(jsonPath("$.items[0].status").value("PENDING"))
-                .andExpect(jsonPath("$.items[0].executionRound").value(2)).andExpect(jsonPath("$.items[0].retryCount").value(1));
-        verify(taskRepository).findByJobId(10L, PageRequest.of(1, 2, Sort.by("frameNumber")));
+
     }
 
     @Test
-    void returnsNotFoundForDetailAndTaskList() throws Exception {
+    void returnsNotFoundForDetail() throws Exception {
         mvc.perform(get("/api/v1/jobs/123")).andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("JOB_NOT_FOUND"));
-        mvc.perform(get("/api/v1/jobs/123/tasks")).andExpect(status().isNotFound());
         verifyNoInteractions(taskRepository);
     }
 }

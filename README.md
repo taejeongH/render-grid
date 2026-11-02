@@ -210,4 +210,4 @@ Scene Metadata 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2에서 `buil
 - [PostgreSQL Windows 배포](https://www.postgresql.org/download/windows/)
 - [PostgreSQL 공식 Docker 이미지](https://hub.docker.com/_/postgres)
 
-Job 생성·조회 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `build :server:integrationTest --offline`를 실행해 서버 테스트 72개와 PostgreSQL 통합 테스트 22개를 통과했다. Worker 테스트 3개는 기존 결과가 최신으로 판정되어 재실행하지 않았다. 프레임 경계·상한, 정수 입력 형식, Scene·프로젝트 선택 오류, 실제 HTTP Pageable 연결, 생성 실패 롤백, 중복 생성 요청, 페이지 조회와 동시 Task 변경의 상태 집계를 검증했다. 실제 Blender 분석과 DB 저장을 함께 연결한 Job 생성의 전체 흐름은 이번 테스트에 포함하지 않았다.
+Job 생성·조회 구현은 Windows, JDK 21, Docker PostgreSQL 18.6에서 `build :server:integrationTest --offline`를 실행해 서버 테스트 77개와 PostgreSQL 통합 테스트 22개를 통과했다. Worker 테스트 3개는 기존 결과가 최신으로 판정되어 재실행하지 않았다. 프레임 경계·상한, 정수 입력 형식, Scene·프로젝트 선택 오류, 실제 HTTP Pageable 연결, 생성 실패 롤백, 중복 생성 요청, 페이지 조회와 동시 Task 변경의 상태 집계를 검증했다. 실제 Blender 분석과 DB 저장을 함께 연결한 Job 생성의 전체 흐름은 이번 테스트에 포함하지 않았다.

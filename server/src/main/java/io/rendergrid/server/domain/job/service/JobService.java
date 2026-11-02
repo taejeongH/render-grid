@@ -7,7 +7,6 @@ import io.rendergrid.server.domain.job.dto.*;
 import io.rendergrid.server.domain.job.entity.*;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
-import io.rendergrid.server.domain.task.dto.TaskResponse;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
@@ -17,6 +16,8 @@ import java.util.*;
 import org.springframework.data.domain.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
@@ -57,28 +58,21 @@ public class JobService {
         });
     }
 
-    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<JobResponse> getJobs(Pageable pageable) {
         Page<Job> jobs = jobRepository.findAll(fixedPage(pageable, Sort.by(Sort.Direction.DESC, "id")));
         Map<Long, TaskCounts> taskCounts = getTaskCounts(jobs.getContent().stream().map(Job::getId).toList());
         return PageResponse.from(jobs.map(job -> JobResponse.from(job, taskCounts.get(job.getId()))));
     }
 
-    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public JobResponse getJob(long jobId) {
         Job job = findJob(jobId);
         return JobResponse.from(job, getTaskCounts(List.of(jobId)).get(jobId));
     }
 
-    @Transactional(readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
-    public PageResponse<TaskResponse> getTasks(long jobId, Pageable pageable) {
-        findJob(jobId);
-        return PageResponse.from(taskRepository.findByJobId(jobId,
-                fixedPage(pageable, Sort.by("frameNumber"))).map(TaskResponse::from));
-    }
-
     // Task 상태 변경 측은 동일 트랜잭션에서 먼저 Job을 잠근 뒤 변경과 집계를 수행해야 한다.
-    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    @Transactional(propagation = Propagation.MANDATORY)
     public void aggregateJobStatus(long jobId) {
         Job job = jobRepository.findByIdForUpdate(jobId).orElseThrow(() -> new BusinessException(JOB_NOT_FOUND));
         taskRepository.flush();

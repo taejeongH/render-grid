@@ -3,7 +3,6 @@ package io.rendergrid.server.domain.job.controller;
 import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.domain.job.dto.*;
 import io.rendergrid.server.domain.job.service.JobService;
-import io.rendergrid.server.domain.task.dto.TaskResponse;
 import java.io.IOException;
 import java.net.URI;
 import org.springframework.data.domain.Pageable;
@@ -28,8 +27,4 @@ public class JobController {
     @GetMapping("/{jobId}")
     public JobResponse getJob(@PathVariable long jobId) { return jobService.getJob(jobId); }
 
-    @GetMapping("/{jobId}/tasks")
-    public PageResponse<TaskResponse> getTasks(@PathVariable long jobId, Pageable pageable) {
-        return jobService.getTasks(jobId, pageable);
-    }
 }

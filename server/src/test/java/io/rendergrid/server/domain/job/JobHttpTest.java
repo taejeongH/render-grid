@@ -5,6 +5,8 @@ import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.controller.JobController;
 import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.task.controller.TaskController;
+import io.rendergrid.server.domain.task.service.TaskService;
 import java.net.URI;
 import java.net.http.*;
 import java.util.List;
@@ -31,7 +33,7 @@ class JobHttpTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("job-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({JobController.class, PaginationConfiguration.class, GlobalExceptionHandler.class})
+    @Import({JobController.class, TaskController.class, PaginationConfiguration.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
         @Bean
         JobService jobService() {
@@ -41,6 +43,16 @@ class JobHttpTest {
                 return new PageResponse<>(List.of(), pageable.getPageNumber(), pageable.getPageSize(), 0, 0);
             });
             return jobService;
+        }
+
+        @Bean
+        TaskService taskService() {
+            TaskService taskService = mock(TaskService.class);
+            when(taskService.getTasks(eq(10L), any())).thenAnswer(invocation -> {
+                Pageable pageable = invocation.getArgument(1);
+                return new PageResponse<>(List.of(), pageable.getPageNumber(), pageable.getPageSize(), 0, 0);
+            });
+            return taskService;
         }
     }
 
@@ -54,6 +66,18 @@ class JobHttpTest {
 
     @AfterAll
     static void stop() { if (context != null) context.close(); }
+
+    @Test
+    void routesExistingTaskUrlToTaskService() throws Exception {
+        try (HttpClient client = HttpClient.newHttpClient()) {
+            var response = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/jobs/10/tasks?page=1&size=2")).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertEquals(200, response.statusCode());
+            assertTrue(response.body().contains("\"page\":1"));
+            assertTrue(response.body().contains("\"size\":2"));
+            verify(context.getBean(TaskService.class)).getTasks(eq(10L), argThat(pageable -> pageable.getPageNumber() == 1 && pageable.getPageSize() == 2));
+        }
+    }
 
     @Test
     void registersStrictPageableResolverInRealApplication() throws Exception {
