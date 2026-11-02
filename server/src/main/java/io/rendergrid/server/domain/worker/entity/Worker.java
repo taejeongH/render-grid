@@ -53,6 +53,11 @@ public class Worker {
         this.createdAt = createdAt;
     }
 
+    public void occupySlot() {
+        availableSlots = 0;
+        status = WorkerStatus.BUSY;
+    }
+
     public void recordHeartbeat(int availableSlots, Double cpuUsagePercent, Long memoryAvailableBytes,
                                 boolean hasCurrentAttempt, Instant now) {
         this.availableSlots = hasCurrentAttempt ? 0 : availableSlots;

@@ -4,11 +4,18 @@ import io.rendergrid.server.domain.job.entity.Job;
 import org.springframework.data.jpa.repository.JpaRepository;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
+import java.util.List;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
+    @Query("select distinct job.id from Job job, Task task where task.jobId = job.id "
+            + "and job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING, "
+            + "io.rendergrid.server.domain.job.entity.JobStatus.RUNNING) "
+            + "and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING order by job.id")
+    List<Long> findClaimableJobIds();
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select job from Job job where job.id = :jobId")
     Optional<Job> findByIdForUpdate(@Param("jobId") long jobId);

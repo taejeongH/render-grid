@@ -338,6 +338,10 @@ Request:
 
 할당 시 Attempt는 `ASSIGNED`이며, 실제 렌더링 시작은 `/start`로 보고한다. 할당 가능한 작업이 없으면 `204 No Content`를 반환한다.
 
+- `workerId`는 필수 양의 정수이며 문자열·소수·범위 초과는 `400 INVALID_REQUEST`, 없는 Worker는 `404 WORKER_NOT_FOUND`이다.
+- Worker 슬롯이 준비되지 않았거나 서버에 현재 활성 Attempt가 남아 있어도 `204 No Content`와 빈 본문을 반환한다. 성공 시 단일 슬롯을 점유한다. Task 선택 순서와 슬롯 준비 조건은 [상태 모델](state-model.md#작업-할당)을 따른다.
+- 할당 응답이 유실된 뒤 claim을 재전송해도 활성 Attempt가 남은 Worker에게 추가 Task를 할당하지 않는다. 기존 할당 응답을 재구성해 반환하지는 않는다. MVP의 미완료 작업 복구 제한은 [상태 모델](state-model.md#heartbeat-및-소유권-검증-mvp)을 따른다.
+
 ### 실행 상태 보고
 
 | Method | Endpoint | 설명 |
@@ -360,6 +364,9 @@ X-Worker-Id: 1
 - Request: 없음
 - Response: `204 No Content`
 - 유효한 Attempt의 실제 렌더링 시작을 보고하여 `ASSIGNED`에서 `RUNNING`으로 전환한다.
+- `attemptId`와 `X-Worker-Id`는 양의 정수여야 한다. 헤더 누락·잘못된 형식은 `400 INVALID_REQUEST`이다.
+- 요청 Worker 불일치, 없는 Attempt, 현재 Attempt 참조 불일치, 종료된 Task·Attempt, Lease 만료 및 실행 불가능한 Job 상태는 `409 TASK_OWNERSHIP_INVALID`이다. 만료 시각과 같은 서버 시각도 거부한다.
+- 유효한 `RUNNING` Attempt의 재전송은 `204`이며 최초 시작 시각과 Lease는 유지한다. 취소 중인 Job에서는 시작 보고를 거부하며 Heartbeat의 취소 명령을 따른다.
 
 `POST /internal/attempts/{attemptId}/fail`
 
@@ -476,6 +483,8 @@ Job 오류 코드:
 | `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |
 
 Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공통 인증 오류 코드는 `401 INTERNAL_API_UNAUTHORIZED`이며 메시지는 “내부 API 인증 정보가 유효하지 않습니다.”이다.
+
+Task 시작 보고 오류 코드는 `409 TASK_OWNERSHIP_INVALID`이며 메시지는 “현재 실행 소유권이 유효하지 않습니다.”이다. 소유권·Lease·실행 가능 상태를 만족하지 않는 보고는 Task와 Attempt를 변경하지 않는다.
 
 ## 5. 추가 설계 사항
 
