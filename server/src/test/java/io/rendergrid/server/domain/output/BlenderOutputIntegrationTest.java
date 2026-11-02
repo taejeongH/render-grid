@@ -2,6 +2,9 @@ package io.rendergrid.server.domain.output;
 
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.output.service.OutputValidator;
+import io.rendergrid.server.domain.output.service.OutputPreviewService;
+import io.rendergrid.server.common.config.RenderGridProperties;
+import javax.imageio.ImageIO;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.MessageDigest;
@@ -31,12 +34,31 @@ class BlenderOutputIntegrationTest {
             });
         } finally { if (process.isAlive()) { process.destroyForcibly(); process.waitFor(); } }
         OutputValidator validator = new OutputValidator();
+        OutputPreviewService outputPreviewService = new OutputPreviewService(new RenderGridProperties(
+                directory, directory, directory.resolve("previews"), System.getenv("BLENDER_EXECUTABLE")));
         try (var files = Files.list(directory)) {
             var outputs = files.filter(file -> file.toString().endsWith(".png") || file.toString().endsWith(".exr")).toList();
             assertEquals(19, outputs.size());
             for (Path output : outputs) {
                 byte[] original = Files.readAllBytes(output);
                 assertEquals(output.toString().endsWith(".png") ? "PNG" : "EXR", validator.validate(output), output::toString);
+                if (output.toString().endsWith(".exr")) {
+                    try (var preview = outputPreviewService.create(output)) {
+                        assertEquals("PNG", validator.validate(preview.file()));
+                        var image = ImageIO.read(preview.file().toFile());
+                        assertEquals(16, image.getWidth());
+                        assertEquals(300, image.getHeight());
+                        boolean visibleRgb = false;
+                        for (int y = 0; y < image.getHeight(); y++) {
+                            for (int x = 0; x < image.getWidth(); x++) {
+                                visibleRgb |= (image.getRGB(x, y) & 0x00ffffff) != 0;
+                            }
+                        }
+                        // 값이 없는 UserAOV 대신 실제 Combined 색상이 미리보기에 포함되어야 한다.
+                        assertTrue(visibleRgb, output::toString);
+                    }
+                    try (var previews = Files.list(directory.resolve("previews"))) { assertEquals(0, previews.count()); }
+                }
                 assertArrayEquals(MessageDigest.getInstance("SHA-256").digest(original),
                         MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(output)));
                 Path truncated = directory.resolve("truncated");

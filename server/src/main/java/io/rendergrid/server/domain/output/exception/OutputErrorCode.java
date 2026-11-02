@@ -4,6 +4,8 @@ import io.rendergrid.server.common.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public enum OutputErrorCode implements ErrorCode {
+    OUTPUT_NOT_FOUND(HttpStatus.NOT_FOUND, "확정된 결과물이 없습니다."),
+    OUTPUT_PREVIEW_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "EXR 미리보기를 생성하지 못했습니다. 원본 다운로드를 이용해 주세요."),
     OUTPUT_NOT_UPLOADED(HttpStatus.UNPROCESSABLE_CONTENT, "업로드된 결과 파일이 없습니다."),
     OUTPUT_INVALID(HttpStatus.UNPROCESSABLE_CONTENT, "결과 파일이 비어 있거나 지원하는 PNG 또는 EXR 형식이 아닙니다."),
     OUTPUT_CONFLICT(HttpStatus.CONFLICT, "이미 제출한 결과와 다른 파일 또는 형식입니다.");
