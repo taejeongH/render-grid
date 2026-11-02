@@ -43,7 +43,8 @@ public final class WorkerHeartbeat implements AutoCloseable {
                     if (!id.isIntegralNumber() || !id.canConvertToLong() || id.longValue() < 1) {
                         throw new IOException("Heartbeat 응답의 Attempt 식별자가 유효하지 않습니다.");
                     }
-                    if (reportedIds.contains(id.longValue())) { workerExecutionSlot.cancel(id.longValue()); }
+                    if (field.equals("cancelAttemptIds")) workerExecutionSlot.cancelAndConfirm(id.longValue());
+                    else if (reportedIds.contains(id.longValue())) workerExecutionSlot.cancel(id.longValue());
                 }
             }
         } catch (InterruptedException failure) {

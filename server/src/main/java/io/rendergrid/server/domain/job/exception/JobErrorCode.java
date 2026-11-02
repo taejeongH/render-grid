@@ -4,6 +4,7 @@ import io.rendergrid.server.common.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public enum JobErrorCode implements ErrorCode {
+    JOB_CANCEL_NOT_ALLOWED(HttpStatus.CONFLICT, "대기 또는 실행 중인 Job만 취소할 수 있습니다."),
     JOB_RETRY_NOT_ALLOWED(HttpStatus.CONFLICT, "최종 실패 Task가 있는 실패 또는 부분 완료 Job만 재실행할 수 있습니다."),
     JOB_NOT_FOUND(HttpStatus.NOT_FOUND, "Job을 찾을 수 없습니다."),
     JOB_SCENE_NOT_FOUND(HttpStatus.UNPROCESSABLE_ENTITY, "선택한 파일에 해당 Scene이 없습니다."),

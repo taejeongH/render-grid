@@ -1,0 +1,92 @@
+package io.rendergrid.server.domain.task;
+
+import io.rendergrid.server.common.exception.BusinessException;
+import io.rendergrid.server.common.exception.GlobalExceptionHandler;
+import io.rendergrid.server.domain.job.entity.Job;
+import io.rendergrid.server.domain.job.entity.JobStatus;
+import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.task.controller.TaskCancellationController;
+import io.rendergrid.server.domain.task.entity.*;
+import io.rendergrid.server.domain.task.repository.*;
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
+import java.time.*;
+import java.util.*;
+import org.junit.jupiter.api.*;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+class TaskCancellationServiceTest {
+    static final Instant NOW = Instant.parse("2026-11-02T00:00:00Z");
+    JobRepository jobRepository = mock(JobRepository.class);
+    TaskRepository taskRepository = mock(TaskRepository.class);
+    TaskAttemptRepository taskAttemptRepository = mock(TaskAttemptRepository.class);
+    JobService jobService = mock(JobService.class);
+    TaskCancellationService service = new TaskCancellationService(jobRepository, taskRepository,
+            taskAttemptRepository, jobService, Clock.fixed(NOW, ZoneOffset.UTC));
+    Job job = new Job(1L, "scene.blend", "Scene", 1, 1, JobStatus.RUNNING, NOW, NOW, null);
+    Task task = new Task(10L, 1, TaskStatus.RUNNING, 1, 0, 30L, NOW, NOW);
+    TaskAttempt attempt = new TaskAttempt(20L, 1L, 1, 1, AttemptStatus.ASSIGNED,
+            NOW.minusSeconds(1), NOW, null, null, null, null);
+
+    @BeforeEach void setup() {
+        ReflectionTestUtils.setField(job, "id", 10L);
+        when(jobRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(job));
+        when(taskAttemptRepository.findJobIds(List.of(30L))).thenReturn(List.of(10L));
+        when(taskRepository.findById(20L)).thenReturn(Optional.of(task));
+        when(taskAttemptRepository.findById(30L)).thenReturn(Optional.of(attempt));
+    }
+
+    @Test void expiredCancellationIsIdempotentAndDoesNotRestoreLeaseOrChangeDiagnostics() {
+        attempt.recordExecution(10, 1, "EXECUTION_INTERRUPTED", "중단", NOW);
+        service.cancel(10);
+        service.confirm(30, 1);
+        service.confirm(30, 1);
+        assertEquals(TaskStatus.CANCELLED, task.getStatus());
+        assertEquals(AttemptStatus.CANCELLED, attempt.getStatus());
+        assertEquals(NOW, attempt.getFinishedAt());
+        assertEquals(NOW.minusSeconds(1), attempt.getLeaseExpiresAt());
+        assertEquals("EXECUTION_INTERRUPTED", attempt.getFailureReason());
+        verify(jobService, times(2)).aggregateJobStatus(10L);
+    }
+
+    @Test void rejectsWrongWorkerReplacedAttemptAndNonCancellationWithoutChangingState() {
+        assertThrows(BusinessException.class, () -> service.confirm(30, 1));
+        service.cancel(10);
+        assertThrows(BusinessException.class, () -> service.confirm(30, 2));
+        ReflectionTestUtils.setField(task, "currentAttemptId", 31L);
+        assertThrows(BusinessException.class, () -> service.confirm(30, 1));
+        assertEquals(TaskStatus.RUNNING, task.getStatus());
+        assertEquals(AttemptStatus.ASSIGNED, attempt.getStatus());
+    }
+
+    @Test void validatesHttpAndTerminalJobsWhileCancellationRepeatsAreAccepted() throws Exception {
+        var mvc = MockMvcBuilders.standaloneSetup(new TaskCancellationController(service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(post("/api/v1/jobs/0/cancel")).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/jobs/11/cancel")).andExpect(status().isNotFound());
+        for (String workerId : List.of("0", "-1", "1.0", "9223372036854775808")) {
+            mvc.perform(post("/api/v1/internal/attempts/30/cancelled").header("X-Worker-Id", workerId))
+                    .andExpect(status().isBadRequest());
+        }
+        mvc.perform(post("/api/v1/internal/attempts/30/cancelled")).andExpect(status().isBadRequest());
+        for (JobStatus status : List.of(JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED, JobStatus.FAILED)) {
+            ReflectionTestUtils.setField(job, "status", status);
+            mvc.perform(post("/api/v1/jobs/10/cancel")).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.code").value("JOB_CANCEL_NOT_ALLOWED"));
+        }
+        ReflectionTestUtils.setField(job, "status", JobStatus.RUNNING);
+        mvc.perform(post("/api/v1/jobs/10/cancel")).andExpect(status().isAccepted());
+        mvc.perform(post("/api/v1/jobs/10/cancel")).andExpect(status().isAccepted());
+        mvc.perform(post("/api/v1/internal/attempts/30/cancelled").header("X-Worker-Id", "1"))
+                .andExpect(status().isNoContent());
+        mvc.perform(post("/api/v1/internal/attempts/30/cancelled").header("X-Worker-Id", "1"))
+                .andExpect(status().isNoContent());
+        ReflectionTestUtils.setField(job, "status", JobStatus.CANCELLED);
+        mvc.perform(post("/api/v1/jobs/10/cancel")).andExpect(status().isAccepted());
+    }
+}

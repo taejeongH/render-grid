@@ -1,6 +1,8 @@
 package io.rendergrid.worker;
 
 import java.util.List;
+import java.util.logging.Logger;
+import java.util.logging.Level;
 import java.util.concurrent.*;
 
 public final class WorkerExecutionSlot implements AutoCloseable {
@@ -8,11 +10,14 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         // 실행 시작과 취소가 경합할 수 있으므로 구현체는 시작 전 취소도 기억해야 한다.
         void run() throws Exception;
         void cancel();
+        default void confirmCancellation() throws Exception {}
     }
 
     private record ActiveExecution(long attemptId, Execution execution) {}
     private final ExecutorService executor = Executors.newSingleThreadExecutor(Thread.ofPlatform().name("worker-render").factory());
     private ActiveExecution activeExecution;
+    private ActiveExecution lastExecution;
+    private Long confirmationAttemptId;
     private boolean cancellationRequested;
     private boolean closed;
 
@@ -25,15 +30,11 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         executor.execute(() -> {
             Throwable executionFailure = null;
             try {
-                boolean cancelled;
-                synchronized (this) {
-                    cancelled = cancellationRequested;
-                }
-                if (!cancelled) { execution.run(); }
+                execution.run();
             } catch (Throwable failure) {
                 executionFailure = failure;
             } finally {
-                synchronized (this) { activeExecution = null; }
+                synchronized (this) { lastExecution = activeExecution; activeExecution = null; }
             }
             if (executionFailure == null) { completion.complete(null); }
             else { completion.completeExceptionally(executionFailure); }
@@ -59,6 +60,27 @@ public final class WorkerExecutionSlot implements AutoCloseable {
             synchronized (this) { if (activeExecution == target) { cancellationRequested = false; } }
             throw failure;
         }
+    }
+
+    public void cancelAndConfirm(long attemptId) {
+        ActiveExecution target;
+        synchronized (this) {
+            if (Long.valueOf(attemptId).equals(confirmationAttemptId)) return;
+            target = activeExecution != null && activeExecution.attemptId() == attemptId ? activeExecution
+                    : lastExecution != null && lastExecution.attemptId() == attemptId ? lastExecution : null;
+        }
+        if (target == null) return;
+        cancel(attemptId);
+        synchronized (this) { confirmationAttemptId = attemptId; }
+        // 실행 종료 뒤 확인하므로 시작 전 취소와 실행 종료 직후 도착한 응답도 처리한다.
+        executor.execute(() -> {
+            try { target.execution().confirmCancellation(); }
+            catch (Exception failure) {
+                if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
+                Logger.getLogger(WorkerExecutionSlot.class.getName())
+                        .log(Level.WARNING, "취소 확인 보고에 실패했습니다.", failure);
+            }
+        });
     }
 
     @Override public void close() {

@@ -84,6 +84,15 @@ public class Task {
         this.updatedAt = updatedAt;
     }
 
+    public void cancel(Instant now) {
+        if (status != TaskStatus.PENDING && status != TaskStatus.RUNNING) {
+            throw new IllegalStateException("대기 또는 실행 중인 Task만 취소할 수 있습니다.");
+        }
+        status = TaskStatus.CANCELLED;
+        retryAvailableAt = null;
+        updatedAt = now;
+    }
+
     public void complete(TaskAttempt attempt, Instant completedAt) {
         if (status != TaskStatus.RUNNING || !attempt.getId().equals(currentAttemptId)
                 || !attempt.getTaskId().equals(id)) {
