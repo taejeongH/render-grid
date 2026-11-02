@@ -188,7 +188,7 @@ DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거�
 
 Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 자동 OFFLINE 판정은 제공하지 않으므로 마지막 Heartbeat 시각을 함께 확인한다. 가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 독립 Worker는 Pull 반복 요청으로 할당을 받아 Blender 5.2의 Cycles CPU로 실행하고 실행 정보·로그를 보고한다. 작업 공간·출력 보존과 지원 범위는 [아키텍처](docs/architecture.md)를 따른다. `BLENDER_EXECUTABLE`은 PATH에서 찾을 실행 파일 이름 또는 실행 파일의 절대 경로로 설정한다.
 
-현재 실행 보고는 관측 정보만 저장한다. 결과 업로드·검증·완료 확정(#10), 실패·재시도 전이(#11), 취소 확인 API 연결(#12), Web 로그 조회(#16)는 후속 구현 대상이다. 이 기능들을 연결하기 전에는 렌더링이 끝나도 서버의 활성 Attempt가 남아 해당 Worker의 추가 할당을 차단한다. 작업 파일과 로그는 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
+성공한 렌더링은 결과 파일 업로드와 서버의 파일·작업 권한 검사를 거쳐 Task·Attempt 완료 및 Job 상태 갱신까지 처리한다. 파일을 받은 것만으로 완료하지 않으며 결과 전송의 응답·오류와 중복 요청 규약은 [API 명세](docs/api-spec.md#프로젝트-및-결과물-전송)를 따른다. 실패·재시도 전이(#11), 취소 확인 API 연결(#12), Web 로그 조회(#16)는 후속 구현 대상이므로 실패·취소한 실행은 아직 서버의 활성 Attempt로 남을 수 있다. Worker의 결과 전송 자동 재시도는 제공하지 않으며 오류와 로컬 파일을 보존한다. 작업 파일·로그·DB 미등록 결과 파일을 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
 
 ## 검증 기록
 
@@ -229,3 +229,7 @@ Task 할당·시작 보고 구현은 Windows와 Docker PostgreSQL에서 `build :
 Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 LTS, Docker PostgreSQL 18.6에서 `build :worker:installDist :worker:blenderTest :server:integrationTest --offline`를 실행해 서버 94개·Worker 11개·Blender 3개·PostgreSQL 35개 테스트를 통과했다. PNG·EXR·다중 레이어 EXR의 실제 CPU 렌더링, 원본 `.blend`와 카메라·해상도·샘플·출력 형식 유지, multipart EXR의 사용자 AOV 채널, 별도 Compositor 출력 억제, 누락·외부 에셋·영상 형식·실행 파일 오류와 렌더링 실패 보고를 확인했다. 실제 렌더링 중 취소 후 프로세스 종료·슬롯 반환, ZIP 경로·링크·충돌·CRC·크기 제한과 작업 공간 분리, 중복·충돌 보고 및 DB 재시작 후 보존도 검증했다.
 
 테스트 전용 임의 DB 스키마에서 서버 JAR와 독립 Worker 두 프로세스를 기동해 프로젝트 업로드·Job 생성·두 프레임 렌더링·DB 실행 보고 2건·서버 로그 2개를 확인하고 프로세스와 스키마를 정리했다. 실행 보고가 Task 완료를 확정하지 않는 것도 확인했다. 다른 OS·Blender 버전, 실제 대형 프로젝트 및 네트워크 부하·대용량 로그 전송은 검증하지 않았다.
+
+결과 업로드·완료 처리 구현은 Windows, JDK 21, Docker PostgreSQL 18.6, Blender 5.2.3 LTS에서 `build :worker:installDist :server:integrationTest :server:blenderTest :worker:blenderTest --offline`를 실행해 서버 단위·HTTP 테스트 100개, Worker 테스트 11개, PostgreSQL 통합 테스트 41개, 서버 Blender 테스트 6개와 Worker Blender 테스트 3개를 통과했다. Worker 단위 테스트 11개는 해당 전체 빌드에서 최신 결과로 판정됐으며 앞선 실행에서 통과했다. 마지막 파일 누락 방어와 다중 청크 검증 보강 후에는 관련 PostgreSQL·Blender 테스트를 다시 실행해 통과했다.
+
+빈 파일·잘린 파일·PNG CRC 손상, EXR 청크 위치 오류, 중복·충돌 업로드와 완료 요청, Lease 만료·다른 Worker·소유권 교체·전송 중 취소, 커밋 실패 후 DB 롤백 및 파일 재사용, 서버 재시작 후 결과 보존을 검증했다. 실제 Blender가 생성한 PNG 및 9개 압축 방식의 단일·다중 레이어 EXR 총 19개 파일을 검사하고 원본 해시 보존을 확인했다. Worker 테스트는 HTTP 서버 대역으로 원본 전송·완료 요청과 실패·중단 시 미전송을 검증했다. 실제 서버·DB·독립 Worker를 모두 연결한 전체 흐름, 픽셀 전체 디코딩, 다른 OS·대용량 파일 전송은 이번 검증에 포함하지 않았다.

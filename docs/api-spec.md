@@ -431,9 +431,13 @@ Response: `204 No Content`
 - Content-Type: `application/octet-stream`
 - Request Body: EXR 또는 PNG 바이너리
 - Response: `201 Created`
-- 파일은 Attempt별 임시 영역에 저장한다. 업로드 성공만으로 Task가 완료되거나 다운로드 대상이 되지는 않는다.
+- Header: `X-Worker-Id: <양의 정수 Worker ID>`
+- 현재 Worker의 실행 중인 Attempt만 제출할 수 있다. 파일을 검사한 뒤 Attempt별 비공개 영역에 저장한다. 업로드 성공만으로 Task가 완료되거나 다운로드 대상이 되지는 않는다.
+- 같은 바이트의 재전송도 `201 Created`이며 다른 파일은 `409 OUTPUT_CONFLICT`이다. 이미 완료된 현재 Attempt의 동일 파일 재전송도 허용한다.
 
 `POST /internal/attempts/{attemptId}/complete`
+
+Header: `X-Worker-Id: <양의 정수 Worker ID>`
 
 ```json
 {
@@ -450,7 +454,11 @@ Response: `200 OK`
 }
 ```
 
-확정 요청은 현재 소유권과 임시 파일의 유효성을 검증한 후 결과를 확정한다. 동일 Attempt의 중복 업로드·완료 요청으로 결과가 중복 확정되거나 기존 확정 결과가 덮어써져서는 안 된다. 확정 실패 시에도 파일과 DB 완료 상태의 정합성을 유지해야 한다. 중복 요청의 세부 응답 규약과 파일 저장·DB 변경 사이의 장애 대응 알고리즘은 미정이다.
+`fileFormat`은 필수이며 대문자 `PNG` 또는 `EXR`만 허용한다. 잘못된 요청 형식·ID·헤더는 `400 INVALID_REQUEST`이다. 파일 형식이 업로드한 내용과 다르면 `409 OUTPUT_CONFLICT`, 업로드한 파일이 없으면 `422 OUTPUT_NOT_UPLOADED`, 빈 파일·잘린 파일·기본 구조 손상은 `422 OUTPUT_INVALID`이다. 같은 Worker가 이미 완료한 현재 Attempt의 같은 형식으로 재요청하면 기존 `200 OK` 응답을 반환한다.
+
+파일 검사는 PNG의 서명·IHDR·IDAT·IEND·청크 크기·CRC, EXR의 서명·버전·채널·압축 방식·이미지 범위·청크 위치와 크기를 대상으로 한다. EXR은 Blender 기본 Render Output의 스캔라인 단일·다중 파트 형식을 검사하며 모든 파트의 청크 범위를 확인한다. 픽셀 전체 디코딩이나 렌더링 내용의 정확성 검사는 하지 않는다. EXR 타일·Deep 데이터는 지원하지 않는다. 원본 바이트와 AOV를 변환하지 않는다.
+
+최초 완료 처리의 소유권·Lease 조건, 중복 처리와 파일·DB 장애 대응은 [상태 모델](state-model.md#결과물-확정)을 따른다. 완료 전에 만료·회수된 Attempt 또는 취소 중인 Job의 제출은 `409 TASK_OWNERSHIP_INVALID`이다. 파일 I/O·DB 장애는 `500 INTERNAL_SERVER_ERROR`이며 파일을 보관한 상태에서 DB 처리가 실패했다면 같은 요청을 다시 보낼 수 있다. 재요청도 당시의 작업 권한 검사를 통과해야 한다.
 
 ## 4. 오류 응답
 
@@ -512,10 +520,19 @@ Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공�
 
 Task 시작·실행·로그 보고의 소유권 오류 코드는 `409 TASK_OWNERSHIP_INVALID`이며 메시지는 “현재 실행 소유권이 유효하지 않습니다.”이다. 소유권·Lease·실행 가능 상태를 만족하지 않는 보고는 Task와 Attempt를 변경하지 않는다. 기존 실행 보고·로그와 다른 내용의 재전송은 `409 TASK_EXECUTION_REPORT_CONFLICT`, “이미 저장된 실행 보고 또는 로그와 내용이 다릅니다.”이다.
 
+결과물 오류 코드:
+
+| 코드 | HTTP Status | 실패 원인 |
+|---|---|---|
+| `OUTPUT_NOT_UPLOADED` | 422 | 완료 처리할 업로드 파일이 없음 |
+| `OUTPUT_INVALID` | 422 | 빈 파일 또는 PNG·EXR 기본 형식 검사 실패 |
+| `OUTPUT_CONFLICT` | 409 | 기존 제출 파일과 바이트가 다르거나 완료 요청의 형식이 다름 |
+
+결과 업로드·완료 처리도 현재 실행 권한이 없으면 `409 TASK_OWNERSHIP_INVALID`를 반환한다. 이미 완료한 현재 Attempt의 같은 요청 재전송은 상태 변경 없이 성공 응답을 반환한다.
+
 ## 5. 추가 설계 사항
 
 - 신뢰하는 Worker 환경을 넘어서는 개별 Worker 인증 및 자격 증명 수명주기
 - Heartbeat 주기와 Lease 유효기간 운영 기준: #27에서 측정 후 재검토
 - 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
-- 중복 결과 제출의 세부 응답 규약 및 결과물 확정 실패 복구 방식
 - Dashboard 실시간 갱신 방식 (Polling 또는 SSE)

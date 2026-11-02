@@ -28,6 +28,14 @@ public class TaskAttempt {
         executionReportedAt = now;
     }
 
+    public void complete(Instant now) {
+        if (status != AttemptStatus.RUNNING) {
+            throw new IllegalStateException("실행 중인 Attempt만 완료할 수 있습니다.");
+        }
+        status = AttemptStatus.COMPLETED;
+        finishedAt = now;
+    }
+
     public boolean isActive() { return status == AttemptStatus.ASSIGNED || status == AttemptStatus.RUNNING; }
 
     public void renewLease(Instant expiresAt) { leaseExpiresAt = expiresAt; }

@@ -40,6 +40,20 @@ import io.rendergrid.server.domain.task.service.TaskAssignmentService;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
+import io.rendergrid.server.domain.output.service.OutputService;
+import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.dto.CompleteOutputRequest;
+import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.output.entity.RenderOutput;
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.sql.Timestamp;
+import java.util.Arrays;
+import javax.imageio.ImageIO;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import java.io.ByteArrayInputStream;
 import io.rendergrid.server.common.exception.BusinessException;
 import java.util.Optional;
@@ -127,6 +141,192 @@ class TaskAssignmentIntegrationTest {
         long workerId = workerService.register(new RegisterWorkerRequest("worker", 4, 1000L));
         workerService.heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
         return workerId;
+    }
+
+    private static byte[] png() throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(new BufferedImage(2, 3, BufferedImage.TYPE_INT_ARGB), "png", bytes);
+        return bytes.toByteArray();
+    }
+
+    @Test
+    void outputSurvivesRestartAndDuplicateCompletionAfterLeaseExpiryWithoutOverwriting() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        OutputService service = repository(OutputService.class);
+        assertThrows(BusinessException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
+        byte[] png = png();
+        service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png));
+        assertEquals(0, repository(RenderOutputRepository.class).count());
+        assertEquals(TaskStatus.RUNNING, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+        assertThrows(BusinessException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("EXR")));
+        service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        RenderOutput output = repository(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow();
+        assertEquals(JobStatus.COMPLETED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertEquals(AttemptStatus.COMPLETED, repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getStatus());
+        context.getBean(JdbcTemplate.class).update("UPDATE task_attempt SET lease_expires_at = ? WHERE id = ?", Timestamp.from(NOW), claim.attemptId());
+        context.close();
+        context = openContext();
+        OutputService restarted = repository(OutputService.class);
+        restarted.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png));
+        restarted.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        assertEquals(output.getId(), repository(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow().getId());
+        assertEquals(1, repository(RenderOutputRepository.class).count());
+        assertArrayEquals(png, Files.readAllBytes(storage.resolve("outputs").resolve(output.getStoragePath())));
+        assertThrows(BusinessException.class, () -> restarted.complete(claim.attemptId(), workerId + 1, new CompleteOutputRequest("PNG")));
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        assertEquals(WorkerStatus.IDLE, repository(WorkerService.class).getWorker(workerId).status());
+    }
+
+    @Test
+    void concurrentUploadAndCompletionRegisterOnlyOneImmutableOutput() throws Exception {
+        pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        byte[] png = png();
+        OutputService service = repository(OutputService.class);
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            List<Future<?>> results = new ArrayList<>();
+            for (int index = 0; index < 2; index++) results.add(executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png));
+                service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+                return null;
+            }));
+            go.countDown();
+            for (Future<?> result : results) result.get(10, TimeUnit.SECONDS);
+        }
+        assertEquals(1, repository(RenderOutputRepository.class).count());
+        BufferedImage different = new BufferedImage(3, 4, BufferedImage.TYPE_INT_RGB);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        ImageIO.write(different, "png", bytes);
+        assertEquals("OUTPUT_CONFLICT", assertThrows(BusinessException.class,
+                () -> service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(bytes.toByteArray()))).getErrorCode().getCode());
+        assertArrayEquals(png, Files.readAllBytes(repository(OutputStorage.class).file(claim.attemptId())));
+        Files.delete(repository(OutputStorage.class).file(claim.attemptId()));
+        assertThrows(IOException.class, () -> service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png)));
+        assertThrows(IOException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
+        assertFalse(Files.exists(repository(OutputStorage.class).file(claim.attemptId())));
+    }
+
+    @Test
+    void databaseCommitFailureRollsBackCompletionButKeepsFileForRetry() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        OutputService service = repository(OutputService.class);
+        byte[] png = png();
+        service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png));
+        IllegalStateException commitFailure = new IllegalStateException("커밋 실패 주입");
+        assertSame(commitFailure, assertThrows(IllegalStateException.class, () -> transaction(em -> {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void beforeCommit(boolean readOnly) { throw commitFailure; }
+            });
+            try { service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")); }
+            catch (IOException failure) { throw new IllegalStateException("결과 파일을 읽을 수 없습니다.", failure); }
+            return null;
+        })));
+        assertEquals(0, repository(RenderOutputRepository.class).count());
+        assertEquals(TaskStatus.RUNNING, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+        assertEquals(AttemptStatus.RUNNING, repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getStatus());
+        assertEquals(JobStatus.RUNNING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertArrayEquals(png, Files.readAllBytes(repository(OutputStorage.class).file(claim.attemptId())));
+        service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        assertEquals(1, repository(RenderOutputRepository.class).count());
+    }
+
+    @Test
+    void rejectsInvalidFilesExpiredRevokedAndCancellingAttemptsWithoutCompletion() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        OutputService service = repository(OutputService.class);
+        for (byte[] data : new byte[][]{new byte[0], new byte[]{1, 2, 3}, Arrays.copyOf(png(), 20)}) {
+            assertThrows(BusinessException.class, () -> service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(data)));
+        }
+        service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png()));
+        JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
+        jdbc.update("UPDATE task_attempt SET lease_expires_at = ? WHERE id = ?", Timestamp.from(NOW), claim.attemptId());
+        assertThrows(BusinessException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
+        jdbc.update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE id = ?", claim.attemptId());
+        jdbc.update("UPDATE task SET current_attempt_id = NULL WHERE id = ?", claim.taskId());
+        assertThrows(BusinessException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
+        jdbc.update("UPDATE task SET current_attempt_id = ? WHERE id = ?", claim.attemptId(), claim.taskId());
+        jdbc.update("UPDATE job SET status = 'CANCELLING' WHERE id = ?", job.getId());
+        assertThrows(BusinessException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
+        assertEquals(0, repository(RenderOutputRepository.class).count());
+        assertEquals(TaskStatus.RUNNING, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void olderAttemptCannotChangeReplacementResult() throws Exception {
+        pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        OutputService service = repository(OutputService.class);
+        byte[] png = png();
+        service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png));
+        long nextId = transaction(em -> {
+            TaskAttempt next = repository(TaskAttemptRepository.class).save(new TaskAttempt(claim.taskId(), workerId,
+                    1, 2, AttemptStatus.RUNNING, Instant.now().plusSeconds(60), NOW, NOW, null, null, null));
+            repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().referenceAttempt(next);
+            return next.getId();
+        });
+        service.upload(nextId, workerId, new ByteArrayInputStream(png));
+        service.complete(nextId, workerId, new CompleteOutputRequest("PNG"));
+        assertThrows(BusinessException.class, () -> service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png)));
+        assertThrows(BusinessException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
+        assertEquals(nextId, repository(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow().getAttemptId());
+        assertArrayEquals(png, Files.readAllBytes(repository(OutputStorage.class).file(nextId)));
+        assertEquals(TaskStatus.COMPLETED, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+    }
+
+    @Test
+    void ownershipIsRecheckedAfterStreamingWithoutHoldingJobLock() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        OutputService service = repository(OutputService.class);
+        byte[] png = png();
+        CountDownLatch copying = new CountDownLatch(1);
+        CountDownLatch cancelled = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            Future<?> upload = executor.submit(() -> {
+                assertThrows(BusinessException.class, () -> service.upload(claim.attemptId(), workerId, new InputStream() {
+                    final ByteArrayInputStream input = new ByteArrayInputStream(png);
+                    @Override public int read() { return input.read(); }
+                    @Override public int read(byte[] bytes, int offset, int length) {
+                        copying.countDown();
+                        try { assertTrue(cancelled.await(5, TimeUnit.SECONDS)); }
+                        catch (InterruptedException failure) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException("업로드 대기가 중단되었습니다.", failure);
+                        }
+                        return input.read(bytes, offset, length);
+                    }
+                }));
+            });
+            assertTrue(copying.await(5, TimeUnit.SECONDS));
+            try {
+                repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(0, null, null, List.of(claim.attemptId())));
+                transaction(em -> {
+                    repository(JobRepository.class).findByIdForUpdate(job.getId()).orElseThrow();
+                    em.createNativeQuery("UPDATE job SET status = 'CANCELLING' WHERE id = :id").setParameter("id", job.getId()).executeUpdate();
+                    return null;
+                });
+            } finally { cancelled.countDown(); }
+            upload.get(10, TimeUnit.SECONDS);
+        }
+        assertFalse(Files.exists(repository(OutputStorage.class).file(claim.attemptId())));
+        assertEquals(0, repository(RenderOutputRepository.class).count());
     }
 
     @Test

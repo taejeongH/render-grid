@@ -59,6 +59,15 @@ public class Task {
         this.updatedAt = updatedAt;
     }
 
+    public void complete(TaskAttempt attempt, Instant completedAt) {
+        if (status != TaskStatus.RUNNING || !attempt.getId().equals(currentAttemptId)
+                || !attempt.getTaskId().equals(id)) {
+            throw new IllegalStateException("현재 실행 중인 Attempt의 Task만 완료할 수 있습니다.");
+        }
+        status = TaskStatus.COMPLETED;
+        updatedAt = completedAt;
+    }
+
     public void assign(TaskAttempt attempt, Instant assignedAt) {
         if (status != TaskStatus.PENDING) {
             throw new IllegalStateException("대기 중인 Task만 할당할 수 있습니다.");
