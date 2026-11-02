@@ -143,6 +143,8 @@ io.rendergrid.server
 
 - 실패 보고와 수동 재실행은 `task.controller.TaskFailureController`와 `task.service.TaskFailureService`가 담당한다. Job 잠금 아래 실패 전이·재시도 예약·집계를 원자적으로 처리한다. 할당 시 DB의 재시도 가능 시각을 검사하며 Worker 실행 스레드에서 백오프를 기다리지 않는다. 정책과 중복 요청 처리는 [상태 모델](state-model.md#실패-및-재시도)을 따른다.
 
+- 결과 조회·원본·ZIP 다운로드는 `output.controller.OutputQueryController`와 `output.service.OutputQueryService`가 담당한다. 조회는 읽기 전용 `REPEATABLE_READ`에서 Job 존재와 RenderOutput·Task 조인을 확인하며 상태를 변경하지 않는다. ZIP은 확정 목록의 원본만 스트리밍해 전체 아카이브를 메모리에 적재하지 않는다.
+- `output.service.OutputPreviewService`는 기존 `blender-executable`을 사용해 EXR 미리보기를 생성한다. 요청별 `analysis-directory/preview-*`에서 번들 `output/preview.py`를 실행하고 전송 종료 후 정리한다. 원본을 읽고 별도 PNG에만 기록하며 RenderOutput 등록·Task 상태와 독립적이다. 변환 정책·HTTP 오류는 [API 명세](api-spec.md#결과물-관리)를 따른다. 강제 프로세스 종료로 남은 임시 사본의 자동 정리는 제공하지 않는다.
 - Job 취소와 중단 확인은 `task.controller.TaskCancellationController`와 `task.service.TaskCancellationService`가 담당한다. Job 잠금 아래 재시도 대기를 포함한 PENDING Task를 취소하고, 현재 Worker·Attempt의 중단 확인으로만 RUNNING Task와 활성 Attempt를 취소한다. 상태 변경과 Job 집계는 같은 트랜잭션에서 수행한다.
 
 ### 예외 처리

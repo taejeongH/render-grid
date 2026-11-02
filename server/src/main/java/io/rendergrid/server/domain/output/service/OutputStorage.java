@@ -46,6 +46,14 @@ public class OutputStorage {
     }
 
     public Path file(long attemptId) { return outputsDirectory.resolve(relativePath(attemptId)); }
+    public Path confirmedFile(String storagePath) throws IOException {
+        Path file = outputsDirectory.resolve(storagePath).normalize();
+        if (!file.startsWith(outputsDirectory) || !file.toRealPath().startsWith(outputsDirectory.toRealPath())) {
+            throw new IOException("결과 파일이 저장소 범위를 벗어났습니다.");
+        }
+        if (!Files.isRegularFile(file) || !Files.isReadable(file)) throw new IOException("결과 파일을 읽을 수 없습니다.");
+        return file;
+    }
     public String relativePath(long attemptId) { return "attempt-results/" + attemptId + "/result"; }
 
     public void discard(Path path, Throwable failure) throws IOException {
