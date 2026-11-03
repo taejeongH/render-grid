@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.task.controller;
 
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
+import io.rendergrid.server.common.web.WorkerIdParser;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import org.springframework.http.ResponseEntity;
@@ -17,12 +18,8 @@ public class TaskFailureController {
     @PostMapping("/internal/attempts/{attemptId}/fail")
     public ResponseEntity<Void> fail(@PathVariable long attemptId, @RequestHeader("X-Worker-Id") String workerId,
                                      @RequestBody FailAttemptRequest request) {
-        long parsedWorkerId;
-        try {
-            if (attemptId < 1 || !workerId.matches("[0-9]+")) throw new NumberFormatException();
-            parsedWorkerId = Long.parseLong(workerId);
-            if (parsedWorkerId < 1) throw new NumberFormatException();
-        } catch (NumberFormatException failure) { throw new BusinessException(CommonErrorCode.INVALID_REQUEST); }
+        if (attemptId < 1) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        long parsedWorkerId = WorkerIdParser.parse(workerId);
         taskFailureService.fail(attemptId, parsedWorkerId, request);
         return ResponseEntity.noContent().build();
     }

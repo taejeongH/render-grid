@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.task.controller;
 
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
+import io.rendergrid.server.common.web.WorkerIdParser;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,14 +25,8 @@ public class TaskCancellationController {
 
     @PostMapping("/internal/attempts/{attemptId}/cancelled")
     public ResponseEntity<Void> confirm(@PathVariable long attemptId, @RequestHeader("X-Worker-Id") String workerId) {
-        long parsedWorkerId;
-        try {
-            if (attemptId < 1 || !workerId.matches("[0-9]+")) throw new NumberFormatException();
-            parsedWorkerId = Long.parseLong(workerId);
-            if (parsedWorkerId < 1) throw new NumberFormatException();
-        } catch (NumberFormatException failure) {
-            throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
-        }
+        if (attemptId < 1) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        long parsedWorkerId = WorkerIdParser.parse(workerId);
         taskCancellationService.confirm(attemptId, parsedWorkerId);
         return ResponseEntity.noContent().build();
     }

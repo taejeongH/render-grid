@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.task.controller;
 
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
+import io.rendergrid.server.common.web.WorkerIdParser;
 import io.rendergrid.server.domain.task.dto.ClaimTaskRequest;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
@@ -25,14 +26,8 @@ public class TaskAssignmentController {
 
     @PostMapping("/attempts/{attemptId}/start")
     public ResponseEntity<Void> start(@PathVariable long attemptId, @RequestHeader("X-Worker-Id") String workerId) {
-        long parsedWorkerId;
-        try {
-            if (!workerId.matches("[0-9]+")) throw new NumberFormatException();
-            parsedWorkerId = Long.parseLong(workerId);
-        } catch (NumberFormatException failure) {
-            throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
-        }
-        if (attemptId < 1 || parsedWorkerId < 1) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        if (attemptId < 1) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        long parsedWorkerId = WorkerIdParser.parse(workerId);
         taskAssignmentService.start(attemptId, parsedWorkerId);
         return ResponseEntity.noContent().build();
     }
