@@ -215,6 +215,19 @@ Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재�
 - `FAILED`·`PARTIALLY_COMPLETED` Job의 최종 실패 Task만 처리한다. 다른 상태나 실패 Task 없음은 `409 JOB_RETRY_NOT_ALLOWED`, 없는 Job은 `404 JOB_NOT_FOUND`이다. 같은 요청의 동시·중복 전송도 상태를 다시 검사하며 이미 재실행 중이면 `409`이다. 성공한 Task·결과물과 기존 Attempt 이력은 보존한다.
 - 서버가 재실행 가능한 실패 Task를 대상으로 처리한다. `execution_round` 기반 실행 주기 및 재시도 정책은 [상태 모델](state-model.md)을 따른다.
 
+### Attempt 이력 및 로그 조회
+
+| Method | Endpoint | 설명 |
+|---|---|---|
+| GET | `/jobs/{jobId}/tasks/{taskId}/attempts` | Task의 전체 실행 주기에 걸친 Attempt 이력 |
+| GET | `/jobs/{jobId}/tasks/{taskId}/attempts/{attemptId}/log` | 저장된 실행 로그의 최근 최대 64 KiB |
+
+이력은 위의 공통 페이지 형식과 `page`·`size` 검증을 사용한다. 누적 `attemptNumber` 내림차순으로 정렬하며 `sort`는 무시한다. 각 항목은 `id`, `workerId`, `executionRound`, `attemptNumber`, `status`, `assignedAt`, `startedAt`, `finishedAt`, `executionDurationMillis`, `processExitCode`, `failureReason`, `errorMessage`를 포함한다. 실행 보고나 시각·오류 정보가 없으면 해당 필드는 `null`이다. 이력 없음은 빈 페이지이며 수동 재실행 전 이력도 보존한다.
+
+로그 응답은 `200 OK`, JSON `{ "text": "Blender 실행 로그", "truncated": false }`이다. 사용자 경로를 받지 않고 서버가 관리하는 Attempt ID의 로그 파일만 읽는다. 원본 파일을 변경하지 않으며 파일 끝에서 최대 65,536바이트를 UTF-8 텍스트로 읽는다. 시작 지점에 잘린 UTF-8 연속 바이트는 제외한다. 앞부분을 생략하면 `truncated`는 `true`이다. 빈 파일은 빈 `text`와 `false`를 반환한다. Worker가 아직 로그를 전송하지 않았으면 `404 ATTEMPT_LOG_NOT_FOUND`이며 실행 중 로그 스트리밍은 제공하지 않는다.
+
+두 API 모두 Job·Task 소속을 검증하며 로그 API는 Attempt의 Task 소속도 검증한다. 없는 Job은 `404 JOB_NOT_FOUND`, 해당 Job의 Task가 아니면 `404 TASK_NOT_FOUND`, 해당 Task의 Attempt가 아니면 `404 ATTEMPT_NOT_FOUND`이다. 양수가 아닌 ID·잘못된 ID 형식은 `400 INVALID_REQUEST`이다. 파일 I/O·DB 장애는 `500 INTERNAL_SERVER_ERROR`로 처리한다. 실제 저장 경로는 응답에 포함하지 않으며 Worker가 보고한 오류·로그는 텍스트로 표시한다.
+
 ### 결과물 관리
 
 | Method | Endpoint | 설명 |
@@ -561,6 +574,8 @@ Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공�
 
 Task 시작·실행·로그 보고의 소유권 오류 코드는 `409 TASK_OWNERSHIP_INVALID`이며 메시지는 “현재 실행 소유권이 유효하지 않습니다.”이다. 소유권·Lease·실행 가능 상태를 만족하지 않는 보고는 Task와 Attempt를 변경하지 않는다. 기존 실행 보고·로그와 다른 내용의 재전송은 `409 TASK_EXECUTION_REPORT_CONFLICT`, “이미 저장된 실행 보고 또는 로그와 내용이 다릅니다.”이다.
 
+Attempt 조회 오류 코드는 `404 TASK_NOT_FOUND`(해당 Job의 Task 없음), `404 ATTEMPT_NOT_FOUND`(해당 Task의 Attempt 없음), `404 ATTEMPT_LOG_NOT_FOUND`(아직 저장된 실행 로그 없음)이다.
+
 결과물 오류 코드:
 
 | 코드 | HTTP Status | 실패 원인 |
@@ -578,4 +593,3 @@ Task 시작·실행·로그 보고의 소유권 오류 코드는 `409 TASK_OWNER
 - 신뢰하는 Worker 환경을 넘어서는 개별 Worker 인증 및 자격 증명 수명주기
 - Heartbeat 주기와 Lease 유효기간 운영 기준: #27에서 측정 후 재검토
 - 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
-- Dashboard 실시간 갱신 방식 (Polling 또는 SSE)

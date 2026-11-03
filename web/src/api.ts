@@ -37,6 +37,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
     }
     throw new Error(`요청을 처리하지 못했습니다. (HTTP ${response.status})`)
   }
+  if (response.status === 204 || response.status === 202) return undefined as T
   try {
     return await response.json() as T
   } catch {

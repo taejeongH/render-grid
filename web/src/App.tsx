@@ -11,6 +11,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Spinner } from '@/components/ui/spinner'
+import { Dashboard, JobDetail } from './Dashboard'
 
 export default function App() {
   const [path, setPath] = useState(window.location.pathname)
@@ -31,14 +32,11 @@ export default function App() {
     <header className="border-b bg-card">
       <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
         <div className="flex items-center gap-2.5"><BoxIcon className="size-5" aria-hidden="true" /><span className="text-sm font-semibold tracking-tight">RenderGrid</span></div>
-        <span className="text-xs text-muted-foreground">렌더링 작업 관리</span>
+        <nav className="flex gap-3"><Button variant="ghost" onClick={() => navigate('/jobs')}>작업 목록</Button><Button variant="outline" onClick={() => navigate('/')}>새 Job 만들기</Button></nav>
       </div>
     </header>
-    <main className="mx-auto max-w-3xl px-5 py-8 sm:px-8 sm:py-12">
-      {jobMatch ? <Card className="[--card-spacing:--spacing(6)]">
-        <CardHeader><CardDescription>렌더링 작업</CardDescription><CardTitle><h1 className="text-2xl font-semibold tracking-tight">Job #{jobMatch[1]}</h1></CardTitle></CardHeader>
-        <CardContent><Button onClick={() => navigate('/')}>새 Job 만들기<ArrowRightIcon aria-hidden="true" /></Button></CardContent>
-      </Card> : <CreateJob key={path} onCreated={jobId => navigate(`/jobs/${jobId}`)} />}
+    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
+      {jobMatch ? <JobDetail key={path} jobId={Number(jobMatch[1])} navigate={navigate} /> : path === '/jobs' ? <Dashboard navigate={navigate} /> : <CreateJob key={path} onCreated={jobId => navigate(`/jobs/${jobId}`)} />}
     </main>
   </>
 }

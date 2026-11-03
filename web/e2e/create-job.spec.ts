@@ -28,6 +28,12 @@ test('업로드부터 생성까지 화면·키보드·로딩·오류 상태를 �
       expect(route.request().postDataJSON()).toEqual({ projectId: 7, blendFile, sceneName: 'Lighting', startFrame: -5, endFrame: 8 })
       await createGate
       await route.fulfill(createCount === 1 ? { status: 503, json: { code: 'METADATA_ANALYSIS_TIMEOUT', message: 'Scene 분석 제한 시간을 초과했습니다.' } } : { status: 201, json: { jobId: 42 } })
+    } else if (url.pathname === '/api/v1/jobs/42') {
+      await route.fulfill({ json: { id: 42, projectId: 7, blendFile, sceneName: 'Lighting', startFrame: -5, endFrame: 8, status: 'PENDING', totalTasks: 14, completedTasks: 0, failedTasks: 0, runningTasks: 0, pendingTasks: 14, cancelledTasks: 0, progressPercent: 0, createdAt: '2026-11-03T00:00:00Z', startedAt: null, finishedAt: null } })
+    } else if (url.pathname.endsWith('/tasks')) {
+      await route.fulfill({ json: { items: [], page: 0, totalPages: 0, totalElements: 0 } })
+    } else if (url.pathname.endsWith('/outputs')) {
+      await route.fulfill({ json: [] })
     } else {
       throw new Error(`예상하지 못한 테스트 API 경로입니다: ${url.pathname}`)
     }
@@ -59,6 +65,10 @@ test('업로드부터 생성까지 화면·키보드·로딩·오류 상태를 �
   expect(fontResources.every(url => new URL(url).origin === 'http://127.0.0.1:5185')).toBe(true)
   await testInfo.attach('pretendard-fonts', { body: JSON.stringify({ renderedFonts, fontResources }, null, 2), contentType: 'application/json' })
   await fontSession.detach()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: '작업 목록' })).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: '새 Job 만들기' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByLabel('프로젝트 ZIP')).toBeFocused()
   expect(await page.getByLabel('프로젝트 ZIP').evaluate(element => getComputedStyle(element).boxShadow)).not.toBe('none')
