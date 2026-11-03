@@ -24,6 +24,10 @@ public class TaskService {
         this.jobRepository = jobRepository;
     }
 
+    /**
+     * Job 존재와 페이지 제한을 확인하고 프레임 순으로 상태를 조회한다.
+     * 반복 읽기 트랜잭션으로 페이지 본문과 전체 개수가 같은 DB 스냅샷을 보게 한다.
+     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<TaskResponse> getTasks(long jobId, Pageable pageable) {
         if (!jobRepository.existsById(jobId)) throw new BusinessException(JobErrorCode.JOB_NOT_FOUND);

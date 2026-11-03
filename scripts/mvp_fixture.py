@@ -43,12 +43,14 @@ bpy.ops.object.light_add(type='AREA', location=(0, 0, 4))
 bpy.context.object.data.energy = 100
 other = bpy.data.scenes.new('다른 Scene')
 other.frame_start, other.frame_end = 3, 5
+# 같은 Scene을 여러 출력 형식으로 저장해 원본 보존과 다중 레이어 AOV를 비교할 입력을 만든다.
 for name, output_format in [('png', 'PNG'), ('exr', 'OPEN_EXR'), ('multilayer', 'OPEN_EXR_MULTILAYER')]:
     scene.render.image_settings.media_type = 'MULTI_LAYER_IMAGE' if name == 'multilayer' else 'IMAGE'
     scene.render.image_settings.file_format = output_format
     bpy.ops.wm.save_as_mainfile(filepath=str(root / (name + '.blend')))
 scene.render.image_settings.media_type = 'IMAGE'
 scene.render.image_settings.file_format = 'PNG'
+# 누락 에셋·렌더 실패·장시간 취소는 별도 파일로 저장해 정상 입력과 실패 실험을 분리한다.
 image.filepath = '//missing.png'
 bpy.ops.wm.save_as_mainfile(filepath=str(root / 'missing.blend'))
 image.filepath = '//texture.png'

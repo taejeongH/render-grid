@@ -31,6 +31,12 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         this.workerId = workerId;
     }
 
+    /**
+     * Attempt별 독립 공간에서 프로젝트 준비·시작 보고·단일 프레임 렌더·실행 보고·결과 제출을 수행한다.
+     * 취소 시 프로세스 종료를 확인한 뒤 반환하며 실행 중인 동안에는 슬롯과 Heartbeat 대상이 유지된다.
+     * 로그와 실행 관측 보고는 서로 실패해도 각각 시도하고 로컬 보고·결과는 전송 실패 후에도 남긴다.
+     * 성공 결과의 업로드와 완료 확정은 별도 요청이며 서버가 최종 소유권과 파일을 검사한다.
+     */
     @Override public void run() throws Exception {
         synchronized (this) {
             executionThread = Thread.currentThread();
@@ -68,6 +74,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             }
             Path output = Files.createDirectory(directory.resolve("output"));
             Path result = directory.resolve("execution.json");
+            // 준비 작업 후 시작 권한을 확인받는다. 시작 거부 시 Blender를 기동하지 않는다.
             workerApiClient.start(assignedTask.attemptId(), workerId);
             phase = "BLENDER_START_FAILED";
             if (!BlenderExecutable.isAvailable(workerConfiguration.blenderExecutable())) {
@@ -84,6 +91,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             }
             phase = "RENDER_ERROR";
             exitCode = process.waitFor();
+            // 구조화 진단과 종료 코드를 함께 확인해 스크립트 실패와 프로세스 실패를 보존한다.
             if (Files.isRegularFile(result)) {
                 JsonNode response = JsonMapper.builder().build().readTree(result.toFile());
                 JsonNode failureReason = response.get("failureReason");
@@ -109,7 +117,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             try { if (log != null) Files.writeString(log, details.toString(), StandardOpenOption.APPEND); }
             catch (IOException logFailure) { failure.addSuppressed(logFailure); }
         } finally {
-            // 프로세스가 실제로 종료된 뒤에만 실행 슬롯을 반환한다.
+            // 부모 프로세스 종료를 확인한 뒤 보고를 마치고 반환한다. 자식 종료 대기는 별도로 하지 않는다.
             Process active;
             synchronized (this) { active = process; executionThread = null; }
             if (active != null && active.isAlive()) {
@@ -140,6 +148,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             else reportingFailure.addSuppressed(failure);
         }
         if (reason != null && !isCancelled() && !interrupted && !"EXECUTION_INTERRUPTED".equals(reason)) {
+            // 취소·인터럽트를 렌더 실패로 보내 자동 재시도 예산을 소비하지 않게 한다.
             try { workerApiClient.fail(assignedTask.attemptId(), workerId, report); }
             catch (Exception failure) {
                 if (reportingFailure == null) reportingFailure = failure;
@@ -147,6 +156,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             }
         }
         if (executionFailure == null && reason == null && Integer.valueOf(0).equals(exitCode) && !interrupted && !isCancelled()) {
+            // 관측 보고 전송의 성공 여부와 별개로 실제 성공 출력의 제출을 시도한다.
             try {
                 Path png = directory.resolve("output/result.png");
                 boolean isPng = Files.isRegularFile(png);
@@ -166,6 +176,9 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         if (reportingFailure != null) throw reportingFailure;
     }
 
+    /**
+     * 원인 체인의 ZIP·프로젝트 검증 오류를 찾아 자동 재시도하지 않을 입력 실패로 분류한다.
+     */
     private boolean isInvalidProject(Throwable failure) {
         for (Throwable cause = failure; cause != null; cause = cause.getCause()) {
             if (cause instanceof InvalidProjectException || cause instanceof ZipException) return true;
@@ -173,8 +186,15 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         return false;
     }
 
+    /**
+     * Heartbeat 스레드가 요청한 취소를 렌더·보고 스레드가 같은 동기화 경계에서 확인한다.
+     */
     private synchronized boolean isCancelled() { return cancelled; }
 
+    /**
+     * 실행 큐에서 run 종료 후 실제 부모 프로세스가 살아 있지 않은지 확인하고 중단을 보고한다.
+     * 일반 실행 보고가 실패한 경우에도 이 확인 요청은 별도로 시도한다.
+     */
     @Override public void confirmCancellation() throws IOException, InterruptedException {
         synchronized (this) {
             if (process != null && process.isAlive()) {
@@ -185,6 +205,10 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         workerApiClient.cancelled(assignedTask.attemptId(), workerId);
     }
 
+    /**
+     * 시작 전 취소도 기억하고 실행 스레드 인터럽트와 다운로드 스트림 닫기로 준비·대기를 중단한다.
+     * 실제 프로세스 종료와 슬롯 반환은 run의 정리 경로에서 수행한다.
+     */
     @Override public synchronized void cancel() {
         cancelled = true;
         if (executionThread != null) executionThread.interrupt();

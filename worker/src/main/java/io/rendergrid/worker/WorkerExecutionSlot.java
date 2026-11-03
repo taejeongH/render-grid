@@ -8,8 +8,15 @@ import java.util.concurrent.*;
 public final class WorkerExecutionSlot implements AutoCloseable {
     public interface Execution {
         // 실행 시작과 취소가 경합할 수 있으므로 구현체는 시작 전 취소도 기억해야 한다.
+        // 구현체는 준비·보고·프로세스 정리가 끝난 뒤 반환해야 슬롯이 안전하게 재사용된다.
         void run() throws Exception;
+        /**
+         * 같은 활성 Attempt에 취소를 한 번 요청하되 취소 처리 중에도 슬롯 조회를 허용한다.
+         * 실행이 반환되기 전에는 슬롯을 반환하지 않으며 취소 자체가 실패하면 다음 요청을 허용한다.
+         */
+        // 실제 슬롯 반환과 분리하여 실행 중단을 요청한다. 호출 시점에는 run이 시작되지 않았을 수도 있다.
         void cancel();
+        // 같은 실행 큐에서 run 반환 뒤 호출해 중단 확인을 외부에 보고한다.
         default void confirmCancellation() throws Exception {}
     }
 
@@ -21,6 +28,10 @@ public final class WorkerExecutionSlot implements AutoCloseable {
     private boolean cancellationRequested;
     private boolean closed;
 
+    /**
+     * 단일 슬롯에 Attempt를 먼저 등록한 뒤 전용 큐에서 실행한다.
+     * 실행의 정리와 보고가 반환된 뒤 슬롯을 비우고 호출자에게 완료 또는 실패를 전달한다.
+     */
     public synchronized CompletionStage<Void> submit(long attemptId, Execution execution) {
         if (closed || activeExecution != null) { throw new IllegalStateException("Worker 실행 슬롯을 사용할 수 없습니다."); }
         if (attemptId < 1 || execution == null) { throw new IllegalArgumentException("유효한 Attempt와 실행 작업이 필요합니다."); }
@@ -42,10 +53,17 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         return completion.minimalCompletionStage();
     }
 
+    /**
+     * 준비·렌더·보고가 끝나지 않은 실행 하나를 Heartbeat와 claim 제어용으로 반환한다.
+     */
     public synchronized List<Long> activeAttemptIds() {
         return activeExecution == null ? List.of() : List.of(activeExecution.attemptId());
     }
 
+    /**
+     * 같은 활성 Attempt에 취소를 한 번 요청하되 취소 처리 중에도 슬롯 조회를 허용한다.
+     * 실행이 반환되기 전에는 슬롯을 반환하지 않으며 취소 자체가 실패하면 다음 요청을 허용한다.
+     */
     public void cancel(long attemptId) {
         ActiveExecution target;
         synchronized (this) {
@@ -62,6 +80,10 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         }
     }
 
+    /**
+     * 활성 실행 또는 마지막 실행의 취소 확인을 렌더 큐 뒤에 예약해 실행 종료와 순서를 보장한다.
+     * 확인 대상은 전송 전에 기억하므로 현재 구현은 확인 전송 실패를 자동 재시도하지 않는다.
+     */
     public void cancelAndConfirm(long attemptId) {
         ActiveExecution target;
         synchronized (this) {
@@ -83,6 +105,10 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         });
     }
 
+    /**
+     * 새 실행을 차단하고 활성 실행을 취소한 뒤 큐 종료를 기다린다.
+     * 취소 실패와 종료 정리 실패가 함께 발생해도 둘 다 보존한다.
+     */
     @Override public void close() {
         Long attemptId;
         synchronized (this) {

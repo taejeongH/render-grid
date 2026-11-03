@@ -9,22 +9,34 @@ public class JobDeletionRepository {
     private final JdbcTemplate jdbcTemplate;
     public JobDeletionRepository(JdbcTemplate jdbcTemplate) { this.jdbcTemplate = jdbcTemplate; }
 
+    /**
+     * 잠금 전 JPA에서 읽은 상태가 남을 수 있어 삭제 허용 여부를 JDBC로 다시 조회한다.
+     */
     public String currentStatus(long jobId) {
         return jdbcTemplate.queryForObject("SELECT status FROM job WHERE id = ?", String.class, jobId);
     }
 
+    /**
+     * Job의 전체 실행 이력을 조회해 실패·취소된 Attempt 파일도 정리 대상으로 삼는다.
+     */
     public List<Long> attemptIds(long jobId) {
         return jdbcTemplate.queryForList("""
                 SELECT a.id FROM task_attempt a JOIN task t ON t.id = a.task_id WHERE t.job_id = ?
                 """, Long.class, jobId);
     }
 
+    /**
+     * 확정 결과의 실제 저장 경로를 조회해 정리 목록에 보존한다.
+     */
     public List<String> outputPaths(long jobId) {
         return jdbcTemplate.queryForList("""
                 SELECT o.storage_path FROM render_output o JOIN task t ON t.id = o.task_id WHERE t.job_id = ?
                 """, String.class, jobId);
     }
 
+    /**
+     * 결과 참조와 현재 Attempt의 순환 참조를 먼저 해제한 뒤 자식부터 Job까지 명시적으로 삭제한다.
+     */
     public void deleteJobGraph(long jobId) {
         jdbcTemplate.update("DELETE FROM render_output WHERE task_id IN (SELECT id FROM task WHERE job_id = ?)", jobId);
         jdbcTemplate.update("UPDATE task SET current_attempt_id = NULL WHERE job_id = ?", jobId);
@@ -33,12 +45,21 @@ public class JobDeletionRepository {
         jdbcTemplate.update("DELETE FROM job WHERE id = ?", jobId);
     }
 
+    /**
+     * Project 잠금 아래 다른 Job 참조가 남아 있는지 확인해 공유 프로젝트의 삭제를 막는다.
+     */
     public boolean hasProjectJobs(long projectId) {
         return jdbcTemplate.queryForObject("SELECT count(*) FROM job WHERE project_id = ?", Long.class, projectId) > 0;
     }
 
+    /**
+     * 마지막 Job 참조가 제거된 Project의 DB 행을 삭제한다.
+     */
     public void deleteProject(long projectId) { jdbcTemplate.update("DELETE FROM project WHERE id = ?", projectId); }
 
+    /**
+     * 같은 삭제 요청의 파일 정리가 경합하지 않도록 저장된 정리 목록을 일정한 순서로 잠근다.
+     */
     public List<DeletionFile> lockFiles(long jobId) {
         return jdbcTemplate.query("""
                 SELECT storage_kind, relative_path FROM job_deletion_file
@@ -46,8 +67,14 @@ public class JobDeletionRepository {
                 """, (row, index) -> new DeletionFile(row.getString(1), row.getString(2)), jobId);
     }
 
+    /**
+     * 전체 파일 정리가 성공한 트랜잭션에서만 재시도 목록을 제거한다.
+     */
     public void clearFiles(long jobId) { jdbcTemplate.update("DELETE FROM job_deletion_file WHERE job_id = ?", jobId); }
 
+    /**
+     * DB 삭제와 함께 파일 정리 경로를 기록하며 같은 경로가 반복돼도 목록을 중복 생성하지 않는다.
+     */
     public void remember(long jobId, String storageKind, String relativePath) {
         jdbcTemplate.update("""
                 INSERT INTO job_deletion_file(job_id, storage_kind, relative_path) VALUES (?, ?, ?)

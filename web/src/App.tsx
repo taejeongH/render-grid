@@ -63,6 +63,7 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
   const scene = metadata?.scenes.find(item => item.name === sceneName)
   const frameError = scene ? validateFrames(startFrame, endFrame) : null
 
+  // 파일 선택이 바뀌면 이전 분석의 Scene과 프레임을 새 Job 입력으로 재사용하지 않는다.
   function resetSelection() {
     setMetadata(null)
     setSceneName('')
@@ -70,6 +71,8 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
     setEndFrame('')
   }
 
+  // React 상태 반영 전의 연속 클릭도 ref로 차단한다. 화면 종료 후에는 상태를 갱신하지 않는다.
+  // 등록 요청은 서버에서 끝났을 수 있으므로 통신 실패를 이유로 자동 재전송하지 않는다.
   async function run(nextPhase: NonNullable<typeof phase>, action: () => Promise<void>) {
     if (busyRef.current) return
     busyRef.current = true
@@ -102,6 +105,7 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
     })
   }
 
+  // 현재 선택한 blend를 분석하고 Scene이 하나인 경우에만 기본 범위를 자동 선택한다.
   async function analyze() {
     if (!project || !blendFile) return
     await run('analysis', async () => {
@@ -121,6 +125,7 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
     setError('')
   }
 
+  // 화면 검증 후 등록을 요청하며 서버의 실제 Scene 재검증과 Task 생성을 최종 기준으로 삼는다.
   async function create(event: FormEvent) {
     event.preventDefault()
     if (!project || !blendFile || !scene) return

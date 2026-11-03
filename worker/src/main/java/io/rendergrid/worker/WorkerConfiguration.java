@@ -17,6 +17,9 @@ public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory
     }
 
     @Override public String toString() { return "WorkerConfiguration[name=" + name + ", 인증 정보 보호됨]"; }
+    /**
+     * 독립 Worker의 필수 이름·작업 공간·인증과 서버 주소·실행 파일·주기를 환경에서 읽고 검증한다.
+     */
     public static WorkerConfiguration fromEnvironment(Map<String, String> env) {
         String name = required(env, "WORKER_NAME");
         Path directory = Path.of(required(env, "WORKER_WORK_DIRECTORY")).toAbsolutePath().normalize();
@@ -43,6 +46,9 @@ public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory
         return new WorkerConfiguration(name, server, directory, blender, required(env, "INTERNAL_API_TOKEN"), Duration.ofSeconds(seconds));
     }
 
+    /**
+     * 필수 환경 변수의 누락과 공백 값을 기동 시점에 거부한다.
+     */
     private static String required(Map<String, String> env, String key) {
         String value = env.get(key);
         if (value == null || value.isBlank()) {

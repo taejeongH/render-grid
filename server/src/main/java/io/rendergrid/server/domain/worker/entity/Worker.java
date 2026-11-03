@@ -54,26 +54,43 @@ public class Worker {
         this.createdAt = createdAt;
     }
 
+    /**
+     * 마지막 Heartbeat가 없으면 등록 시각을 기준으로 무응답 임계값 도달 여부를 판정한다.
+     */
     public boolean isUnresponsive(Instant now, Duration threshold) {
         Instant lastSeen = lastHeartbeatAt == null ? createdAt : lastHeartbeatAt;
         return !lastSeen.plus(threshold).isAfter(now);
     }
 
+    /**
+     * 최초 Heartbeat 이후 신선한 생존 정보와 슬롯 1이 있는 Worker만 할당 후보로 허용한다.
+     * 서버에 남은 활성 Attempt 유무는 호출 서비스가 별도로 검사한다.
+     */
     public boolean canClaim(Instant now, Duration threshold) {
         return lastHeartbeatAt != null && status != WorkerStatus.OFFLINE
                 && !isUnresponsive(now, threshold) && Integer.valueOf(1).equals(availableSlots);
     }
 
+    /**
+     * Worker를 OFFLINE으로 표시하고 슬롯을 닫되 활성 Attempt의 실행 권한은 회수하지 않는다.
+     */
     public void markOffline() {
         status = WorkerStatus.OFFLINE;
         availableSlots = 0;
     }
 
+    /**
+     * 할당 트랜잭션에서 단일 실행 슬롯을 점유한다.
+     */
     public void occupySlot() {
         availableSlots = 0;
         status = WorkerStatus.BUSY;
     }
 
+    /**
+     * 서버 수신 시각과 최근 자원을 기록하고 보고된 슬롯으로 생존 상태를 갱신한다.
+     * 미인정 실행을 포함해 실행이 남았으면 슬롯을 닫아 신규 할당을 차단한다.
+     */
     public void recordHeartbeat(int availableSlots, Double cpuUsagePercent, Long memoryAvailableBytes,
                                 boolean hasCurrentAttempt, Instant now) {
         this.availableSlots = hasCurrentAttempt ? 0 : availableSlots;

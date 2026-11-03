@@ -7,6 +7,7 @@ from pathlib import Path
 import subprocess
 
 
+# 정지한 격리 환경을 전제로 DB 스냅샷을 비교하고 확정 결과와 실제 Worker 원본의 해시를 대조한다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('data/issue17'))
@@ -37,6 +38,7 @@ def main():
         assert original.is_file() and original.stat().st_size == output['file_size'] > 0
         digest = hashlib.sha256(original.read_bytes()).hexdigest()
         local = [p for service in ('worker-1', 'worker-2') for p in (root / service).glob(f'attempt-{attempt["id"]}-*/output/result.*')]
+        # 로컬 원본이 없는 프로토콜 제출은 실제 Worker 렌더 일치 증거와 구분한다.
         if local:
             assert len(local) == 1 and hashlib.sha256(local[0].read_bytes()).hexdigest() == digest
             matches.append({'attemptId': attempt['id'], 'sha256': digest})

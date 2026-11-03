@@ -43,6 +43,10 @@ public class JobService {
         this.projectRepository = projectRepository;
     }
 
+    /**
+     * 프레임 범위와 실제 Scene을 검증한 뒤 Job과 프레임별 Task를 함께 등록한다.
+     * Blender 분석은 명시적 저장 트랜잭션 밖에서 수행하고, 저장 시 Project를 잠가 마지막 참조 삭제와 직렬화한다.
+     */
     public CreatedJobResponse createJob(CreateJobRequest request) throws IOException {
         validateRequest(request);
         // 외부 프로세스 분석 중에는 DB 트랜잭션을 열어 두지 않는다.
@@ -65,6 +69,9 @@ public class JobService {
         });
     }
 
+    /**
+     * Job 페이지와 상태별 Task 개수를 같은 스냅샷에서 조회해 진행률을 구성한다.
+     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public PageResponse<JobResponse> getJobs(Pageable pageable) {
         Page<Job> jobs = jobRepository.findAll(fixedPage(pageable, Sort.by(Sort.Direction.DESC, "id")));
@@ -72,6 +79,9 @@ public class JobService {
         return PageResponse.from(jobs.map(job -> JobResponse.from(job, taskCounts.get(job.getId()))));
     }
 
+    /**
+     * Job 정보와 해당 Task의 상태별 개수를 같은 스냅샷에서 조회한다.
+     */
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public JobResponse getJob(long jobId) {
         Job job = findJob(jobId);
@@ -79,6 +89,10 @@ public class JobService {
     }
 
     // Task 상태 변경 측은 동일 트랜잭션에서 먼저 Job을 잠근 뒤 변경과 집계를 수행해야 한다.
+    /**
+     * 호출자가 Job을 잠근 기존 트랜잭션에 참여해 Task 변경과 Job 집계를 함께 확정한다.
+     * JPQL 집계 전에 변경을 flush하여 영속성 컨텍스트의 Task 상태가 DB 집계에 반영되게 한다.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void aggregateJobStatus(long jobId) {
         Job job = jobRepository.findByIdForUpdate(jobId).orElseThrow(() -> new BusinessException(JOB_NOT_FOUND));
@@ -86,10 +100,16 @@ public class JobService {
         job.aggregateStatus(getTaskCounts(List.of(jobId)).get(jobId), Instant.now());
     }
 
+    /**
+     * Job 조회 실패를 공개 API의 도메인 오류로 구분한다.
+     */
     private Job findJob(long jobId) {
         return jobRepository.findById(jobId).orElseThrow(() -> new BusinessException(JOB_NOT_FOUND));
     }
 
+    /**
+     * 여러 Job의 Task 개수를 한 집계 조회로 수집하고 없는 상태의 개수는 0으로 채운다.
+     */
     private Map<Long, TaskCounts> getTaskCounts(List<Long> jobIds) {
         Map<Long, EnumMap<TaskStatus, Long>> counts = new HashMap<>();
         for (Long jobId : jobIds) counts.put(jobId, new EnumMap<>(TaskStatus.class));
@@ -106,11 +126,18 @@ public class JobService {
         return result;
     }
 
+    /**
+     * 페이지 크기 제한을 적용하고 클라이언트 정렬 대신 API가 정한 순서를 사용한다.
+     */
     private Pageable fixedPage(Pageable pageable, Sort sort) {
         if (pageable.isUnpaged() || pageable.getPageSize() > 100) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         return PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), sort);
     }
 
+    /**
+     * 필수 입력과 Blender 지원 프레임 범위 및 양 끝을 포함한 최대 10,000프레임 제한을 검사한다.
+     * 프레임 개수는 정수 뺄셈의 오버플로를 피하도록 넓은 타입으로 계산한다.
+     */
     private void validateRequest(CreateJobRequest request) {
         if (request == null || request.projectId() == null || request.projectId() <= 0
                 || request.blendFile() == null || request.blendFile().isBlank()

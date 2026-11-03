@@ -243,6 +243,8 @@ export function JobDetail({ jobId, navigate }: { jobId: number; navigate: (path:
     }
   }, [])
   const terminal = ['COMPLETED', 'PARTIALLY_COMPLETED', 'FAILED', 'CANCELLED'].includes(job.data?.status ?? '')
+  // 확인한 사용자 작업을 한 번만 보내고 성공 후 Job·Task 조회를 각각 갱신한다.
+  // 화면의 허용 버튼은 안내이며 상태 경합의 최종 허용 여부는 서버가 판단한다.
   async function execute() {
     if (busyRef.current) return
     busyRef.current = true
@@ -452,6 +454,7 @@ function Log({ path }: { path: string }) {
     </div>
   )
 }
+// Job 전체 상태와 별개로 확정된 성공 프레임만 표시해 부분 완료·취소 뒤에도 다운로드를 제공한다.
 function Outputs({ jobId }: { jobId: number }) {
   const outputs = usePolling<Output[]>(`/jobs/${jobId}/outputs`)
   const [frame, setFrame] = useState<number | null>(null)

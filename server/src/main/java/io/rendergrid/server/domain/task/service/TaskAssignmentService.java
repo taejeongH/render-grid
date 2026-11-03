@@ -47,6 +47,12 @@ public class TaskAssignmentService {
         this.clock = clock;
     }
 
+    /**
+     * 실행 가능한 Job의 준비된 Task 하나를 단일 슬롯 Worker에 할당한다.
+     * Job ID 순서로 잠근 뒤 Worker를 잠그고, 재시도 예약 시각·Heartbeat 신선도·기존 활성 실행을 검사한다.
+     * Attempt 저장, 현재 참조 연결, 슬롯 점유와 Job 집계는 한 트랜잭션에서 확정한다.
+     * 할당 응답이 유실되어 재요청하더라도 기존 활성 Attempt가 있으면 추가 할당하지 않는다.
+     */
     @Transactional
     public Optional<ClaimTaskResponse> claim(long workerId) {
         // 후보 식별자만 먼저 조회하고 Job ID 오름차순으로 잠근 뒤 상태를 다시 확인한다.
@@ -81,6 +87,10 @@ public class TaskAssignmentService {
                 selectedTask.getFrameNumber(), "CYCLES", "CPU"));
     }
 
+    /**
+     * Job 다음 Worker 순서로 잠그고 현재 소유권과 유효한 Lease를 확인해 실행 시작을 기록한다.
+     * 만료 시각과 같은 서버 시각은 거부하며, 이미 시작한 Attempt는 최초 시작 시각을 유지한다.
+     */
     @Transactional
     public void start(long attemptId, long workerId) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
@@ -98,6 +108,9 @@ public class TaskAssignmentService {
         attempt.start(now);
     }
 
+    /**
+     * 취소 요청이나 종료가 확정된 Job에는 새 할당과 시작을 허용하지 않는다.
+     */
     private boolean isExecutable(Job job) {
         return job.getStatus() == JobStatus.PENDING || job.getStatus() == JobStatus.RUNNING;
     }

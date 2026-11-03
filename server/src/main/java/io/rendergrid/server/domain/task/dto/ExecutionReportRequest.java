@@ -5,6 +5,7 @@ import io.rendergrid.server.common.exception.CommonErrorCode;
 import com.fasterxml.jackson.annotation.JsonCreator;
 import tools.jackson.databind.JsonNode;
 
+// 성공 보고는 종료 코드 0과 오류 없음의 조합만 허용하고 실패 진단 길이를 제한한다.
 public record ExecutionReportRequest(Long durationMillis, Integer exitCode, String failureReason, String errorMessage) {
     public ExecutionReportRequest {
         if (durationMillis == null || durationMillis < 0
@@ -15,6 +16,9 @@ public record ExecutionReportRequest(Long durationMillis, Integer exitCode, Stri
         }
     }
 
+    /**
+     * 실행 관측 필드의 JSON 타입과 표현 범위를 검사하며 성공·실패 조합 검증은 생성자에서 수행한다.
+     */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static ExecutionReportRequest fromJson(JsonNode input) {
         JsonNode duration = input.get("durationMillis");

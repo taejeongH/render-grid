@@ -6,6 +6,7 @@ import secrets
 import socket
 
 
+# 전용 경로와 포트를 확인해 격리 설정을 만들며 기존 검증 설정과 비밀 값은 덮어쓰거나 출력하지 않는다.
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('data/issue17'))

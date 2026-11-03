@@ -19,6 +19,7 @@ public interface JobRepository extends JpaRepository<Job, Long> {
                 and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING
             order by job.id
             """)
+    // 재시도 예약 시각은 포함하지 않은 후보 목록이다. 잠금 후 준비된 Task가 실제로 있는지 다시 확인한다.
     List<Long> findClaimableJobIds();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

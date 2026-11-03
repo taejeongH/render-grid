@@ -22,6 +22,7 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
                     or task.retryAvailableAt <= :now)
             order by task.frameNumber
             """)
+    // 예약이 없거나 서버 현재 시각에 도달한 Task만 프레임 순서로 선택한다. 호출자는 해당 Job을 잠근다.
     List<Task> findReadyTasks(@Param("jobId") long jobId, @Param("status") TaskStatus status,
                              @Param("now") Instant now, Pageable pageable);
 

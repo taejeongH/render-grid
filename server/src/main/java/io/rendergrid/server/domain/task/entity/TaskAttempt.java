@@ -11,6 +11,9 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
+    /**
+     * 활성 실행을 실패로 종료하고 수락한 실패 원인과 종료 시각을 기록한다.
+     */
     public void fail(String reason, String message, Instant now) {
         if (!isActive()) throw new IllegalStateException("활성 Attempt만 실패 처리할 수 있습니다.");
         failureReason = reason;
@@ -27,6 +30,10 @@ public class TaskAttempt {
     @Column(name = "execution_reported_at")
     private Instant executionReportedAt;
 
+    /**
+     * 실행 관측 정보를 기록하며 Task 결과 확정이나 실행 상태 전이는 수행하지 않는다.
+     * 소유권 검증과 동일 보고의 중복 판정은 호출 서비스가 먼저 수행한다.
+     */
     public void recordExecution(long durationMillis, Integer exitCode, String reason, String message, Instant now) {
         executionDurationMillis = durationMillis;
         processExitCode = exitCode;
@@ -35,12 +42,18 @@ public class TaskAttempt {
         executionReportedAt = now;
     }
 
+    /**
+     * 활성 실행의 중단 확인을 취소 종료 상태와 시각으로 기록한다.
+     */
     public void cancel(Instant now) {
         if (!isActive()) throw new IllegalStateException("활성 Attempt만 취소할 수 있습니다.");
         status = AttemptStatus.CANCELLED;
         finishedAt = now;
     }
 
+    /**
+     * 실행 중 Attempt를 완료하며 파일·현재 소유권 검증은 호출 서비스에 맡긴다.
+     */
     public void complete(Instant now) {
         if (status != AttemptStatus.RUNNING) {
             throw new IllegalStateException("실행 중인 Attempt만 완료할 수 있습니다.");
@@ -49,10 +62,19 @@ public class TaskAttempt {
         finishedAt = now;
     }
 
+    /**
+     * 할당·실행 중 상태인지를 반환하며 Lease 유효성이나 현재 Task 참조까지 보증하지 않는다.
+     */
     public boolean isActive() { return status == AttemptStatus.ASSIGNED || status == AttemptStatus.RUNNING; }
 
+    /**
+     * 호출 서비스가 유효성을 검증한 만료 시각을 반영하며 자체적으로 만료 실행을 판정하지 않는다.
+     */
     public void renewLease(Instant expiresAt) { leaseExpiresAt = expiresAt; }
 
+    /**
+     * 할당된 실행을 시작하고 반복 시작 보고에는 최초 시작 시각을 보존한다.
+     */
     public void start(Instant now) {
         if (status == AttemptStatus.RUNNING) return;
         if (status != AttemptStatus.ASSIGNED) {

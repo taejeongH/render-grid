@@ -30,6 +30,10 @@ public class ProjectStorage {
         this.projectUploadProperties = projectUploadProperties;
     }
 
+    /**
+     * 요청별 프로젝트 공간에 원본 ZIP과 검증한 해제 파일을 함께 보관한다.
+     * 본문 크기·압축 해제 크기·항목 수를 제한하고 검증 실패 시 해당 요청의 공간을 정리한다.
+     */
     public StoredProjectFiles storeProject(MultipartFile multipartFile) throws IOException {
         if (multipartFile.isEmpty()) throw new BusinessException(PROJECT_INVALID_ARCHIVE);
         if (multipartFile.getSize() > projectUploadProperties.maxArchiveSize().toBytes()) throw new BusinessException(PROJECT_LIMIT_EXCEEDED);
@@ -50,6 +54,10 @@ public class ProjectStorage {
         }
     }
 
+    /**
+     * ZIP 형식과 실제 읽기 장애를 구분하며 항목을 검증해 선택 가능한 blend 목록을 만든다.
+     * 항목 경로·유형·중복과 실제 해제 크기·CRC를 확인하며 정상 blend가 없으면 등록하지 않는다.
+     */
     private List<String> extractProjectArchive(Path archive, Path files) throws IOException {
         try (var channel = new ZipReadChannel(Files.newByteChannel(archive, StandardOpenOption.READ))) {
             ZipFile opened;
@@ -64,6 +72,10 @@ public class ProjectStorage {
         }
     }
 
+    /**
+     * ZIP 형식과 실제 읽기 장애를 구분하며 항목을 검증해 선택 가능한 blend 목록을 만든다.
+     * 항목 경로·유형·중복과 실제 해제 크기·CRC를 확인하며 정상 blend가 없으면 등록하지 않는다.
+     */
     private List<String> extractProjectArchive(ZipFile zip, Path files) throws IOException {
         List<String> blends = new ArrayList<>();
         Map<String, String> spelling = new HashMap<>();
@@ -110,6 +122,10 @@ public class ProjectStorage {
         return blends.stream().sorted().toList();
     }
 
+    /**
+     * 서버와 Worker의 운영체제가 달라도 안전하게 사용할 수 있는 ZIP 상대 경로만 허용한다.
+     * 상위 경로·절대 경로·예약 이름과 경로 해석이 달라질 수 있는 문자를 거부한다.
+     */
     private static String validateArchiveEntryName(String name, boolean isDirectory) {
         if (name == null || name.isEmpty() || name.startsWith("/") || name.contains("\\")) {
             throw new BusinessException(PROJECT_INVALID_ARCHIVE_PATH);
@@ -126,6 +142,9 @@ public class ProjectStorage {
         return result;
     }
 
+    /**
+     * 암묵적 부모 디렉터리까지 추적해 대소문자 및 파일·디렉터리 충돌을 해제 전에 거부한다.
+     */
     private static void validateArchivePathConflict(String name, boolean isDirectory, Map<String, String> spelling,
                                           Set<String> files, Set<String> explicit) {
         String[] parts = name.split("/");
@@ -143,6 +162,9 @@ public class ProjectStorage {
         }
     }
 
+    /**
+     * 압축 데이터 읽기 오류만 잘못된 ZIP으로 분류하고 대상 디스크 쓰기 장애는 원래 I/O 오류로 유지한다.
+     */
     private static long copyArchiveEntry(InputStream input, OutputStream output, long max, CRC32 crc) throws IOException {
         // ZIP 읽기 오류와 저장 디스크 쓰기 오류를 구분해 원인을 보존한다.
         return copyWithSizeLimit(new java.io.FilterInputStream(input) {
@@ -157,6 +179,9 @@ public class ProjectStorage {
         }, output, max, crc);
     }
 
+    /**
+     * 신고된 ZIP 크기를 신뢰하지 않고 실제 복사 바이트로 상한과 선택적 CRC를 계산한다.
+     */
     private static long copyWithSizeLimit(InputStream input, OutputStream output, long max, CRC32 crc) throws IOException {
         byte[] buffer = new byte[64 * 1024];
         long total = 0;
@@ -170,10 +195,16 @@ public class ProjectStorage {
         return total;
     }
 
+    /**
+     * 원본 ZIP을 다운로드하기 전에 보관 경로의 저장소 소속과 파일 존재를 검증한다.
+     */
     public Path getProjectArchivePath(String storedPath) throws IOException {
         return resolveStoredArchivePath(storedPath, true);
     }
 
+    /**
+     * 해제 공간의 링크를 거부하고 실제 일반 파일 중 blend의 정규화된 상대 경로를 열거한다.
+     */
     public List<String> getBlendFilePaths(String storedPath) throws IOException {
         Path files = resolveStoredArchivePath(storedPath, false).getParent().resolve("files");
         ensurePathIsNotSymbolicLink(files);
@@ -186,6 +217,9 @@ public class ProjectStorage {
         }
     }
 
+    /**
+     * 선택값이 보관 중인 blend 목록과 정확히 일치할 때만 분석에 사용할 경로를 반환한다.
+     */
     public ProjectBlendFile getProjectBlendFile(String storedPath, String blendFile) throws IOException {
         // 업로드 시 검증한 상대 경로 목록과 정확히 일치하는 파일만 분석한다.
         if (blendFile == null || !getBlendFilePaths(storedPath).contains(blendFile)) {
@@ -195,6 +229,10 @@ public class ProjectStorage {
         return new ProjectBlendFile(files, files.resolve(blendFile));
     }
 
+    /**
+     * DB에 보관된 상대 경로도 다시 검증해 저장소 이탈과 링크 통과를 막는다.
+     * 파일 정리·목록 조회에서는 ZIP 자체의 존재를 필수로 요구하지 않을 수 있다.
+     */
     private Path resolveStoredArchivePath(String storedPath, boolean requireFile) throws IOException {
         Path relative;
         try {
@@ -213,10 +251,16 @@ public class ProjectStorage {
         return path;
     }
 
+    /**
+     * 프로젝트 파일 접근이나 정리가 다른 경로로 연결되지 않도록 링크를 거부한다.
+     */
     private static void ensurePathIsNotSymbolicLink(Path path) throws IOException {
         if (Files.isSymbolicLink(path)) throw new IOException("프로젝트 저장 영역의 링크 접근은 허용하지 않습니다.");
     }
 
+    /**
+     * DB 등록 실패 뒤 프로젝트 공간을 정리하고 정리 오류는 원래 실패에 추가한다.
+     */
     public void discardProject(String storedPath, Throwable failure) {
         try {
             discardProjectDirectory(resolveStoredArchivePath(storedPath, false).getParent(), failure);
@@ -225,6 +269,10 @@ public class ProjectStorage {
         }
     }
 
+    /**
+     * 이 저장소가 만든 직계 프로젝트 디렉터리만 링크를 따라가지 않고 정리한다.
+     * 정리 실패는 주된 업로드·등록 오류를 가리지 않도록 suppressed로 보존한다.
+     */
     private void discardProjectDirectory(Path project, Throwable failure) {
         // 삭제 대상은 이 저장소가 생성한 프로젝트 디렉터리 하나로 제한한다.
         if (!project.getParent().equals(projectsDirectory) || project.equals(projectsDirectory)) {

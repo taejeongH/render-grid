@@ -24,6 +24,11 @@ public final class WorkerHeartbeat implements AutoCloseable {
         scheduler.scheduleWithFixedDelay(this::report, 0, interval.toMillis(), TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * 실행과 독립된 주기 작업에서 자원·활성 Attempt를 보고하고 거부·취소 응답을 실행 슬롯에 전달한다.
+     * 거부된 실행은 중단하고 취소 대상은 실행 종료 후 서버에 확인하도록 예약한다.
+     * 통신 실패는 로그에 남기고 다음 주기의 Heartbeat를 유지한다.
+     */
     private void report() {
         try {
             Double cpuUsagePercent = null;
@@ -56,6 +61,9 @@ public final class WorkerHeartbeat implements AutoCloseable {
         }
     }
 
+    /**
+     * Heartbeat 스레드를 중단하고 종료를 기다리며 미종료와 인터럽트를 호출자에게 전달한다.
+     */
     @Override public void close() {
         scheduler.shutdownNow();
         try {

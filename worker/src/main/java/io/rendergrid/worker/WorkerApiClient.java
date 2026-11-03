@@ -18,6 +18,9 @@ public final class WorkerApiClient implements AutoCloseable {
 
     public WorkerApiClient(WorkerConfiguration workerConfiguration) { this.workerConfiguration = workerConfiguration; }
 
+    /**
+     * Pull 응답의 숫자·문자열 타입을 확인해 로컬 실행 입력으로 변환하고 204는 할당 없음으로 반환한다.
+     */
     public AssignedTask claim(long workerId) throws IOException, InterruptedException {
         JsonNode response = post("/api/v1/internal/tasks/claim", Map.of("workerId", workerId), 200);
         if (response == null) return null;
@@ -37,6 +40,10 @@ public final class WorkerApiClient implements AutoCloseable {
                 response.get("renderEngine").stringValue(), response.get("device").stringValue());
     }
 
+    /**
+     * 원본 ZIP의 스트림을 열며 성공 후 닫기 책임을 호출자에게 넘긴다.
+     * HTTP 오류일 때는 응답 스트림을 닫고 정리 실패도 보존한다.
+     */
     public InputStream openProject(long projectId) throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/projects/" + projectId + "/archive").GET().build();
         HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
@@ -50,18 +57,30 @@ public final class WorkerApiClient implements AutoCloseable {
         }
     }
 
+    /**
+     * 프로젝트 준비 후 서버에 실제 실행 시작을 보고해 현재 소유권을 다시 확인받는다.
+     */
     public void start(long attemptId, long workerId) throws IOException, InterruptedException {
         sendAttempt(attemptId, workerId, "start", "POST", HttpRequest.BodyPublishers.noBody(), "application/json");
     }
 
+    /**
+     * 로컬 실행 중단을 확인한 뒤 서버에 취소 확인을 보낸다.
+     */
     public void cancelled(long attemptId, long workerId) throws IOException, InterruptedException {
         sendAttempt(attemptId, workerId, "cancelled", "POST", HttpRequest.BodyPublishers.noBody(), "application/json");
     }
 
+    /**
+     * 실행시간·종료 코드·오류의 관측 정보를 보내며 Task 상태 확정은 별도 API에 맡긴다.
+     */
     public void report(long attemptId, long workerId, ExecutionReport report) throws IOException, InterruptedException {
         sendAttempt(attemptId, workerId, "execution", "POST", HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(report)), "application/json");
     }
 
+    /**
+     * 실행 관측 정보 중 실패 원인을 서버의 실패 전이 API에 전달한다.
+     */
     public void fail(long attemptId, long workerId, ExecutionReport report) throws IOException, InterruptedException {
         var body = new HashMap<String, Object>();
         body.put("failureReason", report.failureReason());
@@ -69,10 +88,16 @@ public final class WorkerApiClient implements AutoCloseable {
         sendAttempt(attemptId, workerId, "fail", "POST", HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body)), "application/json");
     }
 
+    /**
+     * 원본 로그를 Attempt별로 보내며 로컬 파일은 전송 후에도 보존한다.
+     */
     public void uploadLog(long attemptId, long workerId, Path log) throws IOException, InterruptedException {
         sendAttempt(attemptId, workerId, "log", "PUT", HttpRequest.BodyPublishers.ofFile(log), "application/octet-stream");
     }
 
+    /**
+     * 원본 결과를 비공개 Attempt 영역에 업로드하며 성공 응답은 완료 확정을 뜻하지 않는다.
+     */
     public void uploadOutput(long attemptId, long workerId, Path output) throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/output")
                 .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", "application/octet-stream")
@@ -80,6 +105,9 @@ public final class WorkerApiClient implements AutoCloseable {
         checkStatus(httpClient.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 201);
     }
 
+    /**
+     * 업로드한 파일의 형식을 지정해 서버 검증·DB 확정을 요청하고 완료 응답을 확인한다.
+     */
     public void complete(long attemptId, long workerId, String format) throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/complete")
                 .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", "application/json")
@@ -92,6 +120,9 @@ public final class WorkerApiClient implements AutoCloseable {
         }
     }
 
+    /**
+     * Worker 식별 헤더와 공통 인증을 붙여 본문 없는 성공 응답의 Attempt 명령을 보낸다.
+     */
     private void sendAttempt(long attemptId, long workerId, String action, String method, HttpRequest.BodyPublisher body, String contentType)
             throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/" + action)
@@ -99,15 +130,24 @@ public final class WorkerApiClient implements AutoCloseable {
         checkStatus(httpClient.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 204);
     }
 
+    /**
+     * 내부 API 요청에 공통 인증과 요청 제한 시간을 적용한다.
+     */
     private HttpRequest.Builder request(String path) {
         return HttpRequest.newBuilder(workerConfiguration.serverUrl().resolve(path)).timeout(Duration.ofSeconds(5))
                 .header("Authorization", "Bearer " + workerConfiguration.apiToken());
     }
 
+    /**
+     * 예상 HTTP 상태가 아닌 응답을 전송 실패로 호출자에게 전달한다.
+     */
     private void checkStatus(int actual, int expected) throws IOException {
         if (actual != expected) throw new IOException("Worker 내부 API 요청이 실패했습니다. HTTP 상태: " + actual);
     }
 
+    /**
+     * 프로세스 등록으로 새 Worker ID를 받고 유효한 양수 식별자인지 확인한다.
+     */
     public long register(Integer cpuCores, Long memoryBytes) throws IOException, InterruptedException {
         var request = new HashMap<String, Object>();
         request.put("name", workerConfiguration.name());
@@ -121,6 +161,9 @@ public final class WorkerApiClient implements AutoCloseable {
         return workerId.longValue();
     }
 
+    /**
+     * 로컬 활성 실행 유무로 단일 슬롯 값을 보고하고 Lease·취소 명령 응답을 반환한다.
+     */
     public JsonNode heartbeat(long workerId, List<Long> activeAttemptIds, Double cpuUsagePercent, Long memoryAvailableBytes)
             throws IOException, InterruptedException {
         var request = new HashMap<String, Object>();
@@ -131,6 +174,9 @@ public final class WorkerApiClient implements AutoCloseable {
         return post("/api/v1/internal/workers/" + workerId + "/heartbeat", request, 200);
     }
 
+    /**
+     * 내부 JSON 요청의 성공 상태를 확인하며 claim의 204만 정상적인 빈 응답으로 처리한다.
+     */
     private JsonNode post(String path, Map<String, Object> body, int expectedStatus) throws IOException, InterruptedException {
         HttpRequest request = HttpRequest.newBuilder(workerConfiguration.serverUrl().resolve(path))
                 .timeout(Duration.ofSeconds(5)).header("Authorization", "Bearer " + workerConfiguration.apiToken())

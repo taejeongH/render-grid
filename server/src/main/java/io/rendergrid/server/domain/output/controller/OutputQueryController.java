@@ -45,6 +45,9 @@ public class OutputQueryController {
         return outputQueryService.list(jobId).stream().map(OutputResponse::from).toList();
     }
 
+    /**
+     * DB에 확정된 프레임의 원본 파일을 그대로 제공하고 형식과 크기 및 첨부 이름을 지정한다.
+     */
     @GetMapping("/{frame}/download")
     public ResponseEntity<Resource> download(@PathVariable long jobId, @PathVariable int frame) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
@@ -54,6 +57,9 @@ public class OutputQueryController {
                 .body(resource);
     }
 
+    /**
+     * PNG는 원본을 읽고 EXR은 별도 PNG 캐시를 사용해 표시하며 원본 결과를 변경하지 않는다.
+     */
     @GetMapping("/{frame}/preview")
     public void preview(@PathVariable long jobId, @PathVariable int frame, HttpServletResponse response) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
@@ -67,6 +73,10 @@ public class OutputQueryController {
         }
     }
 
+    /**
+     * 확정 성공 목록의 파일 경로를 먼저 확인하고 원본을 ZIP으로 스트리밍한다.
+     * 부분 완료·취소 Job도 이미 성공한 프레임은 포함하며 전체 ZIP을 메모리에 만들지 않는다.
+     */
     @GetMapping("/download")
     public void downloadZip(@PathVariable long jobId, HttpServletResponse response) throws IOException {
         List<ConfirmedOutput> outputs = outputQueryService.list(jobId);
@@ -78,6 +88,9 @@ public class OutputQueryController {
         writeZip(outputs, files, response.getOutputStream());
     }
 
+    /**
+     * 확정 결과의 프레임별 이름으로 원본 바이트를 순차 전송하고 각 ZIP 항목을 닫는다.
+     */
     private static void writeZip(List<ConfirmedOutput> outputs, List<Path> files, OutputStream stream) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(stream)) {
             for (int index = 0; index < outputs.size(); index++) {

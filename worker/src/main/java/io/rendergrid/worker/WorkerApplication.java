@@ -11,6 +11,10 @@ import java.io.IOException;
 public final class WorkerApplication {
     private WorkerApplication() {}
 
+    /**
+     * 작업 공간을 독점하고 새 Worker로 등록한 뒤 Heartbeat와 단일 렌더 큐를 독립 실행한다.
+     * 빈 슬롯일 때만 Pull 요청을 보내며 종료 신호를 받으면 Heartbeat와 실행 자원을 순서대로 닫는다.
+     */
     public static void main(String[] args) throws Exception {
         WorkerConfiguration workerConfiguration = WorkerConfiguration.fromEnvironment(System.getenv());
         CountDownLatch stop = new CountDownLatch(1);

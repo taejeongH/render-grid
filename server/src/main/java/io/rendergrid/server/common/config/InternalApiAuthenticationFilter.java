@@ -19,6 +19,10 @@ public class InternalApiAuthenticationFilter extends OncePerRequestFilter {
         expectedAuthorization = ("Bearer " + workerProperties.apiToken()).getBytes(StandardCharsets.UTF_8);
     }
 
+    /**
+     * 내부 API 경로에만 공통 Bearer 인증을 적용하고 실패 응답은 고정 오류 코드로 반환한다.
+     * 서블릿 경로 매개변수를 제거한 경로로 판정해 MVC의 실제 요청 해석과 맞춘다.
+     */
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws IOException, ServletException {

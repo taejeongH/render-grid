@@ -27,6 +27,7 @@ public interface TaskAttemptRepository extends JpaRepository<TaskAttempt, Long> 
                 and attempt.leaseExpiresAt <= :now
             order by attempt.id
             """)
+    // 만료 후보 ID를 제한 조회할 뿐 전이하지 않는다. Job 잠금 아래 현재 소유권과 시각을 다시 판정해야 한다.
     List<Long> findExpiredCurrentIds(@Param("afterId") long afterId, @Param("now") Instant now, Pageable pageable);
 
     Page<TaskAttempt> findByTaskId(long taskId, Pageable pageable);
@@ -66,5 +67,6 @@ public interface TaskAttemptRepository extends JpaRepository<TaskAttempt, Long> 
                     io.rendergrid.server.domain.task.entity.AttemptStatus.RUNNING)
             order by attempt.id
             """)
+    // 상태와 현재 참조만으로 활성 실행을 찾는다. Lease가 만료된 미복구 실행도 포함해 중복 할당을 막는다.
     List<TaskAttempt> findCurrentActiveByWorkerId(@Param("workerId") long workerId);
 }

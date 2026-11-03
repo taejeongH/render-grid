@@ -7,6 +7,7 @@ import sys
 import bpy
 
 
+# Scene 열거와 에셋 진단만 수행한다. 진단 결과는 렌더 성공이나 Job 입력의 유효성 확정을 뜻하지 않는다.
 def analyze(blend_file, project_root):
     try:
         bpy.ops.wm.open_mainfile(filepath=str(blend_file), load_ui=False)

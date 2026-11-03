@@ -36,6 +36,11 @@ public class TaskCancellationService {
         this.clock = clock;
     }
 
+    /**
+     * Job 잠금 아래 취소를 요청해 신규 할당을 막고 대기 Task를 즉시 취소한다.
+     * 실행 중인 Task는 Worker의 중단 확인을 기다리며 완료 결과와 종료된 Attempt 이력은 유지한다.
+     * 반복 취소 요청은 기존 취소 상태를 유지한다.
+     */
     @Transactional
     public void cancel(long jobId) {
         Job job = jobRepository.findByIdForUpdate(jobId)
@@ -51,6 +56,11 @@ public class TaskCancellationService {
         jobService.aggregateJobStatus(jobId);
     }
 
+    /**
+     * 같은 Worker와 현재 Attempt의 중단 확인을 받아 Task·Attempt 취소와 Job 집계를 함께 확정한다.
+     * 중단 확인은 실행 권한 갱신이 아니므로 Lease가 만료되어도 허용한다.
+     * 이미 수락한 확인은 최초 종료 시각을 유지하며, 교체된 Attempt나 취소 문맥이 아닌 요청은 거부한다.
+     */
     @Transactional
     public void confirm(long attemptId, long workerId) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));

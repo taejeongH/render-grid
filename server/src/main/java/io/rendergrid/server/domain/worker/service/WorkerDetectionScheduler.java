@@ -21,6 +21,9 @@ public class WorkerDetectionScheduler {
         this.clock = clock;
     }
 
+    /**
+     * 설정된 주기로 장애 검사를 호출하며 후보 조회 실패를 기록해 다음 주기에도 검사가 계속되게 한다.
+     */
     @Scheduled(fixedDelayString = "${rendergrid.worker.detection-delay:5s}")
     public void scan() {
         try {
