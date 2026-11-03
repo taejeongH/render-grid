@@ -186,6 +186,16 @@ io.rendergrid.server
 
 순서는 #50 정책·기록 항목 정의 → #51~#53 단계별 구현·정합성/장애 테스트 → #55 통합 검증 → #27·#32·#54·#57 부하/성능 측정 및 설정 조정 → 조정 후 회귀 검증이다. 향후 미측정 조정값을 추가할 때도 초기값과 재검토 담당 이슈를 연결한다. #54는 공통 측정 도구·종합 보고, #57은 검사 설정 후보 비교·재설정 결정을 담당하며 같은 실험 증거를 재사용한다. 합격 기준·후보 범위·실험 규모·추가 관측 도구는 측정 설계 시 사용자와 결정한다.
 
+### #51 감지 구현 경계
+
+`WorkerDetectionScheduler`는 fixed-delay로 `WorkerDetectionService.scan`을 호출한다. `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60s), `detection-delay`(`WORKER_DETECTION_DELAY`, 5s), `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 100)를 사용한다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`로 자동 검사를 끄고 수동 검사를 실행할 수 있다. 초기값 재검토는 #27·#57 책임이다.
+
+Worker와 Attempt별로 한 검사당 최대 배치 크기만큼 ID 오름차순으로 조회한다. 순회 위치는 다음 호출을 위한 메모리 최적화이며 끝에 도달하면 0부터 다시 조회한다. 재기동해도 DB 상태만으로 재판정하므로 영구 커서가 필요 없다. 실패한 후보도 다음 순회에서 다시 검사하며, 후보별 새 트랜잭션으로 롤백과 다른 후보 진행을 분리한다. Worker 감지는 Worker만 잠그며 Job 잠금을 추가로 얻지 않는다. Attempt 감지는 Job을 먼저 잠근 후 현재 참조·상태·Lease를 재검사한다.
+
+감지는 Worker OFFLINE·슬롯 0만 기록한다. 만료 Attempt는 후보로 기록하며 Task·Attempt 상태, 재시도 예산·예약, 결과는 변경하지 않는다. 이 후보를 종료·복구하는 책임은 #52, 재시작 복구 검증은 #53에 남는다.
+
+SLF4J key-value 기록의 `event`는 `worker_detection`, `attempt_detection`, `detection_scan`이다. 감지 기록에는 서버 `observed_at`, `result`(`offline`, `expired_candidate`, `skipped`, `error`)와 대상 식별자를 넣는다. Worker 기록은 `worker_id`·`last_heartbeat_at`, Attempt 기록은 `job_id`·`task_id`·`attempt_id`·`worker_id`·`lease_expires_at`을 포함하며 삭제된 대상의 값은 null이다. 후보 오류에는 조회 가능한 대상 ID와 원인 예외를 기록한다. Worker `offline`은 커밋 성공 후 기록하고, 만료 후보는 반복 검사마다 기록할 수 있으므로 회수 횟수로 집계하지 않는다. JSON 수집이 필요하면 Spring Boot의 `logging.structured.format.console=logstash`를 설정해 같은 key-value를 사용한다. #54는 이 계약을 재사용하며 실제 프로세스 중단이나 복구 완료를 감지 로그로 추정하지 않는다.
+
 ### 복구 관측 항목
 
 구현 전에 준비할 최소 기록 정의는 다음과 같다. 기존 DB 실행 기록·Heartbeat와 구조화 로그를 우선 사용하며 새 관측 스택이나 측정 도구 전체 구현을 #50에서 추가하지 않는다.

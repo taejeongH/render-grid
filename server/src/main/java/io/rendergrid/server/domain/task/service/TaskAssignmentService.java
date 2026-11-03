@@ -65,7 +65,7 @@ public class TaskAssignmentService {
         }
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
-        if (selectedTask == null || !Integer.valueOf(1).equals(worker.getAvailableSlots())
+        if (selectedTask == null || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
                 || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()) {
             return Optional.empty();
         }

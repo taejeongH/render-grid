@@ -29,6 +29,9 @@ rendergrid:
   worker:
     api-token: ${INTERNAL_API_TOKEN:}
     lease-duration: ${WORKER_LEASE_DURATION:60s}
+    offline-threshold: ${WORKER_OFFLINE_THRESHOLD:60s}
+    detection-delay: ${WORKER_DETECTION_DELAY:5s}
+    detection-batch-size: ${WORKER_DETECTION_BATCH_SIZE:100}
   projects-directory: ${PROJECTS_DIRECTORY:./data/projects}
   outputs-directory: ${OUTPUTS_DIRECTORY:./data/outputs}
   analysis-directory: ${ANALYSIS_DIRECTORY:./data/analysis}

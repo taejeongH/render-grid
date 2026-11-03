@@ -5,11 +5,30 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import java.util.Collection;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TaskAttemptRepository extends JpaRepository<TaskAttempt, Long> {
+    @Query("""
+            select attempt.id
+            from TaskAttempt attempt, Task task, Job job
+            where attempt.id > :afterId
+                and task.currentAttemptId = attempt.id
+                and task.id = attempt.taskId
+                and job.id = task.jobId
+                and job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING,
+                    io.rendergrid.server.domain.job.entity.JobStatus.RUNNING,
+                    io.rendergrid.server.domain.job.entity.JobStatus.CANCELLING)
+                and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.RUNNING
+                and attempt.status in (io.rendergrid.server.domain.task.entity.AttemptStatus.ASSIGNED,
+                    io.rendergrid.server.domain.task.entity.AttemptStatus.RUNNING)
+                and attempt.leaseExpiresAt <= :now
+            order by attempt.id
+            """)
+    List<Long> findExpiredCurrentIds(@Param("afterId") long afterId, @Param("now") Instant now, Pageable pageable);
+
     Page<TaskAttempt> findByTaskId(long taskId, Pageable pageable);
     @Query("select coalesce(max(attempt.attemptNumber), 0) from TaskAttempt attempt where attempt.taskId = :taskId")
     int findMaxAttemptNumber(@Param("taskId") long taskId);

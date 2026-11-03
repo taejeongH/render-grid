@@ -353,8 +353,8 @@ Response: `200 OK`
 ```
 
 - `IDLE`은 슬롯이 비어 있음, `BUSY`는 실행·준비·정리 등으로 슬롯을 사용할 수 없음을 뜻한다. 등록 직후는 `IDLE`이며 Heartbeat 미수집값은 null이다. CPU·메모리는 프로세스별 예약량이 아닌 시스템 자원 보고값이며 자원 기반 배치에는 사용하지 않는다.
-- 서버에 현재 활성 Attempt가 남아 있으면 Worker가 이를 보고하지 않아도 가용 슬롯을 0, 상태를 `BUSY`로 제공한다. `activeTasks`는 현재 소유권에 연결되고 Task가 `RUNNING`, Attempt가 `ASSIGNED`·`RUNNING`인 항목이다. Lease 만료 항목도 포함하므로 목록에 있다는 사실이 결과 확정 권한을 뜻하지 않는다.
-- 자동 `OFFLINE` 판정은 제공하지 않는다. 통신 단절 시 마지막 상태와 자원값이 남으므로 `lastHeartbeatAt`을 함께 확인한다. 작업 할당·취소 완료 전이·자동 장애 복구는 이 조회의 책임이 아니다.
+- 서버에 현재 활성 Attempt가 남아 있으면 Worker가 이를 보고하지 않아도 가용 슬롯을 0으로 제공하며, 저장된 `OFFLINE`이 아닌 경우 상태를 `BUSY`로 제공한다. `activeTasks`는 현재 소유권에 연결되고 Task가 `RUNNING`, Attempt가 `ASSIGNED`·`RUNNING`인 항목이다. Lease 만료 항목도 포함하므로 목록에 있다는 사실이 결과 확정 권한을 뜻하지 않는다.
+- 주기 검사가 무응답 Worker를 `OFFLINE`으로 기록한다. 활성 Attempt가 있어도 OFFLINE 표시를 유지하고 유효 슬롯은 0이다. 마지막 자원값과 `lastHeartbeatAt`은 보존한다. 조회는 상태를 전이하지 않는다. 새 Heartbeat로 복귀하며 만료 Attempt의 Lease는 부활하지 않는다. 판정 기준은 [상태 모델](state-model.md#worker-장애-복구-2차)을 따른다.
 
 ### Task 할당
 

@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.worker.entity;
 
 import jakarta.persistence.*;
 import java.time.Instant;
+import java.time.Duration;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -51,6 +52,21 @@ public class Worker {
         this.memoryBytes = memoryBytes;
         this.lastHeartbeatAt = lastHeartbeatAt;
         this.createdAt = createdAt;
+    }
+
+    public boolean isUnresponsive(Instant now, Duration threshold) {
+        Instant lastSeen = lastHeartbeatAt == null ? createdAt : lastHeartbeatAt;
+        return !lastSeen.plus(threshold).isAfter(now);
+    }
+
+    public boolean canClaim(Instant now, Duration threshold) {
+        return lastHeartbeatAt != null && status != WorkerStatus.OFFLINE
+                && !isUnresponsive(now, threshold) && Integer.valueOf(1).equals(availableSlots);
+    }
+
+    public void markOffline() {
+        status = WorkerStatus.OFFLINE;
+        availableSlots = 0;
     }
 
     public void occupySlot() {
