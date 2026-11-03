@@ -113,6 +113,13 @@
 - `COMPLETED`·`PARTIALLY_COMPLETED`·`FAILED`에는 `409 JOB_CANCEL_NOT_ALLOWED`를 반환한다. 없는 Job은 `404 JOB_NOT_FOUND`, 양수가 아닌 ID는 `400 INVALID_REQUEST`이다.
 - 실행 중 Attempt의 중단 확인이 없으면 `CANCELLING`을 유지한다. 대기 Task·재시도 예약 취소와 성공 결과 보존은 [상태 모델](state-model.md#작업-취소)을 따른다.
 
+`DELETE /jobs/{jobId}`
+
+- Request: 없음. 성공 응답은 `204 No Content`, 빈 본문이다. 이미 삭제됐거나 존재하지 않는 양수 ID도 동일하게 `204`를 반환한다.
+- `COMPLETED`·`PARTIALLY_COMPLETED`·`FAILED`·`CANCELLED`만 삭제한다. `PENDING`·`RUNNING`·`CANCELLING`은 `409 JOB_DELETE_NOT_ALLOWED`, 양수가 아닌 ID 또는 잘못된 ID 형식은 `400 INVALID_REQUEST`이다.
+- DB 삭제와 파일 정리 목록 저장을 먼저 커밋하고 파일을 정리한다. 파일 정리 실패는 `500 INTERNAL_SERVER_ERROR`이며 같은 DELETE 요청으로 남은 정리를 재시도한다. 이때 Job은 이미 목록·상세·결과 조회에서 사라졌을 수 있다. DB 삭제 실패 시에는 삭제를 롤백하며 파일을 보존한다. 서버 장애는 내부 경로를 노출하지 않는 공통 오류 응답으로 반환한다.
+- 다른 Job이 참조하는 프로젝트와 Job 미생성 업로드는 보존한다. 파일 범위는 [아키텍처](architecture.md#6-소스-및-빌드-구성), 잠금·부분 실패·재시도 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
+
 `POST /jobs`
 
 ```json
@@ -545,6 +552,7 @@ Job 오류 코드:
 | 코드 | HTTP Status | 실패 원인 |
 |---|---|---|
 | `JOB_CANCEL_NOT_ALLOWED` | 409 | 대기·실행 중이 아닌 종료 Job에 새 취소 요청 |
+| `JOB_DELETE_NOT_ALLOWED` | 409 | 대기·실행·취소 진행 중인 Job 삭제 요청 |
 | `JOB_NOT_FOUND` | 404 | 해당 ID의 Job이 없음 |
 | `JOB_SCENE_NOT_FOUND` | 422 | 선택한 `.blend` 파일에 Scene 이름이 없음 |
 | `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |

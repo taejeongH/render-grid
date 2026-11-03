@@ -7,6 +7,8 @@ import io.rendergrid.server.domain.job.dto.*;
 import io.rendergrid.server.domain.job.entity.*;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
@@ -29,13 +31,16 @@ public class JobService {
     private final TaskRepository taskRepository;
     private final BlenderMetadataAnalyzer blenderMetadataAnalyzer;
     private final TransactionTemplate transactionTemplate;
+    private final ProjectRepository projectRepository;
 
     public JobService(JobRepository jobRepository, TaskRepository taskRepository,
-                      BlenderMetadataAnalyzer blenderMetadataAnalyzer, PlatformTransactionManager transactionManager) {
+                      BlenderMetadataAnalyzer blenderMetadataAnalyzer, PlatformTransactionManager transactionManager,
+                      ProjectRepository projectRepository) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.blenderMetadataAnalyzer = blenderMetadataAnalyzer;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
+        this.projectRepository = projectRepository;
     }
 
     public CreatedJobResponse createJob(CreateJobRequest request) throws IOException {
@@ -46,6 +51,8 @@ public class JobService {
             throw new BusinessException(JOB_SCENE_NOT_FOUND);
         }
         return transactionTemplate.execute(transactionStatus -> {
+            projectRepository.findByIdForUpdate(request.projectId())
+                    .orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND));
             Instant createdAt = Instant.now();
             Job job = jobRepository.save(new Job(request.projectId(), request.blendFile(), request.sceneName(),
                     request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null));

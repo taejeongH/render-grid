@@ -10,6 +10,8 @@ import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
+import io.rendergrid.server.domain.project.entity.Project;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.task.entity.*;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import java.time.Instant;
@@ -55,7 +57,9 @@ class JobApiTest {
             field.set(job, 10L);
             return job;
         });
-        jobService = new JobService(jobRepository, taskRepository, blenderMetadataAnalyzer, transactionManager);
+        ProjectRepository projectRepository = mock(ProjectRepository.class);
+        when(projectRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(new Project("fixture", "fixture/archive.zip", Instant.now())));
+        jobService = new JobService(jobRepository, taskRepository, blenderMetadataAnalyzer, transactionManager, projectRepository);
         mvc = MockMvcBuilders.standaloneSetup(new JobController(jobService))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
