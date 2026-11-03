@@ -10,10 +10,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
-    @Query("select distinct job.id from Job job, Task task where task.jobId = job.id "
-            + "and job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING, "
-            + "io.rendergrid.server.domain.job.entity.JobStatus.RUNNING) "
-            + "and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING order by job.id")
+    @Query("""
+            select distinct job.id
+            from Job job, Task task
+            where task.jobId = job.id
+                and job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING,
+                    io.rendergrid.server.domain.job.entity.JobStatus.RUNNING)
+                and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING
+            order by job.id
+            """)
     List<Long> findClaimableJobIds();
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -13,8 +13,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TaskRepository extends JpaRepository<Task, Long> {
-    @Query("select task from Task task where task.jobId = :jobId and task.status = :status "
-            + "and (task.retryAvailableAt is null or task.retryAvailableAt <= :now) order by task.frameNumber")
+    @Query("""
+            select task
+            from Task task
+            where task.jobId = :jobId
+                and task.status = :status
+                and (task.retryAvailableAt is null
+                    or task.retryAvailableAt <= :now)
+            order by task.frameNumber
+            """)
     List<Task> findReadyTasks(@Param("jobId") long jobId, @Param("status") TaskStatus status,
                              @Param("now") Instant now, Pageable pageable);
 
@@ -29,7 +36,11 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
         long getTaskCount();
     }
 
-    @Query("select task.jobId as jobId, task.status as status, count(task) as taskCount from Task task "
-            + "where task.jobId in :jobIds group by task.jobId, task.status")
+    @Query("""
+            select task.jobId as jobId, task.status as status, count(task) as taskCount
+            from Task task
+            where task.jobId in :jobIds
+            group by task.jobId, task.status
+            """)
     List<StatusCount> countByJobIds(@Param("jobIds") Collection<Long> jobIds);
 }
