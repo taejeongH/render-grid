@@ -46,6 +46,13 @@ public class OutputStorage {
     }
 
     public Path file(long attemptId) { return outputsDirectory.resolve(relativePath(attemptId)); }
+    public Path previewFile(long attemptId, long outputId) throws IOException {
+        Path target = file(attemptId).getParent().resolve("previews/v1/" + outputId + ".png");
+        for (Path current = target; !current.equals(outputsDirectory); current = current.getParent()) {
+            if (Files.isSymbolicLink(current)) throw new IOException("미리보기 경로에 심볼릭 링크를 사용할 수 없습니다.");
+        }
+        return target;
+    }
     public Path confirmedFile(String storagePath) throws IOException {
         Path file = outputsDirectory.resolve(storagePath).normalize();
         if (!file.startsWith(outputsDirectory) || !file.toRealPath().startsWith(outputsDirectory.toRealPath())) {

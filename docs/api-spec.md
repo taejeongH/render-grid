@@ -241,7 +241,7 @@ Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재�
 - 개별 다운로드는 `200 OK`, PNG는 `image/png`, EXR은 `image/x-exr`이며 첨부 파일 이름은 `frame-{frame}.png` 또는 `frame-{frame}.exr`이다. 원본 바이트·EXR AOV를 변환하지 않는다. 음수 프레임도 지원한다.
 - ZIP은 요청 시점의 확정 결과 목록을 프레임순으로 스트리밍하며 원본 파일을 위 이름으로 포함한다. 실패·미확정 파일은 제외하고 확정 결과가 없으면 유효한 빈 ZIP을 반환한다. 응답은 `application/zip`, 첨부 이름은 `job-{jobId}.zip`이다. 시작 전에 모든 대상 파일을 확인하며 전송 중 파일 I/O 장애나 연결 종료 시 ZIP이 불완전할 수 있으므로 다시 다운로드해야 한다.
 - PNG 미리보기는 원본 PNG를 그대로 반환한다. EXR 미리보기는 서버에 설정된 Blender로 별도 PNG를 생성한다. Combined/RGB 표시용으로 Standard 뷰·sRGB·노출 0·감마 1·8비트 RGBA·원본 해상도를 사용하며 AOV 선택 UI는 제공하지 않는다. 원래 Scene의 색상 설정을 재현하지 않는다.
-- 미리보기 응답은 `image/png`, `Cache-Control: no-store`이다. EXR은 요청마다 생성하고 캐시하지 않는다. 변환 제한 시간은 60초이며 시간 초과 시 프로세스 종료를 확인한다. 전송 완료·실패 후 임시 사본을 정리하며 미리보기 실패는 확정 결과·원본 다운로드에 영향을 주지 않는다.
+- 미리보기 응답은 `image/png`, `Cache-Control: no-store`이다. EXR은 최초 조회 시 생성해 서버 디스크에 보관하고 이후 조회와 서버 재시작 후 재사용한다. HTTP 캐시는 허용하지 않는다. 캐시 누락·PNG 형식 손상 시 재생성하고, 변환 실패·시간 초과는 기존 `OUTPUT_PREVIEW_UNAVAILABLE`(503), 물리적 저장소 장애는 공통 서버 오류(500)로 반환한다. 변환 제한 시간은 60초이며 시간 초과 시 프로세스 종료를 확인한다. 변환 임시 파일은 성공·실패 후 정리하고 전송 완료·연결 중단 후에도 정상 캐시는 보관한다. 미리보기 실패는 확정 결과·원본 다운로드에 영향을 주지 않는다.
 - 없는 Job은 `404 JOB_NOT_FOUND`, 해당 Job에 확정되지 않은 프레임은 `404 OUTPUT_NOT_FOUND`이다. 양수가 아닌 Job ID·잘못된 정수 형식은 `400 INVALID_REQUEST`이다. EXR 변환 실패·시간 초과는 `503 OUTPUT_PREVIEW_UNAVAILABLE`, 실행 파일 접근·파일 I/O·DB 장애는 `500 INTERNAL_SERVER_ERROR`이다. 내부 경로나 Blender 로그는 응답에 노출하지 않는다.
 
 ## 3. Worker Internal API

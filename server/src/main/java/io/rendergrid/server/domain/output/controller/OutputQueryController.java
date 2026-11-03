@@ -2,11 +2,12 @@ package io.rendergrid.server.domain.output.controller;
 
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.dto.OutputResponse;
-import io.rendergrid.server.domain.output.service.OutputPreviewService;
+import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
 import io.rendergrid.server.domain.output.service.OutputQueryService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -30,13 +31,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class OutputQueryController {
     private final OutputQueryService outputQueryService;
     private final OutputStorage outputStorage;
-    private final OutputPreviewService outputPreviewService;
+    private final OutputPreviewCacheService outputPreviewCacheService;
 
     public OutputQueryController(OutputQueryService outputQueryService, OutputStorage outputStorage,
-                                 OutputPreviewService outputPreviewService) {
+                                 OutputPreviewCacheService outputPreviewCacheService) {
         this.outputQueryService = outputQueryService;
         this.outputStorage = outputStorage;
-        this.outputPreviewService = outputPreviewService;
+        this.outputPreviewCacheService = outputPreviewCacheService;
     }
 
     @GetMapping
@@ -56,14 +57,13 @@ public class OutputQueryController {
     @GetMapping("/{frame}/preview")
     public void preview(@PathVariable long jobId, @PathVariable int frame, HttpServletResponse response) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
-        Path original = outputStorage.confirmedFile(output.storagePath());
-        // 변환과 오류 응답은 스트림을 시작하기 전에 완료하고 전송 종료 시 사본을 정리한다.
-        OutputPreviewService.Preview preview = "PNG".equals(output.fileFormat()) ? null : outputPreviewService.create(original);
-        try (preview) {
-            Path file = preview == null ? original : preview.file();
+        // 전송 전에 확정 결과를 확인하고 캐시 또는 원본 스트림을 연다.
+        try (InputStream input = "PNG".equals(output.fileFormat())
+                ? Files.newInputStream(outputStorage.confirmedFile(output.storagePath()))
+                : outputPreviewCacheService.open(jobId, output)) {
             response.setContentType(MediaType.IMAGE_PNG_VALUE);
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
-            Files.copy(file, response.getOutputStream());
+            input.transferTo(response.getOutputStream());
         }
     }
 
