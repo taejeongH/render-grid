@@ -103,6 +103,8 @@ erDiagram
 
 시각은 PostgreSQL `TIMESTAMP WITH TIME ZONE`과 Java `Instant`로 저장한다. Worker 상태는 `IDLE`, `BUSY`만 허용하며 기본값은 지정하지 않는다. 가용 슬롯은 0~1, CPU 사용률은 0~100, 가용 메모리는 0 이상이다. 상태·자원 제약은 V2 마이그레이션에서 추가하며 기존 임의 상태값은 자동 변환하지 않는다.
 
+2차 확정 설계에서는 Worker 상태에 `OFFLINE`, TaskAttempt 상태에 `EXPIRED`를 추가한다. 이는 #51~#53에서 구현할 DB 제약·열거형 변경이며 현재 마이그레이션이 이미 지원한다는 뜻이 아니다. 기존 마이그레이션을 수정하거나 마이그레이션 번호를 선점하지 않는다. Worker 무응답과 Attempt 권한 만료의 판정은 [상태 모델](state-model.md#worker-장애-복구-2차)을 따른다.
+
 NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`와 `TASK.retry_available_at`, Attempt 오류 정보(`failure_reason`, `error_message`)와 실행 관측 정보(`execution_duration_millis`, `process_exit_code`, `execution_reported_at`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
 
 V3 마이그레이션은 Attempt 실행 관측 정보를 추가하며 기존 데이터는 null을 유지한다. 프로세스 시작 실패 시 종료 코드는 null이며 오류는 기존 오류 정보에 기록한다. 실행 보고 수신 시각은 상태 전이에 따른 `finished_at`과 구분한다. 로그 파일은 Attempt ID로 보관하고 별도 DB 경로 컬럼은 두지 않는다.
@@ -117,6 +119,7 @@ V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬
 
 - `TASK.current_attempt_id`는 `TASK_ATTEMPT.id`를 참조하며 NULL을 허용한다.
 - `current_attempt_id`는 반드시 해당 Task에 속한 Attempt를 가리켜야 한다. 별도 Fencing Token 컬럼 없이 이 참조와 `TASK_ATTEMPT.id`로 현재 실행을 식별한다. 소유권 유효성 규칙은 [상태 모델](state-model.md)을 따른다.
+- 2차 복구 후에도 `current_attempt_id`는 마지막 종료 Attempt를 유지하고 다음 할당에서 교체한다. 수동 재실행의 기존 참조 초기화는 유지한다. `EXPIRED`의 `finished_at`은 서버 논리 종료 시각이며 기존 실행 관측 정보·오류·로그를 덮어쓰지 않는다. 실제 프로세스 종료를 나타내는 새 컬럼이나 Fencing Token은 추가하지 않는다.
 - `RENDER_OUTPUT.attempt_id`는 반드시 동일 Task에 속한 Attempt를 가리켜야 한다. `RENDER_OUTPUT`은 검증·확정된 결과물만 기록하며 Attempt별 임시 파일은 포함하지 않는다.
 - 순환 참조는 `current_attempt_id = NULL`인 Task 저장 → 해당 Task의 Attempt 저장 → Task의 현재 Attempt 연결 순서로 처리한다. 하나의 할당 작업에서는 이 순서를 동일 트랜잭션 안에서 수행한다.
 - 참조된 엔티티를 자동 연쇄 삭제하지 않는다. 삭제 시 참조 해제와 관련 데이터 정리는 삭제 기능에서 명시적으로 처리한다.

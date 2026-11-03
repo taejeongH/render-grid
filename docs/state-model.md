@@ -1,5 +1,7 @@
 # RenderGrid — Job / Task State Model
 
+2차 장애 복구 정책은 [#50 사용자 확정 기록](https://github.com/taejeongH/render-grid/issues/50#issuecomment-6595234071)과 해당 기록이 승인한 [상세 검토안](https://github.com/taejeongH/render-grid/issues/50#issuecomment-6594003238)을 따른다. 이 문서의 2차 정책은 확정 설계이며 구현 완료를 뜻하지 않는다. 기능 구현과 검증은 #51~#53에서 수행한다.
+
 ## 1. Task 상태
 
 Task는 Worker가 실행하는 최소 작업 단위이며, 초기에는 하나의 프레임을 하나의 Task로 관리한다.
@@ -26,7 +28,7 @@ stateDiagram-v2
     FAILED --> PENDING: 수동 재실행
 
     PENDING --> CANCELLED: Job 취소
-    RUNNING --> CANCELLED: 실행 중단 확인
+    RUNNING --> CANCELLED: 실행 중단 확인 / 2차 취소 중 Lease 만료 복구
 ```
 
 ## 2. Job 상태
@@ -82,9 +84,10 @@ TaskAttempt는 Task의 한 번의 실행 시도를 기록한다. Task의 최종 
 | `RUNNING` | 실제 렌더링 시작이 보고된 상태 |
 | `COMPLETED` | 해당 Attempt의 검증된 결과가 확정된 상태 |
 | `FAILED` | 해당 실행 시도가 실패한 상태. Task의 자동 재시도 소진을 뜻하지 않는다. |
-| `CANCELLED` | 해당 실행 시도의 취소 처리가 완료된 상태 |
+| `CANCELLED` | Worker가 실행 중단을 확인한 취소 상태 |
+| `EXPIRED` | 2차 복구에서 Lease 만료로 실행 권한을 종료한 상태. 실제 프로세스 종료 확인을 뜻하지 않는다. |
 
-Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 추가하지 않는다. 장애 복구용 추가 상태가 필요하면 2차 단계에서 결정한다.
+Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료된 권한을 거부하며, 2차 복구는 현재 활성(`ASSIGNED`·`RUNNING`) Attempt를 `EXPIRED`로 기록한다. `FAILED`는 실행 실패, `EXPIRED`는 권한 만료를 뜻한다. `finished_at`은 서버가 논리적 종료를 확정한 시각이며 EXPIRED의 실제 Blender 종료 시각으로 해석하지 않는다.
 
 ## 4. 실행 정책
 
@@ -96,7 +99,7 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 - 최초 Heartbeat에서 가용 슬롯 1을 보고한 Worker만 할당받는다. 서버에 현재 활성 Attempt가 남아 있으면 Lease 만료 여부와 관계없이 추가 할당하지 않는다. 할당과 동시에 서버의 가용 슬롯을 0으로 변경하며, 이후 Heartbeat가 슬롯 1을 보고해도 현재 활성 Attempt가 있으면 슬롯을 반환하지 않는다.
 - 할당 시 TaskAttempt를 `ASSIGNED`로 생성하고 `Task.current_attempt_id`에 연결한다. 실제 렌더링 시작 시 Attempt를 `RUNNING`으로 전환하며, Task는 할당 시점부터 `RUNNING`이다.
 - 하나의 Task에는 동시에 최대 하나의 유효한 실행 소유권만 존재한다.
-- 소유권 검증은 `TaskAttempt.id`와 `Task.current_attempt_id`의 일치 여부 및 Lease 유효성을 기준으로 한다. 만료되거나 소유권이 회수된 Attempt는 결과를 확정할 수 없다.
+- 소유권 검증은 `TaskAttempt.id`와 `Task.current_attempt_id`의 일치, Task·Attempt의 실행 가능 상태 및 Lease 유효성을 기준으로 한다. 만료되거나 소유권이 회수된 Attempt는 결과를 확정할 수 없다.
 - 작업 할당과 상태 변경은 DB 트랜잭션으로 처리한다.
 - 시작 보고는 현재 소유권과 Lease가 유효하고 Job이 `PENDING` 또는 `RUNNING`일 때만 수락한다. 유효한 `RUNNING` Attempt의 시작 재보고는 최초 시작 시각을 유지하며 성공 처리한다. 시작 보고로 Lease를 갱신하지 않는다.
 
@@ -122,7 +125,7 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 - 새로운 Task 할당을 중단한다.
 - `PENDING` Task는 `CANCELLED`로 변경한다.
 - `RUNNING` Task는 Worker의 Heartbeat 응답으로 대상 Attempt의 취소 명령을 전달하고 Blender 프로세스의 중단을 확인한 뒤 `CANCELLED`로 변경한다.
-- Worker는 Blender 프로세스의 중단을 확인한 후 전용 취소 확인 API로 보고한다. 중단 확인이 없으면 MVP에서는 Job을 `CANCELLING`으로 유지한다.
+- Worker는 Blender 프로세스의 중단을 확인한 후 전용 취소 확인 API로 보고한다. 중단 확인이 없으면 MVP에서는 Job을 `CANCELLING`으로 유지한다. 2차에서는 아래 장애 복구 정책으로 Lease 만료 후 논리적으로 종료한다.
 - 취소 확인은 Lease가 만료되어도 요청 Worker와 대상 Attempt의 관계 및 취소 대상 여부를 검증해 수신한다. 이는 Lease 갱신이나 결과 확정 권한 복구가 아니다. 다른 Attempt로 소유권이 변경된 Task나 이미 확정된 결과를 변경하지 않는다.
 - 동일한 취소 확인 보고의 재전송은 성공으로 처리하며 상태를 다시 변경하지 않는다.
 - 모든 Task의 실행 또는 취소 처리가 끝나면 Job을 `CANCELLED`로 확정한다.
@@ -146,8 +149,54 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 
 ### Worker 장애 복구 (2차)
 
-- Worker 장애와 Lease 만료에 따른 소유권 상실을 감지하고 미완료 Task를 재할당할 수 있도록 처리한다.
-- Scheduler 재시작 이후에도 DB에 저장된 작업 상태를 기준으로 복구한다.
+#### 판정 기준과 Worker 복귀
+
+- Worker 현황과 신규 할당 허용은 Heartbeat 신선도, Attempt 실행 권한은 Lease로 별도 판단한다. Worker가 `OFFLINE`이어도 아직 유효한 Lease를 강제 회수하지 않는다. 반대로 Heartbeat가 계속 도착해도 특정 Attempt의 Lease가 만료되면 해당 실행 권한은 없다.
+- 서버의 주입 가능한 `Clock`·`Instant`를 사용하며 Worker 시각은 권한 판정에 사용하지 않는다. 후보 조회는 확정 판정이 아니며 잠금 획득 후 현재 시각·상태·현재 소유권을 다시 확인한다. `lease_expires_at == now`부터 만료다.
+- 마지막 Heartbeat부터 무응답 임계값 이상 경과하면 `OFFLINE`으로 판정한다. 최초 Heartbeat가 없으면 `created_at`부터 계산하며 첫 Heartbeat 전에는 할당하지 않는다. 읽기 API는 상태를 전이하지 않는다. claim도 잠금 아래 신선도를 검사하여 오래된 슬롯 1 보고만으로 할당하지 않는다.
+- 복구 자체는 Worker를 `IDLE` 또는 슬롯 1로 바꾸지 않는다. `OFFLINE` 복귀에는 유효한 새 Heartbeat가 필요하다. 미인정 활성 Attempt를 보고하는 동안 서버 유효 슬롯은 0이다. Worker가 거부된 이전 실행을 중단한 뒤 활성 실행 없음·슬롯 1을 새 Heartbeat로 보고해야 신규 할당할 수 있다. Heartbeat로 Worker가 복귀해도 만료된 Attempt 권한은 부활하지 않는다.
+- 프로세스 재기동은 새 Worker ID를 발급하는 기존 등록 정책을 유지한다. 이름으로 등록을 병합하거나 이전 실행 권한을 이어받지 않으며 이전 등록·Attempt 이력을 보존한다.
+
+#### 복구 전이표
+
+복구 대상은 `RUNNING` Task에 연결된 **현재 활성 Attempt**이며 Lease 만료를 직접 조건으로 삼는다. 전이·재시도 예약·Job 집계는 같은 Job 단위 트랜잭션에서 확정한다.
+
+| Job / 이벤트 조건 | Attempt | Task / 재시도 | Job 및 보존 정보 |
+|---|---|---|---|
+| `PENDING`·`RUNNING`, Lease 유효 (`now < lease_expires_at`) | 활성 상태 유지 | 변경 없음 | Worker OFFLINE·서버 재시작만으로 회수하지 않음 |
+| `PENDING`·`RUNNING`, Lease 만료, 재시도 예산 남음 | `ASSIGNED`·`RUNNING` → `EXPIRED` | `RUNNING` → `PENDING`, 예산 1회 소비·Backoff 예약 | Task 변경 후 집계, 성공 결과 보존 |
+| `PENDING`·`RUNNING`, Lease 만료, 재시도 예산 소진 | 활성 → `EXPIRED` | `RUNNING` → 최종 `FAILED`, 추가 예약 없음 | 전체 종료 시 기존 성공·실패 집계 규칙 적용 |
+| `CANCELLING`, Lease 유효 | 활성 상태 유지 | `RUNNING` 유지, 취소 명령·중단 확인 대기 | 기존 취소 흐름 유지 |
+| `CANCELLING`, Lease 만료 | 활성 → `EXPIRED` | `RUNNING` → `CANCELLED`, 재시도 예산 소비·재할당 없음 | 모든 Task 종료 시 `CANCELLED`, 성공 결과 보존 |
+| 이미 종료된·교체된 Attempt의 반복 검사 | 변경 없음 | 예산·예약 변경 없음 | 최초 종료 시각·이력 유지 |
+| 취소 복구 후 같은 Worker의 늦은 취소 확인 | `EXPIRED` 유지 | `CANCELLED` 유지 | 소속·취소 문맥·현재 참조 확인 후 멱등 성공, 최초 종료 시각 유지 |
+
+- 장애는 렌더링 실패와 같은 최대 3회 자동 재시도 예산(최초 포함 최대 4회 실행)을 사용한다. 복구 전이를 확정하는 서버 시각부터 10·20·40초 + 해당 간격의 0~20% jitter를 계산해 `retry_available_at`에 저장한다. 이미 소비한 렌더 실패·장애 예산은 공유하며 반복 감지로 추가 소비하지 않는다.
+- 정상 실패의 재시도 정책을 공유하되, 유효 Lease를 요구하는 Worker 실패 HTTP API를 복구 처리에서 호출하지 않는다. EXPIRED는 Worker가 제출하는 렌더 실패 원인이 아니다. 기존 실행 관측 정보·오류·로그를 덮어쓰지 않는다.
+- `current_attempt_id`는 마지막 종료 Attempt를 유지한다. 활성 상태·Lease 검사를 함께 하므로 참조가 남아도 실행 권한은 없다. 다음 할당에서 새 Attempt로 교체하고 수동 재실행은 기존 참조 해제·`execution_round` 증가·`retry_count` 초기화 규칙을 유지한다. 새 Fencing Token 컬럼은 추가하지 않는다.
+- 재할당은 기존 HTTP Pull claim을 사용한다. 다른 가용 Worker가 없으면 대기하며 기존 성공 결과·Attempt 이력을 유지한다.
+- 취소 복구의 Job `CANCELLED`는 서버가 실행 권한과 추가 할당을 종료했다는 뜻이다. 원격 프로세스의 실제 중단을 보장하지 않으며 Attempt `EXPIRED`와 중단 확인된 `CANCELLED`로 구분한다. 늦은 취소 확인은 삭제된 대상이나 현재 참조가 교체된 대상에 기존 오류 계약을 유지한다.
+
+#### 기동·주기 검사와 경합
+
+- 단일 Scheduler의 기동 후 검사와 주기 검사는 DB 기반의 같은 멱등 복구를 사용한다. API 수용을 막는 별도 기동 장벽은 두지 않는다. 재시작만으로 유효 Lease를 회수하지 않으며 기존 재시도 예약·실행 주기·성공 결과·이력을 보존한다.
+- ID 기반 제한 조회로 후보를 순회하며 영구적인 메모리 커서·복구 목록에 의존하지 않는다. 모든 Job을 잠그는 큰 트랜잭션 대신 Job 단위로 커밋한다. 잠금·후보 순회·실패 재개 책임은 [아키텍처](architecture.md#7-2차-장애-복구-실행-설계)를 따른다.
+- 상태 변경은 동일한 Job 잠금으로 직렬화한다. 네트워크 분리로 물리적인 중복 렌더가 생길 수 있으나 현재 유효한 Attempt만 결과를 확정한다. 업로드 후 DB에 미확정된 파일은 복구 시 임의로 결과로 승격하거나 자동 정리하지 않는다.
+
+| 경합 / 선행 순서 | 후행 처리와 확정 결과 | 관련 불변식 |
+|---|---|---|
+| Heartbeat 갱신이 유효 Lease 안에서 먼저 확정 | 복구는 잠금 후 연장된 Lease를 확인하고 건너뜀 | INV-001·002 |
+| 만료 경계 도달 또는 복구가 먼저 확정 | 늦은 Heartbeat는 Lease를 부활시키지 않음 | INV-001·002 |
+| 완료 확정 → 복구 | 완료 Attempt·Task·검증 결과 보존, 복구 건너뜀 | INV-002·003·005·006 |
+| 복구 → 이전 Attempt 업로드·완료·시작·실행/로그 보고·실패 보고 | 기존 소유권 오류로 거부, 새 실행·예산·결과 변경 없음 | INV-001·002·003·005 |
+| 정상 실패 확정 → 복구 | 종료된 Attempt는 건너뛰어 예산·예약 중복 반영 방지 | INV-006·007 |
+| 취소 요청 → 복구 | 유효 Lease 동안 중단 확인 대기, 만료 시 취소 전이, 재할당 없음 | INV-004·006·007 |
+| 일반 복구 → 취소 요청 | 재시도 대기 `PENDING` Task를 취소, 성공 결과 유지 | INV-004·006·007 |
+| 중단 확인 → 복구 / 취소 복구 → 늦은 중단 확인 | 먼저 기록한 `CANCELLED` / `EXPIRED`와 최초 종료 시각 유지 | INV-004·007 |
+| claim → 복구 / 복구 → claim | 잠금 후 현재 활성 실행·슬롯 재검사 / 예약 시각 이후 준비된 Worker에 새 Attempt 할당 | INV-001·004·007 |
+| 복구 일부 커밋 → 서버 재시작·검사 재실행 | 커밋된 전이는 건너뛰고 롤백·미처리 후보만 재평가 | INV-001·006·007 |
+
+만료 직전·동일·직후, ASSIGNED/RUNNING, 반복·롤백 복구, 공유 예산 소진, 부분 완료·수동 재실행, 위 경합의 양쪽 선행 순서, Worker 복귀·재등록 및 복구 중 서버 재시작은 #51~#53에서 실제 PostgreSQL·프로세스 장애 테스트로 검증한다. 이 표는 설계 검토이며 테스트 통과 증거가 아니다.
 
 ### 결과물 확정
 
@@ -174,5 +223,5 @@ Lease 만료는 `lease_expires_at`으로 판단하며 별도 Attempt 상태를 �
 ## 6. 추후 결정할 사항
 
 - Heartbeat 주기와 Lease 유효기간의 운영 기준: #27에서 측정 후 재검토
-- 2차 장애 복구에서 취소 요청 이후 Worker 무응답 작업을 정리하는 방식 (MVP는 중단 확인 전 `CANCELLING` 유지)
+- Worker 무응답·검사 주기·후보 배치의 운영 기준: 초기값과 재검토 책임은 [아키텍처](architecture.md#7-2차-장애-복구-실행-설계)를 따르며 #57에서 측정 후 결정
 - 재시도 횟수·Backoff·jitter와 오류 분류의 운영 기준: 초기 최대 3회와 10·20·40초 + 0~20% jitter는 [후속 이슈 #32](https://github.com/taejeongH/render-grid/issues/32)에서 복구율·비용을 측정한 후 재검토
