@@ -1,0 +1,341 @@
+package io.rendergrid.server.integration;
+
+import io.rendergrid.server.ServerApplication;
+import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.common.exception.BusinessException;
+import io.rendergrid.server.domain.job.service.JobDeletionService;
+import io.rendergrid.server.domain.job.service.JobDeletionStorage;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
+import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.task.repository.TaskRepository;
+import io.rendergrid.server.domain.job.dto.CreateJobRequest;
+import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
+import io.rendergrid.server.domain.output.controller.OutputQueryController;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.WebApplicationType;
+import org.springframework.boot.builder.SpringApplicationBuilder;
+import org.springframework.context.ConfigurableApplicationContext;
+import org.springframework.context.annotation.*;
+import org.springframework.core.env.MapPropertySource;
+import org.springframework.jdbc.core.JdbcTemplate;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+@Tag("postgres")
+class JobDeletionIntegrationTest {
+    private static final String SCHEMA = "rg_delete_" + UUID.randomUUID().toString().replace("-", "");
+    private static ConfigurableApplicationContext context;
+    private static Path directory;
+
+    @Configuration(proxyBeanMethods = false)
+    @Profile("job-deletion-test")
+    static class StorageConfiguration {
+        @Bean @Primary
+        JobDeletionStorage deletionStorage(RenderGridProperties renderGridProperties) { return spy(new JobDeletionStorage(renderGridProperties)); }
+    }
+
+    private static ConfigurableApplicationContext open() {
+        return new SpringApplicationBuilder(ServerApplication.class, StorageConfiguration.class)
+                .profiles("job-deletion-test").web(WebApplicationType.NONE)
+                .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("delete-test", Map.ofEntries(
+                        Map.entry("rendergrid.worker.api-token", "test-token"),
+                        Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")),
+                        Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
+                        Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
+                        Map.entry("spring.datasource.hikari.schema", SCHEMA),
+                        Map.entry("spring.flyway.default-schema", SCHEMA),
+                        Map.entry("spring.jpa.properties.hibernate.default_schema", SCHEMA),
+                        Map.entry("rendergrid.projects-directory", directory.resolve("projects").toString()),
+                        Map.entry("rendergrid.outputs-directory", directory.resolve("outputs").toString()),
+                        Map.entry("rendergrid.analysis-directory", directory.resolve("analysis").toString())
+                )))).run();
+    }
+
+    @BeforeAll static void start() throws Exception { directory = Files.createTempDirectory("rendergrid-delete-"); context = open(); }
+    @BeforeEach void clear() {
+        reset(context.getBean(JobDeletionStorage.class));
+        jdbc().execute("TRUNCATE render_output, task_attempt, task, job, project, worker, job_deletion_file CASCADE");
+    }
+    @AfterAll static void stop() {
+        if (context != null) {
+            try { jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE"); }
+            finally { context.close(); }
+        }
+    }
+    private static JdbcTemplate jdbc() { return context.getBean(JdbcTemplate.class); }
+    private JobDeletionService service() { return context.getBean(JobDeletionService.class); }
+    private long project() throws IOException {
+        String folder = UUID.randomUUID().toString();
+        write("projects/" + folder + "/archive.zip");
+        write("projects/" + folder + "/files/scene.blend");
+        return jdbc().queryForObject("INSERT INTO project(name, archive_path, created_at) VALUES ('fixture', ?, now()) RETURNING id",
+                Long.class, folder + "/archive.zip");
+    }
+    private long job(long projectId, String status) {
+        return jdbc().queryForObject("""
+                INSERT INTO job(project_id, blend_file_path, scene_name, start_frame, end_frame, status, created_at)
+                VALUES (?, 'scene.blend', 'Scene', 1, 1, ?, now()) RETURNING id
+                """, Long.class, projectId, status);
+    }
+    private Path archive(long projectId) {
+        return directory.resolve("projects").resolve(jdbc().queryForObject("SELECT archive_path FROM project WHERE id = ?", String.class, projectId));
+    }
+    private Path write(String path) throws IOException {
+        Path target = directory.resolve(path);
+        Files.createDirectories(target.getParent());
+        return Files.writeString(target, "fixture");
+    }
+    private long attempts(long jobId) throws IOException {
+        long taskId = jdbc().queryForObject("""
+                INSERT INTO task(job_id, frame_number, status, execution_round, retry_count, created_at, updated_at)
+                VALUES (?, 1, 'COMPLETED', 1, 1, now(), now()) RETURNING id
+                """, Long.class, jobId);
+        long workerId = jdbc().queryForObject("INSERT INTO worker(name, status, created_at) VALUES ('fixture', 'IDLE', now()) RETURNING id", Long.class);
+        long lastAttemptId = 0;
+        for (int number = 1; number <= 2; number++) {
+            lastAttemptId = jdbc().queryForObject("""
+                    INSERT INTO task_attempt(task_id, worker_id, execution_round, attempt_number, status, lease_expires_at, assigned_at)
+                    VALUES (?, ?, 1, ?, ?, now(), now()) RETURNING id
+                    """, Long.class, taskId, workerId, number, number == 1 ? "FAILED" : "COMPLETED");
+            write("outputs/attempt-results/" + lastAttemptId + "/result");
+            write("outputs/attempt-results/" + lastAttemptId + "/leftover.tmp");
+            write("outputs/attempt-logs/" + lastAttemptId + ".log");
+            write("outputs/attempt-logs/" + lastAttemptId + "-interrupted.tmp");
+        }
+        jdbc().update("UPDATE task SET current_attempt_id = ? WHERE id = ?", lastAttemptId, taskId);
+        jdbc().update("""
+                INSERT INTO render_output(task_id, attempt_id, storage_path, file_format, file_size, created_at)
+                VALUES (?, ?, ?, 'PNG', 7, now())
+                """, taskId, lastAttemptId, "attempt-results/" + lastAttemptId + "/result");
+        return lastAttemptId;
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"COMPLETED", "PARTIALLY_COMPLETED", "FAILED", "CANCELLED"})
+    void deletesGraphAllAttemptsAndLastProjectAndAllowsRepeatedDeletion(String status) throws Exception {
+        long projectId = project();
+        Path projectDirectory = archive(projectId).getParent();
+        long jobId = job(projectId, status);
+        long attemptId = attempts(jobId);
+        List<Long> attemptIds = jdbc().queryForList("SELECT id FROM task_attempt ORDER BY id", Long.class);
+        Path unrelated = write("outputs/attempt-results/staging/unrelated.tmp");
+        service().delete(jobId);
+        service().delete(jobId);
+        service().delete(Long.MAX_VALUE);
+        for (String table : List.of("render_output", "task_attempt", "task", "job", "project", "job_deletion_file")) {
+            assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM " + table, Long.class), table);
+        }
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM worker", Long.class));
+        assertFalse(Files.exists(projectDirectory));
+        assertFalse(Files.exists(directory.resolve("outputs/attempt-results/" + attemptId)));
+        for (long id : attemptIds) {
+            assertFalse(Files.exists(directory.resolve("outputs/attempt-logs/" + id + ".log")));
+            assertFalse(Files.exists(directory.resolve("outputs/attempt-logs/" + id + "-interrupted.tmp")));
+            assertFalse(Files.exists(directory.resolve("outputs/attempt-results/" + id)));
+        }
+        assertTrue(Files.exists(unrelated));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"PENDING", "RUNNING", "CANCELLING"})
+    void rejectsActiveJobsWithoutChangingDataOrFiles(String status) throws Exception {
+        long projectId = project();
+        long jobId = job(projectId, status);
+        Path archive = archive(projectId);
+        assertEquals("JOB_DELETE_NOT_ALLOWED", assertThrows(BusinessException.class, () -> service().delete(jobId)).getErrorCode().getCode());
+        assertTrue(Files.exists(archive));
+        assertEquals(status, jdbc().queryForObject("SELECT status FROM job WHERE id = ?", String.class, jobId));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+    }
+
+    @Test void preservesSharedAndUnusedProjects() throws Exception {
+        long shared = project();
+        long unused = project();
+        long deleted = job(shared, "CANCELLED");
+        long retained = job(shared, "RUNNING");
+        long completed = job(shared, "COMPLETED");
+        attempts(completed);
+        long failed = job(shared, "FAILED");
+        jdbc().update("""
+                INSERT INTO task(job_id, frame_number, status, execution_round, retry_count, created_at, updated_at)
+                VALUES (?, 1, 'FAILED', 1, 3, now(), now())
+                """, failed);
+        Path sharedArchive = archive(shared);
+        Path unusedArchive = archive(unused);
+        service().delete(deleted);
+        assertTrue(Files.exists(sharedArchive));
+        assertTrue(Files.exists(unusedArchive));
+        assertEquals("RUNNING", jdbc().queryForObject("SELECT status FROM job WHERE id = ?", String.class, retained));
+        assertEquals(2L, jdbc().queryForObject("SELECT count(*) FROM project", Long.class));
+        context.getBean(TaskFailureService.class).retry(failed);
+        assertEquals("RUNNING", jdbc().queryForObject("SELECT status FROM job WHERE id = ?", String.class, failed));
+        try (var input = context.getBean(OutputQueryController.class).download(completed, 1).getBody().getInputStream()) {
+            assertEquals("fixture", new String(input.readAllBytes(), StandardCharsets.UTF_8));
+        }
+    }
+
+    @Test void creationWinningProjectLockPreservesProjectForNewJob() throws Exception {
+        long projectId = project();
+        long deleted = job(projectId, "FAILED");
+        Path archive = archive(projectId);
+        CountDownLatch created = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var creation = executor.submit(() -> new TransactionTemplate(context.getBean(PlatformTransactionManager.class)).execute(status -> {
+                context.getBean(ProjectRepository.class).findByIdForUpdate(projectId).orElseThrow();
+                long newJob = job(projectId, "PENDING");
+                created.countDown();
+                try { assertTrue(release.await(5, TimeUnit.SECONDS)); }
+                catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new IllegalStateException("대기가 중단되었습니다.", failure); }
+                return newJob;
+            }));
+            assertTrue(created.await(5, TimeUnit.SECONDS));
+            var deletion = executor.submit(() -> { service().delete(deleted); return true; });
+            release.countDown();
+            long newJob = creation.get(10, TimeUnit.SECONDS);
+            assertTrue(deletion.get(10, TimeUnit.SECONDS));
+            assertEquals("PENDING", jdbc().queryForObject("SELECT status FROM job WHERE id = ?", String.class, newJob));
+        }
+        assertTrue(Files.exists(archive));
+    }
+
+    @Test void deletionDuringMetadataAnalysisRejectsNewJobCleanly() throws Exception {
+        long projectId = project();
+        long deleted = job(projectId, "FAILED");
+        BlenderMetadataAnalyzer blenderMetadataAnalyzer = mock(BlenderMetadataAnalyzer.class);
+        when(blenderMetadataAnalyzer.analyze(projectId, "scene.blend")).thenAnswer(invocation -> {
+            service().delete(deleted);
+            return new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of());
+        });
+        JobService jobService = new JobService(context.getBean(JobRepository.class), context.getBean(TaskRepository.class),
+                blenderMetadataAnalyzer, context.getBean(PlatformTransactionManager.class), context.getBean(ProjectRepository.class));
+        assertEquals("PROJECT_NOT_FOUND", assertThrows(BusinessException.class, () -> jobService.createJob(
+                new CreateJobRequest(projectId, "scene.blend", "Scene", 1, 1))).getErrorCode().getCode());
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
+    }
+
+    @Test void fileFailurePersistsCleanupAcrossRestartAndRetry() throws Exception {
+        long projectId = project();
+        long jobId = job(projectId, "COMPLETED");
+        long attemptId = attempts(jobId);
+        IOException failure = new IOException("파일 삭제 실패 검증");
+        doThrow(failure).when(context.getBean(JobDeletionStorage.class)).delete("OUTPUT", "attempt-results/" + attemptId);
+        assertSame(failure, assertThrows(IOException.class, () -> service().delete(jobId)));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
+        assertTrue(jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class) > 0);
+        context.close();
+        context = open();
+        service().delete(jobId);
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+        assertFalse(Files.exists(directory.resolve("outputs/attempt-results/" + attemptId)));
+    }
+
+    @Test void databaseFailureRollsBackGraphAndCleanupWithoutDeletingFiles() throws Exception {
+        long projectId = project();
+        long jobId = job(projectId, "COMPLETED");
+        long attemptId = attempts(jobId);
+        Path archive = archive(projectId);
+        jdbc().execute("CREATE FUNCTION reject_job_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '삭제 실패 검증'; END $$");
+        jdbc().execute("CREATE TRIGGER reject_job_delete BEFORE DELETE ON job FOR EACH ROW EXECUTE FUNCTION reject_job_delete()");
+        try {
+            assertThrows(RuntimeException.class, () -> service().delete(jobId));
+            assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM render_output", Long.class));
+            assertEquals(2L, jdbc().queryForObject("SELECT count(*) FROM task_attempt", Long.class));
+            assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+            assertTrue(Files.exists(archive));
+            assertTrue(Files.exists(directory.resolve("outputs/attempt-results/" + attemptId + "/result")));
+        } finally {
+            jdbc().execute("DROP TRIGGER reject_job_delete ON job");
+            jdbc().execute("DROP FUNCTION reject_job_delete()");
+        }
+    }
+
+    @Test void concurrentLastReferenceDeletesCleanProjectExactlyOnce() throws Exception {
+        long projectId = project();
+        Path archive = archive(projectId);
+        long first = job(projectId, "CANCELLED");
+        long second = job(projectId, "FAILED");
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var a = executor.submit(() -> { go.await(); service().delete(first); return true; });
+            var b = executor.submit(() -> { go.await(); service().delete(second); return true; });
+            go.countDown();
+            assertTrue(a.get(10, TimeUnit.SECONDS));
+            assertTrue(b.get(10, TimeUnit.SECONDS));
+        }
+        assertFalse(Files.exists(archive));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM project", Long.class));
+    }
+
+    @Test void cleanupDatabaseFailureKeepsListAndRetryAcceptsAlreadyDeletedFiles() throws Exception {
+        long projectId = project();
+        long jobId = job(projectId, "CANCELLED");
+        Path archive = archive(projectId);
+        jdbc().execute("CREATE FUNCTION reject_cleanup_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '정리 목록 삭제 실패 검증'; END $$");
+        jdbc().execute("CREATE TRIGGER reject_cleanup_delete BEFORE DELETE ON job_deletion_file FOR EACH ROW EXECUTE FUNCTION reject_cleanup_delete()");
+        try {
+            assertThrows(RuntimeException.class, () -> service().delete(jobId));
+            assertFalse(Files.exists(archive));
+            assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
+            assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+        } finally {
+            jdbc().execute("DROP TRIGGER reject_cleanup_delete ON job_deletion_file");
+            jdbc().execute("DROP FUNCTION reject_cleanup_delete()");
+        }
+        service().delete(jobId);
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+    }
+
+    @Test void concurrentRepeatedDeletesAreSuccessful() throws Exception {
+        long jobId = job(project(), "CANCELLED");
+        attempts(jobId);
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> { go.await(); service().delete(jobId); return true; });
+            var second = executor.submit(() -> { go.await(); service().delete(jobId); return true; });
+            go.countDown();
+            assertTrue(first.get(10, TimeUnit.SECONDS));
+            assertTrue(second.get(10, TimeUnit.SECONDS));
+        }
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+    }
+
+    @Test void retryAndDeleteRaceAcceptsOnlyOneOperation() throws Exception {
+        long projectId = project();
+        long jobId = job(projectId, "FAILED");
+        jdbc().update("""
+                INSERT INTO task(job_id, frame_number, status, execution_round, retry_count, created_at, updated_at)
+                VALUES (?, 1, 'FAILED', 1, 3, now(), now())
+                """, jobId);
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var deletion = executor.submit(() -> {
+                go.await();
+                try { service().delete(jobId); return true; }
+                catch (BusinessException conflict) { assertEquals("JOB_DELETE_NOT_ALLOWED", conflict.getErrorCode().getCode()); return false; }
+            });
+            var retry = executor.submit(() -> {
+                go.await();
+                try { context.getBean(TaskFailureService.class).retry(jobId); return true; }
+                catch (BusinessException conflict) { assertEquals("JOB_NOT_FOUND", conflict.getErrorCode().getCode()); return false; }
+            });
+            go.countDown();
+            assertNotEquals(deletion.get(10, TimeUnit.SECONDS), retry.get(10, TimeUnit.SECONDS));
+        }
+    }
+}

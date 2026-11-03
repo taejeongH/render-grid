@@ -111,6 +111,8 @@ V4 마이그레이션은 `TASK.retry_available_at`을 추가한다. 기존 데�
 
 ## 3. 참조 관계 및 주의사항
 
+V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬럼은 `job_id BIGINT`, `storage_kind VARCHAR`(`PROJECT` 또는 `OUTPUT`), `relative_path VARCHAR`이며 모두 NOT NULL이고 세 컬럼이 복합 PK이다. 삭제된 Job의 정리 목록이므로 Job FK는 두지 않는다. 정리 완료 후 행을 삭제하며, 실행 상태 엔티티나 삭제 이력을 영구 보관하는 테이블은 아니다. 처리 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
+
 - `PROJECT`는 업로드한 ZIP 단위로 관리한다. 선택한 `.blend` 경로는 `JOB.blend_file_path`에 저장하므로 동일 프로젝트로 서로 다른 파일과 Scene의 Job을 생성할 수 있다.
 
 - `TASK.current_attempt_id`는 `TASK_ATTEMPT.id`를 참조하며 NULL을 허용한다.

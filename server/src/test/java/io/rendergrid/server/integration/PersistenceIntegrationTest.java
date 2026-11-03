@@ -234,7 +234,7 @@ class PersistenceIntegrationTest {
                 .thenReturn(new SceneMetadataResponse(List.of(
                         new SceneMetadataResponse.Scene("Scene", 1, 120)), List.of()));
         return new JobService(repository(JobRepository.class), taskRepository,
-                analyzer, context.getBean(PlatformTransactionManager.class));
+                analyzer, context.getBean(PlatformTransactionManager.class), repository(ProjectRepository.class));
     }
 
     @Test

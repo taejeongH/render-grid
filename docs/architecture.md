@@ -147,6 +147,9 @@ io.rendergrid.server
 - `output.service.OutputPreviewService`는 기존 `blender-executable`을 사용해 EXR 미리보기를 생성한다. 요청별 `analysis-directory/preview-*`에서 번들 `output/preview.py`를 실행하고 전송 종료 후 정리한다. 원본을 읽고 별도 PNG에만 기록하며 RenderOutput 등록·Task 상태와 독립적이다. 변환 정책·HTTP 오류는 [API 명세](api-spec.md#결과물-관리)를 따른다. 강제 프로세스 종료로 남은 임시 사본의 자동 정리는 제공하지 않는다.
 - Job 취소와 중단 확인은 `task.controller.TaskCancellationController`와 `task.service.TaskCancellationService`가 담당한다. Job 잠금 아래 재시도 대기를 포함한 PENDING Task를 취소하고, 현재 Worker·Attempt의 중단 확인으로만 RUNNING Task와 활성 Attempt를 취소한다. 상태 변경과 Job 집계는 같은 트랜잭션에서 수행한다.
 
+- 종료 Job 삭제는 `job.controller.JobDeletionController`와 `job.service.JobDeletionService`가 담당한다. `JobDeletionRepository`는 같은 데이터소스의 JDBC로 순환 FK 해제·명시적 삭제와 파일 정리 목록을 처리한다. `JobDeletionStorage`는 설정된 저장소 안의 대상만 삭제하며 부모 링크를 거부하고 트리 내부 링크를 따라가지 않는다. 트랜잭션·부분 실패 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
+- 삭제 파일 범위는 해당 Job의 전체 Attempt별 `attempt-results/<ID>` 디렉터리(미확정 파일 포함), 확정 결과 경로, `attempt-logs/<ID>.log`와 식별 가능한 `<ID>-*.tmp`, 마지막 참조 프로젝트의 ZIP·해제 파일 디렉터리이다. 소유 Job을 식별할 수 없는 공용 업로드 staging과 분석·미리보기 임시 디렉터리, 독립 Worker의 로컬 작업 공간은 이 API로 삭제하지 않는다. 미리보기 캐시는 아직 제공하지 않는다.
+
 ### 예외 처리
 
 - `BusinessException`은 `ErrorCode` 또는 `ErrorCode`와 원인 예외만 받는다. 현재 프로젝트 코드는 `ProjectErrorCode`에 구현하며 `JobErrorCode` 등은 해당 기능을 구현할 때 추가한다. 예외 작성과 오류 코드 분류 규칙은 [개발 규칙](../AGENTS.md#예외-처리-규칙)을 따른다.
