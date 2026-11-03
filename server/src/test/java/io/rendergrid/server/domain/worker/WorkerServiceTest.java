@@ -131,4 +131,30 @@ class WorkerServiceTest {
         var failure = assertThrows(BusinessException.class, () -> workerService.heartbeat(2, new HeartbeatRequest(1, null, null, List.of())));
         assertEquals("WORKER_NOT_FOUND", failure.getErrorCode().getCode());
     }
+    @Test
+    void rejectedOldExecutionKeepsSlotOccupiedAfterCurrentReferenceIsGone() {
+        when(taskAttemptRepository.findCurrentActiveByWorkerId(1L)).thenReturn(List.of());
+        when(taskAttemptRepository.findById(100L)).thenReturn(Optional.empty());
+        assertEquals(List.of(100L), heartbeat().rejectedAttemptIds());
+        assertEquals(0, worker.getAvailableSlots());
+        worker.markOffline();
+        when(workerRepository.findById(1L)).thenReturn(Optional.of(worker));
+        assertEquals(WorkerStatus.OFFLINE, workerService.getWorker(1L).status());
+        workerService.heartbeat(1L, new HeartbeatRequest(1, null, null, List.of()));
+        assertEquals(WorkerStatus.IDLE, worker.getStatus());
+    }
+
+    @Test
+    void validatesDetectionConfigurationAndFreshnessAtBoundary() {
+        assertThrows(IllegalArgumentException.class, () -> new WorkerProperties("token", Duration.ofSeconds(60),
+                Duration.ZERO, Duration.ofSeconds(5), 100));
+        assertThrows(IllegalArgumentException.class, () -> new WorkerProperties("token", Duration.ofSeconds(60),
+                Duration.ofSeconds(60), Duration.ZERO, 100));
+        assertThrows(IllegalArgumentException.class, () -> new WorkerProperties("token", Duration.ofSeconds(60),
+                Duration.ofSeconds(60), Duration.ofSeconds(5), 0));
+        assertFalse(worker.canClaim(NOW, Duration.ofSeconds(60)));
+        worker.recordHeartbeat(1, null, null, false, NOW.minusSeconds(60));
+        assertTrue(worker.canClaim(NOW.minusNanos(1), Duration.ofSeconds(60)));
+        assertFalse(worker.canClaim(NOW, Duration.ofSeconds(60)));
+    }
 }

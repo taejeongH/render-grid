@@ -91,7 +91,7 @@ public class WorkerService {
                 cancelled.add(attempt.getId());
             }
         }
-        boolean hasCurrentAttempt = !currentAttempts.isEmpty();
+        boolean hasCurrentAttempt = !currentAttempts.isEmpty() || !request.activeAttemptIds().isEmpty();
         worker.recordHeartbeat(request.availableSlots(), request.cpuUsagePercent(), request.memoryAvailableBytes(), hasCurrentAttempt, now);
         return new HeartbeatResponse(renewed, rejected, cancelled);
     }
@@ -114,7 +114,7 @@ public class WorkerService {
                     return new WorkerResponse.ActiveTask(task.getJobId(), task.getId(), attempt.getId(), task.getFrameNumber(), attempt.getLeaseExpiresAt());
                 }).toList();
         boolean busy = !activeTasks.isEmpty();
-        return new WorkerResponse(worker.getId(), worker.getName(), busy ? WorkerStatus.BUSY : worker.getStatus(),
+        return new WorkerResponse(worker.getId(), worker.getName(), worker.getStatus() == WorkerStatus.OFFLINE ? WorkerStatus.OFFLINE : busy ? WorkerStatus.BUSY : worker.getStatus(),
                 worker.getCpuCores(), worker.getMemoryBytes(), busy ? Integer.valueOf(0) : worker.getAvailableSlots(), worker.getCpuUsagePercent(),
                 worker.getMemoryAvailableBytes(), worker.getLastHeartbeatAt(), worker.getCreatedAt(), activeTasks);
     }

@@ -135,3 +135,17 @@ it('취소 완료 Job의 삭제를 확인한 뒤 목록으로 이동한다', asy
   await userEvent.click(screen.getByRole('button', { name: '확인' }))
   await waitFor(() => expect(navigate).toHaveBeenCalledWith('/jobs'))
 })
+
+it('OFFLINE Worker의 마지막 Heartbeat와 활성 실행을 함께 표시한다', async () => {
+  const original = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation((url, init) => String(url) === '/api/v1/workers'
+    ? Promise.resolve(new Response(JSON.stringify([{
+        id: 4, name: 'worker', status: 'OFFLINE', availableSlots: 0,
+        lastHeartbeatAt: job.createdAt,
+        activeTasks: [{ jobId: 1, taskId: 3, attemptId: 5, frameNumber: 1 }],
+      }]))) : original(url, init))
+  render(<Dashboard navigate={vi.fn()} />)
+  expect(await screen.findByText('오프라인')).toBeInTheDocument()
+  expect(screen.getByText('가용 슬롯: 0')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Job #1 · 프레임 1 · Attempt #5' })).toBeInTheDocument()
+})
