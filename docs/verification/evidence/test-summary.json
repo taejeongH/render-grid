@@ -1,0 +1,60 @@
+{
+  "sourceMain": "c6dae3da2e4418bb88b6f2503e1b1f61c309116d",
+  "date": "2026-11-03",
+  "developmentContainersUnchanged": {
+    "render-grid-web-1": "ff813723b2857d6fd513c513381e12b619f096a9a9cb73c7e5ce99411cee561e",
+    "render-grid-worker-2-1": "bd2d740a98d077ac4348ea39a704bfedb87ba8f953302410ca972b3075fd1163",
+    "render-grid-worker-1-1": "a6f54d7f0a9a154bbc7163e9ba3aa6524bb439c33ed413ca89b222c4559ac767",
+    "render-grid-server-1": "db5ae45e81db2cb0f044d61568507e1876b09001e817e094024291b39ffa2722",
+    "render-grid-postgres-test-1": "13dd589c844d21ab21ad752d0dbef7897266b7b46b103c1f912787fdca13c503",
+    "render-grid-postgres-1": "26e24c75c6ce2f68f87e9361ff45c0dc46c24f1540c6bb6b8750b767f804139e"
+  },
+  "gradle": {
+    "server:blenderTest": {
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xmlSha256": "db0e231292ea1902c205b17f2a6fd77ddf1dcf55d77e3898d1d6c261f30d49f9"
+    },
+    "server:integrationTest": {
+      "tests": 72,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xmlSha256": "83675847ad11fa2a77d3984c21979793864e9b6453747739a8f0555c5a200cf9"
+    },
+    "server:test": {
+      "tests": 185,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xmlSha256": "9e1e974460f5b2831d74d2eeffe2b5708deda23d25366a0c9e9d878f35b6ed28"
+    },
+    "worker:blenderTest": {
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xmlSha256": "5f9ce9f3b7e077bf95eee8a8fc6724db185d07493e568fd60d380f1865f5b865"
+    },
+    "worker:test": {
+      "tests": 15,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "xmlSha256": "8d01ba6a6471876c78d14c15b7a490947cd42f043451cd0aef97361687515f09"
+    }
+  },
+  "web": {
+    "unit": 30,
+    "mockBrowser": 4,
+    "realBrowser": 2,
+    "typecheckAndBuild": "passed"
+  },
+  "logsSha256": {
+    "gradle.log": "46fd100fad615d369b270a1c5da16be45117584c77cce73499f359831cc06d0c",
+    "browser-real.log": "9ef84b31c68e5ab50a42216c04408ac3ba21ab7badd74dfd5c31b496187cc014",
+    "browser-mock.log": "cd921b3803091cb9b4d889e8dfb2f54544aa65a3017ed3dad8263678b18428ff"
+  }
+}

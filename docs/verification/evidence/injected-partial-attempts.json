@@ -1,0 +1,58 @@
+[
+  {
+    "id": 33,
+    "workerId": 3,
+    "executionRound": 1,
+    "attemptNumber": 4,
+    "status": "FAILED",
+    "assignedAt": "2026-11-03T02:08:16.812324Z",
+    "startedAt": "2026-11-03T02:08:17.108095Z",
+    "finishedAt": "2026-11-03T02:08:17.169076Z",
+    "executionDurationMillis": 306,
+    "processExitCode": 86,
+    "failureReason": "RENDER_ERROR",
+    "errorMessage": "java.io.IOException: Blender 실행 결과 보고 파일이 없습니다."
+  },
+  {
+    "id": 31,
+    "workerId": 3,
+    "executionRound": 1,
+    "attemptNumber": 3,
+    "status": "FAILED",
+    "assignedAt": "2026-11-03T02:07:34.668563Z",
+    "startedAt": "2026-11-03T02:07:34.982672Z",
+    "finishedAt": "2026-11-03T02:07:35.038284Z",
+    "executionDurationMillis": 324,
+    "processExitCode": 86,
+    "failureReason": "RENDER_ERROR",
+    "errorMessage": "java.io.IOException: Blender 실행 결과 보고 파일이 없습니다."
+  },
+  {
+    "id": 27,
+    "workerId": 3,
+    "executionRound": 1,
+    "attemptNumber": 2,
+    "status": "FAILED",
+    "assignedAt": "2026-11-03T02:07:10.571735Z",
+    "startedAt": "2026-11-03T02:07:10.899733Z",
+    "finishedAt": "2026-11-03T02:07:10.966660Z",
+    "executionDurationMillis": 338,
+    "processExitCode": 86,
+    "failureReason": "RENDER_ERROR",
+    "errorMessage": "java.io.IOException: Blender 실행 결과 보고 파일이 없습니다."
+  },
+  {
+    "id": 26,
+    "workerId": 4,
+    "executionRound": 1,
+    "attemptNumber": 1,
+    "status": "FAILED",
+    "assignedAt": "2026-11-03T02:06:58.585401Z",
+    "startedAt": "2026-11-03T02:06:58.932610Z",
+    "finishedAt": "2026-11-03T02:06:59.008729Z",
+    "executionDurationMillis": 361,
+    "processExitCode": 86,
+    "failureReason": "RENDER_ERROR",
+    "errorMessage": "java.io.IOException: Blender 실행 결과 보고 파일이 없습니다."
+  }
+]

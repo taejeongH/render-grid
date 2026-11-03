@@ -157,7 +157,7 @@ io.rendergrid.server
 
 ### 예외 처리
 
-- `BusinessException`은 `ErrorCode` 또는 `ErrorCode`와 원인 예외만 받는다. 현재 프로젝트 코드는 `ProjectErrorCode`에 구현하며 `JobErrorCode` 등은 해당 기능을 구현할 때 추가한다. 예외 작성과 오류 코드 분류 규칙은 [개발 규칙](../AGENTS.md#예외-처리-규칙)을 따른다.
+- `BusinessException`은 `ErrorCode` 또는 `ErrorCode`와 원인 예외만 받는다. 프로젝트·Job·Task·Worker·Metadata·결과물 오류 코드는 각 도메인의 `ErrorCode` 구현체에서 관리한다. 예외 작성과 오류 코드 분류 규칙은 [개발 규칙](../AGENTS.md#예외-처리-규칙)을 따른다.
 - HTTP 예외 응답은 `GlobalExceptionHandler`에서 [공통 형식](api-spec.md#4-오류-응답)으로 통일한다. multipart 파싱 등 Controller 선택 전 오류도 처리하며 프레임워크의 HTTP 상태와 응답 헤더를 보존한다.
 - 파일 I/O·DB 등 인프라 장애는 비즈니스 예외로 변환하지 않는다. ZIP 파싱 오류와 물리적 파일 읽기 장애도 구분한다. 원래 예외와 cause, 정리 실패의 suppressed 정보를 보존하고 서버 로그에 기록하며 클라이언트에는 공통 서버 오류를 반환한다.
 - 렌더링 실행 실패는 비즈니스 예외와 구분하며 [상태 모델](state-model.md)의 Attempt 실패·재시도 정책에 따라 처리한다. 아직 구현하지 않은 렌더링 예외 클래스는 추가하지 않는다.

@@ -1,0 +1,45 @@
+{
+  "projectId": 2,
+  "realWorkerJobs": {
+    "png": 5,
+    "multilayer": 7,
+    "cancelled": 10,
+    "missing": 8,
+    "failure": 9
+  },
+  "sha256": {
+    "5": {
+      "1": "78129c6c3917f33e7dc819b62d3f86312e1caea87ca6882e35cd737259fa3dfa",
+      "2": "dcce5d349e1efadabedc0bfff7f92b74a585eb2446ba94f22ff0a19632b70a72"
+    },
+    "7": {
+      "1": "4d12e7dbf307fe629ae30e150c25ea7ddab1f789a35852bbaf8602ce93e22bb4",
+      "2": "a65dc2b2f266cb0ed13f2b1aeccfe10909d1a2f55b8d83a2029b746e6420bfe1"
+    }
+  },
+  "injectedPartialJob": 11,
+  "cancelPreservedJob": 13,
+  "cancelPreservedHashes": {
+    "1": "016286f2b15e62b1357149c41db711fe34783f086253c88943ffa0635c50d499",
+    "2": "571a13b879116268e4dd5bbd2ec46d5c31d47be90b588b6a9008d8aa0104a1e6"
+  },
+  "protocolDuplicateJob": 14,
+  "protocolCancelledJob": 15,
+  "deletedSharedJob": 6,
+  "deletedLastReference": {
+    "jobId": 21,
+    "projectId": 5
+  },
+  "unusedProject": 6,
+  "stoppedWorkerBaseline": {
+    "jobId": 22,
+    "workerId": 9,
+    "attemptId": 46,
+    "leaseExpiresAt": "2026-11-03T02:09:46.945986Z",
+    "status": "CANCELLING"
+  },
+  "deletedSharedJobHashes": {
+    "1": "b074dfb0aee5f84cfe687d05588d3d02035c2760064c0dfee09d0aa4b9a893d0",
+    "2": "1e548448db19748b3b3c30a69d1e21ee69a5006b3ed66619cfccb8c95870d69a"
+  }
+}

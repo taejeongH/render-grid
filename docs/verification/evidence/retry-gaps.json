@@ -1,0 +1,32 @@
+[
+  {
+    "attemptNumber": 2,
+    "seconds": 11.230536,
+    "minimumSeconds": 10
+  },
+  {
+    "attemptNumber": 3,
+    "seconds": 22.763961,
+    "minimumSeconds": 20
+  },
+  {
+    "attemptNumber": 4,
+    "seconds": 45.155202,
+    "minimumSeconds": 40
+  },
+  {
+    "attemptNumber": 6,
+    "seconds": 12.9572,
+    "minimumSeconds": 10
+  },
+  {
+    "attemptNumber": 7,
+    "seconds": 23.265004,
+    "minimumSeconds": 20
+  },
+  {
+    "attemptNumber": 8,
+    "seconds": 43.204598,
+    "minimumSeconds": 40
+  }
+]

@@ -4,7 +4,9 @@
 
 ## 현재 구현 범위
 
-서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 선택한 `.blend`의 전체 Scene과 기본 프레임 범위, 가능한 범위의 에셋 진단을 서버의 별도 Blender 프로세스로 분석한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Job 생성·프레임별 Task 분할·목록·상세·상태별 개수와 진행률 조회를 제공한다. 목록은 Spring Data Pageable로 조회하며 계약은 [Job API 명세](docs/api-spec.md#job-관리)를 따른다. Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
+서버·PostgreSQL·독립 Worker 2개·웹을 연결해 프로젝트 ZIP 업로드, 다중 Blender 파일·Scene 분석, 프레임별 Job 생성, Cycles CPU 렌더링과 PNG·EXR 결과 다운로드를 제공한다. Worker 등록·Heartbeat·소유권·단일 실행 슬롯, 실패 분류·자동 재시도·수동 재실행, 취소 확인 및 종료 Job 삭제를 구현했다. 웹은 Job·프레임·Worker 현황, Attempt 이력·로그, 원본·ZIP·PNG 미리보기를 제공하며 EXR 미리보기 캐시를 재사용한다. 계약과 정책은 [API 명세](docs/api-spec.md)와 [상태 모델](docs/state-model.md)을 따른다.
+
+Worker 장애 감지·자동 재할당·Scheduler 복구는 2차 범위이다. 만료된 Attempt의 결과는 거부하지만 미완료 Task를 자동 복구하지 않는다. 실제 종단 증거, 모의 검증과의 구분, 요구사항·불변식 추적 및 격리 환경 재현 절차는 [MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)에 정리했다.
 
 ## Docker로 개발 환경 전체 실행
 
@@ -28,7 +30,7 @@ DB health가 성공한 뒤 서버를, 서버의 DB 연결 health가 성공한 �
 | 호스트 경로 설정 (기본값) | 컨테이너 경로 | 보관 내용 |
 |---|---|---|
 | `PROJECTS_DIRECTORY=./data/projects` | 서버 `/data/projects` | 프로젝트 ZIP·해제 파일 |
-| `OUTPUTS_DIRECTORY=./data/outputs` | 서버 `/data/outputs` | 확정·미확정 결과, Attempt 로그, 향후 #41 미리보기 캐시 전체 |
+| `OUTPUTS_DIRECTORY=./data/outputs` | 서버 `/data/outputs` | 확정·미확정 결과, Attempt 로그, 미리보기 캐시 전체 |
 | `ANALYSIS_DIRECTORY=./data/analysis` | 서버 `/data/analysis` | 분석·미리보기 임시 파일 |
 | `WORKER_1_WORK_DIRECTORY=./data/worker-1` | Worker 1 `/data/work` | Worker 1 잠금·다운로드·렌더링·로그 |
 | `WORKER_2_WORK_DIRECTORY=./data/worker-2` | Worker 2 `/data/work` | Worker 2 독립 작업 파일 |
@@ -102,7 +104,7 @@ macOS/Linux에서는 `./gradlew build :worker:installDist`를 사용한다. Grad
 
 `web/`에서 `npm run dev`로 실행하고 `/`에 접속한다. 프로젝트 ZIP을 업로드한 뒤 `.blend` 파일을 선택하고 **Scene 분석**을 누른다. Scene을 선택하면 기본 프레임 범위가 표시되며 수정 후 **Job 생성**을 요청할 수 있다. 파일 또는 Scene이 하나라면 자동 선택한다. 서버가 반환한 에셋 진단은 화면에 표시하며 생성 자체를 차단하지 않는다. 입력 제한과 API 오류 정책은 [API 명세](docs/api-spec.md)를 따른다.
 
-생성 성공 시 `/jobs/{jobId}`로 이동한다. 현재는 Job ID와 새 Job 생성 버튼을 제공하는 최소 확인 화면이며, 상태·프레임·로그·작업 제어·결과 UI는 #16에서 이 경로를 이어받는다. 별도 라우팅 라이브러리 없이 History API와 `popstate`를 사용한다. 배포 시 `/jobs/*` 직접 접근도 `index.html`로 전달하도록 호스팅 서버를 설정해야 한다.
+생성 성공 시 `/jobs/{jobId}`로 이동해 상태·프레임·Attempt 이력·로그·작업 제어·결과를 확인한다. `/jobs`는 Job 목록과 Worker 현황을 표시한다. 별도 라우팅 라이브러리 없이 History API와 `popstate`를 사용한다. 배포 시 `/jobs/*` 직접 접근도 `index.html`로 전달하도록 호스팅 서버를 설정해야 한다.
 
 `npm test`는 API 응답을 모의한 컴포넌트 테스트와 프레임 검증 테스트를 실행한다. 실제 서버·DB·Blender를 연결한 종단 검증은 포함하지 않는다. 업로드·분석·생성 요청 중에는 입력과 추가 제출을 잠근다. 네트워크 오류 후 자동으로 요청을 재전송하지 않으며, 업로드·생성 응답 유실 후 수동 재시도는 별도 프로젝트·Job을 만들 수 있음을 안내한다.
 
@@ -183,7 +185,7 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 
 통합 테스트는 6개 엔티티 저장·조회, 중복 프레임·Attempt 순번·결과물, 다른 Task의 Attempt 참조, 잘못된 FK·상태·실행 주기, 참조된 프로젝트 삭제 거부를 검사한다. Spring 애플리케이션 컨텍스트를 종료·재생성하여 커밋 데이터 보존과 마이그레이션 재실행도 확인한다. DB 프로세스 장애 복구나 미완료 작업 자동 복구 테스트는 아니다.
 
-프로젝트 업로드 통합 테스트는 업로드된 프로젝트를 여러 Job이 참조하고 애플리케이션 재기동 후에도 원본 ZIP과 `.blend` 목록을 다시 조회할 수 있는지 검사한다. Job 통합 테스트는 생성 실패의 원자적 롤백, 동일 요청의 별도 Job 생성, 페이지 정렬·전체 개수, 동시 Task 변경 시 Job 잠금과 상태 집계를 검증한다. 실제 Blender 렌더링이나 Job 수동 재실행의 전체 흐름은 후속 구현 대상이다.
+프로젝트 업로드 통합 테스트는 업로드된 프로젝트를 여러 Job이 참조하고 애플리케이션 재기동 후에도 원본 ZIP과 `.blend` 목록을 다시 조회할 수 있는지 검사한다. Job 통합 테스트는 생성 실패의 원자적 롤백, 동일 요청의 별도 Job 생성, 페이지 정렬·전체 개수, 동시 Task 변경 시 Job 잠금과 상태 집계를 검증한다. 이 저장 계층 테스트만으로 실제 Blender·Worker 종단 흐름까지 검증하지는 않는다. 종단 검증은 [MVP 검증 기록](docs/verification/mvp-2026-11-03.md)을 참고한다.
 
 ## 외부 설정
 
@@ -275,9 +277,11 @@ DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거�
 
 Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 자동 OFFLINE 판정은 제공하지 않으므로 마지막 Heartbeat 시각을 함께 확인한다. 가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 독립 Worker는 Pull 반복 요청으로 할당을 받아 Blender 5.2의 Cycles CPU로 실행하고 실행 정보·로그를 보고한다. 작업 공간·출력 보존과 지원 범위는 [아키텍처](docs/architecture.md)를 따른다. `BLENDER_EXECUTABLE`은 PATH에서 찾을 실행 파일 이름 또는 실행 파일의 절대 경로로 설정한다.
 
-성공한 렌더링은 결과 파일 업로드와 서버의 파일·작업 권한 검사를 거쳐 Task·Attempt 완료 및 Job 상태 갱신까지 처리한다. 파일을 받은 것만으로 완료하지 않으며 결과 전송의 응답·오류와 중복 요청 규약은 [API 명세](docs/api-spec.md#프로젝트-및-결과물-전송)를 따른다. 실패·재시도 전이(#11), 취소 확인 API 연결(#12), Web 로그 조회(#16)는 후속 구현 대상이므로 실패·취소한 실행은 아직 서버의 활성 Attempt로 남을 수 있다. Worker의 결과 전송 자동 재시도는 제공하지 않으며 오류와 로컬 파일을 보존한다. 작업 파일·로그·DB 미등록 결과 파일을 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
+성공한 렌더링은 결과 파일 업로드와 서버의 파일·작업 권한 검사를 거쳐 Task·Attempt 완료 및 Job 상태 갱신까지 처리한다. 파일을 받은 것만으로 완료하지 않으며 결과 전송의 응답·오류와 중복 요청 규약은 [API 명세](docs/api-spec.md#프로젝트-및-결과물-전송)를 따른다. 실행 실패는 오류 분류에 따라 재시도·최종 실패로 처리하며 취소는 실제 프로세스 중단 확인 후 확정한다. 웹에서 Attempt 이력·실행 로그를 조회할 수 있다. Worker 강제 종료·Lease 만료·보고 통신 실패 시에는 자동 복구 전까지 활성 Attempt가 남을 수 있다. Worker의 결과 전송 자동 재시도는 제공하지 않으며 오류와 로컬 파일을 보존한다. 작업 파일·로그·DB 미등록 결과 파일을 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
 
 ## 검증 기록
+
+최신 main의 #16·#41·#45를 함께 연결한 #17 검증과 요구사항별 증거는 [2026-11-03 MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)을 기준으로 한다. 아래는 각 기능 구현 시점의 개별 검증 이력이며 현재 미구현 목록을 뜻하지 않는다.
 
 전체 Compose 구성(#45)은 Docker Desktop Linux amd64에서 Temurin Java 21, Node 24, PostgreSQL 18.6, Blender 5.2.3 LTS로 검증했다. 기존 `.env`·DB 볼륨은 사용하지 않고 별도 프로젝트·bind 경로·포트를 사용했다. 서버 단위 171개·Worker 단위 15개, PostgreSQL 통합 69개, 실제 Blender 서버 7개·Worker 3개가 모두 통과했고, 웹 단위 22개와 TypeScript·Vite 빌드가 통과했다. 실제 Chromium에서 업로드·Scene 분석·Job 생성·2프레임 렌더링·다운로드를 확인했다. Vite 소스 변경 자동 반영도 브라우저에서 확인했다.
 
