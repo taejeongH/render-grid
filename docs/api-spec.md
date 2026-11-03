@@ -1,5 +1,7 @@
 # RenderGrid — API Specification
 
+이 문서의 기본 응답 설명은 현재 MVP 계약이다. [2차 장애 복구의 확정 API 변경](#5-2차-장애-복구-확정-api-변경-구현-예정)은 #50 사용자 결정에 따른 설계이며 #51~#53 구현 전까지 지원 완료를 뜻하지 않는다.
+
 ## 1. 공통 규칙
 
 - Base URL: `/api/v1`
@@ -588,8 +590,26 @@ Attempt 조회 오류 코드는 `404 TASK_NOT_FOUND`(해당 Job의 Task 없음),
 
 결과 업로드·완료 처리도 현재 실행 권한이 없으면 `409 TASK_OWNERSHIP_INVALID`를 반환한다. 이미 완료한 현재 Attempt의 같은 요청 재전송은 상태 변경 없이 성공 응답을 반환한다.
 
-## 5. 추가 설계 사항
+## 5. 2차 장애 복구 확정 API 변경 (구현 예정)
+
+정책과 전이표의 기준은 [상태 모델](state-model.md#worker-장애-복구-2차)이다. 기존 엔드포인트·응답 구조를 유지하면서 다음 상태·검증을 반영한다. 내부 복구가 Worker 실패 API를 호출하거나 새 복구 HTTP API를 추가하지 않는다.
+
+| API / 표시 | 확정 변경 |
+|---|---|
+| Worker 목록·상세의 `status` | `OFFLINE` 추가. Worker 무응답을 뜻하며 활성 Attempt의 유효 Lease까지 회수됐다는 의미가 아님. 읽기 요청은 상태 전이하지 않음 |
+| Worker 현황의 활성 실행·자원 | OFFLINE을 활성 Attempt 존재만으로 BUSY로 덮어 표시하지 않음. 마지막 자원값·`lastHeartbeatAt`과 실행 권한을 구분하며 OFFLINE에 신규 할당하지 않음 |
+| Attempt 이력의 `status` / `finishedAt` | `EXPIRED` 추가. 서버가 실행 권한을 논리적으로 종료한 시각이며 Blender 중단 확인과 구분. UI에서도 중단 확인된 `CANCELLED`와 구분 |
+| Job 취소·상세의 `CANCELLED` | 무응답 취소도 Lease 만료 복구 후 종료 가능. 실제 원격 프로세스 종료 보장으로 표시하지 않으며 성공 프레임·결과물은 유지 |
+| Heartbeat 응답 | 기존 `renewedLeases`·`rejectedAttemptIds`·`cancelAttemptIds` 사용. 새 Heartbeat로 OFFLINE에서 복귀할 수 있어도 만료 Attempt 권한은 부활하지 않음. 미인정 활성 실행을 보고하는 동안 서버 유효 슬롯은 0 |
+| claim | 잠금 아래 Heartbeat 신선도·현재 활성 Attempt·슬롯을 재검사. 이전 실행 중단 후 활성 실행 없음·슬롯 1의 새 Heartbeat 전에는 신규 할당하지 않음. 할당 불가 응답은 기존 `204 No Content` 유지 |
+| Worker 재등록 | 같은 이름이어도 새 Worker ID 발급. 이전 등록·Attempt 이력 보존, 이전 실행 권한 승계 없음 |
+
+- 만료되거나 복구된 이전 Attempt의 시작·실행 보고·로그·실패·업로드·완료 요청은 기존 `409 TASK_OWNERSHIP_INVALID` 계약을 유지한다. `EXPIRED`는 서버의 종료 상태이며 Worker가 제출하는 렌더링 실패 원인으로 추가하지 않는다. 이미 확정한 성공·실패 요청의 기존 멱등 응답 규칙도 유지한다.
+- `/internal/attempts/{attemptId}/cancelled`는 취소 복구 후에도 같은 Worker·Task 소속·현재 Attempt 참조와 취소 문맥(Job `CANCELLING`·`CANCELLED`, Task `CANCELLED`)이 맞으면 `204`를 반환한다. `EXPIRED`와 최초 `finishedAt`을 덮어쓰지 않는다. 삭제된 Job/Attempt 또는 교체된 현재 참조 등 검증 실패에는 기존 `409 TASK_OWNERSHIP_INVALID`를 유지한다.
+- 상태를 소비하는 API·대시보드와 DB 제약은 담당 구현에서 함께 갱신·검증한다. 새로운 오류 코드·Worker 인증 방식·관측 스택은 이번 정책에 추가하지 않는다.
+
+## 6. 추가 설계 사항
 
 - 신뢰하는 Worker 환경을 넘어서는 개별 Worker 인증 및 자격 증명 수명주기
 - Heartbeat 주기와 Lease 유효기간 운영 기준: #27에서 측정 후 재검토
-- 2차 장애 복구에서 취소 확인을 받지 못한 작업의 처리 방식
+- 복구 검사 설정·측정 책임과 순서는 [아키텍처](architecture.md#설정-초기값과-측정-책임)를 따르며 합격 기준·실험 규모는 측정 설계 시 사용자와 결정
