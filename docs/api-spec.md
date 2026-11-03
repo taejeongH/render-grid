@@ -92,7 +92,7 @@
 
 분석은 조회 요청마다 수행하며 결과를 DB에 저장하거나 캐시하지 않는다. 기본 제한 시간은 60초이고 운영 설정으로 변경할 수 있다. 초과 시 해당 분석 프로세스를 종료하고 `503 METADATA_ANALYSIS_TIMEOUT`을 반환한다. 초기값의 재검토는 [후속 이슈 #24](https://github.com/taejeongH/render-grid/issues/24)에서 추적한다.
 
-프로젝트가 없으면 `404 PROJECT_NOT_FOUND`, 프로젝트 내부 `.blend` 선택이 유효하지 않으면 `422 PROJECT_BLEND_SELECTION_INVALID`, Blender가 파일을 열 수 없으면 `422 METADATA_INVALID_BLEND`이다. Blender 실행 파일 접근 실패, 예상하지 못한 프로세스 종료·스크립트 오류 및 파일 I/O 장애는 `500 INTERNAL_SERVER_ERROR`이며 원본 오류는 서버 로그에 보존한다. 없는 Scene 이름의 검증은 이 목록 조회 API의 입력에 해당하지 않으며 향후 Job 생성 시 처리한다.
+프로젝트가 없으면 `404 PROJECT_NOT_FOUND`, 프로젝트 내부 `.blend` 선택이 유효하지 않으면 `422 PROJECT_BLEND_SELECTION_INVALID`, Blender가 파일을 열 수 없으면 `422 METADATA_INVALID_BLEND`이다. Blender 실행 파일 접근 실패, 예상하지 못한 프로세스 종료·스크립트 오류 및 파일 I/O 장애는 `500 INTERNAL_SERVER_ERROR`이며 원본 오류는 서버 로그에 보존한다. 없는 Scene 이름의 검증은 이 목록 조회 API의 입력에 해당하지 않으며 Job 생성 시 `JOB_SCENE_NOT_FOUND`로 거부한다.
 
 ### Job 관리
 
@@ -437,7 +437,7 @@ X-Worker-Id: 1
 
 - `Content-Type: application/octet-stream`, Body: stdout/stderr를 합친 원본 로그 파일. Response: `204 No Content`.
 - 실행 보고와 같은 소유권 조건을 검사하고, 업로드 종료 시 Lease를 다시 확인한다. 서버의 Attempt별 파일로 보관하며 기존 파일을 덮어쓰지 않는다. 같은 바이트의 재전송은 성공, 다른 내용은 `409 TASK_EXECUTION_REPORT_CONFLICT`이다.
-- 전송 중단·저장 실패 시 해당 요청의 임시 파일을 정리하고 원인 예외 및 정리 실패를 보존한다. 프로세스 강제 종료 후 남은 임시 파일의 자동 정리는 제공하지 않는다. Web 로그 조회는 #16에서 구현한다.
+- 전송 중단·저장 실패 시 해당 요청의 임시 파일을 정리하고 원인 예외 및 정리 실패를 보존한다. 프로세스 강제 종료 후 남은 임시 파일의 자동 정리는 제공하지 않는다. Web 로그 조회는 [Attempt 이력 및 로그 조회](#attempt-이력-및-로그-조회)를 따른다.
 - 실행 보고와 로그 저장은 독립 요청이다. 한 요청이 실패해도 다른 요청을 시도하며, Worker는 로컬 보고·로그·결과를 보존하고 전송 실패를 기록한다. 자동 전송 재시도·재시작 후 재전송은 현재 제공하지 않는다.
 
 `POST /internal/attempts/{attemptId}/fail`

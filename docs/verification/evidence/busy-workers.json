@@ -1,0 +1,44 @@
+[
+  {
+    "id": 2,
+    "name": "worker-2",
+    "status": "BUSY",
+    "cpuCores": 12,
+    "memoryBytes": 32377081856,
+    "availableSlots": 0,
+    "cpuUsagePercent": 100.0,
+    "memoryAvailableBytes": 23171158016,
+    "lastHeartbeatAt": "2026-11-03T02:06:37.622042Z",
+    "createdAt": "2026-11-03T02:00:41.764670Z",
+    "activeTasks": [
+      {
+        "jobId": 10,
+        "taskId": 16,
+        "attemptId": 23,
+        "frameNumber": 1,
+        "leaseExpiresAt": "2026-11-03T02:06:52.622042Z"
+      }
+    ]
+  },
+  {
+    "id": 1,
+    "name": "worker-1",
+    "status": "BUSY",
+    "cpuCores": 12,
+    "memoryBytes": 32377081856,
+    "availableSlots": 0,
+    "cpuUsagePercent": 100.0,
+    "memoryAvailableBytes": 23171158016,
+    "lastHeartbeatAt": "2026-11-03T02:06:37.667813Z",
+    "createdAt": "2026-11-03T02:00:41.764694Z",
+    "activeTasks": [
+      {
+        "jobId": 10,
+        "taskId": 17,
+        "attemptId": 24,
+        "frameNumber": 2,
+        "leaseExpiresAt": "2026-11-03T02:06:52.667813Z"
+      }
+    ]
+  }
+]

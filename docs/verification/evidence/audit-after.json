@@ -1,0 +1,96 @@
+{
+  "rowCounts": {
+    "project": 7,
+    "job": 23,
+    "task": 133,
+    "task_attempt": 49,
+    "render_output": 21,
+    "worker": 12
+  },
+  "workerOriginalMatches": [
+    {
+      "attemptId": 1,
+      "sha256": "1c9f85a7d4652b7d8dee5526cc5523b4826081dbb1749f60a65f5e853d9290d9"
+    },
+    {
+      "attemptId": 2,
+      "sha256": "0dd56ed219e47e06f72e10c928bdb5c87f7e183fba68981bf6f98551e43d9672"
+    },
+    {
+      "attemptId": 4,
+      "sha256": "d58de07d460fd4d9a8bcb123109363749873db2f16f2f37c328603ef22cc1b06"
+    },
+    {
+      "attemptId": 3,
+      "sha256": "23e523afa2027f6b44aedc992892ec331c00049f066ddf4545757308dca8e9aa"
+    },
+    {
+      "attemptId": 6,
+      "sha256": "9337321e5b3b4e59674298437fd7e8f2c3239e17ac06d26e8c89cf129407bdc9"
+    },
+    {
+      "attemptId": 5,
+      "sha256": "5a5864d5b6931a12b468d683e9ff01014d316dafe93441d588e0853224d0905f"
+    },
+    {
+      "attemptId": 8,
+      "sha256": "78129c6c3917f33e7dc819b62d3f86312e1caea87ca6882e35cd737259fa3dfa"
+    },
+    {
+      "attemptId": 9,
+      "sha256": "dcce5d349e1efadabedc0bfff7f92b74a585eb2446ba94f22ff0a19632b70a72"
+    },
+    {
+      "attemptId": 12,
+      "sha256": "4d12e7dbf307fe629ae30e150c25ea7ddab1f789a35852bbaf8602ce93e22bb4"
+    },
+    {
+      "attemptId": 13,
+      "sha256": "a65dc2b2f266cb0ed13f2b1aeccfe10909d1a2f55b8d83a2029b746e6420bfe1"
+    },
+    {
+      "attemptId": 25,
+      "sha256": "1a3c11a3e67e1658a6c6794b37d66ac7214382aa0bda7771e40e7087d3c87f0b"
+    },
+    {
+      "attemptId": 28,
+      "sha256": "81769bd4be12fdb07b85109f369ec60cbb01340f0012221d90101f18c0063bdc"
+    },
+    {
+      "attemptId": 34,
+      "sha256": "71ec5ad68dceac78d2eb6b17492c05a0cf9696111db672f113f10e6b47f2b2b3"
+    },
+    {
+      "attemptId": 36,
+      "sha256": "571a13b879116268e4dd5bbd2ec46d5c31d47be90b588b6a9008d8aa0104a1e6"
+    },
+    {
+      "attemptId": 35,
+      "sha256": "016286f2b15e62b1357149c41db711fe34783f086253c88943ffa0635c50d499"
+    },
+    {
+      "attemptId": 37,
+      "sha256": "480c286b8216c0cd18b474d6593479078fb882e18dcb0503c7a4ff5ea09cf915"
+    },
+    {
+      "attemptId": 47,
+      "sha256": "af7e558f229d6e276560004badcf7f9f2c7b7a71b84a1aaab25a1dce448538f3"
+    },
+    {
+      "attemptId": 48,
+      "sha256": "1bf09a7ed6293e362cea0732b339e4e91a5bedce79a96e2185b093443a92a35e"
+    },
+    {
+      "attemptId": 50,
+      "sha256": "5129d21fedc4d0a79bfb81585a86dfa6840cdd51a71c29330fe9190260e3f424"
+    },
+    {
+      "attemptId": 49,
+      "sha256": "fba4107cc11d91651dc01140d20182d75392827e0fb241f05e252bf5e6cca486"
+    }
+  ],
+  "protocolOnlyAttemptIds": [
+    38
+  ],
+  "databasePreserved": true
+}

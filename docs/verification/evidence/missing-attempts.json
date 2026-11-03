@@ -1,0 +1,16 @@
+[
+  {
+    "id": 14,
+    "workerId": 2,
+    "executionRound": 1,
+    "attemptNumber": 1,
+    "status": "FAILED",
+    "assignedAt": "2026-11-03T02:03:11.535546Z",
+    "startedAt": "2026-11-03T02:03:11.870444Z",
+    "finishedAt": "2026-11-03T02:03:12.425017Z",
+    "executionDurationMillis": 820,
+    "processExitCode": 20,
+    "failureReason": "ASSET_MISSING",
+    "errorMessage": "참조하는 에셋이 없습니다: //missing.png"
+  }
+]

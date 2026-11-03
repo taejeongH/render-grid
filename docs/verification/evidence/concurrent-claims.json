@@ -1,0 +1,22 @@
+[
+  {
+    "worker": 7,
+    "status": 200,
+    "assignment": {
+      "taskId": 123,
+      "attemptId": 38,
+      "leaseExpiresAt": "2026-11-03T02:09:08.804905591Z",
+      "projectId": 2,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU"
+    }
+  },
+  {
+    "worker": 8,
+    "status": 204,
+    "assignment": null
+  }
+]
