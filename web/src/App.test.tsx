@@ -169,5 +169,5 @@ it('브라우저 뒤로가기를 처리하고 상세 경로를 새로 열 수 �
   window.history.replaceState(null, '', '/jobs/99')
   window.dispatchEvent(new PopStateEvent('popstate'))
   await screen.findByRole('heading', { name: 'Job #99' })
-  expect(fetchMock).not.toHaveBeenCalled()
+  expect(fetchMock).toHaveBeenCalledWith('/api/v1/jobs/99', expect.objectContaining({ signal: expect.any(AbortSignal) }))
 })
