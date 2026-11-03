@@ -6,7 +6,73 @@
 
 서버·Worker·웹의 개발 환경과 기동 기반, 서버 저장 계층 및 프로젝트 ZIP 업로드·목록·상세·원본 다운로드 API를 제공한다. 선택한 `.blend`의 전체 Scene과 기본 프레임 범위, 가능한 범위의 에셋 진단을 서버의 별도 Blender 프로세스로 분석한다. 프로젝트 API의 요청·응답과 검증 정책은 [API 명세](docs/api-spec.md#프로젝트-관리)를 따른다. 서버의 DB 연결 상태는 `/actuator/health`에서 확인할 수 있다. Worker는 설정을 읽고 독립 작업 공간을 확보한 뒤 대기한다. Job 생성·프레임별 Task 분할·목록·상세·상태별 개수와 진행률 조회를 제공한다. 목록은 Spring Data Pageable로 조회하며 계약은 [Job API 명세](docs/api-spec.md#job-관리)를 따른다. Worker 등록·Heartbeat·Task 할당·Blender 렌더링과 실제 대시보드는 후속 이슈에서 구현한다. 지금의 Worker 기동은 서버 연결 성공이나 렌더링 준비 완료를 뜻하지 않는다.
 
-## 필요한 도구
+## Docker로 개발 환경 전체 실행
+
+Docker Desktop의 Linux 컨테이너 엔진과 Compose v2를 사용한다. 호스트 Java·Node·Blender 설치는 필요 없다. 서버·Worker 이미지는 Temurin Java 21과 공식 Blender 5.2.3 Linux x64 배포(고정 SHA-256 검사), 웹은 공식 Node 24 Bookworm 이미지를 사용한다. 서버·Worker는 `linux/amd64` 기준이며 ARM 호스트의 에뮬레이션 성능·호환성은 검증하지 않았다. 기본 이미지 근거는 [Temurin 공식 이미지](https://hub.docker.com/_/eclipse-temurin), [Node 공식 이미지](https://hub.docker.com/_/node), [Blender 공식 배포 및 체크섬](https://download.blender.org/release/Blender5.2/)이다.
+
+`.env`가 없을 때만 `.env.example`을 복사하고 `DB_PASSWORD`, `TEST_DB_PASSWORD`, `INTERNAL_API_TOKEN`을 설정한다. 기존 `.env`는 덮어쓰지 않는다. 기존 Compose DB를 사용했다면 같은 디렉터리·프로젝트 이름으로 실행해 기존 볼륨을 사용한다. 비밀번호 환경 변수는 빈 DB 최초 초기화에만 적용된다.
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+# 비밀번호와 토큰 설정 후 실행한다.
+docker compose config --quiet
+docker compose up -d --build --wait
+docker compose ps
+docker compose logs -f server worker-1 worker-2 web
+```
+
+웹은 `http://127.0.0.1:5173`, 서버 health는 `http://127.0.0.1:8080/actuator/health`이다. 공개 포트는 모두 호스트 `127.0.0.1`에만 바인딩한다. `WEB_PORT`, `SERVER_PORT`, `POSTGRES_PORT`로 호스트 포트를 변경할 수 있다. 컨테이너 안에서는 서버가 `0.0.0.0:8080`, Vite가 `0.0.0.0:5173`으로 수신한다. DB는 `postgres:5432`, Worker와 Vite 프록시는 `server:8080`을 사용하므로 로컬용 `DB_URL`, `SERVER_URL`, `SERVER_BIND_ADDRESS`, `BLENDER_EXECUTABLE`은 Compose에서 재정의한다. 호스트에 이미 서버·Worker를 실행했다면 전체 Compose 기동 전에 중지한다.
+
+DB health가 성공한 뒤 서버를, 서버의 DB 연결 health가 성공한 뒤 웹·Worker를 시작한다. Worker health는 Java 프로세스 생존 검사이며 Blender 준비·Lease 유효성을 보장하지 않는다. `/api/v1/workers`에서 등록 ID·마지막 Heartbeat·활성 Task를 함께 확인한다. 자동 재시작 정책은 추가하지 않는다.
+
+| 호스트 경로 설정 (기본값) | 컨테이너 경로 | 보관 내용 |
+|---|---|---|
+| `PROJECTS_DIRECTORY=./data/projects` | 서버 `/data/projects` | 프로젝트 ZIP·해제 파일 |
+| `OUTPUTS_DIRECTORY=./data/outputs` | 서버 `/data/outputs` | 확정·미확정 결과, Attempt 로그, 향후 #41 미리보기 캐시 전체 |
+| `ANALYSIS_DIRECTORY=./data/analysis` | 서버 `/data/analysis` | 분석·미리보기 임시 파일 |
+| `WORKER_1_WORK_DIRECTORY=./data/worker-1` | Worker 1 `/data/work` | Worker 1 잠금·다운로드·렌더링·로그 |
+| `WORKER_2_WORK_DIRECTORY=./data/worker-2` | Worker 2 `/data/work` | Worker 2 독립 작업 파일 |
+
+상대 호스트 경로는 Compose 파일 디렉터리 기준이다. 기존 경로는 자동 이전하지 않으며 두 Worker 경로는 서로 달라야 한다. 로컬 단일 Worker의 `WORKER_WORK_DIRECTORY` 대신 Compose 전용 두 변수를 사용한다. DB 볼륨 `postgres-data`, `postgres-test-data`와 테스트 profile은 기존 이름을 유지한다. 웹 소스는 `./web:/app` bind mount, Linux 의존성은 `web-node-modules` 명명 볼륨에 격리하며 기동 시 `npm ci`로 lockfile과 동기화한다. Vite polling으로 Docker Desktop에서도 변경을 감지한다. 개발 컨테이너는 기본 root로 실행하므로 Linux 호스트에서 생성 파일의 소유권을 확인하고, 기존 저장 경로에 쓰기 권한이 있는 환경에서 사용한다.
+
+```powershell
+docker compose restart web                 # 특정 서비스 재시작
+docker compose up -d --build server worker-1 worker-2  # Java 변경 반영 (빌드 중 단위 테스트 실행)
+docker compose exec web npm test
+docker compose exec web npm run build
+docker compose stop                       # 정상 종료, 컨테이너·데이터 유지
+docker compose start --wait                # 기존 컨테이너 재기동
+docker compose down                       # 컨테이너·네트워크 제거, 데이터 유지
+docker compose up -d --wait                # 보관 데이터로 컨테이너 재생성
+```
+
+`init: true`와 서버·Worker의 `stop_grace_period: 60s`로 Java 종료 처리와 Blender 프로세스 종료를 기다린다. 실행 중 Worker의 일반 중지는 Job 취소 API와 다르며, 미완료 Attempt 자동 복구를 수행하지 않는다. Job을 정상 취소하려면 API로 취소 요청 후 `CANCELLED`를 확인한다. `docker compose down --volumes`는 **DB와 node_modules 명명 볼륨까지 삭제**하므로 일반 중지에 사용하지 않는다. bind mount 데이터는 이 명령으로 삭제되지 않는다. 검증을 이유로 기존 볼륨을 삭제하지 않는다.
+
+테스트 DB만 추가하려면 `docker compose --profile test up -d --wait postgres-test`를 사용한다. 로컬 Gradle 테스트는 아래 테스트 DB 설정을 사용한다. 전체 앱을 새 환경에서 검증하려면 별도 `--env-file`에 임의 인증값, 다른 포트 4개와 위 호스트 경로 5개를 지정하고 `docker compose --env-file <테스트설정> -p <고유프로젝트명> up -d --build --wait`로 실행한다. `-p`는 명명 볼륨을 분리하지만 bind 경로는 분리하지 않으므로 둘 다 변경해야 한다. 렌더링 API 검증은 아래 스크립트를 사용하며 업로드·Job을 새로 생성하므로 전용 환경에서 실행한다.
+
+```powershell
+# 기존 Worker 테스트 fixture를 서버 이미지의 Blender로 생성한다.
+docker compose exec server mkdir -p /data/analysis/fixtures
+docker compose cp worker/src/test/resources/render/create_fixture.py server:/tmp/create_fixture.py
+docker compose exec server blender --background --factory-startup --python-exit-code 20 --python /tmp/create_fixture.py -- /data/analysis/fixtures
+python scripts/verify_compose.py --base-url http://127.0.0.1:5173 --fixture-directory ./data/analysis/fixtures --result-directory ./data/compose-verification
+# down 후 up으로 컨테이너를 재생성한 뒤 기존 데이터만 비교한다.
+python scripts/verify_compose.py --base-url http://127.0.0.1:5173 --result-directory ./data/compose-verification --check-preserved
+# 실제 브라우저 입력 흐름도 검증한다. 호스트 Node·Chromium은 이 선택 검증에만 필요하다.
+$env:COMPOSE_WEB_URL='http://127.0.0.1:5173'
+$env:COMPOSE_PROJECT_ZIP=(Resolve-Path ./data/compose-verification/project.zip).Path
+Push-Location web
+npm ci
+npx playwright install chromium
+npx playwright test --config playwright.compose.config.ts
+Pop-Location
+```
+
+컨테이너에서 실제 Blender 테스트를 실행하려면 `docker build -f docker/Dockerfile --target verification -t rendergrid-verification .` 후 `docker run --rm -e BLENDER_EXECUTABLE=/opt/blender/blender rendergrid-verification :server:blenderTest :worker:blenderTest`를 사용한다. `:server:integrationTest`는 별도 테스트 DB에만 연결하며 `--network <프로젝트명>_default`, `TEST_DB_URL=jdbc:postgresql://postgres-test:5432/rendergrid_test`, 테스트 계정·비밀번호를 실행 환경으로 전달한다. 검증 이미지는 소스·JDK를 포함하지만 서버·Worker 실행 이미지에는 포함하지 않는다.
+
+`.dockerignore`는 `.env`·Git·실행 데이터·빌드 산출물·호스트 의존성을 빌드 컨텍스트에서 제외한다. 인증값은 빌드 인자로 전달하지 않고 실행 환경에만 주입한다. `docker compose config`의 전체 출력과 `docker inspect`는 실행 환경의 비밀값을 포함할 수 있으므로 공유하지 않는다. 로컬에서 Java·Node·Blender를 직접 실행하는 방법은 아래와 같다.
+
+## 필요한 도구 (로컬 실행)
 
 - JDK 21: `JAVA_HOME`이 JDK 21을 가리키도록 설정한다.
 - Node.js 22.12 이상인 22 LTS 또는 24 이상, npm.
@@ -72,7 +138,7 @@ if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 비밀번호를 수정한 뒤 다음 명령을 실행한다.
 
 ```powershell
-docker compose --profile test up -d --wait
+docker compose --profile test up -d --wait postgres postgres-test
 .\scripts\Load-LocalEnv.ps1
 .\gradlew.bat :server:integrationTest
 ```
@@ -83,7 +149,7 @@ PowerShell의 `Load-LocalEnv.ps1`은 `.env`의 `KEY=VALUE`를 현재 프로세�
 
 ```powershell
 docker compose --profile test stop
-docker compose --profile test up -d --wait
+docker compose --profile test up -d --wait postgres postgres-test
 ```
 
 중지·재시작해도 볼륨의 DB 데이터는 유지한다. PostgreSQL 이미지의 초기 DB·계정·비밀번호는 빈 볼륨에서 최초 기동할 때만 적용된다. 기존 볼륨의 인증 정보는 `.env`만 수정해서 변경되지 않으므로 DB에서 별도로 변경해야 한다.
@@ -212,6 +278,10 @@ Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 
 성공한 렌더링은 결과 파일 업로드와 서버의 파일·작업 권한 검사를 거쳐 Task·Attempt 완료 및 Job 상태 갱신까지 처리한다. 파일을 받은 것만으로 완료하지 않으며 결과 전송의 응답·오류와 중복 요청 규약은 [API 명세](docs/api-spec.md#프로젝트-및-결과물-전송)를 따른다. 실패·재시도 전이(#11), 취소 확인 API 연결(#12), Web 로그 조회(#16)는 후속 구현 대상이므로 실패·취소한 실행은 아직 서버의 활성 Attempt로 남을 수 있다. Worker의 결과 전송 자동 재시도는 제공하지 않으며 오류와 로컬 파일을 보존한다. 작업 파일·로그·DB 미등록 결과 파일을 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
 
 ## 검증 기록
+
+전체 Compose 구성(#45)은 Docker Desktop Linux amd64에서 Temurin Java 21, Node 24, PostgreSQL 18.6, Blender 5.2.3 LTS로 검증했다. 기존 `.env`·DB 볼륨은 사용하지 않고 별도 프로젝트·bind 경로·포트를 사용했다. 서버 단위 171개·Worker 단위 15개, PostgreSQL 통합 69개, 실제 Blender 서버 7개·Worker 3개가 모두 통과했고, 웹 단위 22개와 TypeScript·Vite 빌드가 통과했다. 실제 Chromium에서 업로드·Scene 분석·Job 생성·2프레임 렌더링·다운로드를 확인했다. Vite 소스 변경 자동 반영도 브라우저에서 확인했다.
+
+Vite 프록시를 통해 PNG·EXR·다중 레이어 EXR 각 2프레임의 완료·원본·PNG 미리보기·ZIP을 검증했다. 사용자 AOV 채널과 미리보기 전후 원본 바이트 보존, 컨테이너 재생성 후 프로젝트·Job·6개 결과 SHA-256 보존도 확인했다. Worker 원본 출력과 서버 저장 파일 8개도 바이트가 일치했다. 공백을 포함한 다른 디렉터리에서 별도 프로젝트로 다시 빌드·기동해 같은 API 검증을 통과했다. 느린 렌더링에서는 두 Worker의 독립 작업 경로·프로세스 각 1개·슬롯 0·Heartbeat·Lease 갱신을 확인했다. 렌더링 중 Worker 일반 중지 시 Java 종료 처리에서 Blender를 종료하고 중단 보고를 로컬에 남겼다. 다른 Worker의 Job 취소는 중단 확인으로 처리했다. 중지된 Worker의 미완료 Attempt 때문에 Job이 `CANCELLING`으로 남는 것은 기존 자동 복구 미지원 정책과 일치한다. #41 캐시·#16 대시보드 병합 후 통합, 다른 OS·ARM·대형 프로젝트 부하는 이번 검증 범위에 포함하지 않는다.
 
 Windows에서 Temurin JDK 21.0.13, PostgreSQL 18.6, Node 22.19.0으로 확인했다.
 

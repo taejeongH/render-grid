@@ -13,6 +13,7 @@ export default defineConfig(({ mode }) => {
       host: '127.0.0.1',
       port: 5173,
       strictPort: true,
+      watch: { usePolling: env.VITE_USE_POLLING === 'true' },
       proxy: { '/api': target, '/actuator/health': target },
     },
   }

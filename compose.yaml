@@ -1,4 +1,104 @@
+x-worker: &worker
+  build:
+    context: .
+    dockerfile: docker/Dockerfile
+    target: worker
+  platform: linux/amd64
+  init: true
+  stop_grace_period: 60s
+  depends_on:
+    server:
+      condition: service_healthy
+  environment: &worker-environment
+    SERVER_URL: http://server:8080
+    INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN을 .env에 설정해야 합니다.}
+    WORKER_HEARTBEAT_INTERVAL_SECONDS: ${WORKER_HEARTBEAT_INTERVAL_SECONDS:-10}
+    WORKER_WORK_DIRECTORY: /data/work
+  healthcheck:
+    test: ["CMD-SHELL", "pgrep -f '^java .*io.rendergrid.worker.WorkerApplication$$' > /dev/null"]
+    interval: 10s
+    timeout: 5s
+    retries: 3
+    start_period: 15s
+
 services:
+  server:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: server
+    platform: linux/amd64
+    init: true
+    stop_grace_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SERVER_BIND_ADDRESS: 0.0.0.0
+      SERVER_PORT: 8080
+      DB_URL: jdbc:postgresql://postgres:5432/rendergrid
+      DB_USERNAME: ${DB_USERNAME:-rendergrid}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD를 .env에 설정해야 합니다.}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?INTERNAL_API_TOKEN을 .env에 설정해야 합니다.}
+      WORKER_LEASE_DURATION: ${WORKER_LEASE_DURATION:-60s}
+      PROJECTS_DIRECTORY: /data/projects
+      OUTPUTS_DIRECTORY: /data/outputs
+      ANALYSIS_DIRECTORY: /data/analysis
+      PROJECT_MAX_ARCHIVE_SIZE: ${PROJECT_MAX_ARCHIVE_SIZE:-5GB}
+      PROJECT_MAX_EXPANDED_SIZE: ${PROJECT_MAX_EXPANDED_SIZE:-25GB}
+      PROJECT_MAX_ENTRIES: ${PROJECT_MAX_ENTRIES:-10000}
+      METADATA_ANALYSIS_TIMEOUT: ${METADATA_ANALYSIS_TIMEOUT:-60s}
+    ports:
+      - "127.0.0.1:${SERVER_PORT:-8080}:8080"
+    volumes:
+      - ${PROJECTS_DIRECTORY:-./data/projects}:/data/projects
+      - ${OUTPUTS_DIRECTORY:-./data/outputs}:/data/outputs
+      - ${ANALYSIS_DIRECTORY:-./data/analysis}:/data/analysis
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8080/actuator/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  web:
+    build: ./web
+    init: true
+    depends_on:
+      server:
+        condition: service_healthy
+    environment:
+      API_PROXY_TARGET: http://server:8080
+      # Docker Desktop의 파일 알림 전달에 의존하지 않고 변경을 확인한다.
+      VITE_USE_POLLING: "true"
+    ports:
+      - "127.0.0.1:${WEB_PORT:-5173}:5173"
+    volumes:
+      - ./web:/app
+      - web-node-modules:/app/node_modules
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5173').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  worker-1:
+    <<: *worker
+    environment:
+      <<: *worker-environment
+      WORKER_NAME: worker-1
+    volumes:
+      - ${WORKER_1_WORK_DIRECTORY:-./data/worker-1}:/data/work
+
+  worker-2:
+    <<: *worker
+    environment:
+      <<: *worker-environment
+      WORKER_NAME: worker-2
+    volumes:
+      - ${WORKER_2_WORK_DIRECTORY:-./data/worker-2}:/data/work
+
   postgres:
     image: postgres:18.6
     environment:
@@ -35,5 +135,6 @@ services:
       start_period: 5s
 
 volumes:
+  web-node-modules:
   postgres-data:
   postgres-test-data:
