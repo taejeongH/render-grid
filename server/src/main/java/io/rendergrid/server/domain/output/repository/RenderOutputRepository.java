@@ -13,16 +13,20 @@ public interface RenderOutputRepository extends JpaRepository<RenderOutput, Long
     @Query("""
             select new io.rendergrid.server.domain.output.dto.ConfirmedOutput(
                 output.id, task.frameNumber, output.fileFormat, output.fileSize, output.createdAt, output.storagePath)
-            from RenderOutput output join Task task on task.id = output.taskId
-            where task.jobId = :jobId order by task.frameNumber
+            from RenderOutput output
+                join Task task on task.id = output.taskId
+            where task.jobId = :jobId
+            order by task.frameNumber
             """)
     List<ConfirmedOutput> findConfirmedByJobId(long jobId);
 
     @Query("""
             select new io.rendergrid.server.domain.output.dto.ConfirmedOutput(
                 output.id, task.frameNumber, output.fileFormat, output.fileSize, output.createdAt, output.storagePath)
-            from RenderOutput output join Task task on task.id = output.taskId
-            where task.jobId = :jobId and task.frameNumber = :frame
+            from RenderOutput output
+                join Task task on task.id = output.taskId
+            where task.jobId = :jobId
+                and task.frameNumber = :frame
             """)
     Optional<ConfirmedOutput> findConfirmedByJobIdAndFrame(long jobId, int frame);
 }
