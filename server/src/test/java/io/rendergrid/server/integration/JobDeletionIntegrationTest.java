@@ -14,6 +14,13 @@ import io.rendergrid.server.domain.job.dto.CreateJobRequest;
 import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.output.controller.OutputQueryController;
+import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
+import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
+import io.rendergrid.server.domain.output.service.OutputPreviewService;
+import io.rendergrid.server.domain.output.service.OutputQueryService;
+import io.rendergrid.server.domain.output.service.OutputStorage;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.io.IOException;
@@ -26,6 +33,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -49,6 +57,8 @@ class JobDeletionIntegrationTest {
     static class StorageConfiguration {
         @Bean @Primary
         JobDeletionStorage deletionStorage(RenderGridProperties renderGridProperties) { return spy(new JobDeletionStorage(renderGridProperties)); }
+        @Bean @Primary
+        OutputPreviewService previewService() { return mock(OutputPreviewService.class); }
     }
 
     private static ConfigurableApplicationContext open() {
@@ -71,6 +81,7 @@ class JobDeletionIntegrationTest {
     @BeforeAll static void start() throws Exception { directory = Files.createTempDirectory("rendergrid-delete-"); context = open(); }
     @BeforeEach void clear() {
         reset(context.getBean(JobDeletionStorage.class));
+        reset(context.getBean(OutputPreviewService.class));
         jdbc().execute("TRUNCATE render_output, task_attempt, task, job, project, worker, job_deletion_file CASCADE");
     }
     @AfterAll static void stop() {
@@ -125,6 +136,88 @@ class JobDeletionIntegrationTest {
                 VALUES (?, ?, ?, 'PNG', 7, now())
                 """, taskId, lastAttemptId, "attempt-results/" + lastAttemptId + "/result");
         return lastAttemptId;
+    }
+
+    private ConfirmedOutput exrOutput(long jobId) throws IOException {
+        attempts(jobId);
+        jdbc().update("UPDATE render_output SET file_format = 'EXR'");
+        return context.getBean(OutputQueryService.class).get(jobId, 1);
+    }
+
+    private OutputPreviewService.Preview preview() throws IOException {
+        Path workspace = Files.createTempDirectory(directory, "preview-");
+        ImageIO.write(new BufferedImage(2, 3, BufferedImage.TYPE_INT_ARGB), "png", workspace.resolve("preview.png").toFile());
+        return new OutputPreviewService.Preview(workspace);
+    }
+
+    @Test void previewSurvivesRestartWithoutChangingStateAndIsDeletedWithAttempt() throws Exception {
+        long jobId = job(project(), "COMPLETED");
+        ConfirmedOutput output = exrOutput(jobId);
+        Path original = directory.resolve("outputs").resolve(output.storagePath());
+        byte[] bytes = Files.readAllBytes(original);
+        when(context.getBean(OutputPreviewService.class).create(any())).thenAnswer(invocation -> preview());
+        byte[] first;
+        try (var input = context.getBean(OutputPreviewCacheService.class).open(jobId, output)) { first = input.readAllBytes(); }
+        assertArrayEquals(bytes, Files.readAllBytes(original));
+        assertEquals("COMPLETED", jdbc().queryForObject("SELECT status FROM job WHERE id = ?", String.class, jobId));
+        assertEquals("COMPLETED", jdbc().queryForObject("SELECT status FROM task WHERE job_id = ?", String.class, jobId));
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM render_output", Long.class));
+        verify(context.getBean(OutputPreviewService.class), times(1)).create(any());
+        context.close();
+        context = open();
+        try (var input = context.getBean(OutputPreviewCacheService.class).open(jobId, output)) { assertArrayEquals(first, input.readAllBytes()); }
+        verifyNoInteractions(context.getBean(OutputPreviewService.class));
+        service().delete(jobId);
+        assertFalse(Files.exists(original.getParent()));
+        assertEquals("JOB_NOT_FOUND", assertThrows(BusinessException.class,
+                () -> context.getBean(OutputPreviewCacheService.class).open(jobId, output)).getErrorCode().getCode());
+    }
+
+    @Test void deletionDuringConversionDoesNotWaitForBlenderOrRecreateCache() throws Exception {
+        long jobId = job(project(), "COMPLETED");
+        ConfirmedOutput output = exrOutput(jobId);
+        Path attemptDirectory = directory.resolve("outputs").resolve(output.storagePath()).getParent();
+        CountDownLatch converting = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        when(context.getBean(OutputPreviewService.class).create(any())).thenAnswer(invocation -> {
+            converting.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS));
+            return preview();
+        });
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var generation = executor.submit(() -> {
+                try (var input = context.getBean(OutputPreviewCacheService.class).open(jobId, output)) { return input.readAllBytes(); }
+            });
+            try {
+                assertTrue(converting.await(5, TimeUnit.SECONDS));
+                executor.submit(() -> { service().delete(jobId); return true; }).get(5, TimeUnit.SECONDS);
+                assertFalse(Files.exists(attemptDirectory));
+            } finally { release.countDown(); }
+            ExecutionException failure = assertThrows(ExecutionException.class, () -> generation.get(5, TimeUnit.SECONDS));
+            assertInstanceOf(BusinessException.class, failure.getCause());
+            assertEquals("JOB_NOT_FOUND", ((BusinessException) failure.getCause()).getErrorCode().getCode());
+        }
+        assertFalse(Files.exists(attemptDirectory));
+        try (var files = Files.list(directory)) {
+            assertTrue(files.noneMatch(file -> file.getFileName().toString().startsWith("preview-")));
+        }
+    }
+
+    @Test void openedCacheStreamAndDeletionDoNotExposeDeletedJobAgain() throws Exception {
+        long jobId = job(project(), "COMPLETED");
+        ConfirmedOutput output = exrOutput(jobId);
+        when(context.getBean(OutputPreviewService.class).create(any())).thenAnswer(invocation -> preview());
+        var cacheService = context.getBean(OutputPreviewCacheService.class);
+        try (var input = cacheService.open(jobId, output)) {
+            // OS가 열린 파일 삭제를 거부하면 기존 삭제 목록을 남겨 스트림 종료 후 재시도한다.
+            try { service().delete(jobId); }
+            catch (IOException failure) { assertNotNull(failure.getMessage()); }
+            assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job WHERE id = ?", Long.class, jobId));
+            assertEquals("JOB_NOT_FOUND", assertThrows(BusinessException.class, () -> cacheService.open(jobId, output)).getErrorCode().getCode());
+            assertTrue(input.readAllBytes().length > 0);
+        }
+        service().delete(jobId);
+        assertFalse(Files.exists(directory.resolve("outputs").resolve(output.storagePath()).getParent()));
     }
 
     @ParameterizedTest @ValueSource(strings = {"COMPLETED", "PARTIALLY_COMPLETED", "FAILED", "CANCELLED"})

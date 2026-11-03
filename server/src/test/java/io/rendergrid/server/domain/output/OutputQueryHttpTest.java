@@ -6,7 +6,7 @@ import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.output.controller.OutputQueryController;
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
-import io.rendergrid.server.domain.output.service.OutputPreviewService;
+import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
 import io.rendergrid.server.domain.output.service.OutputQueryService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class OutputQueryHttpTest {
     @TempDir Path directory;
     OutputQueryService outputQueryService = mock(OutputQueryService.class);
-    OutputPreviewService outputPreviewService = mock(OutputPreviewService.class);
+    OutputPreviewCacheService outputPreviewCacheService = mock(OutputPreviewCacheService.class);
     MockMvc mvc;
     ConfirmedOutput png;
     ConfirmedOutput exr;
@@ -48,7 +48,7 @@ class OutputQueryHttpTest {
         when(outputQueryService.get(10, -2)).thenReturn(png);
         when(outputQueryService.get(10, 3)).thenReturn(exr);
         mvc = MockMvcBuilders.standaloneSetup(new OutputQueryController(outputQueryService,
-                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")), outputPreviewService))
+                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")), outputPreviewCacheService))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -69,7 +69,7 @@ class OutputQueryHttpTest {
     @Test void streamsPngDirectlyAndZipContainsOnlyConfirmedOriginals() throws Exception {
         mvc.perform(get("/api/v1/jobs/10/outputs/-2/preview")).andExpect(status().isOk()).andExpect(content().contentType("image/png"))
                 .andExpect(content().bytes(pngBytes));
-        verifyNoInteractions(outputPreviewService);
+        verifyNoInteractions(outputPreviewCacheService);
         byte[] zipBytes = mvc.perform(get("/api/v1/jobs/10/outputs/download")).andExpect(status().isOk())
                 .andExpect(content().contentType("application/zip")).andReturn().getResponse().getContentAsByteArray();
         try (var zip = new ZipInputStream(new ByteArrayInputStream(zipBytes))) {
@@ -81,17 +81,18 @@ class OutputQueryHttpTest {
         }
     }
 
-    @Test void convertsExrIntoSeparatePngAndCleansCopyAfterResponse() throws Exception {
-        Path workspace = Files.createDirectory(directory.resolve("preview"));
-        Files.write(workspace.resolve("preview.png"), pngBytes);
-        when(outputPreviewService.create(directory.resolve("exr"))).thenReturn(new OutputPreviewService.Preview(workspace));
-        mvc.perform(get("/api/v1/jobs/10/outputs/3/preview")).andExpect(status().isOk()).andExpect(content().bytes(pngBytes));
-        assertFalse(Files.exists(workspace));
+    @Test void streamsCachedExrPreviewAndClosesInputAfterResponse() throws Exception {
+        var input = spy(new ByteArrayInputStream(pngBytes));
+        when(outputPreviewCacheService.open(10, exr)).thenReturn(input);
+        mvc.perform(get("/api/v1/jobs/10/outputs/3/preview")).andExpect(status().isOk())
+                .andExpect(content().contentType("image/png"))
+                .andExpect(header().string("Cache-Control", "no-store")).andExpect(content().bytes(pngBytes));
+        verify(input).close();
         assertArrayEquals(exrBytes, Files.readAllBytes(directory.resolve("exr")));
     }
 
     @Test void reportsPreviewFailureWithoutBlockingOriginalAndMissingFilesDoNotReturnSuccessfulZip() throws Exception {
-        when(outputPreviewService.create(any())).thenThrow(new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
+        when(outputPreviewCacheService.open(eq(10L), any())).thenThrow(new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
                 new IOException("서버 내부 경로")));
         mvc.perform(get("/api/v1/jobs/10/outputs/3/preview")).andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("OUTPUT_PREVIEW_UNAVAILABLE"));
@@ -111,18 +112,17 @@ class OutputQueryHttpTest {
                 .andExpect(jsonPath("$.code").value("OUTPUT_NOT_FOUND"));
     }
 
-    @Test void clientDisconnectStillCleansPreviewAndPreservesOriginal() throws Exception {
-        Path workspace = Files.createDirectory(directory.resolve("disconnected-preview"));
-        Files.write(workspace.resolve("preview.png"), pngBytes);
-        when(outputPreviewService.create(directory.resolve("exr"))).thenReturn(new OutputPreviewService.Preview(workspace));
+    @Test void clientDisconnectClosesInputAndPreservesOriginal() throws Exception {
+        var input = spy(new ByteArrayInputStream(pngBytes));
+        when(outputPreviewCacheService.open(10, exr)).thenReturn(input);
         HttpServletResponse response = mock(HttpServletResponse.class);
         ServletOutputStream stream = mock(ServletOutputStream.class);
         when(response.getOutputStream()).thenReturn(stream);
         doThrow(new IOException("클라이언트 연결이 종료되었습니다.")).when(stream).write(any(byte[].class), anyInt(), anyInt());
         OutputQueryController controller = new OutputQueryController(outputQueryService,
-                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")), outputPreviewService);
+                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")), outputPreviewCacheService);
         assertThrows(IOException.class, () -> controller.preview(10, 3, response));
-        assertFalse(Files.exists(workspace));
+        verify(input).close();
         assertArrayEquals(exrBytes, Files.readAllBytes(directory.resolve("exr")));
     }
 }

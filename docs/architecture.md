@@ -148,11 +148,12 @@ io.rendergrid.server
 - 실패 보고와 수동 재실행은 `task.controller.TaskFailureController`와 `task.service.TaskFailureService`가 담당한다. Job 잠금 아래 실패 전이·재시도 예약·집계를 원자적으로 처리한다. 할당 시 DB의 재시도 가능 시각을 검사하며 Worker 실행 스레드에서 백오프를 기다리지 않는다. 정책과 중복 요청 처리는 [상태 모델](state-model.md#실패-및-재시도)을 따른다.
 
 - 결과 조회·원본·ZIP 다운로드는 `output.controller.OutputQueryController`와 `output.service.OutputQueryService`가 담당한다. 조회는 읽기 전용 `REPEATABLE_READ`에서 Job 존재와 RenderOutput·Task 조인을 확인하며 상태를 변경하지 않는다. ZIP은 확정 목록의 원본만 스트리밍해 전체 아카이브를 메모리에 적재하지 않는다.
-- `output.service.OutputPreviewService`는 기존 `blender-executable`을 사용해 EXR 미리보기를 생성한다. 요청별 `analysis-directory/preview-*`에서 번들 `output/preview.py`를 실행하고 전송 종료 후 정리한다. 원본을 읽고 별도 PNG에만 기록하며 RenderOutput 등록·Task 상태와 독립적이다. 변환 정책·HTTP 오류는 [API 명세](api-spec.md#결과물-관리)를 따른다. 강제 프로세스 종료로 남은 임시 사본의 자동 정리는 제공하지 않는다.
+- `output.service.OutputPreviewService`는 기존 `blender-executable`을 사용해 EXR 미리보기를 생성한다. 변환별 `analysis-directory/preview-*`에서 번들 `output/preview.py`를 실행하고 캐시 확정·실패 후 정리한다. 원본을 읽고 별도 PNG에만 기록하며 RenderOutput 등록·Task 상태와 독립적이다. 변환 정책·HTTP 오류는 [API 명세](api-spec.md#결과물-관리)를 따른다. 강제 프로세스 종료로 남은 임시 사본의 자동 정리는 제공하지 않는다.
+- `OutputPreviewCacheService`는 확정 RenderOutput ID별 서버 내 잠금으로 동시 생성을 모으며 요청이 끝난 잠금은 제거한다. 캐시는 `outputs-directory/attempt-results/<Attempt ID>/previews/v1/<RenderOutput ID>.png`에 보관한다. `v1`은 기존 표시용 변환 정책의 버전이며 결과·Attempt·정책이 다른 캐시를 재사용하지 않는다. 별도 DB 테이블·경로 설정·선제 생성·TTL·자동 정리 스케줄러는 두지 않는다. 조회 시 기존 PNG 청크·CRC 검증을 사용하고 물리적 I/O 실패는 캐시 누락으로 처리하지 않는다. Blender 실행 전과 캐시 확정·스트림 열기 시 Job을 잠그고 해당 Job·프레임의 확정 결과를 다시 검사한다. 긴 Blender 실행은 트랜잭션 밖에서 수행하며, 확정 시에만 캐시 디렉터리를 만들고 같은 디렉터리의 임시 파일을 검증·동기화·원자적 이동한다. 삭제가 먼저 커밋되면 캐시를 다시 만들지 않는다. 이미 열린 응답 스트림은 종료 시 닫으며 OS가 열린 파일 삭제를 거부하면 기존 삭제 재시도 정책을 따른다. 중복 생성 제어는 단일 서버 MVP 범위이다.
 - Job 취소와 중단 확인은 `task.controller.TaskCancellationController`와 `task.service.TaskCancellationService`가 담당한다. Job 잠금 아래 재시도 대기를 포함한 PENDING Task를 취소하고, 현재 Worker·Attempt의 중단 확인으로만 RUNNING Task와 활성 Attempt를 취소한다. 상태 변경과 Job 집계는 같은 트랜잭션에서 수행한다.
 
 - 종료 Job 삭제는 `job.controller.JobDeletionController`와 `job.service.JobDeletionService`가 담당한다. `JobDeletionRepository`는 같은 데이터소스의 JDBC로 순환 FK 해제·명시적 삭제와 파일 정리 목록을 처리한다. `JobDeletionStorage`는 설정된 저장소 안의 대상만 삭제하며 부모 링크를 거부하고 트리 내부 링크를 따라가지 않는다. 트랜잭션·부분 실패 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
-- 삭제 파일 범위는 해당 Job의 전체 Attempt별 `attempt-results/<ID>` 디렉터리(미확정 파일 포함), 확정 결과 경로, `attempt-logs/<ID>.log`와 식별 가능한 `<ID>-*.tmp`, 마지막 참조 프로젝트의 ZIP·해제 파일 디렉터리이다. 소유 Job을 식별할 수 없는 공용 업로드 staging과 분석·미리보기 임시 디렉터리, 독립 Worker의 로컬 작업 공간은 이 API로 삭제하지 않는다. 미리보기 캐시는 아직 제공하지 않는다.
+- 삭제 파일 범위는 해당 Job의 전체 Attempt별 `attempt-results/<ID>` 디렉터리(미확정 파일·미리보기 캐시 포함), 확정 결과 경로, `attempt-logs/<ID>.log`와 식별 가능한 `<ID>-*.tmp`, 마지막 참조 프로젝트의 ZIP·해제 파일 디렉터리이다. 소유 Job을 식별할 수 없는 공용 업로드 staging과 분석·미리보기 임시 디렉터리, 독립 Worker의 로컬 작업 공간은 이 API로 삭제하지 않는다.
 
 ### 예외 처리
 
