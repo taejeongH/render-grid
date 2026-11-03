@@ -91,6 +91,8 @@ Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs
 
 ## 6. 소스 및 빌드 구성
 
+개발용 `compose.yaml`은 PostgreSQL, API·Scheduler 서버, Vite, 독립 Worker 2개를 실행한다. 서버·Worker는 `docker/Dockerfile`의 공통 Java 21·Blender 5.2.3 런타임을 사용하되 프로세스와 작업 공간은 공유하지 않는다. 웹 소스는 bind mount하고 Linux 의존성만 별도 볼륨에 둔다. DB의 기존 명명 볼륨과 test profile은 유지하며 서버 저장소 전체와 각 Worker 작업 공간은 호스트 bind mount로 보관한다. 컨테이너화는 상태 전이·소유권·복구 정책을 변경하지 않는다. 실제 경로 매핑·기동·종료·재빌드 명령은 [README](../README.md#docker로-개발-환경-전체-실행)를 따른다.
+
 - 루트 Gradle Kotlin DSL 멀티프로젝트에 `server/`와 `worker/`를 둔다.
 - `server/`는 API와 Scheduler를 포함하는 Spring Boot 서버이다.
 - `worker/`는 웹 서버 없이 실행하는 독립 Java 애플리케이션이다.
