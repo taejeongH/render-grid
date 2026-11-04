@@ -10,6 +10,7 @@ import io.rendergrid.server.domain.output.dto.CompleteOutputResponse;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.output.service.OutputStorage.StoredOutput;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
@@ -20,7 +21,6 @@ import io.rendergrid.server.domain.task.repository.TaskRepository;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
@@ -38,13 +38,12 @@ public class OutputService {
     private final RenderOutputRepository renderOutputRepository;
     private final JobService jobService;
     private final OutputStorage outputStorage;
-    private final OutputValidator outputValidator;
     private final Clock clock;
     private final TransactionTemplate transactionTemplate;
 
     public OutputService(JobRepository jobRepository, TaskRepository taskRepository,
                          TaskAttemptRepository taskAttemptRepository, RenderOutputRepository renderOutputRepository,
-                         JobService jobService, OutputStorage outputStorage, OutputValidator outputValidator,
+                         JobService jobService, OutputStorage outputStorage,
                          Clock clock, PlatformTransactionManager transactionManager) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
@@ -52,7 +51,6 @@ public class OutputService {
         this.renderOutputRepository = renderOutputRepository;
         this.jobService = jobService;
         this.outputStorage = outputStorage;
-        this.outputValidator = outputValidator;
         this.clock = clock;
         transactionTemplate = new TransactionTemplate(transactionManager);
     }
@@ -68,11 +66,11 @@ public class OutputService {
         Path staged = outputStorage.stage(input);
         Throwable failure = null;
         try {
-            outputValidator.validate(staged);
+            outputStorage.validate(staged);
             transactionTemplate.executeWithoutResult(status -> {
                 Owned owned = lockOwned(attemptId, workerId);
                 try {
-                    if (owned.output() != null && !Files.isRegularFile(outputStorage.file(attemptId))) {
+                    if (owned.output() != null && !outputStorage.hasOriginal(attemptId)) {
                         throw new IOException("등록된 결과 파일이 없습니다.");
                     }
                     outputStorage.install(attemptId, staged);
@@ -98,15 +96,15 @@ public class OutputService {
     @Transactional(rollbackFor = IOException.class)
     public CompleteOutputResponse complete(long attemptId, long workerId, CompleteOutputRequest request) throws IOException {
         Owned owned = lockOwned(attemptId, workerId);
-        Path file = outputStorage.file(attemptId);
-        if (!Files.exists(file)) {
+        StoredOutput storedOutput = outputStorage.inspect(attemptId).orElse(null);
+        if (storedOutput == null) {
             if (owned.output() != null) throw new IOException("등록된 결과 파일이 없습니다.");
             throw new BusinessException(OutputErrorCode.OUTPUT_NOT_UPLOADED);
         }
-        String format = outputValidator.validate(file);
+        String format = storedOutput.fileFormat();
         if (!format.equals(request.fileFormat())) throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
         if (owned.output() != null) {
-            if (!format.equals(owned.output().getFileFormat()) || Files.size(file) != owned.output().getFileSize()) {
+            if (!format.equals(owned.output().getFileFormat()) || storedOutput.fileSize() != owned.output().getFileSize()) {
                 throw new IOException("등록된 결과 파일의 정보가 일치하지 않습니다.");
             }
             return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
@@ -114,7 +112,7 @@ public class OutputService {
         // 파일은 업로드 단계에서 변경 불가능하게 보관한다. DB 실패 시에도 재요청에 사용한다.
         Instant now = clock.instant();
         renderOutputRepository.save(new RenderOutput(owned.task().getId(), attemptId,
-                outputStorage.relativePath(attemptId), format, Files.size(file), now));
+                storedOutput.storagePath(), format, storedOutput.fileSize(), now));
         owned.task().complete(owned.attempt(), now);
         owned.attempt().complete(now);
         jobService.aggregateJobStatus(owned.task().getJobId());

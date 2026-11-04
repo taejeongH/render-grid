@@ -11,17 +11,95 @@ import java.nio.file.Path;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 @Component
 public class OutputStorage {
     private static final String LOGS_DIRECTORY = "attempt-logs";
     private final Path outputsDirectory;
+    private final OutputValidator outputValidator;
 
-    public OutputStorage(RenderGridProperties renderGridProperties) {
+    public OutputStorage(RenderGridProperties renderGridProperties, OutputValidator outputValidator) {
         outputsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize();
+        this.outputValidator = outputValidator;
+    }
+
+    /**
+     * 로컬 파일을 검증기에 전달하며 형식 오류와 물리 I/O 오류를 그대로 구분해 반환한다.
+     */
+    public String validate(Path file) throws IOException { return outputValidator.validate(file); }
+
+    /**
+     * Attempt 원본의 실제 형식과 크기를 조회한다. 누락의 업무상 의미는 호출자가 판단한다.
+     */
+    public Optional<StoredOutput> inspect(long attemptId) throws IOException {
+        Path file = file(attemptId);
+        try { Files.readAttributes(file, BasicFileAttributes.class); }
+        catch (NoSuchFileException missing) { return Optional.empty(); }
+        return Optional.of(new StoredOutput(relativePath(attemptId), validate(file), Files.size(file)));
+    }
+
+    public record StoredOutput(String storagePath, String fileFormat, long fileSize) {}
+
+    /**
+     * 등록된 원본을 다시 업로드할 때 유실 여부를 확인하는 물리 상태만 제공한다.
+     */
+    public boolean hasOriginal(long attemptId) { return Files.isRegularFile(file(attemptId)); }
+
+    /**
+     * 확정 경로를 확인한 지연 읽기 리소스를 제공한다. 응답 변환기 또는 호출자가 스트림을 닫는다.
+     */
+    public Resource confirmedResource(String storagePath) throws IOException {
+        return new FileSystemResource(confirmedFile(storagePath));
+    }
+
+    /**
+     * 확정 원본의 스트림을 연다. 반환된 스트림은 전송을 수행하는 호출자가 닫는다.
+     */
+    public InputStream openConfirmed(String storagePath) throws IOException {
+        return confirmedResource(storagePath).getInputStream();
+    }
+
+    /**
+     * 없거나 손상된 PNG 캐시만 누락으로 취급하고 다른 저장소 오류는 전파한다.
+     * 호출자는 Job 잠금 아래 호출하고 반환된 스트림을 닫는다.
+     */
+    public InputStream openPreview(Path file) throws IOException {
+        try {
+            if (!Files.readAttributes(file, BasicFileAttributes.class).isRegularFile()) {
+                throw new IOException("미리보기 경로가 일반 파일이 아닙니다.");
+            }
+            if (!"PNG".equals(validate(file))) return null;
+            return Files.newInputStream(file);
+        } catch (NoSuchFileException missing) { return null; }
+        catch (BusinessException failure) {
+            if (failure.getErrorCode() != OutputErrorCode.OUTPUT_INVALID) throw failure;
+            return null;
+        }
+    }
+
+    /**
+     * 호출자가 Job과 확정 결과를 확인한 잠금 안에서 캐시를 복사·동기화·검증 후 원자적으로 게시한다.
+     * 실패한 임시 파일은 정리하고 정리 실패는 원인 예외에 보존한다. 원본은 수정하지 않는다.
+     */
+    public void installPreview(Path generated, Path target) throws IOException {
+        Files.createDirectories(target.getParent());
+        Path staged = Files.createTempFile(target.getParent(), "preview-", ".tmp");
+        try {
+            Files.copy(generated, staged, StandardCopyOption.REPLACE_EXISTING);
+            try (FileChannel channel = FileChannel.open(staged, StandardOpenOption.WRITE)) { channel.force(true); }
+            if (!"PNG".equals(validate(staged))) throw new BusinessException(OutputErrorCode.OUTPUT_INVALID);
+            Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | RuntimeException | Error failure) {
+            discard(staged, failure);
+            throw failure;
+        }
     }
 
     /**

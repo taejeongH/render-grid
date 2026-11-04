@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.task;
 
 import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.service.OutputValidator;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
@@ -47,7 +48,7 @@ class AttemptExecutionServiceTest {
 
     @BeforeEach void setup() {
         service = new AttemptExecutionService(jobRepository, taskRepository, taskAttemptRepository,
-                Clock.fixed(NOW, ZoneOffset.UTC), new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")));
+                Clock.fixed(NOW, ZoneOffset.UTC), new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator()));
         when(taskAttemptRepository.findJobIds(List.of(30L))).thenReturn(List.of(10L));
         when(jobRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(new Job(1L, "scene.blend", "Scene", 1, 1,
                 JobStatus.RUNNING, NOW, NOW, null)));
