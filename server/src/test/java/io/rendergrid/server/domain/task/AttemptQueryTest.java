@@ -2,6 +2,7 @@ package io.rendergrid.server.domain.task;
 
 import io.rendergrid.server.common.config.PaginationConfiguration.StrictPageableResolver;
 import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.task.controller.AttemptQueryController;
@@ -12,6 +13,7 @@ import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.service.AttemptQueryService;
+import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
@@ -20,6 +22,8 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
@@ -29,6 +33,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,7 +53,7 @@ class AttemptQueryTest {
         taskRepository = mock(TaskRepository.class);
         taskAttemptRepository = mock(TaskAttemptRepository.class);
         attemptQueryService = new AttemptQueryService(jobRepository, taskRepository, taskAttemptRepository,
-                new RenderGridProperties(directory, directory, directory, "blender"));
+                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")));
         mockMvc = MockMvcBuilders.standaloneSetup(new AttemptQueryController(attemptQueryService))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -131,5 +136,20 @@ class AttemptQueryTest {
         Files.writeString(directory.resolve("attempt-logs/3.log"), "");
         mockMvc.perform(get("/api/v1/jobs/1/tasks/2/attempts/3/log")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.text").value("")).andExpect(jsonPath("$.truncated").value(false));
+    }
+
+    @Test
+    @EnabledOnOs(OS.LINUX)
+    void refusesLogFileAndDirectorySymbolicLinks() throws Exception {
+        Path outside = Files.writeString(directory.resolve("outside.log"), "보존할 로그");
+        Path logsDirectory = Files.createDirectories(directory.resolve("attempt-logs"));
+        Path logLink = Files.createSymbolicLink(logsDirectory.resolve("3.log"), outside);
+        assertThrows(IOException.class, () -> attemptQueryService.getLog(1, 2, 3));
+        Files.delete(logLink);
+        Files.delete(logsDirectory);
+        Path outsideDirectory = Files.createDirectory(directory.resolve("outside"));
+        Files.writeString(outsideDirectory.resolve("3.log"), "외부 로그");
+        Files.createSymbolicLink(logsDirectory, outsideDirectory);
+        assertThrows(IOException.class, () -> attemptQueryService.getLog(1, 2, 3));
     }
 }

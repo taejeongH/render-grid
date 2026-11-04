@@ -153,6 +153,7 @@ io.rendergrid.server
 - Job 취소와 중단 확인은 `task.controller.TaskCancellationController`와 `task.service.TaskCancellationService`가 담당한다. Job 잠금 아래 재시도 대기를 포함한 PENDING Task를 취소하고, 현재 Worker·Attempt의 중단 확인으로만 RUNNING Task와 활성 Attempt를 취소한다. 상태 변경과 Job 집계는 같은 트랜잭션에서 수행한다.
 
 - 종료 Job 삭제는 `job.controller.JobDeletionController`와 `job.service.JobDeletionService`가 담당한다. `JobDeletionRepository`는 같은 데이터소스의 JDBC로 순환 FK 해제·명시적 삭제와 파일 정리 목록을 처리한다. `JobDeletionStorage`는 설정된 저장소 안의 대상만 삭제하며 부모 링크를 거부하고 트리 내부 링크를 따라가지 않는다. 트랜잭션·부분 실패 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
+- 서버 출력 저장소의 물리 경로 규칙은 `OutputStorage`가 소유한다. 결과 원본·업로드 임시 경로, 버전별 미리보기 경로, 확정·임시 로그 경로와 Attempt별 정리 대상 계산을 함께 제공한다. 실행·조회 서비스는 로그 경로를 전달받으며 `JobDeletionStorage`는 같은 규칙으로 정리 대상을 얻는다. `JobDeletionService`는 이 목록과 기존 DB의 확정 결과 경로를 영속화한다. 기존 상대 경로와 정리 목록 형식은 유지하며 Project 저장소와 Worker 작업 공간의 규칙은 공유하지 않는다.
 - 삭제 파일 범위는 해당 Job의 전체 Attempt별 `attempt-results/<ID>` 디렉터리(미확정 파일·미리보기 캐시 포함), 확정 결과 경로, `attempt-logs/<ID>.log`와 식별 가능한 `<ID>-*.tmp`, 마지막 참조 프로젝트의 ZIP·해제 파일 디렉터리이다. 소유 Job을 식별할 수 없는 공용 업로드 staging과 분석·미리보기 임시 디렉터리, 독립 Worker의 로컬 작업 공간은 이 API로 삭제하지 않는다.
 
 ### 예외 처리

@@ -56,7 +56,9 @@ class JobDeletionIntegrationTest {
     @Profile("job-deletion-test")
     static class StorageConfiguration {
         @Bean @Primary
-        JobDeletionStorage deletionStorage(RenderGridProperties renderGridProperties) { return spy(new JobDeletionStorage(renderGridProperties)); }
+        JobDeletionStorage deletionStorage(RenderGridProperties renderGridProperties, OutputStorage outputStorage) {
+            return spy(new JobDeletionStorage(renderGridProperties, outputStorage));
+        }
         @Bean @Primary
         OutputPreviewService previewService() { return mock(OutputPreviewService.class); }
     }
@@ -253,6 +255,26 @@ class JobDeletionIntegrationTest {
         assertEquals("JOB_DELETE_NOT_ALLOWED", assertThrows(BusinessException.class, () -> service().delete(jobId)).getErrorCode().getCode());
         assertTrue(Files.exists(archive));
         assertEquals(status, jdbc().queryForObject("SELECT status FROM job WHERE id = ?", String.class, jobId));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"FAILED", "CANCELLED"})
+    void deletesAllUnconfirmedAttemptFilesWithoutRenderOutput(String status) throws Exception {
+        long jobId = job(project(), status);
+        attempts(jobId);
+        List<Long> attemptIds = jdbc().queryForList("SELECT id FROM task_attempt ORDER BY id", Long.class);
+        jdbc().update("DELETE FROM render_output");
+        jdbc().update("UPDATE task SET status = ?", status);
+        jdbc().update("UPDATE task_attempt SET status = ?", status);
+        for (long attemptId : attemptIds) {
+            write("outputs/attempt-results/" + attemptId + "/previews/v1/999.png");
+        }
+        service().delete(jobId);
+        for (long attemptId : attemptIds) {
+            assertFalse(Files.exists(directory.resolve("outputs/attempt-results/" + attemptId)));
+            assertFalse(Files.exists(directory.resolve("outputs/attempt-logs/" + attemptId + ".log")));
+            assertFalse(Files.exists(directory.resolve("outputs/attempt-logs/" + attemptId + "-interrupted.tmp")));
+        }
         assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
     }
 

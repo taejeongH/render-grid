@@ -1,13 +1,13 @@
 package io.rendergrid.server.domain.job.service;
 
 import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.domain.output.service.OutputStorage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.NoSuchFileException;
 import java.util.List;
-import java.util.ArrayList;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.FileVisitResult;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -17,8 +17,10 @@ import org.springframework.stereotype.Component;
 public class JobDeletionStorage {
     private final Path projectsDirectory;
     private final Path outputsDirectory;
+    private final OutputStorage outputStorage;
 
-    public JobDeletionStorage(RenderGridProperties renderGridProperties) {
+    public JobDeletionStorage(RenderGridProperties renderGridProperties, OutputStorage outputStorage) {
+        this.outputStorage = outputStorage;
         projectsDirectory = renderGridProperties.projectsDirectory().toAbsolutePath().normalize();
         outputsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize();
     }
@@ -58,14 +60,9 @@ public class JobDeletionStorage {
     }
 
     /**
-     * 삭제할 Attempt에 연결된 미완성 로그만 찾아 재시도 가능한 정리 목록에 포함시킨다.
+     * 파일 정리 목록에 사용할 Attempt별 경로는 생성·조회와 같은 저장소 규칙으로 계산한다.
      */
-    public List<String> temporaryLogs(long attemptId) throws IOException {
-        Path logs = outputsDirectory.resolve("attempt-logs");
-        try (var files = Files.newDirectoryStream(logs, attemptId + "-*.tmp")) {
-            ArrayList<String> paths = new ArrayList<>();
-            for (Path file : files) paths.add(outputsDirectory.relativize(file).toString().replace('\\', '/'));
-            return paths;
-        } catch (NoSuchFileException missing) { return List.of(); }
+    public List<String> attemptCleanupPaths(long attemptId) throws IOException {
+        return outputStorage.attemptCleanupPaths(attemptId);
     }
 }

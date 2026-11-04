@@ -1,6 +1,6 @@
 package io.rendergrid.server.domain.task.service;
 
-import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
@@ -31,14 +31,14 @@ public class AttemptQueryService {
     private final JobRepository jobRepository;
     private final TaskRepository taskRepository;
     private final TaskAttemptRepository taskAttemptRepository;
-    private final Path logsDirectory;
+    private final OutputStorage outputStorage;
 
     public AttemptQueryService(JobRepository jobRepository, TaskRepository taskRepository,
-                               TaskAttemptRepository taskAttemptRepository, RenderGridProperties renderGridProperties) {
+                               TaskAttemptRepository taskAttemptRepository, OutputStorage outputStorage) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
-        logsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize().resolve("attempt-logs");
+        this.outputStorage = outputStorage;
     }
 
     /**
@@ -60,8 +60,8 @@ public class AttemptQueryService {
         validateTask(jobId, taskId);
         taskAttemptRepository.findById(attemptId).filter(attempt -> attempt.getTaskId().equals(taskId))
                 .orElseThrow(() -> new BusinessException(TaskErrorCode.ATTEMPT_NOT_FOUND));
-        Path logPath = logsDirectory.resolve(attemptId + ".log");
-        if (Files.isSymbolicLink(logsDirectory)) throw new IOException("로그 디렉터리는 심볼릭 링크일 수 없습니다.");
+        Path logPath = outputStorage.logFile(attemptId);
+        if (Files.isSymbolicLink(outputStorage.logsDirectory())) throw new IOException("로그 디렉터리는 심볼릭 링크일 수 없습니다.");
         try (SeekableByteChannel channel = Files.newByteChannel(logPath, StandardOpenOption.READ, LinkOption.NOFOLLOW_LINKS)) {
             long size = channel.size();
             long offset = Math.max(0, size - 65536);

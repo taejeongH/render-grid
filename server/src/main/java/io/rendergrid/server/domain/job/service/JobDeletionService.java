@@ -78,10 +78,8 @@ public class JobDeletionService {
         }
         List<Long> attemptIds = jobDeletionRepository.attemptIds(jobId);
         for (long attemptId : attemptIds) {
-            jobDeletionRepository.remember(jobId, "OUTPUT", "attempt-results/" + attemptId);
-            jobDeletionRepository.remember(jobId, "OUTPUT", "attempt-logs/" + attemptId + ".log");
             try {
-                for (String path : jobDeletionStorage.temporaryLogs(attemptId)) jobDeletionRepository.remember(jobId, "OUTPUT", path);
+                for (String path : jobDeletionStorage.attemptCleanupPaths(attemptId)) jobDeletionRepository.remember(jobId, "OUTPUT", path);
             } catch (IOException failure) { throw new UncheckedIOException(failure); }
         }
         for (String path : jobDeletionRepository.outputPaths(jobId)) jobDeletionRepository.remember(jobId, "OUTPUT", path);
