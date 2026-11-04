@@ -189,11 +189,11 @@ io.rendergrid.server
 
 ### #51 감지와 #52 복구 구현 경계
 
-`WorkerDetectionScheduler`는 fixed-delay로 `WorkerDetectionService.scan`을 호출한다. `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60s), `detection-delay`(`WORKER_DETECTION_DELAY`, 5s), `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 100)를 사용한다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`로 자동 검사를 끄고 수동 검사를 실행할 수 있다. 초기값 재검토는 #27·#57 책임이다.
+`WorkerDetectionScheduler`는 `ApplicationReadyEvent`에서 최초로 `WorkerDetectionService.scan`을 호출한 뒤 fixed-delay로 같은 검사를 호출한다. 준비 이벤트 전의 주기 호출은 건너뛴다. API 서버가 열린 뒤 기동 검사를 수행하므로 복구 완료를 기다리는 API 수용 장벽은 없다. 기동 검사와 주기 검사가 겹치면 서비스의 동기화된 `scan`으로 순회 위치와 후보 처리를 직렬화하며 일반 API는 기존 Job 잠금으로 직렬화한다. `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60s), `detection-delay`(`WORKER_DETECTION_DELAY`, 5s), `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 100)를 사용한다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`는 기동 검사와 주기 검사를 함께 끄며 서비스의 수동 검사는 유지한다. 초기값 재검토는 #27·#57 책임이다.
 
 Worker와 Attempt별로 한 검사당 최대 배치 크기만큼 ID 오름차순으로 조회한다. 순회 위치는 다음 호출을 위한 메모리 최적화이며 끝에 도달하면 0부터 다시 조회한다. 재기동해도 DB 상태만으로 재판정하므로 영구 커서가 필요 없다. 실패한 후보도 다음 순회에서 다시 검사하며, 후보별 새 트랜잭션으로 롤백과 다른 후보 진행을 분리한다. Worker 감지는 Worker만 잠그며 Job 잠금을 추가로 얻지 않는다. Attempt 감지는 Job을 먼저 잠근 후 현재 참조·상태·Lease를 재검사한다.
 
-Worker 감지는 OFFLINE·슬롯 0만 기록한다. `WorkerDetectionService.detectAttempt`는 Job 잠금 후 만료를 재검증하고 EXPIRED 전이와 Task 재시도 예약 또는 취소 및 Job 집계를 후보별 새 트랜잭션에서 처리한다. 정상 실패와 복구는 `TaskRetryPolicy`로 예약 간격을 공유하며 예산 소비는 기존 `Task.fail`을 사용한다. 현재 Attempt 참조와 Worker 상태·슬롯, 실행 진단 및 결과 파일은 복구에서 변경하지 않는다. 재시작 복구 전용 검증과 기동 정책은 #53에 남는다.
+Worker 감지는 OFFLINE·슬롯 0만 기록한다. `WorkerDetectionService.detectAttempt`는 Job 잠금 후 만료를 재검증하고 EXPIRED 전이와 Task 재시도 예약 또는 취소 및 Job 집계를 후보별 새 트랜잭션에서 처리한다. 정상 실패와 복구는 `TaskRetryPolicy`로 예약 간격을 공유하며 예산 소비는 기존 `Task.fail`을 사용한다. 현재 Attempt 참조와 Worker 상태·슬롯, 실행 진단 및 결과 파일은 복구에서 변경하지 않는다. 재기동은 순회 위치를 0부터 시작하며 DB에 커밋된 예약·이력·성공 결과를 재생성하지 않는다. 후보 조회 실패는 Scheduler에서 원인과 함께 기록하고 다음 주기에 다시 검사한다. 재시작 검증 절차와 실제 프로세스 증거는 [검증 기록](verification/scheduler-restart.md)을 따른다.
 
 SLF4J key-value 기록의 `event`는 `worker_detection`, `attempt_detection`, `detection_scan`이다. 감지 기록에는 서버 `observed_at`, `result`(`offline`, `recovered`, `skipped`, `error`)와 대상 식별자를 넣는다. Worker 기록은 `worker_id`·`last_heartbeat_at`, Attempt 기록은 `job_id`·`task_id`·`attempt_id`·`worker_id`·`lease_expires_at`을 포함하며 삭제된 대상의 값은 null이다. 후보 오류에는 조회 가능한 대상 ID와 원인 예외를 기록한다. Worker `offline`과 Attempt `recovered`는 커밋 성공 후 기록하며 반복 검사는 `skipped`로 기록한다. JSON 수집이 필요하면 Spring Boot의 `logging.structured.format.console=logstash`를 설정해 같은 key-value를 사용한다. #54는 이 계약을 재사용하며 실제 프로세스 중단이나 복구 완료를 감지 로그로 추정하지 않는다.
 
