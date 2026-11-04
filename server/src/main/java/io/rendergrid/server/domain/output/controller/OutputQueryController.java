@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.output.controller;
 
+import io.rendergrid.server.common.web.FileDownloadResponse;
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.dto.OutputResponse;
 import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
@@ -52,9 +53,7 @@ public class OutputQueryController {
     public ResponseEntity<Resource> download(@PathVariable long jobId, @PathVariable int frame) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
         Resource resource = new FileSystemResource(outputStorage.confirmedFile(output.storagePath()));
-        return ResponseEntity.ok().contentType(mediaType(output)).contentLength(resource.contentLength())
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(output.fileName()).build().toString())
-                .body(resource);
+        return FileDownloadResponse.attachment(resource, mediaType(output), output.fileName(), null);
     }
 
     /**
