@@ -7,8 +7,6 @@ import io.rendergrid.server.domain.output.dto.CompleteOutputResponse;
 import io.rendergrid.server.domain.output.service.OutputService;
 import io.rendergrid.server.domain.task.controller.AttemptExecutionController;
 import io.rendergrid.server.domain.task.controller.TaskAssignmentController;
-import io.rendergrid.server.domain.task.controller.TaskCancellationController;
-import io.rendergrid.server.domain.task.controller.TaskFailureController;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
@@ -39,10 +37,8 @@ class AttemptWorkerIdHttpTest {
     void setup() {
         mvc = MockMvcBuilders.standaloneSetup(
                 new TaskAssignmentController(taskAssignmentService),
-                new AttemptExecutionController(attemptExecutionService),
-                new OutputController(outputService),
-                new TaskFailureController(taskFailureService),
-                new TaskCancellationController(taskCancellationService))
+                new AttemptExecutionController(attemptExecutionService, taskFailureService, taskCancellationService),
+                new OutputController(outputService))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 

@@ -5,8 +5,9 @@ import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.controller.JobController;
 import io.rendergrid.server.domain.job.service.JobService;
-import io.rendergrid.server.domain.task.controller.TaskController;
+import io.rendergrid.server.domain.task.controller.TaskQueryController;
 import io.rendergrid.server.domain.task.service.TaskService;
+import io.rendergrid.server.domain.task.service.AttemptQueryService;
 import java.net.URI;
 import java.net.http.*;
 import java.util.List;
@@ -33,7 +34,7 @@ class JobHttpTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("job-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({JobController.class, TaskController.class, PaginationConfiguration.class, GlobalExceptionHandler.class})
+    @Import({JobController.class, TaskQueryController.class, PaginationConfiguration.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
         @Bean
         JobService jobService() {
@@ -44,6 +45,9 @@ class JobHttpTest {
             });
             return jobService;
         }
+
+        @Bean
+        AttemptQueryService attemptQueryService() { return mock(AttemptQueryService.class); }
 
         @Bean
         TaskService taskService() {

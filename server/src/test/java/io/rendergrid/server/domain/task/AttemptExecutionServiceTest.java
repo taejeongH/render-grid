@@ -15,6 +15,8 @@ import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
@@ -99,7 +101,7 @@ class AttemptExecutionServiceTest {
     }
 
     @Test void bindsJsonBinaryAndHeadersThroughHttpAndHidesInternalErrors() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new AttemptExecutionController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new AttemptExecutionController(service, mock(TaskFailureService.class), mock(TaskCancellationService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(put("/api/v1/internal/attempts/30/log").header("X-Worker-Id", "1")
                 .contentType("application/octet-stream").content("원본 로그")).andExpect(status().isNoContent());

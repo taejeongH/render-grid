@@ -6,7 +6,10 @@ import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
-import io.rendergrid.server.domain.task.controller.TaskFailureController;
+import io.rendergrid.server.domain.task.controller.TaskCommandController;
+import io.rendergrid.server.domain.task.controller.AttemptExecutionController;
+import io.rendergrid.server.domain.task.service.AttemptExecutionService;
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
 import io.rendergrid.server.domain.task.entity.*;
 import io.rendergrid.server.domain.task.repository.*;
@@ -140,7 +143,8 @@ class TaskFailureServiceTest {
     }
 
     @Test void validatesHttpAndReturnsDocumentedStatus() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new TaskFailureController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new TaskCommandController(service, mock(TaskCancellationService.class)),
+                new AttemptExecutionController(mock(AttemptExecutionService.class), service, mock(TaskCancellationService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         for (String body : List.of("{}", "{\"failureReason\":42}", "{\"failureReason\":\"\"}",
                 "{\"failureReason\":\"RENDER_ERROR\",\"errorMessage\":1}")) {

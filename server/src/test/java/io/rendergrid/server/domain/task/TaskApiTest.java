@@ -3,11 +3,12 @@ package io.rendergrid.server.domain.task;
 import io.rendergrid.server.common.config.PaginationConfiguration.StrictPageableResolver;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.repository.JobRepository;
-import io.rendergrid.server.domain.task.controller.TaskController;
+import io.rendergrid.server.domain.task.controller.TaskQueryController;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.service.TaskService;
+import io.rendergrid.server.domain.task.service.AttemptQueryService;
 import java.time.Instant;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,7 +33,7 @@ class TaskApiTest {
     void setup() {
         jobRepository = mock(JobRepository.class);
         taskRepository = mock(TaskRepository.class);
-        mvc = MockMvcBuilders.standaloneSetup(new TaskController(new TaskService(taskRepository, jobRepository)))
+        mvc = MockMvcBuilders.standaloneSetup(new TaskQueryController(new TaskService(taskRepository, jobRepository), mock(AttemptQueryService.class)))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }

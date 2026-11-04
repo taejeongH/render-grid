@@ -5,6 +5,11 @@ import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.task.controller.TaskAssignmentController;
+import io.rendergrid.server.domain.task.controller.AttemptExecutionController;
+import io.rendergrid.server.domain.task.controller.TaskCommandController;
+import io.rendergrid.server.domain.task.service.AttemptExecutionService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
@@ -14,6 +19,7 @@ import java.net.http.*;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.*;
 import org.springframework.boot.WebApplicationType;
@@ -24,6 +30,7 @@ import org.springframework.boot.hibernate.autoconfigure.HibernateJpaAutoConfigur
 import org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.*;
+import org.springframework.core.env.MapPropertySource;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -35,20 +42,27 @@ class TaskAssignmentHttpTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("assignment-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({TaskAssignmentController.class, InternalApiAuthenticationFilter.class, GlobalExceptionHandler.class})
+    @Import({TaskAssignmentController.class, AttemptExecutionController.class, TaskCommandController.class, InternalApiAuthenticationFilter.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
         @Bean WorkerProperties workerProperties() { return new WorkerProperties("test-token", Duration.ofSeconds(60)); }
+        @Bean AttemptExecutionService attemptExecutionService() { return mock(AttemptExecutionService.class); }
+        @Bean TaskFailureService taskFailureService() { return mock(TaskFailureService.class); }
+        @Bean TaskCancellationService taskCancellationService() { return mock(TaskCancellationService.class); }
         @Bean TaskAssignmentService taskAssignmentService() { return mock(TaskAssignmentService.class); }
     }
 
     @BeforeAll static void start() {
         context = new SpringApplicationBuilder(HttpConfiguration.class).profiles("assignment-http-test").web(WebApplicationType.SERVLET)
-                .properties("server.address=127.0.0.1", "server.port=0").run();
+                .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("assignment-http", Map.of(
+                        "server.address", "127.0.0.1", "server.port", "0")))).run();
         base = URI.create("http://127.0.0.1:" + context.getEnvironment().getProperty("local.server.port"));
         taskAssignmentService = context.getBean(TaskAssignmentService.class);
     }
 
-    @BeforeEach void resetService() { reset(taskAssignmentService); }
+    @BeforeEach void resetService() {
+        reset(taskAssignmentService, context.getBean(AttemptExecutionService.class),
+                context.getBean(TaskFailureService.class), context.getBean(TaskCancellationService.class));
+    }
     @AfterAll static void stop() { if (context != null) context.close(); }
 
     private static HttpResponse<String> post(HttpClient client, String path, String body, String workerId, boolean authenticated) throws Exception {
@@ -58,6 +72,44 @@ class TaskAssignmentHttpTest {
         if (body != null) builder.header("Content-Type", "application/json");
         return client.send(builder.POST(body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body)).build(),
                 HttpResponse.BodyHandlers.ofString());
+    }
+
+    @Test void authenticatesEveryExecutionReportAndPreservesUserCommandBoundary() throws Exception {
+        try (var client = HttpClient.newHttpClient()) {
+            for (String endpoint : List.of("execution", "log", "fail", "cancelled")) {
+                boolean binary = endpoint.equals("log");
+                String body = switch (endpoint) {
+                    case "execution" -> "{\"durationMillis\":1,\"exitCode\":0}";
+                    case "fail" -> "{\"failureReason\":\"RENDER_ERROR\"}";
+                    default -> "";
+                };
+                for (boolean authenticated : List.of(false, true)) {
+                    var builder = HttpRequest.newBuilder(base.resolve("/api/v1/internal/attempts/30/" + endpoint))
+                            .header("X-Worker-Id", "1")
+                            .header("Content-Type", binary ? "application/octet-stream" : "application/json");
+                    if (authenticated) builder.header("Authorization", "Bearer test-token");
+                    var response = client.send(builder.method(binary ? "PUT" : "POST",
+                            HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
+                    assertEquals(authenticated ? 204 : 401, response.statusCode(), endpoint);
+                    if (!authenticated) {
+                        assertTrue(response.body().contains("INTERNAL_API_UNAUTHORIZED"));
+                        assertEquals("Bearer", response.headers().firstValue("WWW-Authenticate").orElseThrow());
+                        verifyNoInteractions(context.getBean(AttemptExecutionService.class),
+                                context.getBean(TaskFailureService.class), context.getBean(TaskCancellationService.class));
+                    }
+                    reset(context.getBean(AttemptExecutionService.class), context.getBean(TaskFailureService.class),
+                            context.getBean(TaskCancellationService.class));
+                }
+            }
+            for (String command : List.of("retry", "cancel")) {
+                var response = client.send(HttpRequest.newBuilder(base.resolve("/api/v1/jobs/10/" + command))
+                        .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+                assertEquals(202, response.statusCode(), command);
+                assertEquals("", response.body());
+            }
+            verify(context.getBean(TaskFailureService.class)).retry(10);
+            verify(context.getBean(TaskCancellationService.class)).cancel(10);
+        }
     }
 
     @Test void returnsClaimPayloadOrEmpty204AndNotFound() throws Exception {

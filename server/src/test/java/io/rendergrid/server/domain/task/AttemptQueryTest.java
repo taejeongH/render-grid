@@ -5,7 +5,7 @@ import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.repository.JobRepository;
-import io.rendergrid.server.domain.task.controller.AttemptQueryController;
+import io.rendergrid.server.domain.task.controller.TaskQueryController;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
@@ -13,6 +13,7 @@ import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.service.AttemptQueryService;
+import io.rendergrid.server.domain.task.service.TaskService;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
@@ -54,7 +55,7 @@ class AttemptQueryTest {
         taskAttemptRepository = mock(TaskAttemptRepository.class);
         attemptQueryService = new AttemptQueryService(jobRepository, taskRepository, taskAttemptRepository,
                 new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")));
-        mockMvc = MockMvcBuilders.standaloneSetup(new AttemptQueryController(attemptQueryService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new TaskQueryController(mock(TaskService.class), attemptQueryService))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         when(jobRepository.existsById(1L)).thenReturn(true);
