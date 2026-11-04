@@ -43,6 +43,16 @@ public class TaskAttempt {
     }
 
     /**
+     * 실행 권한만 만료시키며 실제 프로세스 중단을 뜻하지 않는다.
+     * 현재 소유권과 Lease 만료는 Job 잠금 아래 검증하며 기존 실행 진단을 보존한다.
+     */
+    public void expire(Instant now) {
+        if (!isActive()) throw new IllegalStateException("활성 Attempt만 만료 처리할 수 있습니다.");
+        status = AttemptStatus.EXPIRED;
+        finishedAt = now;
+    }
+
+    /**
      * 활성 실행의 중단 확인을 취소 종료 상태와 시각으로 기록한다.
      */
     public void cancel(Instant now) {

@@ -462,7 +462,7 @@ Response: `204 No Content`
 `POST /internal/attempts/{attemptId}/cancelled`
 
 - Request: 없음. Worker는 대상 Blender 프로세스가 중단된 것을 확인한 뒤 보고한다.
-- Response: `204 No Content`. 이미 수락한 동일 Worker·Attempt의 취소 확인을 재전송해도 같은 성공 응답을 반환한다.
+- Response: `204 No Content`. 이미 수락한 동일 Worker·Attempt의 취소 확인을 재전송해도 같은 성공 응답을 반환한다. 취소 복구로 Task가 `CANCELLED`, Attempt가 `EXPIRED`인 경우에도 같은 Worker·현재 참조·취소 문맥을 검증하여 성공하고 최초 상태와 종료 시각을 보존한다.
 - 요청 Worker가 해당 Attempt에 할당된 Worker인지, 해당 Attempt가 취소 대상인지 검증한다. Lease 만료 후에도 취소 확인을 수신할 수 있다.
 - 취소 대상이 아니거나 요청 Worker가 일치하지 않는 상태 충돌은 `409 TASK_OWNERSHIP_INVALID`로 반환한다. 양수가 아닌 ID·잘못된 Worker 헤더는 `400 INVALID_REQUEST`이다.
 - 취소 확인으로 Lease나 결과 확정 권한을 복구하지 않는다. 현재 소유권이 다른 Attempt로 변경된 Task 및 이미 확정된 결과는 변경하지 않는다. 상태 전이는 [상태 모델](state-model.md)의 취소 정책을 따른다.
@@ -590,7 +590,7 @@ Attempt 조회 오류 코드는 `404 TASK_NOT_FOUND`(해당 Job의 Task 없음),
 
 결과 업로드·완료 처리도 현재 실행 권한이 없으면 `409 TASK_OWNERSHIP_INVALID`를 반환한다. 이미 완료한 현재 Attempt의 같은 요청 재전송은 상태 변경 없이 성공 응답을 반환한다.
 
-## 5. 2차 장애 복구 확정 API 변경 (구현 예정)
+## 5. 2차 장애 복구 API 및 표시
 
 정책과 전이표의 기준은 [상태 모델](state-model.md#worker-장애-복구-2차)이다. 기존 엔드포인트·응답 구조를 유지하면서 다음 상태·검증을 반영한다. 내부 복구가 Worker 실패 API를 호출하거나 새 복구 HTTP API를 추가하지 않는다.
 

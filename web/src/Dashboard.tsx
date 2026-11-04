@@ -76,6 +76,7 @@ const labels: Record<string, string> = {
   CANCELLING: '취소 중',
   CANCELLED: '취소됨',
   ASSIGNED: '할당됨',
+  EXPIRED: '실행 권한 만료',
   IDLE: '대기',
   BUSY: '작업 중',
   OFFLINE: '오프라인',

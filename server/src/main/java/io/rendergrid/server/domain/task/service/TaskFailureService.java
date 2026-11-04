@@ -19,7 +19,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -70,8 +69,7 @@ public class TaskFailureService {
         }
         // 실행 관측 정보가 이미 있으면 같은 원인만 수락해 기존 진단을 보존한다.
         if (attempt.getExecutionReportedAt() != null) requireSameFailure(attempt, request);
-        long baseMillis = 10_000L << Math.min(task.getRetryCount(), 2);
-        Instant availableAt = now.plusMillis(baseMillis + ThreadLocalRandom.current().nextLong(baseMillis / 5 + 1));
+        Instant availableAt = TaskRetryPolicy.availableAt(task.getRetryCount(), now);
         attempt.fail(request.failureReason(), request.errorMessage(), now);
         task.fail(!PERMANENT_FAILURES.contains(request.failureReason()), now, availableAt);
         jobService.aggregateJobStatus(job.getId());

@@ -149,3 +149,17 @@ it('OFFLINE Worker의 마지막 Heartbeat와 활성 실행을 함께 표시한�
   expect(screen.getByText('가용 슬롯: 0')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Job #1 · 프레임 1 · Attempt #5' })).toBeInTheDocument()
 })
+
+it('EXPIRED 이력을 실제 중단 확인과 구분해서 표시한다', async () => {
+  const original = fetchMock.getMockImplementation()!
+  fetchMock.mockImplementation(async (url, init) => {
+    const response = await original(url, init)
+    if (!String(url).includes('/attempts') || String(url).endsWith('/log')) return response
+    const body = await response.json()
+    body.items[0].status = 'EXPIRED'
+    return new Response(JSON.stringify(body))
+  })
+  render(<JobDetail jobId={1} navigate={vi.fn()} />)
+  await userEvent.click(await screen.findByRole('button', { name: /프레임 1.*실패/ }))
+  expect(await screen.findByText('실행 권한 만료')).toBeInTheDocument()
+})

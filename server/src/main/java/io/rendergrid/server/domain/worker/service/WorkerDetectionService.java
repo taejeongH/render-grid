@@ -4,11 +4,13 @@ import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
+import io.rendergrid.server.domain.task.service.TaskRetryPolicy;
 import io.rendergrid.server.domain.worker.entity.Worker;
 import io.rendergrid.server.domain.worker.entity.WorkerStatus;
 import io.rendergrid.server.domain.worker.repository.WorkerRepository;
@@ -32,6 +34,7 @@ public class WorkerDetectionService {
     private final JobRepository jobRepository;
     private final WorkerProperties workerProperties;
     private final Clock clock;
+    private final JobService jobService;
     private final TransactionTemplate transactionTemplate;
     // 순회 위치는 최적화용이다. 재기동 시 0부터 다시 검사해도 DB 상태로 판정한다.
     private long afterWorkerId;
@@ -40,13 +43,14 @@ public class WorkerDetectionService {
     public WorkerDetectionService(WorkerRepository workerRepository, TaskAttemptRepository taskAttemptRepository,
                                   TaskRepository taskRepository, JobRepository jobRepository,
                                   WorkerProperties workerProperties, Clock clock,
-                                  PlatformTransactionManager transactionManager) {
+                                  PlatformTransactionManager transactionManager, JobService jobService) {
         this.workerRepository = workerRepository;
         this.taskAttemptRepository = taskAttemptRepository;
         this.taskRepository = taskRepository;
         this.jobRepository = jobRepository;
         this.workerProperties = workerProperties;
         this.clock = clock;
+        this.jobService = jobService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.transactionTemplate.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
     }
@@ -106,10 +110,11 @@ public class WorkerDetectionService {
 
     /**
      * 소속 Job을 잠근 뒤 현재 활성 Attempt의 만료 여부를 서버 시각으로 재판정한다.
-     * 반환값과 로그는 만료 후보 관측이며 소유권 회수·EXPIRED 전이·재시도 예약은 아직 수행하지 않는다.
+     * 만료 전이와 재시도 예약 및 Job 집계를 함께 확정한다. 현재 참조와 Worker 슬롯은 유지한다.
+     * 취소 중이면 예산 소비 없이 취소하고 일반 복구는 렌더 실패와 같은 예산을 사용한다.
      */
     public boolean detectAttempt(long attemptId) {
-        return Boolean.TRUE.equals(transactionTemplate.execute(transaction -> {
+        AttemptObservation observation = transactionTemplate.execute(transaction -> {
             List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
             Job job = jobIds.isEmpty() ? null : jobRepository.findByIdForUpdate(jobIds.getFirst()).orElse(null);
             TaskAttempt attempt = taskAttemptRepository.findById(attemptId).orElse(null);
@@ -120,16 +125,28 @@ public class WorkerDetectionService {
                     && task != null && task.getStatus() == TaskStatus.RUNNING
                     && Long.valueOf(attemptId).equals(task.getCurrentAttemptId()) && attempt.isActive()
                     && !attempt.getLeaseExpiresAt().isAfter(now);
-            // 여기서는 후보만 기록한다. 소유권 회수와 재시도 전이는 후속 복구 기능의 책임이다.
-            log.atInfo().addKeyValue("event", "attempt_detection").addKeyValue("observed_at", now)
-                    .addKeyValue("result", detected ? "expired_candidate" : "skipped")
-                    .addKeyValue("job_id", job == null ? null : job.getId())
-                    .addKeyValue("task_id", task == null ? null : task.getId())
-                    .addKeyValue("attempt_id", attemptId)
-                    .addKeyValue("worker_id", attempt == null ? null : attempt.getWorkerId())
-                    .addKeyValue("lease_expires_at", attempt == null ? null : attempt.getLeaseExpiresAt())
-                    .log("Attempt 만료 검사");
-            return detected;
-        }));
+            if (detected) {
+                attempt.expire(now);
+                if (job.getStatus() == JobStatus.CANCELLING) {
+                    task.cancel(now);
+                } else {
+                    task.fail(true, now, TaskRetryPolicy.availableAt(task.getRetryCount(), now));
+                }
+                jobService.aggregateJobStatus(job.getId());
+            }
+            return new AttemptObservation(detected, now, job == null ? null : job.getId(),
+                    task == null ? null : task.getId(), attempt == null ? null : attempt.getWorkerId(),
+                    attempt == null ? null : attempt.getLeaseExpiresAt());
+        });
+        // 커밋 후 기록하여 롤백된 전이가 복구 성공으로 집계되지 않게 한다.
+        log.atInfo().addKeyValue("event", "attempt_detection").addKeyValue("observed_at", observation.observedAt())
+                .addKeyValue("result", observation.recovered() ? "recovered" : "skipped")
+                .addKeyValue("job_id", observation.jobId()).addKeyValue("task_id", observation.taskId())
+                .addKeyValue("attempt_id", attemptId).addKeyValue("worker_id", observation.workerId())
+                .addKeyValue("lease_expires_at", observation.leaseExpiresAt()).log("Attempt 만료 복구 검사");
+        return observation.recovered();
     }
+
+    private record AttemptObservation(boolean recovered, Instant observedAt, Long jobId, Long taskId,
+                                      Long workerId, Instant leaseExpiresAt) {}
 }

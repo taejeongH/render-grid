@@ -59,7 +59,8 @@ public class TaskCancellationService {
     /**
      * 같은 Worker와 현재 Attempt의 중단 확인을 받아 Task·Attempt 취소와 Job 집계를 함께 확정한다.
      * 중단 확인은 실행 권한 갱신이 아니므로 Lease가 만료되어도 허용한다.
-     * 이미 수락한 확인은 최초 종료 시각을 유지하며, 교체된 Attempt나 취소 문맥이 아닌 요청은 거부한다.
+     * 이미 수락한 확인과 만료 취소 복구 뒤의 늦은 확인은 최초 상태와 종료 시각을 유지한다.
+     * 교체된 Attempt나 취소 문맥이 아닌 요청은 거부한다.
      */
     @Transactional
     public void confirm(long attemptId, long workerId) {
@@ -71,7 +72,8 @@ public class TaskCancellationService {
         if (!attempt.getWorkerId().equals(workerId) || !Long.valueOf(attemptId).equals(task.getCurrentAttemptId())) {
             throw invalidOwnership();
         }
-        if (attempt.getStatus() == AttemptStatus.CANCELLED && task.getStatus() == TaskStatus.CANCELLED
+        if ((attempt.getStatus() == AttemptStatus.CANCELLED || attempt.getStatus() == AttemptStatus.EXPIRED)
+                && task.getStatus() == TaskStatus.CANCELLED
                 && (job.getStatus() == JobStatus.CANCELLING || job.getStatus() == JobStatus.CANCELLED)) return;
         if (job.getStatus() != JobStatus.CANCELLING || task.getStatus() != TaskStatus.RUNNING || !attempt.isActive()) {
             throw invalidOwnership();
