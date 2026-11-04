@@ -103,7 +103,7 @@ erDiagram
 
 시각은 PostgreSQL `TIMESTAMP WITH TIME ZONE`과 Java `Instant`로 저장한다. Worker 상태는 `IDLE`, `BUSY`, `OFFLINE`을 허용하며 기본값은 지정하지 않는다. 가용 슬롯은 0~1, CPU 사용률은 0~100, 가용 메모리는 0 이상이다. 상태·자원 제약은 V2 마이그레이션에서 추가하며 기존 임의 상태값은 자동 변환하지 않는다.
 
-V6 마이그레이션은 Worker 상태 제약에 `OFFLINE`을 추가한다. TaskAttempt의 `EXPIRED`는 후속 #52에서 구현할 상태이며 V6에는 포함하지 않는다. Worker 무응답과 Attempt 권한 만료의 판정은 [상태 모델](state-model.md#worker-장애-복구-2차)을 따른다.
+V6 마이그레이션은 Worker 상태 제약에 `OFFLINE`을 추가한다. V7 마이그레이션은 TaskAttempt 상태 제약에 `EXPIRED`를 추가한다. 기존 Attempt 이력과 현재 참조는 변경하지 않는다. Worker 무응답과 Attempt 권한 만료의 판정은 [상태 모델](state-model.md#worker-장애-복구-2차)을 따른다.
 
 NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`와 `TASK.retry_available_at`, Attempt 오류 정보(`failure_reason`, `error_message`)와 실행 관측 정보(`execution_duration_millis`, `process_exit_code`, `execution_reported_at`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
 

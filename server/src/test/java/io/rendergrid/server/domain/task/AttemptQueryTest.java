@@ -25,6 +25,7 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -69,6 +70,15 @@ class AttemptQueryTest {
                 .andExpect(jsonPath("$.items[0].errorMessage").value("실행 실패"))
                 .andExpect(jsonPath("$.totalElements").value(4));
         verify(taskAttemptRepository).findByTaskId(2L, PageRequest.of(1, 2, Sort.by(Sort.Direction.DESC, "attemptNumber")));
+    }
+
+    @Test
+    void exposesExpiredHistoryWithoutReplacingDiagnostics() throws Exception {
+        TaskAttempt attempt = taskAttemptRepository.findById(3L).orElseThrow();
+        ReflectionTestUtils.setField(attempt, "status", AttemptStatus.EXPIRED);
+        mockMvc.perform(get("/api/v1/jobs/1/tasks/2/attempts"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].status").value("EXPIRED"))
+                .andExpect(jsonPath("$.items[0].errorMessage").value("실행 실패"));
     }
 
     @Test
