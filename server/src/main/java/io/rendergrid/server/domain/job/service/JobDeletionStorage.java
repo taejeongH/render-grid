@@ -23,6 +23,10 @@ public class JobDeletionStorage {
         outputsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize();
     }
 
+    /**
+     * 기록된 상대 경로만 저장소 내부에서 삭제하고 없는 대상은 정리 완료로 취급한다.
+     * 저장소 루트 삭제와 부모 링크 통과를 막고 대상 트리 안의 링크도 따라가지 않는다.
+     */
     public void delete(String storageKind, String relativePath) throws IOException {
         Path root = switch (storageKind) {
             case "PROJECT" -> projectsDirectory;
@@ -53,6 +57,9 @@ public class JobDeletionStorage {
         });
     }
 
+    /**
+     * 삭제할 Attempt에 연결된 미완성 로그만 찾아 재시도 가능한 정리 목록에 포함시킨다.
+     */
     public List<String> temporaryLogs(long attemptId) throws IOException {
         Path logs = outputsDirectory.resolve("attempt-logs");
         try (var files = Files.newDirectoryStream(logs, attemptId + "-*.tmp")) {

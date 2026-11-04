@@ -37,6 +37,11 @@ public class JobDeletionService {
         transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
+    /**
+     * 종료 Job의 DB 삭제와 파일 정리를 별도 트랜잭션으로 순서대로 실행한다.
+     * DB 삭제와 함께 정리 목록을 먼저 영속화하므로 파일 삭제 실패 후 같은 요청으로 정리를 재개할 수 있다.
+     * 이미 없는 Job도 남아 있는 정리 목록은 처리하며 기존 트랜잭션 안에서는 호출하지 않는다.
+     */
     @Transactional(propagation = Propagation.NEVER)
     public void delete(long jobId) throws IOException {
         if (jobId <= 0) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
@@ -53,6 +58,11 @@ public class JobDeletionService {
         } catch (UncheckedIOException failure) { throw failure.getCause(); }
     }
 
+    /**
+     * Project 다음 Job 순서로 잠그고 최신 종료 상태를 확인한 뒤 참조 그래프를 삭제한다.
+     * Attempt 결과·로그·임시 로그와 확정 결과 경로를 정리 목록에 남긴다.
+     * 다른 Job이 참조하지 않는 마지막 Project만 함께 삭제하며 파일 삭제는 이후 단계로 미룬다.
+     */
     private void deleteDatabase(long jobId) {
         Job candidate = jobRepository.findById(jobId).orElse(null);
         if (candidate == null) return;

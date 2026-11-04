@@ -22,6 +22,7 @@ def integer(value, label, minimum=1):
     return value
 
 
+# 시간대가 있는 기록만 허용해 서로 다른 실행 환경의 시각 차이가 지표에 섞이지 않게 한다.
 def timestamp(value, label):
     if value is None:
         return None
@@ -34,6 +35,7 @@ def timestamp(value, label):
     return result
 
 
+# 미수집 시각은 추정하지 않고 null로 유지하며 역전된 시간은 입력 오류로 구분한다.
 def seconds(start, end, label):
     if start is None or end is None:
         return None
@@ -46,6 +48,7 @@ def check_status(value, allowed, label):
     require(isinstance(value, str) and value in allowed, f'알 수 없는 {label} 상태입니다.')
 
 
+# 행 ID 중복과 필수 필드 누락을 거부해 불완전한 스냅샷을 정상 측정으로 해석하지 않는다.
 def rows(snapshot, table, fields):
     require(table in snapshot and isinstance(snapshot[table], list),
             f'{table}: 행 배열이 필요합니다.')
@@ -59,6 +62,7 @@ def rows(snapshot, table, fields):
     return result
 
 
+# 스냅샷의 참조·상태·시간 순서를 검증한 뒤 관측 가능한 시간만 계산한다. DB나 서버 상태는 바꾸지 않는다.
 def analyze(snapshot, job_id):
     require(isinstance(snapshot, dict), '입력 최상위는 객체여야 합니다.')
     integer(job_id, 'job_id')
@@ -123,6 +127,7 @@ def analyze(snapshot, job_id):
         }
         attempt_metrics.append(metric)
         groups.setdefault(attempt['task_id'], []).append((attempt, assigned, attempt_finished))
+    # 이전 종료부터 다음 할당까지는 Backoff와 대기 시간이 합쳐진 값이다. 기록에 없는 구성 요소는 추정하지 않는다.
     gaps = []
     for task in selected_tasks.values():
         require(task['status'] == 'PENDING' or task['status'] == 'CANCELLED'

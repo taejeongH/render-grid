@@ -27,6 +27,7 @@ class Verification:
     def save(self, name, value):
         (self.root / name).write_text(json.dumps(value, ensure_ascii=False, indent=2), encoding='utf-8')
 
+    # 예상 HTTP 상태를 검사하고 인증 값·본문을 제외한 요청 사건만 기록한다.
     def api(self, path, data=None, method=None, expected=200, worker=None, raw=False, content_type=None):
         headers = {}
         if worker is not None or '/internal/' in path:
@@ -82,6 +83,7 @@ class Verification:
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="mvp.zip"\r\nContent-Type: application/zip\r\n\r\n').encode() + archive.getvalue() + f'\r\n--{boundary}--\r\n'.encode()
         return self.api('/projects', body, expected=201, content_type=f'multipart/form-data; boundary={boundary}')['id']
 
+    # 미리보기 전후 원본 바이트와 성공 프레임 ZIP의 해시를 비교해 변환으로 원본이 바뀌지 않았는지 검사한다.
     def outputs(self, job, count):
         outputs = self.api(f'/jobs/{job}/outputs')
         assert len(outputs) == count, outputs
@@ -101,6 +103,7 @@ class Verification:
             assert sorted(hashlib.sha256(output_zip.read(name)).hexdigest() for name in output_zip.namelist()) == sorted(hashes.values())
         return hashes
 
+    # 실제 Worker의 정상 렌더·영구 오류·자동 재시도·수동 재실행을 검증하고 단계별 증거를 저장한다.
     def run(self):
         project = self.upload()
         summary = {'projectId': project, 'realWorkerJobs': {}, 'sha256': {}}
@@ -150,6 +153,7 @@ class Verification:
         self.save('mvp-summary.json', summary)
         self.cancel()
 
+    # 실제 두 Worker의 Blender 실행을 확인한 뒤 취소와 프로세스 중단 확인 및 슬롯 제한을 검사한다.
     def cancel(self):
         summary = json.loads((self.root / 'mvp-summary.json').read_text(encoding='utf-8'))
         project = summary['projectId']
@@ -180,6 +184,8 @@ class Verification:
         self.save('mvp-summary.json', summary)
         print('실제 Worker 2개 슬롯·프로세스 제한·취소 확인 통과', flush=True)
 
+    # 같은 실행 주기의 연속 Attempt 간격이 최소 Backoff보다 짧지 않은지만 확인한다.
+    # 할당 대기 시간이 포함되므로 정확한 jitter 값이나 순수 Backoff를 측정한 것으로 해석하지 않는다.
     def check_backoff(self, attempts):
         from datetime import datetime
         ordered = sorted(attempts, key=lambda a: a['attemptNumber'])
@@ -193,6 +199,7 @@ class Verification:
             gaps.append({'attemptNumber': following['attemptNumber'], 'seconds': seconds, 'minimumSeconds': minimum})
         self.save('retry-gaps.json', gaps)
 
+    # 검증 전용 실행 파일의 실패 주입으로 부분 완료·예산 소진·성공 보존과 수동 재실행을 검사한다.
     def lifecycle(self):
         summary = json.loads((self.root / 'mvp-summary.json').read_text(encoding='utf-8'))
         project = summary['projectId']
@@ -256,6 +263,7 @@ exec /opt/blender/blender "$@"
         self.save('mvp-summary.json', summary)
         print('실제 Worker: 취소 후 성공 결과·ZIP 보존 통과', flush=True)
 
+    # 실제 Worker를 멈추고 명시적 HTTP 호출로 동시 할당·중복 제출·취소 경합의 계약을 검사한다.
     def protocol(self):
         summary = json.loads((self.root / 'mvp-summary.json').read_text(encoding='utf-8'))
         project = summary['projectId']
@@ -325,6 +333,7 @@ exec /opt/blender/blender "$@"
         self.compose('start', 'worker-1', 'worker-2')
         print('HTTP 프로토콜 실험: 동시 claim·슬롯·중복 제출·다른 Worker·취소 후 제출 거부 통과', flush=True)
 
+    # 공유 프로젝트 보존과 마지막 참조 정리 및 같은 삭제 재전송을 실제 저장 파일과 대조한다.
     def deletion(self):
         summary = json.loads((self.root / 'mvp-summary.json').read_text(encoding='utf-8'))
         job = summary['realWorkerJobs']['exr']
@@ -353,6 +362,8 @@ exec /opt/blender/blender "$@"
         self.save('mvp-summary.json', summary)
         print('실제 삭제: 원본·캐시·로그 정리, 공유·미사용 프로젝트 보존, 마지막 참조 삭제 통과', flush=True)
 
+    # 실제 Worker를 강제 종료해 만료 권한의 제출 거부를 확인하는 MVP 기준선 실험이다.
+    # 자동 복구 미구현을 전제로 하므로 후속 복구 구현의 합격 테스트로 사용하지 않는다.
     def expiry(self):
         from datetime import datetime, timezone
         summary = json.loads((self.root / 'mvp-summary.json').read_text(encoding='utf-8'))
@@ -384,6 +395,7 @@ exec /opt/blender/blender "$@"
         self.save('mvp-summary.json', summary)
         print('실제 Worker SIGKILL: Lease 만료·오래된 결과/갱신 거부·자동 복구 없음 통과', flush=True)
 
+    # 재생성 후 이미 확정된 결과 해시와 MVP 미완료 상태가 유지되는지 기존 요약으로 비교한다.
     def preserved(self):
         summary = json.loads((self.root / 'mvp-summary.json').read_text(encoding='utf-8'))
         self.api(f'/projects/{summary["projectId"]}')

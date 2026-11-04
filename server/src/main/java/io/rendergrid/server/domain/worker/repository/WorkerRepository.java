@@ -20,6 +20,7 @@ public interface WorkerRepository extends JpaRepository<Worker, Long> {
                 and coalesce(worker.lastHeartbeatAt, worker.createdAt) <= :cutoff
             order by worker.id
             """)
+    // 최초 Heartbeat 전에는 등록 시각을 사용하며 잠금 후 재검사를 위한 후보 ID만 반환한다.
     List<Long> findUnresponsiveIds(@Param("afterId") long afterId, @Param("cutoff") Instant cutoff, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

@@ -42,6 +42,12 @@ public class TaskFailureService {
         this.clock = clock;
     }
 
+    /**
+     * 현재 Worker의 실패를 Job 잠금 아래 확정하고 재시도 예약 또는 최종 실패를 반영한다.
+     * 같은 현재 Attempt의 동일 실패 재전송은 종료 후에도 성공하되 예산과 최초 종료 시각은 유지한다.
+     * 영구 오류는 재시도하지 않고 그 외에는 10·20·40초에 0~20% jitter를 더한다.
+     * 집계가 끝난 시점에도 Lease가 유효해야 변경을 커밋하며 Worker 슬롯은 후속 Heartbeat가 보고한다.
+     */
     @Transactional
     public void fail(long attemptId, long workerId, FailAttemptRequest request) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
@@ -53,6 +59,7 @@ public class TaskFailureService {
             throw invalidOwnership();
         }
         if (attempt.getStatus() == AttemptStatus.FAILED) {
+            // 종료 후 재전송은 유효 Lease를 다시 요구하지 않되 최초 실패와 같아야 한다.
             requireSameFailure(attempt, request);
             return;
         }
@@ -68,9 +75,14 @@ public class TaskFailureService {
         attempt.fail(request.failureReason(), request.errorMessage(), now);
         task.fail(!PERMANENT_FAILURES.contains(request.failureReason()), now, availableAt);
         jobService.aggregateJobStatus(job.getId());
+        // 집계 중 만료되었다면 Attempt 종료와 재시도 예산·예약도 같은 트랜잭션에서 롤백한다.
         if (!attempt.getLeaseExpiresAt().isAfter(clock.instant())) throw invalidOwnership();
     }
 
+    /**
+     * 실패·부분 완료 Job의 최종 실패 Task만 새 실행 주기로 되돌린다.
+     * 성공 결과와 이전 Attempt 이력은 보존하고 현재 참조·자동 재시도 예산·예약을 초기화한다.
+     */
     @Transactional
     public void retry(long jobId) {
         Job job = jobRepository.findByIdForUpdate(jobId)
@@ -85,6 +97,9 @@ public class TaskFailureService {
         jobService.aggregateJobStatus(jobId);
     }
 
+    /**
+     * 이미 보관한 진단과 다른 실패 요청으로 최초 오류 정보가 덮어써지는 것을 막는다.
+     */
     private void requireSameFailure(TaskAttempt attempt, FailAttemptRequest request) {
         if (!Objects.equals(attempt.getFailureReason(), request.failureReason())
                 || !Objects.equals(attempt.getErrorMessage(), request.errorMessage())) {

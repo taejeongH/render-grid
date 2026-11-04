@@ -5,6 +5,7 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
 import tools.jackson.databind.JsonNode;
 
+// Worker 이름과 보고된 자원의 범위를 검증하되 미수집 자원은 null로 허용한다.
 public record RegisterWorkerRequest(String name, Integer cpuCores, Long memoryBytes) {
     public RegisterWorkerRequest {
         if (name == null || name.isBlank() || name.length() > 255 || name.chars().anyMatch(Character::isISOControl)
@@ -13,6 +14,9 @@ public record RegisterWorkerRequest(String name, Integer cpuCores, Long memoryBy
         }
     }
 
+    /**
+     * Worker 이름과 선택적 자원 값의 JSON 타입을 확인해 등록 입력을 만든다.
+     */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static RegisterWorkerRequest fromJson(JsonNode input) {
         if (!input.isObject() || input.get("name") == null || !input.get("name").isString()
@@ -24,6 +28,9 @@ public record RegisterWorkerRequest(String name, Integer cpuCores, Long memoryBy
                 input.get("memoryBytes") == null || input.get("memoryBytes").isNull() ? null : input.get("memoryBytes").longValue());
     }
 
+    /**
+     * 미수집 자원은 허용하되 값이 있으면 요청 필드의 정수 타입과 표현 범위를 검사한다.
+     */
     private static boolean optionalInteger(JsonNode value, boolean intValue) {
         return value == null || value.isNull() || (value.isIntegralNumber() && (intValue ? value.canConvertToInt() : value.canConvertToLong()));
     }

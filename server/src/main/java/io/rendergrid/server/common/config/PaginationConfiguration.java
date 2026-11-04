@@ -27,6 +27,9 @@ public class PaginationConfiguration implements WebMvcConfigurer {
             setMaxPageSize(100);
         }
 
+        /**
+         * 프레임워크가 잘못된 페이지 값을 기본값으로 보정하기 전에 API 입력을 엄격히 검사한다.
+         */
         @Override
         public Pageable resolveArgument(MethodParameter parameter, ModelAndViewContainer container,
                                         NativeWebRequest request, WebDataBinderFactory binderFactory) {
@@ -35,6 +38,9 @@ public class PaginationConfiguration implements WebMvcConfigurer {
             return super.resolveArgument(parameter, container, request, binderFactory);
         }
 
+        /**
+         * page·size의 중복 값, 비정수 표현, 범위 초과를 잘못된 요청으로 거부한다.
+         */
         private void validateParameter(NativeWebRequest request, String name, int minimum, int maximum) {
             String[] values = request.getParameterValues(name);
             if (values == null) return;

@@ -41,6 +41,9 @@ public class AttemptQueryService {
         logsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize().resolve("attempt-logs");
     }
 
+    /**
+     * 요청 Job에 속한 Task인지 확인한 뒤 실행 주기를 가로질러 누적 시도 순번의 역순으로 조회한다.
+     */
     public PageResponse<AttemptResponse> getAttempts(long jobId, long taskId, Pageable pageable) {
         validateTask(jobId, taskId);
         return PageResponse.from(taskAttemptRepository.findByTaskId(taskId,
@@ -48,6 +51,10 @@ public class AttemptQueryService {
                 .map(AttemptResponse::from));
     }
 
+    /**
+     * Job·Task·Attempt 소속을 검증하고 원본을 변경하지 않은 채 최근 최대 64 KiB를 반환한다.
+     * 앞부분이 잘리면 UTF-8 연속 바이트를 건너뛰며 아직 보관하지 않은 로그는 별도 오류로 구분한다.
+     */
     public LogResponse getLog(long jobId, long taskId, long attemptId) throws IOException {
         if (attemptId <= 0) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         validateTask(jobId, taskId);
@@ -70,6 +77,9 @@ public class AttemptQueryService {
         }
     }
 
+    /**
+     * 다른 Job의 Task 이력을 요청한 경우 해당 Job의 Task가 없는 것으로 처리한다.
+     */
     private void validateTask(long jobId, long taskId) {
         if (jobId <= 0 || taskId <= 0) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         if (!jobRepository.existsById(jobId)) throw new BusinessException(JobErrorCode.JOB_NOT_FOUND);

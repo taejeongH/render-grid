@@ -13,6 +13,7 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.image_settings.media_type = "IMAGE"
 scene.render.image_settings.color_mode = "RGBA"
 scene.render.image_settings.color_depth = "8"
+# 표시용 변환은 원본 EXR의 저장이나 AOV 변경을 하지 않고 새 PNG만 생성한다.
 image = bpy.data.images.load(source, check_existing=False)
 # 다중 레이어는 size가 0이어도 기본 Combined 버퍼를 저장할 수 있다.
 image.save_render(target, scene=scene)

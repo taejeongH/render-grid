@@ -64,6 +64,10 @@ public class Job {
         this.finishedAt = finishedAt;
     }
 
+    /**
+     * 대기·실행 Job을 취소 진행 상태로 바꿔 이후 할당을 차단한다.
+     * Task 취소와 중단 확인 대기는 호출 서비스가 처리한다.
+     */
     public void requestCancellation() {
         if (status != JobStatus.PENDING && status != JobStatus.RUNNING) {
             throw new IllegalStateException("대기 또는 실행 중인 Job만 취소를 시작할 수 있습니다.");
@@ -71,6 +75,10 @@ public class Job {
         status = JobStatus.CANCELLING;
     }
 
+    /**
+     * Task 집계가 계산한 다음 상태를 허용된 Job 전이표에 맞춰 반영한다.
+     * 최초 시작 시각은 보존하고 수동 재실행 시 종료 시각만 해제한다.
+     */
     public void aggregateStatus(TaskCounts taskCounts, Instant changedAt) {
         JobStatus nextStatus = taskCounts.aggregate(status);
         if (nextStatus == status) return;

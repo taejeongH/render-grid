@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { request } from './api'
 
+// 같은 조회 경로의 마지막 성공 데이터를 유지하며 보이는 탭에서만 주기 조회한다.
 export function usePolling<T>(path: string) {
   const [data, setData] = useState<T>()
   const [error, setError] = useState('')
@@ -14,6 +15,7 @@ export function usePolling<T>(path: string) {
     let pendingRefresh = false
     async function load() {
       if (disposed || document.hidden) return
+      // 진행 중 수동 갱신은 하나로 모아 현재 요청이 끝난 뒤 실행한다.
       if (controller) {
         pendingRefresh = true
         return
@@ -22,6 +24,7 @@ export function usePolling<T>(path: string) {
       setLoading(true)
       try {
         const result = await request<T>(path, { signal: controller.signal })
+        // 경로 변경이나 탭 숨김으로 폐기한 응답이 새 화면의 데이터를 덮지 않게 한다.
         if (!disposed && !controller.signal.aborted) {
           setData(result)
           setError('')
@@ -38,6 +41,7 @@ export function usePolling<T>(path: string) {
         }
       }
     }
+    // 숨김 시 요청을 중단하고 복귀 시 기존 요청 정리가 끝난 뒤 즉시 새로 조회한다.
     function visibility() {
       if (document.hidden) controller?.abort()
       else {

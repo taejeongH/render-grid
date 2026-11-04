@@ -22,6 +22,7 @@ def json_request(base, path, data=None):
     return json.loads(request(base, path, payload, "application/json" if data is not None else None))
 
 
+# 예상 상태까지 제한 시간 안에 기다리고 다른 최종 실패 상태는 즉시 검증 실패로 처리한다.
 def wait_status(base, job_id, expected):
     deadline = time.monotonic() + 180
     while time.monotonic() < deadline:
@@ -62,6 +63,7 @@ def main():
     args.result_directory.mkdir(parents=True, exist_ok=True)
     assert b'<!doctype html>' in request(base, "/").lower(), "Vite HTML 응답이 없습니다."
     assert json_request(base, "/actuator/health")["status"] == "UP"
+    # 재기동 비교는 기존 요약의 결과 해시를 사용하며 새 Job을 생성하지 않는다.
     if args.check_preserved:
         summary = json.loads((args.result_directory / "summary.json").read_text(encoding="utf-8"))
         project = json_request(base, f'/api/v1/projects/{summary["projectId"]}')

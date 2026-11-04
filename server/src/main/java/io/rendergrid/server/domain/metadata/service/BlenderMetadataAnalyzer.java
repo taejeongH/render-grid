@@ -33,6 +33,11 @@ public class BlenderMetadataAnalyzer {
         this.resourceLoader = resourceLoader;
     }
 
+    /**
+     * 검증된 프로젝트 내부 blend를 별도 Blender 프로세스로 열어 Scene과 에셋 진단을 조회한다.
+     * 요청별 임시 공간으로 분석 결과를 분리하며 시간 초과·인터럽트에도 부모 프로세스를 종료한 뒤 정리한다.
+     * 진단은 Job 생성 전 안내 정보이며 Worker가 실제 렌더 입력을 다시 검사한다.
+     */
     public SceneMetadataResponse analyze(long projectId, String blendFile) throws IOException {
         ProjectBlendFile input = projectService.getProjectBlendFile(projectId, blendFile);
         Path root = renderGridProperties.analysisDirectory().toAbsolutePath().normalize();
@@ -84,6 +89,9 @@ public class BlenderMetadataAnalyzer {
         }
     }
 
+    /**
+     * Blender 출력의 제한된 앞부분을 내부 예외에 보존하고 공개 오류 응답과 분리한다.
+     */
     private static IOException processFailure(Path log, String message) throws IOException {
         // 분석 실패의 Blender 출력을 제한된 크기로 보존하며 HTTP 응답으로는 전달하지 않는다.
         try (var output = Files.newInputStream(log)) {
@@ -92,10 +100,13 @@ public class BlenderMetadataAnalyzer {
         }
     }
 
+    /**
+     * 자식에 종료를 요청하고 부모 종료를 기다린 뒤 인터럽트 상태를 복구한다.
+     */
     private static void stop(Process process) {
         process.descendants().forEach(ProcessHandle::destroyForcibly);
         process.destroyForcibly();
-        // 종료를 확인한 후에만 임시 파일을 정리한다. 인터럽트 상태는 호출부에 유지한다.
+        // 부모 프로세스의 종료를 확인한 뒤 임시 파일을 정리한다. 자식 종료 대기는 별도로 하지 않는다.
         boolean interrupted = false;
         while (process.isAlive()) {
             try { process.waitFor(); }
@@ -105,6 +116,9 @@ public class BlenderMetadataAnalyzer {
     }
 
     private record Workspace(Path path) implements AutoCloseable {
+        /**
+         * 분석 임시 파일을 자식부터 제거하며 복수 정리 실패를 함께 보존한다.
+         */
         @Override public void close() throws IOException {
             try (var files = Files.walk(path)) {
                 IOException failure = null;
@@ -119,6 +133,9 @@ public class BlenderMetadataAnalyzer {
             }
         }
 
+        /**
+         * 프로세스 종료 직후의 파일 핸들 해제 지연을 제한적으로 재시도하고 인터럽트 상태를 유지한다.
+         */
         private static void deleteFile(Path file) throws IOException {
             // Windows는 프로세스 종료 직후에도 로그 핸들 정리를 잠시 지연할 수 있다.
             IOException failure = null;

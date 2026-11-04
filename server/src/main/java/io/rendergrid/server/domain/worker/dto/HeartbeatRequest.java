@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import tools.jackson.databind.JsonNode;
 
+// 초기 단일 슬롯 정책과 활성 실행·가용 슬롯의 모순을 검사하고 전달 목록을 불변 복사한다.
 public record HeartbeatRequest(Integer availableSlots, Double cpuUsagePercent, Long memoryAvailableBytes,
                                List<Long> activeAttemptIds) {
     public HeartbeatRequest {
@@ -20,6 +21,9 @@ public record HeartbeatRequest(Integer availableSlots, Double cpuUsagePercent, L
         activeAttemptIds = List.copyOf(activeAttemptIds);
     }
 
+    /**
+     * 단일 슬롯 보고의 JSON 타입과 정수 범위를 검사한 뒤 자원·활성 실행 조합을 검증한다.
+     */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static HeartbeatRequest fromJson(JsonNode input) {
         JsonNode slots = input.get("availableSlots");

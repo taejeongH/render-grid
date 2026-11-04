@@ -12,6 +12,9 @@ public record ClaimTaskRequest(Long workerId) {
         }
     }
 
+    /**
+     * 숫자 문자열이나 소수를 Worker ID로 보정하지 않고 정수 타입과 표현 범위를 검사한다.
+     */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
     public static ClaimTaskRequest fromJson(JsonNode input) {
         JsonNode workerId = input.get("workerId");

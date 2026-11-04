@@ -18,6 +18,10 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class OutputValidator {
+    /**
+     * 파일 서명으로 PNG·EXR을 구분하고 기본 구조를 검사해 확정 가능한 형식을 반환한다.
+     * 픽셀 전체 디코딩이나 렌더 내용의 정확성은 검사하지 않으며 잘린 파일은 결과 형식 오류로 구분한다.
+     */
     public String validate(Path path) throws IOException {
         try (RandomAccessFile file = new RandomAccessFile(path.toFile(), "r")) {
             if (file.length() < 8) throw invalid();
@@ -36,6 +40,9 @@ public class OutputValidator {
         }
     }
 
+    /**
+     * PNG 헤더의 크기·색상 설정과 청크 범위·CRC 및 비어 있지 않은 IDAT와 마지막 IEND를 검사한다.
+     */
     private void validatePng(RandomAccessFile file) throws IOException {
         file.seek(8);
         boolean header = false;
@@ -83,6 +90,10 @@ public class OutputValidator {
         throw invalid();
     }
 
+    /**
+     * 지원하는 일반·다중 파트 스캔라인 EXR의 오프셋 표와 청크 범위를 검사한다.
+     * 파트별 청크의 겹침·빈틈·파일 경계 초과를 거부하며 압축 픽셀은 디코딩하지 않는다.
+     */
     private void validateExr(RandomAccessFile file) throws IOException {
         int version = littleInt(file);
         // Blender 기본 Render Output의 일반·다중 파트 스캔라인 EXR을 검사한다.
@@ -129,6 +140,9 @@ public class OutputValidator {
         }
     }
 
+    /**
+     * EXR 파트의 채널·압축·이미지 범위로 필요한 스캔라인 청크 수를 산출하고 선언값과 대조한다.
+     */
     private Part readPart(RandomAccessFile file, boolean multipart) throws IOException {
         Set<String> attributes = new HashSet<>();
         Integer minY = null;
@@ -189,6 +203,9 @@ public class OutputValidator {
         return new Part(minY, blockLines[compression], chunks);
     }
 
+    /**
+     * 손상된 EXR 속성명이 다음 영역까지 읽히지 않도록 종료 바이트와 길이 상한을 확인한다.
+     */
     private String string(RandomAccessFile file) throws IOException {
         StringBuilder value = new StringBuilder();
         for (int count = 0; count <= 255; count++) {
@@ -199,6 +216,9 @@ public class OutputValidator {
         throw invalid();
     }
 
+    /**
+     * EXR에 기록된 리틀 엔디언 정수를 파일의 읽기 순서에 맞춰 해석한다.
+     */
     private int littleInt(RandomAccessFile file) throws IOException { return Integer.reverseBytes(file.readInt()); }
     private BusinessException invalid() { return new BusinessException(OutputErrorCode.OUTPUT_INVALID); }
     private record Part(int minY, int blockLines, long chunks) {}

@@ -22,6 +22,10 @@ final class ProjectWorkspace {
 
     private ProjectWorkspace() {}
 
+    /**
+     * 서버에서 내려받은 ZIP도 로컬 작업 공간에서 다시 검증해 해제한다.
+     * 경로·링크·대소문자 충돌·실제 해제 크기·CRC를 검사하고 할당받은 blend가 실제 존재해야 실행한다.
+     */
     static Path extract(Path archive, Path directory, String blendFile) throws IOException {
         Files.createDirectory(directory);
         long expanded = 0;
@@ -84,6 +88,9 @@ final class ProjectWorkspace {
         return blendPath;
     }
 
+    /**
+     * 다운로드와 해제의 실제 복사량을 제한하고 인터럽트를 검사해 취소된 준비 작업을 중단한다.
+     */
     static long copy(InputStream input, OutputStream output, long limit, CRC32 crc) throws IOException {
         byte[] buffer = new byte[65536];
         long total = 0;
@@ -97,6 +104,9 @@ final class ProjectWorkspace {
         return total;
     }
 
+    /**
+     * 운영체제에 따라 의미가 바뀌는 예약 이름·상위 경로·특수 문자를 거부한다.
+     */
     private static void validateRelativePath(String name) throws IOException {
         for (String part : name.split("/", -1)) {
             if (part.isEmpty() || part.equals(".") || part.equals("..") || part.endsWith(".") || part.endsWith(" ")

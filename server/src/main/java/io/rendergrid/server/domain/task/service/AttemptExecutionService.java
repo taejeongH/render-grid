@@ -41,6 +41,10 @@ public class AttemptExecutionService {
         logsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize().resolve("attempt-logs");
     }
 
+    /**
+     * 현재 실행의 관측 정보만 저장하며 Task 상태나 Lease는 변경하지 않는다.
+     * 소유권 검사를 통과한 동일 보고는 최초 수신 시각을 유지하고, 내용이 바뀐 재전송은 거부한다.
+     */
     @Transactional
     public void report(long attemptId, long workerId, ExecutionReportRequest request) {
         TaskAttempt attempt = lockOwnedAttempt(attemptId, workerId);
@@ -54,6 +58,11 @@ public class AttemptExecutionService {
         attempt.recordExecution(request.durationMillis(), request.exitCode(), request.failureReason(), request.errorMessage(), clock.instant());
     }
 
+    /**
+     * Job 잠금을 유지한 트랜잭션에서 원본 로그를 복사하고 전송 후 소유권을 다시 검사한다.
+     * 같은 바이트의 재전송은 허용하되 기존 로그를 덮어쓰지 않는다.
+     * 저장 실패의 원인과 임시 파일 정리 실패를 함께 보존한다.
+     */
     @Transactional(rollbackFor = IOException.class)
     public void storeLog(long attemptId, long workerId, InputStream input) throws IOException {
         lockOwnedAttempt(attemptId, workerId);
@@ -76,6 +85,10 @@ public class AttemptExecutionService {
         Files.deleteIfExists(temporary);
     }
 
+    /**
+     * 먼저 소속 Job을 잠근 후 Worker·현재 참조·활성 상태와 서버 시각 기준 Lease를 검사한다.
+     * 종료된 실행의 관측 보고도 거부하며 취소 중인 Job에는 기록하지 않는다.
+     */
     private TaskAttempt lockOwnedAttempt(long attemptId, long workerId) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
         if (jobIds.isEmpty()) throw invalidOwnership();

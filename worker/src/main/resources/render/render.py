@@ -14,6 +14,7 @@ class RenderInputError(Exception):
         self.code = code
 
 
+# 할당받은 Scene과 프레임만 CPU로 실행하며 입력 오류를 재시도 분류에 사용할 진단 코드로 구분한다.
 def render(blend_file, project_root, scene_name, frame, output_root):
     bpy.ops.wm.open_mainfile(filepath=str(blend_file), load_ui=False)
     scene = bpy.data.scenes.get(scene_name)
@@ -62,6 +63,7 @@ def render(blend_file, project_root, scene_name, frame, output_root):
             "engine": scene.render.engine, "device": scene.cycles.device}
 
 
+# 진단 JSON과 원본 스택 로그를 함께 남기고 실패는 다시 발생시켜 Java가 프로세스 종료 코드도 관측하게 한다.
 arguments = sys.argv[sys.argv.index("--") + 1:]
 blend, root, scene_name, frame, output, report = arguments
 try:

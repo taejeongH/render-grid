@@ -57,6 +57,11 @@ public class OutputService {
         transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
+    /**
+     * 전송 전후의 짧은 트랜잭션에서 현재 소유권을 확인하고 검증한 파일을 Attempt별로 보관한다.
+     * 전송 중에는 Job 잠금을 풀어 Heartbeat를 허용하며 업로드 성공만으로 결과를 공개하지 않는다.
+     * 요청 임시 파일은 정리하되 원인 예외에 정리 실패를 함께 보존한다.
+     */
     public void upload(long attemptId, long workerId, InputStream input) throws IOException {
         transactionTemplate.executeWithoutResult(status -> lockOwned(attemptId, workerId));
         // 전송 중에는 Job 잠금을 해제해 Heartbeat의 Lease 갱신을 허용한다.
@@ -85,6 +90,11 @@ public class OutputService {
         }
     }
 
+    /**
+     * Job 잠금 아래 결과 파일을 검증하고 RenderOutput 등록·Task와 Attempt 완료·Job 집계를 함께 확정한다.
+     * 동일한 완료 재요청은 기존 결과를 반환하며 새 완료는 파일 검사와 집계 후에도 Lease가 유효해야 한다.
+     * DB 롤백 시 이미 보관한 파일은 재요청에 쓸 수 있도록 남긴다.
+     */
     @Transactional(rollbackFor = IOException.class)
     public CompleteOutputResponse complete(long attemptId, long workerId, CompleteOutputRequest request) throws IOException {
         Owned owned = lockOwned(attemptId, workerId);
@@ -113,6 +123,11 @@ public class OutputService {
         return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
     }
 
+    /**
+     * Job을 먼저 잠그고 Worker·현재 Attempt 참조를 확인해 결과 처리 권한을 판정한다.
+     * 이미 완료한 동일 현재 Attempt는 종료·Lease 만료 후에도 중복 응답을 허용한다.
+     * 새 결과 확정에는 실행 중 상태와 유효한 Lease를 모두 요구한다.
+     */
     private Owned lockOwned(long attemptId, long workerId) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
         if (jobIds.isEmpty()) throw invalidOwnership();

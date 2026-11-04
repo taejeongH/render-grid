@@ -23,6 +23,7 @@ export interface JobInput {
   endFrame: number
 }
 
+// 서버의 공개 오류 코드·메시지를 표시하고 네트워크·응답 파싱 실패를 구분한다.
 export async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response
   try {
@@ -45,6 +46,7 @@ export async function request<T>(path: string, options?: RequestInit): Promise<T
   }
 }
 
+// UI에서 요청 오류를 미리 안내하며 서버가 동일 업무 제한을 최종 검증한다.
 export function validateFrames(start: string, end: string): string | null {
   if (!/^-?\d+$/.test(start) || !/^-?\d+$/.test(end)) return '시작·종료 프레임을 정수로 입력해 주세요.'
   const startFrame = Number(start)
