@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.project.controller;
 
+import io.rendergrid.server.common.web.FileDownloadResponse;
 import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
 import io.rendergrid.server.domain.project.dto.ProjectResponse;
 import io.rendergrid.server.domain.project.service.ProjectService;
@@ -40,10 +41,7 @@ public class ProjectController {
     public ResponseEntity<Resource> downloadProjectArchive(@PathVariable long projectId) throws IOException {
         ProjectArchiveFile projectArchiveFile = projectService.getProjectArchive(projectId);
         Resource archiveResource = new FileSystemResource(projectArchiveFile.archivePath());
-        return ResponseEntity.ok().contentType(MediaType.parseMediaType("application/zip"))
-                .contentLength(archiveResource.contentLength())
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename(projectArchiveFile.fileName(), StandardCharsets.UTF_8).build().toString())
-                .body(archiveResource);
+        return FileDownloadResponse.attachment(archiveResource, MediaType.parseMediaType("application/zip"),
+                projectArchiveFile.fileName(), StandardCharsets.UTF_8);
     }
 }
