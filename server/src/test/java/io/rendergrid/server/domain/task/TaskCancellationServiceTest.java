@@ -1,12 +1,18 @@
 package io.rendergrid.server.domain.task;
 
+import io.rendergrid.server.domain.task.service.TaskAssignmentService;
+import io.rendergrid.server.domain.task.service.AttemptQueryService;
+import io.rendergrid.server.domain.task.service.TaskService;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
-import io.rendergrid.server.domain.task.controller.TaskCancellationController;
+import io.rendergrid.server.domain.task.controller.TaskController;
+import io.rendergrid.server.domain.task.controller.InternalTaskController;
+import io.rendergrid.server.domain.task.service.AttemptExecutionService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.task.entity.*;
 import io.rendergrid.server.domain.task.repository.*;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
@@ -65,7 +71,8 @@ class TaskCancellationServiceTest {
     }
 
     @Test void validatesHttpAndTerminalJobsWhileCancellationRepeatsAreAccepted() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new TaskCancellationController(service))
+        var mvc = MockMvcBuilders.standaloneSetup(new TaskController(mock(TaskService.class), mock(AttemptQueryService.class), mock(TaskFailureService.class), service),
+                new InternalTaskController(mock(TaskAssignmentService.class), mock(AttemptExecutionService.class), mock(TaskFailureService.class), service))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(post("/api/v1/jobs/0/cancel")).andExpect(status().isBadRequest());
         mvc.perform(post("/api/v1/jobs/11/cancel")).andExpect(status().isNotFound());
