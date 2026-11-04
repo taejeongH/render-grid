@@ -1,5 +1,20 @@
 import { expect, test } from '@playwright/test'
 
+test('실제 Worker 등록 이력과 현재 상태를 대시보드에 표시한다', async ({ page }, testInfo) => {
+  test.skip(!process.env.COMPOSE_WEB_URL, '전용 Compose URL이 필요합니다.')
+  const response = await page.request.get('/api/v1/workers')
+  expect(response.ok()).toBeTruthy()
+  const workers = await response.json() as { id: number; name: string; status: string }[]
+  expect(workers.length).toBeGreaterThanOrEqual(2)
+  await page.goto('/jobs')
+  const section = page.getByRole('region', { name: 'Worker 현황' })
+  const labels: Record<string, string> = { IDLE: '대기', BUSY: '작업 중', OFFLINE: '오프라인' }
+  for (const worker of workers) {
+    await expect(section.getByText(`${worker.name} #${worker.id} ${labels[worker.status]}`, { exact: true })).toBeVisible()
+  }
+  await page.screenshot({ path: testInfo.outputPath('compose-workers.png'), fullPage: true })
+})
+
 test('Compose 실제 업로드·분석·Job 생성과 렌더링을 검증한다', async ({ page }, testInfo) => {
   test.skip(!process.env.COMPOSE_WEB_URL || !process.env.COMPOSE_PROJECT_ZIP, '전용 Compose URL과 검증 ZIP이 필요합니다.')
   const errors: string[] = []

@@ -1,0 +1,2195 @@
+[
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.config.MetadataPropertiesTest",
+    "tests": "2",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.851",
+    "cases": [
+      {
+        "name": "rejectsMissingOrBlankScriptLocations()",
+        "classname": "io.rendergrid.server.common.config.MetadataPropertiesTest",
+        "time": "0.729"
+      },
+      {
+        "name": "bindsDefaultAndConfiguredScriptLocations()",
+        "classname": "io.rendergrid.server.common.config.MetadataPropertiesTest",
+        "time": "0.061"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.config.ProjectUploadConfigurationTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.007",
+    "cases": [
+      {
+        "name": "validatesPositiveLimitsAndUsesLongMultipartSizesWithDiskBuffering()",
+        "classname": "io.rendergrid.server.common.config.ProjectUploadConfigurationTest",
+        "time": "0.004"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.config.StorageInitializerTest",
+    "tests": "2",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.052",
+    "cases": [
+      {
+        "name": "preparesConfiguredDirectoriesAndReportsUnusablePath()",
+        "classname": "io.rendergrid.server.common.config.StorageInitializerTest",
+        "time": "0.043"
+      },
+      {
+        "name": "rejectsMissingStorageAndBlankExecutable()",
+        "classname": "io.rendergrid.server.common.config.StorageInitializerTest",
+        "time": "0.005"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.exception.GlobalExceptionHandlerTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "1.026",
+    "cases": [
+      {
+        "name": "treatsMultipartDiskFailuresAsInfrastructureErrors()",
+        "classname": "io.rendergrid.server.common.exception.GlobalExceptionHandlerTest",
+        "time": "0.889"
+      },
+      {
+        "name": "preservesFrameworkStatusAndHeadersWithTheCommonBody()",
+        "classname": "io.rendergrid.server.common.exception.GlobalExceptionHandlerTest",
+        "time": "0.075"
+      },
+      {
+        "name": "usesDomainErrorCodesWithTheCommonResponseFormat()",
+        "classname": "io.rendergrid.server.common.exception.GlobalExceptionHandlerTest",
+        "time": "0.017"
+      },
+      {
+        "name": "preservesBusinessCauseAndLogsItWithoutExposingInternalDetails()",
+        "classname": "io.rendergrid.server.common.exception.GlobalExceptionHandlerTest",
+        "time": "0.02"
+      },
+      {
+        "name": "retainsInfrastructureCauseAndCleanupFailureInServerLogs()",
+        "classname": "io.rendergrid.server.common.exception.GlobalExceptionHandlerTest",
+        "time": "0.021"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+    "tests": "28",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "2.291",
+    "cases": [
+      {
+        "name": "[1] endpoint = \"start\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.133"
+      },
+      {
+        "name": "[2] endpoint = \"execution\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.111"
+      },
+      {
+        "name": "[3] endpoint = \"log\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.037"
+      },
+      {
+        "name": "[4] endpoint = \"output\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.026"
+      },
+      {
+        "name": "[5] endpoint = \"complete\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.045"
+      },
+      {
+        "name": "[6] endpoint = \"fail\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.027"
+      },
+      {
+        "name": "[7] endpoint = \"cancelled\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.016"
+      },
+      {
+        "name": "[1] endpoint = \"start\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.031"
+      },
+      {
+        "name": "[2] endpoint = \"execution\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.057"
+      },
+      {
+        "name": "[3] endpoint = \"log\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.03"
+      },
+      {
+        "name": "[4] endpoint = \"output\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.041"
+      },
+      {
+        "name": "[5] endpoint = \"complete\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.076"
+      },
+      {
+        "name": "[6] endpoint = \"fail\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.056"
+      },
+      {
+        "name": "[7] endpoint = \"cancelled\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.047"
+      },
+      {
+        "name": "[1] endpoint = \"start\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.038"
+      },
+      {
+        "name": "[2] endpoint = \"execution\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.015"
+      },
+      {
+        "name": "[3] endpoint = \"log\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.018"
+      },
+      {
+        "name": "[4] endpoint = \"output\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.017"
+      },
+      {
+        "name": "[5] endpoint = \"complete\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.033"
+      },
+      {
+        "name": "[6] endpoint = \"fail\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.013"
+      },
+      {
+        "name": "[7] endpoint = \"cancelled\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.016"
+      },
+      {
+        "name": "[1] endpoint = \"start\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.018"
+      },
+      {
+        "name": "[2] endpoint = \"execution\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.022"
+      },
+      {
+        "name": "[3] endpoint = \"log\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.02"
+      },
+      {
+        "name": "[4] endpoint = \"output\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.013"
+      },
+      {
+        "name": "[5] endpoint = \"complete\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.023"
+      },
+      {
+        "name": "[6] endpoint = \"fail\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.021"
+      },
+      {
+        "name": "[7] endpoint = \"cancelled\"",
+        "classname": "io.rendergrid.server.common.web.AttemptWorkerIdHttpTest",
+        "time": "0.012"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.web.FileDownloadHttpTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "3.319",
+    "cases": [
+      {
+        "name": "preservesUtf8ProjectFilenameHeadersAndOriginalArchiveOnRepeatedDownloads()",
+        "classname": "io.rendergrid.server.common.web.FileDownloadHttpTest",
+        "time": "0.424"
+      },
+      {
+        "name": "preservesNotFoundAndStorageFailureResponsesWithoutAttachmentHeaders()",
+        "classname": "io.rendergrid.server.common.web.FileDownloadHttpTest",
+        "time": "0.056"
+      },
+      {
+        "name": "preservesPngAndExrHeadersAndOriginalBytesOnRepeatedDownloads()",
+        "classname": "io.rendergrid.server.common.web.FileDownloadHttpTest",
+        "time": "0.038"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.common.web.WorkerIdParserTest",
+    "tests": "22",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.026",
+    "cases": [
+      {
+        "name": "[1] workerId = \"1\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[2] workerId = \"01\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[3] workerId = \"00000000000000000000001\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[4] workerId = \"9223372036854775807\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[5] workerId = \"09223372036854775807\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[1] workerId = \"\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[2] workerId = \"0\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[3] workerId = \"000\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[4] workerId = \"-1\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[5] workerId = \"+1\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[6] workerId = \" 1\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[7] workerId = \"1 \"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[8] workerId = \" \"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[9] workerId = \"\\t\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[10] workerId = \"1\\n\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[11] workerId = \"1.0\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[12] workerId = \"abc\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[13] workerId = \"1a\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.0"
+      },
+      {
+        "name": "[14] workerId = \"١\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[15] workerId = \"１\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[16] workerId = \"9223372036854775808\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      },
+      {
+        "name": "[17] workerId = \"999999999999999999999999\"",
+        "classname": "io.rendergrid.server.common.web.WorkerIdParserTest",
+        "time": "0.001"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.job.JobApiTest",
+    "tests": "8",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.854",
+    "cases": [
+      {
+        "name": "usesPageableWithDefaultsAndFixedOrderingAndRejectsInvalidPagination()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.616"
+      },
+      {
+        "name": "returnsDetailedJobCounts()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.102"
+      },
+      {
+        "name": "acceptsSingleAndMaximumFrameRangesIncludingBoundaryFrames()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.017"
+      },
+      {
+        "name": "rejectsUnknownSceneProjectAndFileWithoutWriting()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.018"
+      },
+      {
+        "name": "returnsNotFoundForDetail()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.011"
+      },
+      {
+        "name": "createsInclusiveFramesWithInitialStateAndAllowsDiagnosticWarnings()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.015"
+      },
+      {
+        "name": "rollsBackTaskStorageFailureAndDoesNotExposeDetails()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.031"
+      },
+      {
+        "name": "rejectsInvalidFormatsAndRangesBeforeAnalysisOrWrites()",
+        "classname": "io.rendergrid.server.domain.job.JobApiTest",
+        "time": "0.037"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.job.JobDeletionHttpTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.112",
+    "cases": [
+      {
+        "name": "returnsEmpty204AndCommonErrorsWithoutLeakingInfrastructureDetails()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionHttpTest",
+        "time": "0.111"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+    "tests": "6",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.076",
+    "cases": [
+      {
+        "name": "deletesOnlyTargetTreeAndAcceptsMissingFiles()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+        "time": "0.006"
+      },
+      {
+        "name": "cleanupUsesStoredOriginalPreviewAndLogsAndPreservesOtherAttempts()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+        "time": "0.049"
+      },
+      {
+        "name": "cleanupIncludesAttemptWithoutConfirmedOutputOrLogDirectory()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+        "time": "0.002"
+      },
+      {
+        "name": "refusesParentLinksAndDeletesTargetLinkWithoutFollowingIt()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+        "time": "0.004"
+      },
+      {
+        "name": "rejectsRootAbsoluteAndEscapingPaths()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+        "time": "0.005"
+      },
+      {
+        "name": "cleanupEnumerationPropagatesPhysicalStorageFailure()",
+        "classname": "io.rendergrid.server.domain.job.JobDeletionStorageTest",
+        "time": "0.003"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.job.JobHttpTest",
+    "tests": "2",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "1.083",
+    "cases": [
+      {
+        "name": "routesExistingTaskUrlToTaskService()",
+        "classname": "io.rendergrid.server.domain.job.JobHttpTest",
+        "time": "0.025"
+      },
+      {
+        "name": "registersStrictPageableResolverInRealApplication()",
+        "classname": "io.rendergrid.server.domain.job.JobHttpTest",
+        "time": "0.038"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.job.JobStateTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.014",
+    "cases": [
+      {
+        "name": "cancellationWaitsForAllTasksAndPreservesSuccessfulProgress()",
+        "classname": "io.rendergrid.server.domain.job.JobStateTest",
+        "time": "0.0"
+      },
+      {
+        "name": "maintainsTimestampsAcrossRepeatedAggregationAndManualRetry()",
+        "classname": "io.rendergrid.server.domain.job.JobStateTest",
+        "time": "0.001"
+      },
+      {
+        "name": "rejectsEmptyJobsAndInvalidTransitions()",
+        "classname": "io.rendergrid.server.domain.job.JobStateTest",
+        "time": "0.001"
+      },
+      {
+        "name": "aggregatesEveryCombinationWithoutFinishingIncompleteJobs()",
+        "classname": "io.rendergrid.server.domain.job.JobStateTest",
+        "time": "0.007"
+      },
+      {
+        "name": "keepsRunningWhileAllTasksWaitForAutomaticRetry()",
+        "classname": "io.rendergrid.server.domain.job.JobStateTest",
+        "time": "0.0"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+    "tests": "8",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.239",
+    "cases": [
+      {
+        "name": "rejectsInvalidTimeoutSettings()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.002"
+      },
+      {
+        "name": "timesOutStopsProcessAndCleansWorkspace()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.162"
+      },
+      {
+        "name": "readsStructuredResultAndCleansWorkspace()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.017"
+      },
+      {
+        "name": "distinguishesInvalidBlendAndPreservesBlenderOutput()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.008"
+      },
+      {
+        "name": "missingConfiguredScriptFailsBeforeProcessStartAndCleansWorkspace()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.004"
+      },
+      {
+        "name": "missingExecutableRemainsIoFailureAndCleansWorkspace()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.007"
+      },
+      {
+        "name": "processFailureAndBrokenProtocolRemainInfrastructureFailures()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.026"
+      },
+      {
+        "name": "interruptedWaitStopsProcessAndPreservesInterrupt()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataAnalyzerTest",
+        "time": "0.01"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.metadata.MetadataApiTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.133",
+    "cases": [
+      {
+        "name": "delegatesSceneListRequestToAnalyzer()",
+        "classname": "io.rendergrid.server.domain.metadata.MetadataApiTest",
+        "time": "0.028"
+      },
+      {
+        "name": "returnsTimeoutAndInfrastructureErrorsWithoutExposingInternalDetails()",
+        "classname": "io.rendergrid.server.domain.metadata.MetadataApiTest",
+        "time": "0.016"
+      },
+      {
+        "name": "rejectsUnselectedPathsBeforeLoadingScriptOrStartingBlender()",
+        "classname": "io.rendergrid.server.domain.metadata.MetadataApiTest",
+        "time": "0.086"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.output.OutputHttpTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.129",
+    "cases": [
+      {
+        "name": "rejectsMissingAuthenticationMalformedHeadersAndFormat()",
+        "classname": "io.rendergrid.server.domain.output.OutputHttpTest",
+        "time": "0.024"
+      },
+      {
+        "name": "returnsBusinessErrorAndHidesInfrastructureFailure()",
+        "classname": "io.rendergrid.server.domain.output.OutputHttpTest",
+        "time": "0.019"
+      },
+      {
+        "name": "bindsBinaryUploadAndCompletionAndReturnsDocumentedResponses()",
+        "classname": "io.rendergrid.server.domain.output.OutputHttpTest",
+        "time": "0.085"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+    "tests": "10",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.867",
+    "cases": [
+      {
+        "name": "repeatedAndRestartedRequestsReuseDiskAndPreserveOriginal()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.25"
+      },
+      {
+        "name": "conversionFailureAndInvalidPngLeaveNoSuccessfulCacheAndAllowRetry()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.035"
+      },
+      {
+        "name": "concurrentFirstRequestsGenerateOnceAndAllReceiveCompletePng()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.032"
+      },
+      {
+        "name": "missingCorruptAndOldPolicyCachesAreRegenerated()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.047"
+      },
+      {
+        "name": "publicationFailureRemovesStagingAndAllowsRetry()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.035"
+      },
+      {
+        "name": "commitFailureClosesOpenedCacheAndPreservesCloseFailure()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.106"
+      },
+      {
+        "name": "deletedJobOrUnconfirmedOutputCannotUseEvenExistingCache()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.044"
+      },
+      {
+        "name": "changedConfirmationCannotExposeOldCache()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.055"
+      },
+      {
+        "name": "invalidCopiedPreviewKeepsBusinessContextAndRemovesStaging()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.097"
+      },
+      {
+        "name": "physicalStorageFailureIsNotTreatedAsCacheMiss()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "0.005"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+    "tests": "7",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.506",
+    "cases": [
+      {
+        "name": "streamsCachedExrPreviewAndClosesInputAfterResponse()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.019"
+      },
+      {
+        "name": "clientDisconnectClosesInputAndPreservesOriginal()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.227"
+      },
+      {
+        "name": "streamsPngDirectlyAndZipContainsOnlyConfirmedOriginals()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.015"
+      },
+      {
+        "name": "zipClosesEachOriginalAndStopsOpeningFilesAfterReadFailure()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.124"
+      },
+      {
+        "name": "reportsPreviewFailureWithoutBlockingOriginalAndMissingFilesDoNotReturnSuccessfulZip()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.049"
+      },
+      {
+        "name": "listsOnlyPublicMetadataAndDownloadsOriginalBytesRepeatedly()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.047"
+      },
+      {
+        "name": "emptyZipIsValidAndUnconfirmedFrameReturns404()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "time": "0.018"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.output.OutputQueryServiceTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.003",
+    "cases": [
+      {
+        "name": "validatesJobAndHidesUnconfirmedFrames()",
+        "classname": "io.rendergrid.server.domain.output.OutputQueryServiceTest",
+        "time": "0.003"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.output.OutputStorageReadTest",
+    "tests": "2",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.013",
+    "cases": [
+      {
+        "name": "refusesOriginalAndPreviewPathsThroughSymbolicLinks()",
+        "classname": "io.rendergrid.server.domain.output.OutputStorageReadTest",
+        "time": "0.006"
+      },
+      {
+        "name": "refusesPathsOutsideStorageAndMissingFiles()",
+        "classname": "io.rendergrid.server.domain.output.OutputStorageReadTest",
+        "time": "0.005"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.output.OutputValidatorTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.11",
+    "cases": [
+      {
+        "name": "validatesPngAndRejectsEmptySignatureOnlyTruncatedAndBadCrc()",
+        "classname": "io.rendergrid.server.domain.output.OutputValidatorTest",
+        "time": "0.018"
+      },
+      {
+        "name": "interruptedUploadKeepsOriginalCauseAndRemovesPartialFile()",
+        "classname": "io.rendergrid.server.domain.output.OutputValidatorTest",
+        "time": "0.061"
+      },
+      {
+        "name": "validatesScanlineAndMultipartExrAndRejectsMissingBlocksAndCorruptOffsets()",
+        "classname": "io.rendergrid.server.domain.output.OutputValidatorTest",
+        "time": "0.03"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.project.ProjectApiTest",
+    "tests": "7",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.346",
+    "cases": [
+      {
+        "name": "returnsSpecificCodesForArchiveValidationFailures()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.097"
+      },
+      {
+        "name": "doesNotRegisterInvalidProjectsAndReturnsStructuredErrors()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.039"
+      },
+      {
+        "name": "uploadsListsReadsAndDownloadsRetainedProject()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.039"
+      },
+      {
+        "name": "cleansFilesOnDatabaseWriteAndCommitFailures()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.058"
+      },
+      {
+        "name": "returns413ForSizeLimits()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.039"
+      },
+      {
+        "name": "distinguishesMissingAndInvalidFilenamesWithoutChangingValidation()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.029"
+      },
+      {
+        "name": "deniesArchiveAccessOutsideStorageWithoutExposingPaths()",
+        "classname": "io.rendergrid.server.domain.project.ProjectApiTest",
+        "time": "0.038"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.project.ProjectHttpTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.712",
+    "cases": [
+      {
+        "name": "doesNotRegisterDisconnectedMultipartUpload()",
+        "classname": "io.rendergrid.server.domain.project.ProjectHttpTest",
+        "time": "0.045"
+      },
+      {
+        "name": "returnsJson413ForServletFileAndRequestLimits()",
+        "classname": "io.rendergrid.server.domain.project.ProjectHttpTest",
+        "time": "0.016"
+      },
+      {
+        "name": "parsesRealMultipartAndDownloadsOriginalArchive()",
+        "classname": "io.rendergrid.server.domain.project.ProjectHttpTest",
+        "time": "0.035"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.project.ProjectStorageTest",
+    "tests": "25",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.2",
+    "cases": [
+      {
+        "name": "cleansPartialCopyOnTransferFailureWithoutHidingCause()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.01"
+      },
+      {
+        "name": "countsArchiveBytesEvenWhenReportedLengthIsWrong()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.002"
+      },
+      {
+        "name": "rejectsStoredPathsOutsideRoot()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.002"
+      },
+      {
+        "name": "enforcesArchiveExpandedAndEntryLimitsIncludingExactBoundaries()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.016"
+      },
+      {
+        "name": "rejectsCrcMismatchAndForgedExpandedSize()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.01"
+      },
+      {
+        "name": "rejectsDuplicateCaseCollisionsAndFileDirectoryConflicts()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.014"
+      },
+      {
+        "name": "isolatesConcurrentUploadsWithTheSameName()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.015"
+      },
+      {
+        "name": "supportsZip64ArchivesWithoutLargeTestFixtures()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.007"
+      },
+      {
+        "name": "rejectsLinksAndSpecialFiles()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.01"
+      },
+      {
+        "name": "preservesMalformedZipCauseAndStorageFailuresAsDifferentTypes()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.004"
+      },
+      {
+        "name": "[1] name = \"../escape.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.01"
+      },
+      {
+        "name": "[2] name = \"a/../../escape.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.005"
+      },
+      {
+        "name": "[3] name = \"/absolute.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.006"
+      },
+      {
+        "name": "[4] name = \"C:/escape.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.008"
+      },
+      {
+        "name": "[5] name = \"//server/share/file.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.003"
+      },
+      {
+        "name": "[6] name = \"a/../escape.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.006"
+      },
+      {
+        "name": "[7] name = \"a/./file.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.005"
+      },
+      {
+        "name": "[8] name = \"a//file.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.004"
+      },
+      {
+        "name": "[9] name = \"a/file.blend:ads\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.004"
+      },
+      {
+        "name": "[10] name = \"a/NUL.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.006"
+      },
+      {
+        "name": "[11] name = \"a/CON.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.005"
+      },
+      {
+        "name": "[12] name = \"a/trailing./file.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.004"
+      },
+      {
+        "name": "[13] name = \"a/trailing /file.blend\"",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.01"
+      },
+      {
+        "name": "retainsOriginalArchiveAndRelativeAssetsAcrossStorageRestart()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.007"
+      },
+      {
+        "name": "rejectsInvalidTruncatedEmptyAndBlendlessArchives()",
+        "classname": "io.rendergrid.server.domain.project.ProjectStorageTest",
+        "time": "0.011"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.project.service.ZipReadChannelTest",
+    "tests": "2",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.098",
+    "cases": [
+      {
+        "name": "preservesPositionAndSizeFailuresBeforeZipParsing()",
+        "classname": "io.rendergrid.server.domain.project.service.ZipReadChannelTest",
+        "time": "0.088"
+      },
+      {
+        "name": "keepsPhysicalReadFailuresSeparateFromZipFormatErrors()",
+        "classname": "io.rendergrid.server.domain.project.service.ZipReadChannelTest",
+        "time": "0.008"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.AttemptExecutionServiceTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.211",
+    "cases": [
+      {
+        "name": "rejectsWrongWorkerRevokedExpiredAndCancellingReportsWithoutMutating()",
+        "classname": "io.rendergrid.server.domain.task.AttemptExecutionServiceTest",
+        "time": "0.017"
+      },
+      {
+        "name": "bindsJsonBinaryAndHeadersThroughHttpAndHidesInternalErrors()",
+        "classname": "io.rendergrid.server.domain.task.AttemptExecutionServiceTest",
+        "time": "0.039"
+      },
+      {
+        "name": "storesImmutableLogAndPreservesOriginalOnRepeatConflictAndInterruptedUpload()",
+        "classname": "io.rendergrid.server.domain.task.AttemptExecutionServiceTest",
+        "time": "0.005"
+      },
+      {
+        "name": "recordsIdempotentlyWithoutCompletingOrRenewingAndRejectsConflictingReport()",
+        "classname": "io.rendergrid.server.domain.task.AttemptExecutionServiceTest",
+        "time": "0.004"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.AttemptQueryTest",
+    "tests": "8",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.237",
+    "cases": [
+      {
+        "name": "exposesExpiredHistoryWithoutReplacingDiagnostics()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.025"
+      },
+      {
+        "name": "distinguishesMissingAndEmptyLog()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.031"
+      },
+      {
+        "name": "rejectsCrossJobTaskAndCrossTaskAttempt()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.016"
+      },
+      {
+        "name": "readsUtf8TailWithoutChangingOriginalAndEscapesAsJsonText()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.11"
+      },
+      {
+        "name": "rejectsInvalidPagination()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.015"
+      },
+      {
+        "name": "refusesLogFileAndDirectorySymbolicLinks()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.01"
+      },
+      {
+        "name": "rejectsNonPositiveIdsBeforeQueryingRepositories()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.01"
+      },
+      {
+        "name": "returnsHistoryAndFixedDescendingOrder()",
+        "classname": "io.rendergrid.server.domain.task.AttemptQueryTest",
+        "time": "0.014"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.TaskApiTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.051",
+    "cases": [
+      {
+        "name": "rejectsInvalidPaginationBeforeAccessingRepositories()",
+        "classname": "io.rendergrid.server.domain.task.TaskApiTest",
+        "time": "0.01"
+      },
+      {
+        "name": "rejectsUnknownJobBeforeQueryingTasks()",
+        "classname": "io.rendergrid.server.domain.task.TaskApiTest",
+        "time": "0.01"
+      },
+      {
+        "name": "returnsOrderedTaskPageAtExistingJobUrl()",
+        "classname": "io.rendergrid.server.domain.task.TaskApiTest",
+        "time": "0.02"
+      },
+      {
+        "name": "returnsEmptyPageWithDefaultPagination()",
+        "classname": "io.rendergrid.server.domain.task.TaskApiTest",
+        "time": "0.008"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.TaskAssignmentHttpTest",
+    "tests": "4",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.863",
+    "cases": [
+      {
+        "name": "rejectsMalformedClaimInputsAndUnauthenticatedRequests()",
+        "classname": "io.rendergrid.server.domain.task.TaskAssignmentHttpTest",
+        "time": "0.087"
+      },
+      {
+        "name": "returnsClaimPayloadOrEmpty204AndNotFound()",
+        "classname": "io.rendergrid.server.domain.task.TaskAssignmentHttpTest",
+        "time": "0.021"
+      },
+      {
+        "name": "authenticatesEveryExecutionReportAndPreservesUserCommandBoundary()",
+        "classname": "io.rendergrid.server.domain.task.TaskAssignmentHttpTest",
+        "time": "0.049"
+      },
+      {
+        "name": "validatesStartHeaderAndReturnsOwnershipConflict()",
+        "classname": "io.rendergrid.server.domain.task.TaskAssignmentHttpTest",
+        "time": "0.061"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.TaskAssignmentServiceTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.13",
+    "cases": [
+      {
+        "name": "startRejectsExactLeaseBoundaryAndAcceptsOnlyStrictlyFutureLease()",
+        "classname": "io.rendergrid.server.domain.task.TaskAssignmentServiceTest",
+        "time": "0.013"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.TaskCancellationServiceTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.037",
+    "cases": [
+      {
+        "name": "validatesHttpAndTerminalJobsWhileCancellationRepeatsAreAccepted()",
+        "classname": "io.rendergrid.server.domain.task.TaskCancellationServiceTest",
+        "time": "0.028"
+      },
+      {
+        "name": "rejectsWrongWorkerReplacedAttemptAndNonCancellationWithoutChangingState()",
+        "classname": "io.rendergrid.server.domain.task.TaskCancellationServiceTest",
+        "time": "0.003"
+      },
+      {
+        "name": "expiredCancellationIsIdempotentAndDoesNotRestoreLeaseOrChangeDiagnostics()",
+        "classname": "io.rendergrid.server.domain.task.TaskCancellationServiceTest",
+        "time": "0.001"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+    "tests": "7",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.051",
+    "cases": [
+      {
+        "name": "permanentFailuresNeverRetryAndConflictingDuplicatesFail()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.004"
+      },
+      {
+        "name": "preservesExecutionDiagnosticsAndRejectsDifferentFailure()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.005"
+      },
+      {
+        "name": "validatesHttpAndReturnsDocumentedStatus()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.022"
+      },
+      {
+        "name": "retryResetsOnlyFailedTasksAndRejectsActiveJob()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.001"
+      },
+      {
+        "name": "capsAtFourExecutionsAndSchedulesExponentialJitterWithoutRenewingLease()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.002"
+      },
+      {
+        "name": "rejectsExpiredWrongWorkerRevokedCancellingAndInterruptedFailures()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.007"
+      },
+      {
+        "name": "acceptedFailureRemainsIdempotentAfterLeaseExpiryAndJobTermination()",
+        "classname": "io.rendergrid.server.domain.task.TaskFailureServiceTest",
+        "time": "0.001"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.worker.WorkerDetectionSchedulerTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.151",
+    "cases": [
+      {
+        "name": "scansAfterReadyAndRetriesStartupQueryFailureOnNextTick()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerDetectionSchedulerTest",
+        "time": "0.151"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.worker.WorkerHttpTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.679",
+    "cases": [
+      {
+        "name": "protectsAllInternalPathsButLeavesWorkerQueryAccessible()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerHttpTest",
+        "time": "0.042"
+      },
+      {
+        "name": "validatesConfigurationAndRedactsSecret()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerHttpTest",
+        "time": "0.001"
+      },
+      {
+        "name": "registersTwoWorkersAndAcceptsEmptyHeartbeatAndRejectsMalformedInputs()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerHttpTest",
+        "time": "0.056"
+      }
+    ]
+  },
+  {
+    "task": "server:test",
+    "name": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+    "tests": "8",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.029",
+    "cases": [
+      {
+        "name": "missingAttemptsAreRejectedAndUnreportedCurrentAttemptStillOccupiesSlot()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.003"
+      },
+      {
+        "name": "renewsCurrentLeaseAndRecordsResourcesAfterJobAndWorkerLocks()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.001"
+      },
+      {
+        "name": "rejectsInvalidResourcesAndSlotReportsAndUnknownWorker()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.01"
+      },
+      {
+        "name": "validatesDetectionConfigurationAndFreshnessAtBoundary()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.002"
+      },
+      {
+        "name": "returnsNullResourcesBeforeFirstHeartbeat()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.002"
+      },
+      {
+        "name": "rejectsExpiredBoundaryRevokedForeignAndFinishedAttemptsWithoutChangingLease()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.003"
+      },
+      {
+        "name": "sendsCancellationEvenWhenLeaseExpiredAndNeverForForeignOrRevokedAttempt()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.002"
+      },
+      {
+        "name": "rejectedOldExecutionKeepsSlotOccupiedAfterCurrentReferenceIsGone()",
+        "classname": "io.rendergrid.server.domain.worker.WorkerServiceTest",
+        "time": "0.003"
+      }
+    ]
+  },
+  {
+    "task": "worker:test",
+    "name": "io.rendergrid.worker.FailureReportingTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.79",
+    "cases": [
+      {
+        "name": "reportsInvalidExecutableAndCorruptArchiveAfterDiagnosticsWithoutSubmittingOutput()",
+        "classname": "io.rendergrid.worker.FailureReportingTest",
+        "time": "0.733"
+      },
+      {
+        "name": "cancellationBeforeStartConfirmsEvenWhenDiagnosticReportIsRejected()",
+        "classname": "io.rendergrid.worker.FailureReportingTest",
+        "time": "0.018"
+      },
+      {
+        "name": "workspaceCreationFailureStillReportsFailureAndPreservesOriginalCause()",
+        "classname": "io.rendergrid.worker.FailureReportingTest",
+        "time": "0.018"
+      }
+    ]
+  },
+  {
+    "task": "worker:test",
+    "name": "io.rendergrid.worker.ProjectWorkspaceTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.099",
+    "cases": [
+      {
+        "name": "rejectsSymbolicLinksAndCorruptedEntryCrc()",
+        "classname": "io.rendergrid.worker.ProjectWorkspaceTest",
+        "time": "0.032"
+      },
+      {
+        "name": "isolatesCopiesAndRejectsMissingBlendAndBoundedStreams()",
+        "classname": "io.rendergrid.worker.ProjectWorkspaceTest",
+        "time": "0.029"
+      },
+      {
+        "name": "rejectsEscapePlatformPathsAndCollisions()",
+        "classname": "io.rendergrid.worker.ProjectWorkspaceTest",
+        "time": "0.035"
+      }
+    ]
+  },
+  {
+    "task": "worker:test",
+    "name": "io.rendergrid.worker.WorkerConfigurationTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.01",
+    "cases": [
+      {
+        "name": "preventsConcurrentWorkspaceReuseAndReleasesLock()",
+        "classname": "io.rendergrid.worker.WorkerConfigurationTest",
+        "time": "0.004"
+      },
+      {
+        "name": "requiresExplicitWorkerIdentityAndWorkspace()",
+        "classname": "io.rendergrid.worker.WorkerConfigurationTest",
+        "time": "0.002"
+      },
+      {
+        "name": "readsExternalSettingsAndRejectsInvalidServerOrigin()",
+        "classname": "io.rendergrid.worker.WorkerConfigurationTest",
+        "time": "0.001"
+      }
+    ]
+  },
+  {
+    "task": "worker:test",
+    "name": "io.rendergrid.worker.WorkerHeartbeatTest",
+    "tests": "6",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.61",
+    "cases": [
+      {
+        "name": "heartbeatsContinueDuringExecutionAndCancellationKeepsSlotUntilExecutionStops()",
+        "classname": "io.rendergrid.worker.WorkerHeartbeatTest",
+        "time": "0.512"
+      },
+      {
+        "name": "registersIndependentIdsAndReportsIdleSlotWithoutLeakingToken()",
+        "classname": "io.rendergrid.worker.WorkerHeartbeatTest",
+        "time": "0.031"
+      },
+      {
+        "name": "closesExecutorAndPreservesCancellationFailure()",
+        "classname": "io.rendergrid.worker.WorkerHeartbeatTest",
+        "time": "0.004"
+      },
+      {
+        "name": "retriesAfterHttpFailureAndExposesExecutionFailureWithoutLosingSlot()",
+        "classname": "io.rendergrid.worker.WorkerHeartbeatTest",
+        "time": "0.049"
+      },
+      {
+        "name": "cancellationConfirmationRunsAfterExecutionStopsIncludingLateCommands()",
+        "classname": "io.rendergrid.worker.WorkerHeartbeatTest",
+        "time": "0.006"
+      },
+      {
+        "name": "requiresAuthenticationAndValidInterval()",
+        "classname": "io.rendergrid.worker.WorkerHeartbeatTest",
+        "time": "0.005"
+      }
+    ]
+  },
+  {
+    "task": "server:integrationTest",
+    "name": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+    "tests": "21",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "7.061",
+    "cases": [
+      {
+        "name": "deletionDuringConversionDoesNotWaitForBlenderOrRecreateCache()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.52"
+      },
+      {
+        "name": "fileFailurePersistsCleanupAcrossRestartAndRetry()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "1.184"
+      },
+      {
+        "name": "cleanupDatabaseFailureKeepsListAndRetryAcceptsAlreadyDeletedFiles()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.109"
+      },
+      {
+        "name": "concurrentLastReferenceDeletesCleanProjectExactlyOnce()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.085"
+      },
+      {
+        "name": "previewSurvivesRestartWithoutChangingStateAndIsDeletedWithAttempt()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "1.596"
+      },
+      {
+        "name": "[1] status = \"FAILED\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.146"
+      },
+      {
+        "name": "[2] status = \"CANCELLED\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.147"
+      },
+      {
+        "name": "openedCacheStreamAndDeletionDoNotExposeDeletedJobAgain()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.195"
+      },
+      {
+        "name": "retryAndDeleteRaceAcceptsOnlyOneOperation()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.069"
+      },
+      {
+        "name": "[1] status = \"COMPLETED\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.117"
+      },
+      {
+        "name": "[2] status = \"PARTIALLY_COMPLETED\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.136"
+      },
+      {
+        "name": "[3] status = \"FAILED\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.157"
+      },
+      {
+        "name": "[4] status = \"CANCELLED\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.154"
+      },
+      {
+        "name": "creationWinningProjectLockPreservesProjectForNewJob()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.068"
+      },
+      {
+        "name": "concurrentRepeatedDeletesAreSuccessful()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.142"
+      },
+      {
+        "name": "databaseFailureRollsBackGraphAndCleanupWithoutDeletingFiles()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.23"
+      },
+      {
+        "name": "deletionDuringMetadataAnalysisRejectsNewJobCleanly()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.072"
+      },
+      {
+        "name": "[1] status = \"PENDING\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.06"
+      },
+      {
+        "name": "[2] status = \"RUNNING\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.073"
+      },
+      {
+        "name": "[3] status = \"CANCELLING\"",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.043"
+      },
+      {
+        "name": "preservesSharedAndUnusedProjects()",
+        "classname": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "time": "0.2"
+      }
+    ]
+  },
+  {
+    "task": "server:integrationTest",
+    "name": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "1.407",
+    "cases": [
+      {
+        "name": "[1] status = \"PARTIALLY_COMPLETED\"",
+        "classname": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+        "time": "0.146"
+      },
+      {
+        "name": "[2] status = \"CANCELLED\"",
+        "classname": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+        "time": "0.147"
+      },
+      {
+        "name": "[3] status = \"RUNNING\"",
+        "classname": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+        "time": "0.14"
+      }
+    ]
+  },
+  {
+    "task": "server:integrationTest",
+    "name": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+    "tests": "24",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "15.455",
+    "cases": [
+      {
+        "name": "savesAndReadsAllEntitiesWithLongIdsAndNullableFields()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.246"
+      },
+      {
+        "name": "preservesCommittedDataAcrossApplicationRestartAndMigrationRerun()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "1.136"
+      },
+      {
+        "name": "rollsBackPersistedJobWhenTaskCreationFails()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "1.353"
+      },
+      {
+        "name": "doesNotCascadeDeleteReferencedProject()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.097"
+      },
+      {
+        "name": "serializesConcurrentTaskChangesAndAggregatesJobWithinSameTransaction()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.392"
+      },
+      {
+        "name": "retainsUploadedProjectAndReusesItForMultipleJobsAcrossRestart()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "1.694"
+      },
+      {
+        "name": "serializesHeartbeatWithJobCancellationAndConcurrentReports()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.338"
+      },
+      {
+        "name": "createsJobsAtomicallyAndReadsPagedTasksAndCounts()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.257"
+      },
+      {
+        "name": "[1] scenario = \"task-frame\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.042"
+      },
+      {
+        "name": "[2] scenario = \"attempt-number\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.013"
+      },
+      {
+        "name": "[3] scenario = \"output-task\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.022"
+      },
+      {
+        "name": "[4] scenario = \"current-attempt\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.041"
+      },
+      {
+        "name": "[5] scenario = \"output-attempt\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.03"
+      },
+      {
+        "name": "[6] scenario = \"task-round\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.02"
+      },
+      {
+        "name": "[7] scenario = \"task-retry\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.016"
+      },
+      {
+        "name": "[8] scenario = \"attempt-round\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.01"
+      },
+      {
+        "name": "[9] scenario = \"attempt-sequence\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.011"
+      },
+      {
+        "name": "[10] scenario = \"task-status\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.016"
+      },
+      {
+        "name": "[11] scenario = \"attempt-status\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.008"
+      },
+      {
+        "name": "[12] scenario = \"job-status\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.014"
+      },
+      {
+        "name": "[13] scenario = \"missing-project\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.012"
+      },
+      {
+        "name": "[14] scenario = \"missing-worker\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.01"
+      },
+      {
+        "name": "[15] scenario = \"missing-task\"",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.013"
+      },
+      {
+        "name": "registersTwoWorkersAndPersistsHeartbeatAndCurrentTaskQuery()",
+        "classname": "io.rendergrid.server.integration.PersistenceIntegrationTest",
+        "time": "0.447"
+      }
+    ]
+  },
+  {
+    "task": "server:integrationTest",
+    "name": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+    "tests": "27",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "16.819",
+    "cases": [
+      {
+        "name": "leaseExpiryDuringStoredFileInspectionRollsBackCompletionAndKeepsPrivateOriginal()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.665"
+      },
+      {
+        "name": "assignmentRollsBackAtomicallyAndUsesCumulativeAttemptNumber()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.192"
+      },
+      {
+        "name": "executionReportPersistsAcrossRestartWithoutFinalizingTask()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.986"
+      },
+      {
+        "name": "rejectsInvalidFilesExpiredRevokedAndCancellingAttemptsWithoutCompletion()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.489"
+      },
+      {
+        "name": "retryBudgetBackoffAndNewRoundSurviveRestartWhilePreservingSuccessfulOutput()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "2.197"
+      },
+      {
+        "name": "pendingJobCancelsImmediatelyAndRepeatedRequestsKeepFinishTime()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.312"
+      },
+      {
+        "name": "retryScheduleSurvivesRestartAndFailedTransactionRollsBackBudgetAndAttempt()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "1.662"
+      },
+      {
+        "name": "claimsInJobAndFrameOrderAndStartsIdempotentlyWithoutRenewingLease()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "2.333"
+      },
+      {
+        "name": "concurrentPermanentFailureReportsAndManualRetriesCreateOneRound()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.132"
+      },
+      {
+        "name": "outputSurvivesRestartAndDuplicateCompletionAfterLeaseExpiryWithoutOverwriting()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.753"
+      },
+      {
+        "name": "concurrentWorkersCanClaimDistinctFrames()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.149"
+      },
+      {
+        "name": "cancellationPreservesSuccessCancelsRetryWaitAndRequiresExpiredAttemptAcknowledgement()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.698"
+      },
+      {
+        "name": "concurrentDuplicateExecutionReportsAndLogsRemainSingleAndImmutable()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.309"
+      },
+      {
+        "name": "completionAndFailureRaceAcceptsOneTransitionAndNeverInvalidatesCommittedOutput()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.308"
+      },
+      {
+        "name": "olderAttemptCannotChangeReplacementResult()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.296"
+      },
+      {
+        "name": "waitingRetryDoesNotBlockOtherFramesAndReadyBoundaryIsInclusive()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.118"
+      },
+      {
+        "name": "twoWorkersCannotOwnSameTask()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.131"
+      },
+      {
+        "name": "databaseCommitFailureRollsBackCompletionButKeepsFileForRetry()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.195"
+      },
+      {
+        "name": "expiredCurrentAttemptStillBlocksAdditionalClaimsDespiteIdleSlotReport()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.135"
+      },
+      {
+        "name": "rejectsForeignExpiredRevokedFinishedAndCancellingStartWithoutMutatingState()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.674"
+      },
+      {
+        "name": "cancellationCommittedWhileClaimWaitsPreventsAssignment()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.362"
+      },
+      {
+        "name": "blocksUnreportedAndOccupiedSlotsAndCancelledJobs()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.197"
+      },
+      {
+        "name": "pendingCancellationAndConcurrentClaimsNeverLeaveAssignableTasks()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.444"
+      },
+      {
+        "name": "sameWorkerCannotClaimTwoTasksEvenAcrossDifferentJobs()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.157"
+      },
+      {
+        "name": "cancellationSerializesWithCompletionFailureAndHeartbeat()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.994"
+      },
+      {
+        "name": "ownershipIsRecheckedAfterStreamingWithoutHoldingJobLock()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.176"
+      },
+      {
+        "name": "concurrentUploadAndCompletionRegisterOnlyOneImmutableOutput()",
+        "classname": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+        "time": "0.728"
+      }
+    ]
+  },
+  {
+    "task": "server:integrationTest",
+    "name": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+    "tests": "30",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "44.064",
+    "cases": [
+      {
+        "name": "liveWorkerWithOmittedAttemptStillHasExpiredCandidateAndLateHeartbeatCannotReviveIt()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.912"
+      },
+      {
+        "name": "heartbeatCommittedWhileDetectorWaitsIsRecheckedUnderWorkerAndJobLocks()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.933"
+      },
+      {
+        "name": "failedRecoveryRollsBackBudgetAndAggregateAndNextScanRevisitsIt()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.261"
+      },
+      {
+        "name": "staleSlotCannotClaimBeforeDetectorRunsAndNewHeartbeatRestoresReadiness()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.491"
+      },
+      {
+        "name": "expiredCandidateBatchesAdvancePastUnchangedAttemptsAndExcludeReplacedOwnership()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.947"
+      },
+      {
+        "name": "detectsRegistrationAndHeartbeatBoundaryAndKeepsReadsFreeOfTransitions()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.481"
+      },
+      {
+        "name": "offlineKeepsValidLeaseAndExpiryRecoversOnce()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.624"
+      },
+      {
+        "name": "recoveryRejectsEveryLateMutationAndReassignsOnlyAfterBackoff()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.02"
+      },
+      {
+        "name": "[1] running = false",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.547"
+      },
+      {
+        "name": "[2] running = true",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.632"
+      },
+      {
+        "name": "restartAfterPartialScanCommitRetriesRolledBackJobOnly()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "5.701"
+      },
+      {
+        "name": "[1] running = false",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "4.874"
+      },
+      {
+        "name": "[2] running = true",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "3.907"
+      },
+      {
+        "name": "recoveryBeforeCancelCancelsReservedRetryWithoutChangingExpiredHistory()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.531"
+      },
+      {
+        "name": "scanContinuesAfterRollbackAndRevisitsFailedCandidateAcrossBatches()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.447"
+      },
+      {
+        "name": "schedulerAutomaticallyDetectsUnresponsiveRegistrationWithoutReadSideEffects()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "2.766"
+      },
+      {
+        "name": "[1] confirmFirst = false",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.598"
+      },
+      {
+        "name": "[2] confirmFirst = true",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.573"
+      },
+      {
+        "name": "normalFailureAndRecoveryShareBudgetAndSuccessfulOutputSurvivesManualRetry()",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "2.1"
+      },
+      {
+        "name": "[1] action = \"complete\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.496"
+      },
+      {
+        "name": "[2] action = \"fail\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.808"
+      },
+      {
+        "name": "[3] action = \"heartbeat\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.937"
+      },
+      {
+        "name": "[4] action = \"cancel\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.984"
+      },
+      {
+        "name": "[5] action = \"confirm\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.382"
+      },
+      {
+        "name": "[6] action = \"claim\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.622"
+      },
+      {
+        "name": "[1] action = \"complete\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "1.042"
+      },
+      {
+        "name": "[2] action = \"fail\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.655"
+      },
+      {
+        "name": "[3] action = \"cancel\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.474"
+      },
+      {
+        "name": "[4] action = \"confirm\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.488"
+      },
+      {
+        "name": "[5] action = \"claim\"",
+        "classname": "io.rendergrid.server.integration.WorkerDetectionIntegrationTest",
+        "time": "0.488"
+      }
+    ]
+  },
+  {
+    "task": "server:blenderTest",
+    "name": "io.rendergrid.server.domain.metadata.BlenderMetadataIntegrationTest",
+    "tests": "5",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "11.815",
+    "cases": [
+      {
+        "name": "returnsRealScenesRangesAndAssetDiagnosticsOverHttpWithoutChangingBlend()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataIntegrationTest",
+        "time": "2.854"
+      },
+      {
+        "name": "terminatesActualBlenderOnTimeout()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataIntegrationTest",
+        "time": "0.021"
+      },
+      {
+        "name": "usesConfiguredExternalScriptPathAndFilename()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataIntegrationTest",
+        "time": "1.465"
+      },
+      {
+        "name": "rejectsActualInvalidBlendWithFixedHttpMessage()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataIntegrationTest",
+        "time": "0.871"
+      },
+      {
+        "name": "concurrentFilesAndRepeatedRequestsKeepTheirOwnResults()",
+        "classname": "io.rendergrid.server.domain.metadata.BlenderMetadataIntegrationTest",
+        "time": "2.327"
+      }
+    ]
+  },
+  {
+    "task": "server:blenderTest",
+    "name": "io.rendergrid.server.domain.output.BlenderOutputIntegrationTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "27.271",
+    "cases": [
+      {
+        "name": "validatesActualBlenderPngAndExrCodecsWithoutChangingOriginalBytes()",
+        "classname": "io.rendergrid.server.domain.output.BlenderOutputIntegrationTest",
+        "time": "27.27"
+      }
+    ]
+  },
+  {
+    "task": "server:blenderTest",
+    "name": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "6.194",
+    "cases": [
+      {
+        "name": "realBlenderCachePreservesMultilayerExrAndMeasuresRepeatedRequests()",
+        "classname": "io.rendergrid.server.domain.output.OutputPreviewCacheServiceTest",
+        "time": "5.549"
+      }
+    ]
+  },
+  {
+    "task": "server:blenderTest",
+    "name": "io.rendergrid.server.domain.output.service.OutputPreviewFailureIntegrationTest",
+    "tests": "1",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "0.968",
+    "cases": [
+      {
+        "name": "conversionFailureAndTimeoutPreserveOriginalAndCleanWorkspace()",
+        "classname": "io.rendergrid.server.domain.output.service.OutputPreviewFailureIntegrationTest",
+        "time": "0.967"
+      }
+    ]
+  },
+  {
+    "task": "worker:blenderTest",
+    "name": "io.rendergrid.worker.BlenderExecutionIntegrationTest",
+    "tests": "3",
+    "failures": "0",
+    "errors": "0",
+    "skipped": "0",
+    "time": "13.224",
+    "cases": [
+      {
+        "name": "rendersPngExrAndMultilayerWithSceneSettingsAndSeparateWorkspaces()",
+        "classname": "io.rendergrid.worker.BlenderExecutionIntegrationTest",
+        "time": "6.843"
+      },
+      {
+        "name": "stopsRealProcessBeforeReleasingSingleSlot()",
+        "classname": "io.rendergrid.worker.BlenderExecutionIntegrationTest",
+        "time": "0.986"
+      },
+      {
+        "name": "reportsMissingAssetUnsupportedMovieAndInvalidExecutableWithoutSwallowingCause()",
+        "classname": "io.rendergrid.worker.BlenderExecutionIntegrationTest",
+        "time": "4.063"
+      }
+    ]
+  }
+]

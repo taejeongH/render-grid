@@ -1,0 +1,711 @@
+{
+  "control": {},
+  "pending": [],
+  "events": [
+    {
+      "at": "2026-11-04T23:30:38.359Z",
+      "event": "control",
+      "holdOutput": true,
+      "discard": true
+    },
+    {
+      "at": "2026-11-04T23:30:43.654Z",
+      "event": "claim",
+      "taskId": 11,
+      "attemptId": 13,
+      "leaseExpiresAt": "2026-11-04T23:30:58.629470312Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 8
+    },
+    {
+      "at": "2026-11-04T23:30:43.666Z",
+      "event": "claim",
+      "taskId": 12,
+      "attemptId": 14,
+      "leaseExpiresAt": "2026-11-04T23:30:58.656044528Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 2,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 7
+    },
+    {
+      "at": "2026-11-04T23:30:43.757Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/13/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:30:43.764Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/14/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:30:44.728Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/14/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:30:44.734Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/13/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:30:44.746Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/14/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:30:44.748Z",
+      "event": "held",
+      "path": "/api/v1/internal/attempts/14/output",
+      "attemptId": 14,
+      "workerId": 7
+    },
+    {
+      "at": "2026-11-04T23:30:44.751Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/13/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:30:44.753Z",
+      "event": "held",
+      "path": "/api/v1/internal/attempts/13/output",
+      "attemptId": 13,
+      "workerId": 8
+    },
+    {
+      "at": "2026-11-04T23:31:17.641Z",
+      "event": "control",
+      "discard": true
+    },
+    {
+      "at": "2026-11-04T23:31:18.554Z",
+      "event": "claim",
+      "taskId": 11,
+      "attemptId": 15,
+      "leaseExpiresAt": "2026-11-04T23:31:33.545030588Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 9
+    },
+    {
+      "at": "2026-11-04T23:31:18.577Z",
+      "event": "claim",
+      "taskId": 12,
+      "attemptId": 16,
+      "leaseExpiresAt": "2026-11-04T23:31:33.567754722Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 2,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:18.650Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/15/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:18.669Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/16/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:19.292Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/15/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:19.301Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/16/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:19.305Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/15/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:19.315Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/16/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:19.348Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/15/output",
+      "status": 201
+    },
+    {
+      "at": "2026-11-04T23:31:19.352Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/16/output",
+      "status": 201
+    },
+    {
+      "at": "2026-11-04T23:31:19.369Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/15/complete",
+      "status": 200
+    },
+    {
+      "at": "2026-11-04T23:31:19.375Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/16/complete",
+      "status": 200
+    },
+    {
+      "at": "2026-11-04T23:31:35.255Z",
+      "event": "control",
+      "holdOutput": true,
+      "discard": true
+    },
+    {
+      "at": "2026-11-04T23:31:36.694Z",
+      "event": "claim",
+      "taskId": 13,
+      "attemptId": 17,
+      "leaseExpiresAt": "2026-11-04T23:31:51.680987660Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:36.730Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/17/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:37.364Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/17/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:37.379Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/17/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:31:37.381Z",
+      "event": "held",
+      "path": "/api/v1/internal/attempts/17/output",
+      "attemptId": 17,
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:37.609Z",
+      "event": "control",
+      "blockedWorkers": [
+        10
+      ]
+    },
+    {
+      "at": "2026-11-04T23:31:38.720Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:40.731Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:42.697Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:42.735Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:44.700Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:44.739Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:46.704Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:46.743Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:48.707Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:48.747Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:50.709Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:50.748Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:52.712Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:52.752Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:53.137Z",
+      "event": "control",
+      "blockedWorkers": [
+        10
+      ],
+      "release": true
+    },
+    {
+      "at": "2026-11-04T23:31:53.150Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/17/output",
+      "status": 409
+    },
+    {
+      "at": "2026-11-04T23:31:54.715Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:54.756Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:56.718Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:56.759Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:58.722Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:31:58.763Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:00.725Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:00.767Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:02.181Z",
+      "event": "claim",
+      "taskId": 13,
+      "attemptId": 18,
+      "leaseExpiresAt": "2026-11-04T23:32:17.169847226Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 11
+    },
+    {
+      "at": "2026-11-04T23:32:02.246Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/18/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:32:02.727Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:02.770Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:02.838Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/18/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:32:02.850Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/18/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:32:02.870Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/18/output",
+      "status": 201
+    },
+    {
+      "at": "2026-11-04T23:32:02.892Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/18/complete",
+      "status": 200
+    },
+    {
+      "at": "2026-11-04T23:32:03.891Z",
+      "event": "control"
+    },
+    {
+      "at": "2026-11-04T23:32:38.303Z",
+      "event": "control",
+      "holdOutput": true,
+      "discard": true
+    },
+    {
+      "at": "2026-11-04T23:32:40.940Z",
+      "event": "claim",
+      "taskId": 14,
+      "attemptId": 19,
+      "leaseExpiresAt": "2026-11-04T23:32:55.929220686Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:40.967Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/19/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:32:41.457Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/19/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:32:41.468Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/19/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:32:41.469Z",
+      "event": "held",
+      "path": "/api/v1/internal/attempts/19/output",
+      "attemptId": 19,
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:41.583Z",
+      "event": "control",
+      "blockedWorkers": [
+        10
+      ]
+    },
+    {
+      "at": "2026-11-04T23:32:43.027Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:45.030Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:46.943Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:47.035Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:48.947Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:49.038Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:50.948Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:51.039Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:52.951Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:53.043Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:54.953Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:55.046Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:56.956Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:57.049Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:57.194Z",
+      "event": "control",
+      "blockedWorkers": [
+        10
+      ],
+      "release": true
+    },
+    {
+      "at": "2026-11-04T23:32:57.203Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/19/output",
+      "status": 409
+    },
+    {
+      "at": "2026-11-04T23:32:58.958Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:32:59.052Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:00.961Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:01.056Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:02.964Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:03.059Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:04.967Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:05.062Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:06.970Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:07.066Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:08.438Z",
+      "event": "claim",
+      "taskId": 14,
+      "attemptId": 20,
+      "leaseExpiresAt": "2026-11-04T23:33:23.429746456Z",
+      "projectId": 1,
+      "blendFile": "png.blend",
+      "sceneName": "선택 Scene",
+      "frameNumber": 1,
+      "renderEngine": "CYCLES",
+      "device": "CPU",
+      "workerId": 12
+    },
+    {
+      "at": "2026-11-04T23:33:08.494Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/20/start",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:33:08.972Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/tasks/claim",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:09.069Z",
+      "event": "disconnected",
+      "path": "/api/v1/internal/workers/10/heartbeat",
+      "workerId": 10
+    },
+    {
+      "at": "2026-11-04T23:33:09.091Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/20/log",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:33:09.101Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/20/execution",
+      "status": 204
+    },
+    {
+      "at": "2026-11-04T23:33:09.129Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/20/output",
+      "status": 201
+    },
+    {
+      "at": "2026-11-04T23:33:09.144Z",
+      "event": "response",
+      "path": "/api/v1/internal/attempts/20/complete",
+      "status": 200
+    },
+    {
+      "at": "2026-11-04T23:33:10.083Z",
+      "event": "control"
+    }
+  ]
+}

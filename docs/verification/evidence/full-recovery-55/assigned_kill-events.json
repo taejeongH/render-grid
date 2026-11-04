@@ -1,0 +1,126 @@
+[
+  {
+    "observedAt": "2026-11-04T12:25:22.802817+00:00",
+    "monotonicSeconds": 44307.937,
+    "event": "scenario_started",
+    "scenario": "assigned_kill"
+  },
+  {
+    "observedAt": "2026-11-04T12:25:27.469162+00:00",
+    "monotonicSeconds": 44312.593,
+    "event": "start_returned",
+    "services": [
+      "worker-1"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T12:25:30.293433+00:00",
+    "monotonicSeconds": 44315.421,
+    "event": "job_created",
+    "jobId": 5,
+    "blendFile": "png",
+    "endFrame": 1
+  },
+  {
+    "observedAt": "2026-11-04T12:25:32.591675+00:00",
+    "monotonicSeconds": 44317.718,
+    "event": "kill_started",
+    "service": "worker-1"
+  },
+  {
+    "observedAt": "2026-11-04T12:25:34.053313+00:00",
+    "monotonicSeconds": 44319.187,
+    "event": "kill_confirmed",
+    "service": "worker-1",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T12:25:26.714500945Z",
+      "FinishedAt": "2026-11-04T12:25:33.04394243Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T12:25:51.377314+00:00",
+    "monotonicSeconds": 44336.5,
+    "event": "expiry_observed",
+    "task": {
+      "id": 8,
+      "job_id": 5,
+      "frame_number": 1,
+      "status": "PENDING",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 9,
+      "created_at": "2026-11-04T12:25:30.281974+00:00",
+      "updated_at": "2026-11-04T12:25:47.785844+00:00",
+      "retry_available_at": "2026-11-04T12:25:59.440844+00:00"
+    },
+    "attempt": {
+      "id": 9,
+      "task_id": 8,
+      "worker_id": 4,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-04T12:25:47.630136+00:00",
+      "assigned_at": "2026-11-04T12:25:30.471404+00:00",
+      "started_at": null,
+      "finished_at": "2026-11-04T12:25:47.785844+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    }
+  },
+  {
+    "observedAt": "2026-11-04T12:25:53.800138+00:00",
+    "monotonicSeconds": 44338.921,
+    "event": "start_returned",
+    "services": [
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T12:26:03.463032+00:00",
+    "monotonicSeconds": 44348.593,
+    "event": "job_status_observed",
+    "jobId": 5,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T12:26:14.286006+00:00",
+    "monotonicSeconds": 44359.406,
+    "event": "scenario_passed",
+    "scenario": "assigned_kill",
+    "result": {
+      "jobId": 5,
+      "heldStart": {
+        "attemptId": 9,
+        "workerId": 4
+      },
+      "reservation": {
+        "id": 8,
+        "job_id": 5,
+        "frame_number": 1,
+        "status": "PENDING",
+        "execution_round": 1,
+        "retry_count": 1,
+        "current_attempt_id": 9,
+        "created_at": "2026-11-04T12:25:30.281974+00:00",
+        "updated_at": "2026-11-04T12:25:47.785844+00:00",
+        "retry_available_at": "2026-11-04T12:25:59.440844+00:00"
+      },
+      "hashes": {
+        "1": "1525788a6990cac5d13807e3aed88bd34b984822a9a4c5e561e0ca38f864c1e3"
+      }
+    }
+  }
+]

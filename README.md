@@ -6,7 +6,7 @@
 
 서버·PostgreSQL·독립 Worker 2개·웹을 연결해 프로젝트 ZIP 업로드, 다중 Blender 파일·Scene 분석, 프레임별 Job 생성, Cycles CPU 렌더링과 PNG·EXR 결과 다운로드를 제공한다. Worker 등록·Heartbeat·소유권·단일 실행 슬롯, 실패 분류·자동 재시도·수동 재실행, 취소 확인 및 종료 Job 삭제를 구현했다. 웹은 Job·프레임·Worker 현황, Attempt 이력·로그, 원본·ZIP·PNG 미리보기를 제공하며 EXR 미리보기 캐시를 재사용한다. 계약과 정책은 [API 명세](docs/api-spec.md)와 [상태 모델](docs/state-model.md)을 따른다.
 
-Worker 장애 감지·자동 재할당·Scheduler 복구는 2차 범위이다. 만료된 Attempt의 결과는 거부하지만 미완료 Task를 자동 복구하지 않는다. 실제 종단 증거, 모의 검증과의 구분, 요구사항·불변식 추적 및 격리 환경 재현 절차는 [MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)에 정리했다.
+2차 범위의 Worker 장애 감지·자동 재할당·Scheduler 복구를 제공한다. 만료된 Attempt의 결과를 거부하고 미완료 Task를 정책에 따라 복구한다. 실제 Worker·Blender 장애 실험, 제어된 PostgreSQL 경합과의 구분 및 격리 환경 재현 절차는 [장애 복구 통합 검증 기록](docs/verification/full-recovery-55.md)에 정리했다. MVP 구현 시점의 종단 증거는 [MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)을 따른다.
 
 ## Docker로 개발 환경 전체 실행
 
@@ -281,7 +281,7 @@ Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 
 
 ## 검증 기록
 
-최신 main의 #16·#41·#45를 함께 연결한 #17 검증과 요구사항별 증거는 [2026-11-03 MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)을 기준으로 한다. 아래는 각 기능 구현 시점의 개별 검증 이력이며 현재 미구현 목록을 뜻하지 않는다.
+2차 장애 복구의 실제 Worker·Blender 통합 검증과 요구사항별 증거는 [#55 검증 기록](docs/verification/full-recovery-55.md)을 따른다. #16·#41·#45를 연결한 #17의 MVP 증거는 [2026-11-03 기록](docs/verification/mvp-2026-11-03.md)에 있다. 아래는 각 기능 구현 시점의 개별 검증 이력이며 현재 미구현 목록을 뜻하지 않는다.
 
 전체 Compose 구성(#45)은 Docker Desktop Linux amd64에서 Temurin Java 21, Node 24, PostgreSQL 18.6, Blender 5.2.3 LTS로 검증했다. 기존 `.env`·DB 볼륨은 사용하지 않고 별도 프로젝트·bind 경로·포트를 사용했다. 서버 단위 171개·Worker 단위 15개, PostgreSQL 통합 69개, 실제 Blender 서버 7개·Worker 3개가 모두 통과했고, 웹 단위 22개와 TypeScript·Vite 빌드가 통과했다. 실제 Chromium에서 업로드·Scene 분석·Job 생성·2프레임 렌더링·다운로드를 확인했다. Vite 소스 변경 자동 반영도 브라우저에서 확인했다.
 

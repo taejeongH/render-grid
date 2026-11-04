@@ -1,0 +1,22 @@
+[
+  {
+    "observedAt": "2026-11-04T12:21:52.554477+00:00",
+    "monotonicSeconds": 44097.687,
+    "event": "scenario_started",
+    "scenario": "fixture"
+  },
+  {
+    "observedAt": "2026-11-04T12:22:04.198085+00:00",
+    "monotonicSeconds": 44109.328,
+    "event": "scenario_passed",
+    "scenario": "fixture",
+    "result": {
+      "projectId": 1,
+      "zipSha256": "ce78f4c143223c7b36caf1739be89d7e751fae09413ff8bdfce9f05617ebf0ff",
+      "gitSha": "ae367f415d60acaac93e795f00fa48cf6eff46eb",
+      "blender": "Blender 5.2.3 LTS\n\tbuild date: 2026-10-22\n\tbuild time: 01:35:05\n\tbuild commit date: 2026-10-21\n\tbuild commit time: 09:21\n\tbuild hash: e13b728c6880\n\tbuild branch: blender-v5.2-release\n\tbuild platform: Linux\n\tbuild type: Release\n\tbuild c flags:  -Wall -Werror=implicit-function-declaration -Wstrict-prototypes -Werror=return-type -Werror=vla -Wmissing-prototypes -Wno-char-subscripts -Wno-unknown-pragmas -Wpointer-arith -Wunused-parameter -Wwrite-strings -Wlogical-op -Wundef -Winit-self -Wmissing-include-dirs -Wno-div-by-zero -Wtype-limits -Wformat-signedness -Wrestrict -Wno-stringop-overread -Wno-stringop-overflow -Wnonnull -Wabsolute-value -Wuninitialized -Wredundant-decls -Wshadow -Wimplicit-fallthrough=5 -Wno-error=unused-but-set-variable  -march=x86-64-v2 -std=gnu11 -pipe -fPIC -funsigned-char -fno-strict-aliasing -ffp-contract=off  \n\tbuild c++ flags:  -Wuninitialized -Wredundant-decls -Wall -Wno-invalid-offsetof -Wno-sign-compare -Wlogical-op -Winit-self -Wmissing-include-dirs -Wno-div-by-zero -Wtype-limits -Werror=return-type -Wno-char-subscripts -Wno-unknown-pragmas -Wpointer-arith -Wunused-parameter -Wwrite-strings -Wundef -Wcomma-subscript -Wformat-signedness -Wrestrict -Wno-suggest-override -Wuninitialized -Wno-stringop-overread -Wno-stringop-overflow -Wimplicit-fallthrough=5 -Wundef -Wmissing-declarations  -march=x86-64-v2 -pipe -fPIC -funsigned-char -fno-strict-aliasing -ffp-contract=off  \n\tbuild link flags: \n\tbuild system: CMake",
+      "java": "openjdk 21.0.13 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+      "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit"
+    }
+  }
+]

@@ -1,0 +1,192 @@
+[
+  {
+    "observedAt": "2026-11-04T12:23:56.369561+00:00",
+    "monotonicSeconds": 44221.5,
+    "event": "scenario_started",
+    "scenario": "running_kill"
+  },
+  {
+    "observedAt": "2026-11-04T12:23:59.235858+00:00",
+    "monotonicSeconds": 44224.359,
+    "event": "start_returned",
+    "services": [
+      "worker-1"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T12:24:01.312100+00:00",
+    "monotonicSeconds": 44226.437,
+    "event": "job_created",
+    "jobId": 4,
+    "blendFile": "recovery",
+    "endFrame": 1
+  },
+  {
+    "observedAt": "2026-11-04T12:24:13.391665+00:00",
+    "monotonicSeconds": 44238.515,
+    "event": "blender_process_observed",
+    "service": "worker-1",
+    "processes": "PID                 COMMAND\n586443              /sbin/docker-init -- java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\n586543              java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\n593078              /opt/blender/blender --background --factory-startup --disable-autoexec --python-exit-code 20 --python /data/work/attempt-7-8452164653256330415/render.py -- /data/work/attempt-7-8452164653256330415/project/recovery.blend /data/work/attempt-7-8452164653256330415/project ?????? Scene 1 /data/work/attempt-7-8452164653256330415/output /data/work/attempt-7-8452164653256330415/execution.json",
+    "task": {
+      "id": 7,
+      "job_id": 4,
+      "frame_number": 1,
+      "status": "RUNNING",
+      "execution_round": 1,
+      "retry_count": 0,
+      "current_attempt_id": 7,
+      "created_at": "2026-11-04T12:24:01.295303+00:00",
+      "updated_at": "2026-11-04T12:24:01.766529+00:00",
+      "retry_available_at": null
+    },
+    "attempt": {
+      "id": 7,
+      "task_id": 7,
+      "worker_id": 1,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "RUNNING",
+      "lease_expires_at": "2026-11-04T12:24:27.286513+00:00",
+      "assigned_at": "2026-11-04T12:24:01.766529+00:00",
+      "started_at": "2026-11-04T12:24:01.836627+00:00",
+      "finished_at": null,
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    }
+  },
+  {
+    "observedAt": "2026-11-04T12:24:19.292470+00:00",
+    "monotonicSeconds": 44244.421,
+    "event": "kill_started",
+    "service": "worker-1"
+  },
+  {
+    "observedAt": "2026-11-04T12:24:21.285362+00:00",
+    "monotonicSeconds": 44246.406,
+    "event": "kill_confirmed",
+    "service": "worker-1",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T12:22:08.956489953Z",
+      "FinishedAt": "2026-11-04T12:24:20.04242268Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T12:24:35.704590+00:00",
+    "monotonicSeconds": 44260.828,
+    "event": "expiry_observed",
+    "task": {
+      "id": 7,
+      "job_id": 4,
+      "frame_number": 1,
+      "status": "PENDING",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 7,
+      "created_at": "2026-11-04T12:24:01.295303+00:00",
+      "updated_at": "2026-11-04T12:24:33.657592+00:00",
+      "retry_available_at": "2026-11-04T12:24:45.205592+00:00"
+    },
+    "attempt": {
+      "id": 7,
+      "task_id": 7,
+      "worker_id": 1,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-04T12:24:33.483535+00:00",
+      "assigned_at": "2026-11-04T12:24:01.766529+00:00",
+      "started_at": "2026-11-04T12:24:01.836627+00:00",
+      "finished_at": "2026-11-04T12:24:33.657592+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    }
+  },
+  {
+    "observedAt": "2026-11-04T12:24:36.954517+00:00",
+    "monotonicSeconds": 44262.078,
+    "event": "start_returned",
+    "services": [
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T12:25:07.443114+00:00",
+    "monotonicSeconds": 44292.578,
+    "event": "job_status_observed",
+    "jobId": 4,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T12:25:17.838619+00:00",
+    "monotonicSeconds": 44302.968,
+    "event": "scenario_passed",
+    "scenario": "running_kill",
+    "result": {
+      "jobId": 4,
+      "oldAttempt": {
+        "id": 7,
+        "task_id": 7,
+        "worker_id": 1,
+        "execution_round": 1,
+        "attempt_number": 1,
+        "status": "RUNNING",
+        "lease_expires_at": "2026-11-04T12:24:31.416988+00:00",
+        "assigned_at": "2026-11-04T12:24:01.766529+00:00",
+        "started_at": "2026-11-04T12:24:01.836627+00:00",
+        "finished_at": null,
+        "failure_reason": null,
+        "error_message": null,
+        "execution_duration_millis": null,
+        "process_exit_code": null,
+        "execution_reported_at": null
+      },
+      "reservation": {
+        "id": 7,
+        "job_id": 4,
+        "frame_number": 1,
+        "status": "PENDING",
+        "execution_round": 1,
+        "retry_count": 1,
+        "current_attempt_id": 7,
+        "created_at": "2026-11-04T12:24:01.295303+00:00",
+        "updated_at": "2026-11-04T12:24:33.657592+00:00",
+        "retry_available_at": "2026-11-04T12:24:45.205592+00:00"
+      },
+      "newAttempt": {
+        "id": 8,
+        "task_id": 7,
+        "worker_id": 3,
+        "execution_round": 1,
+        "attempt_number": 2,
+        "status": "COMPLETED",
+        "lease_expires_at": "2026-11-04T12:25:22.299413+00:00",
+        "assigned_at": "2026-11-04T12:24:45.935874+00:00",
+        "started_at": "2026-11-04T12:24:46.113319+00:00",
+        "finished_at": "2026-11-04T12:25:07.321421+00:00",
+        "failure_reason": null,
+        "error_message": null,
+        "execution_duration_millis": 21025,
+        "process_exit_code": 0,
+        "execution_reported_at": "2026-11-04T12:25:07.169969+00:00"
+      },
+      "hashes": {
+        "1": "5f613773a34906e45582ff96a09abc9f6ce005a750967ece39383d5287654361"
+      }
+    }
+  }
+]
