@@ -1,11 +1,13 @@
 package io.rendergrid.server.domain.job;
 
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.common.config.PaginationConfiguration;
 import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.controller.JobController;
 import io.rendergrid.server.domain.job.service.JobService;
-import io.rendergrid.server.domain.task.controller.TaskQueryController;
+import io.rendergrid.server.domain.task.controller.TaskController;
 import io.rendergrid.server.domain.task.service.TaskService;
 import io.rendergrid.server.domain.task.service.AttemptQueryService;
 import java.net.URI;
@@ -34,7 +36,7 @@ class JobHttpTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("job-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({JobController.class, TaskQueryController.class, PaginationConfiguration.class, GlobalExceptionHandler.class})
+    @Import({JobController.class, TaskController.class, PaginationConfiguration.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
         @Bean
         JobService jobService() {
@@ -45,6 +47,9 @@ class JobHttpTest {
             });
             return jobService;
         }
+
+        @Bean TaskFailureService taskFailureService() { return mock(TaskFailureService.class); }
+        @Bean TaskCancellationService taskCancellationService() { return mock(TaskCancellationService.class); }
 
         @Bean
         AttemptQueryService attemptQueryService() { return mock(AttemptQueryService.class); }

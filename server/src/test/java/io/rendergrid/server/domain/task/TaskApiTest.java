@@ -1,9 +1,11 @@
 package io.rendergrid.server.domain.task;
 
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.common.config.PaginationConfiguration.StrictPageableResolver;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.repository.JobRepository;
-import io.rendergrid.server.domain.task.controller.TaskQueryController;
+import io.rendergrid.server.domain.task.controller.TaskController;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
@@ -33,7 +35,7 @@ class TaskApiTest {
     void setup() {
         jobRepository = mock(JobRepository.class);
         taskRepository = mock(TaskRepository.class);
-        mvc = MockMvcBuilders.standaloneSetup(new TaskQueryController(new TaskService(taskRepository, jobRepository), mock(AttemptQueryService.class)))
+        mvc = MockMvcBuilders.standaloneSetup(new TaskController(new TaskService(taskRepository, jobRepository), mock(AttemptQueryService.class), mock(TaskFailureService.class), mock(TaskCancellationService.class)))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }

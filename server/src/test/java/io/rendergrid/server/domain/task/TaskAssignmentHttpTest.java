@@ -1,12 +1,13 @@
 package io.rendergrid.server.domain.task;
 
+import io.rendergrid.server.domain.task.service.AttemptQueryService;
+import io.rendergrid.server.domain.task.service.TaskService;
 import io.rendergrid.server.common.config.InternalApiAuthenticationFilter;
 import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
-import io.rendergrid.server.domain.task.controller.TaskAssignmentController;
-import io.rendergrid.server.domain.task.controller.AttemptExecutionController;
-import io.rendergrid.server.domain.task.controller.TaskCommandController;
+import io.rendergrid.server.domain.task.controller.InternalTaskController;
+import io.rendergrid.server.domain.task.controller.TaskController;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
@@ -42,8 +43,10 @@ class TaskAssignmentHttpTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("assignment-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({TaskAssignmentController.class, AttemptExecutionController.class, TaskCommandController.class, InternalApiAuthenticationFilter.class, GlobalExceptionHandler.class})
+    @Import({InternalTaskController.class, TaskController.class, InternalApiAuthenticationFilter.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
+        @Bean TaskService taskService() { return mock(TaskService.class); }
+        @Bean AttemptQueryService attemptQueryService() { return mock(AttemptQueryService.class); }
         @Bean WorkerProperties workerProperties() { return new WorkerProperties("test-token", Duration.ofSeconds(60)); }
         @Bean AttemptExecutionService attemptExecutionService() { return mock(AttemptExecutionService.class); }
         @Bean TaskFailureService taskFailureService() { return mock(TaskFailureService.class); }

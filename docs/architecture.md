@@ -129,13 +129,13 @@ io.rendergrid.server
 - 도메인별 테스트는 해당 `domain` 패키지, 설정 테스트는 `common.config`, 여러 도메인과 DB를 함께 검증하는 테스트는 `integration`에 둔다.
 
 - Job API는 `job.controller`와 `job.service`에서 생성·조회한다. 생성 전 Metadata 분석은 DB 트랜잭션 밖에서 수행하며 Job과 프레임별 Task 저장만 하나의 트랜잭션으로 묶는다. 목록은 Spring Data `Pageable`·`Page`를 사용하고 `common.dto.PageResponse`로 응답한다. `common.config.PaginationConfiguration`은 잘못된 페이지 입력을 거부한다.
-- Job별 Task 목록 조회는 `task.controller.TaskQueryController`와 `task.service.TaskService`가 담당한다. URL은 `/api/v1/jobs/{jobId}/tasks`이며 TaskService에서 Job 존재 확인과 Task 페이지 조회를 수행한다.
+- Job별 Task 목록 조회는 `task.controller.TaskController`와 `task.service.TaskService`가 담당한다. URL은 `/api/v1/jobs/{jobId}/tasks`이며 TaskService에서 Job 존재 확인과 Task 페이지 조회를 수행한다.
 - Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다.
 - Job 목록·상세와 Task 목록은 읽기 전용 `REPEATABLE_READ` 트랜잭션을 사용한다. Job 목록은 해당 페이지의 Job ID들을 한 번의 그룹 집계 쿼리로 처리해 상태별 개수를 가져온다. 조회 요청은 상태 전이를 수행하지 않는다.
 
-- Task API는 호출자와 요청 목적에 따라 네 컨트롤러로 구성한다. `task.controller.TaskQueryController`는 사용자 Task 목록·Attempt 이력·로그 조회를, `TaskCommandController`는 사용자 재실행·취소 요청을 담당한다. Worker 내부 API는 `TaskAssignmentController`의 claim·시작 보고와 `AttemptExecutionController`의 실행 정보·로그·실패·중단 확인 보고로 구분한다. 할당과 시작은 같은 할당 서비스에 위임하므로 함께 유지한다. 각 컨트롤러는 기존 서비스에 위임하며 URL·요청·응답·인증과 업무 정책을 변경하지 않는다.
+- Task API는 호출자를 기준으로 두 컨트롤러로 구성한다. `task.controller.TaskController`는 사용자 Task 목록·Attempt 이력·로그 조회와 재실행·취소 요청을 담당한다. `InternalTaskController`는 Worker claim·시작·실행 정보·로그 전송·실패·취소 확인을 담당하며 `/api/v1/internal` 아래에서 기존 인증 필터를 적용한다. 컨트롤러는 요청을 기존 서비스로 전달하고 업무 판단을 추가하지 않는다. URL·DTO·응답·오류와 소유권·멱등성·트랜잭션·잠금 정책은 유지한다.
 
-- Task 할당과 시작 보고는 `task.controller.TaskAssignmentController`와 `task.service.TaskAssignmentService`가 담당한다. 할당은 후보 Job ID만 먼저 조회하고 오름차순으로 Job을 잠근 뒤 상태와 대기 Task를 다시 조회한다. Worker를 잠그고 보고된 슬롯과 현재 활성 Attempt를 확인한 뒤 Attempt 생성·Task 소유권 연결·슬롯 점유·Job 집계를 한 트랜잭션으로 처리한다. 시작 보고도 Job → Worker 순서로 잠근 뒤 Task·Attempt를 읽고 소유권과 Lease를 검사한다. 선택·슬롯·재보고 정책은 [상태 모델](state-model.md#작업-할당)을 따른다.
+- Task 할당과 시작 보고는 `task.controller.InternalTaskController`와 `task.service.TaskAssignmentService`가 담당한다. 할당은 후보 Job ID만 먼저 조회하고 오름차순으로 Job을 잠근 뒤 상태와 대기 Task를 다시 조회한다. Worker를 잠그고 보고된 슬롯과 현재 활성 Attempt를 확인한 뒤 Attempt 생성·Task 소유권 연결·슬롯 점유·Job 집계를 한 트랜잭션으로 처리한다. 시작 보고도 Job → Worker 순서로 잠근 뒤 Task·Attempt를 읽고 소유권과 Lease를 검사한다. 선택·슬롯·재보고 정책은 [상태 모델](state-model.md#작업-할당)을 따른다.
 
 - Worker 등록·현황·Heartbeat는 `worker.controller`와 `worker.service`가 담당한다. Heartbeat는 요청의 활성 Attempt와 서버에 남은 현재 Worker Attempt의 대상 Job ID를 먼저 조회하고 Job ID 오름차순 → Worker 순서로 비관적 쓰기 잠금을 얻은 뒤 Task와 Attempt를 읽고 Lease를 갱신한다. 후속 할당·실행 상태 변경에서 Worker 잠금이 필요하면 같은 순서를 따르고 Task·Attempt 변경 전에 Job을 잠근다. Worker 현황은 읽기 전용 `REPEATABLE_READ` 트랜잭션에서 조회한다.
 - `common.config.InternalApiAuthenticationFilter`는 `/api/v1/internal` 아래 요청을 공용 Bearer 토큰으로 검증한다. 인증 실패는 Controller 이전에 공통 오류 형식으로 반환한다. 공용 토큰은 허용된 Worker 집단을 구분하며 개별 Worker의 신원은 보장하지 않는다.

@@ -1,11 +1,13 @@
 package io.rendergrid.server.domain.task;
 
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
+import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.common.config.PaginationConfiguration.StrictPageableResolver;
 import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.repository.JobRepository;
-import io.rendergrid.server.domain.task.controller.TaskQueryController;
+import io.rendergrid.server.domain.task.controller.TaskController;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
@@ -55,7 +57,7 @@ class AttemptQueryTest {
         taskAttemptRepository = mock(TaskAttemptRepository.class);
         attemptQueryService = new AttemptQueryService(jobRepository, taskRepository, taskAttemptRepository,
                 new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender")));
-        mockMvc = MockMvcBuilders.standaloneSetup(new TaskQueryController(mock(TaskService.class), attemptQueryService))
+        mockMvc = MockMvcBuilders.standaloneSetup(new TaskController(mock(TaskService.class), attemptQueryService, mock(TaskFailureService.class), mock(TaskCancellationService.class)))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         when(jobRepository.existsById(1L)).thenReturn(true);
