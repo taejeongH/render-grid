@@ -10,13 +10,10 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -52,7 +49,7 @@ public class OutputQueryController {
     @GetMapping("/{frame}/download")
     public ResponseEntity<Resource> download(@PathVariable long jobId, @PathVariable int frame) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
-        Resource resource = new FileSystemResource(outputStorage.confirmedFile(output.storagePath()));
+        Resource resource = outputStorage.confirmedResource(output.storagePath());
         return FileDownloadResponse.attachment(resource, mediaType(output), output.fileName(), null);
     }
 
@@ -64,7 +61,7 @@ public class OutputQueryController {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
         // 전송 전에 확정 결과를 확인하고 캐시 또는 원본 스트림을 연다.
         try (InputStream input = "PNG".equals(output.fileFormat())
-                ? Files.newInputStream(outputStorage.confirmedFile(output.storagePath()))
+                ? outputStorage.openConfirmed(output.storagePath())
                 : outputPreviewCacheService.open(jobId, output)) {
             response.setContentType(MediaType.IMAGE_PNG_VALUE);
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
@@ -73,14 +70,14 @@ public class OutputQueryController {
     }
 
     /**
-     * 확정 성공 목록의 파일 경로를 먼저 확인하고 원본을 ZIP으로 스트리밍한다.
+     * 확정 성공 목록의 읽기 리소스를 먼저 확인하고 원본을 ZIP으로 스트리밍한다.
      * 부분 완료·취소 Job도 이미 성공한 프레임은 포함하며 전체 ZIP을 메모리에 만들지 않는다.
      */
     @GetMapping("/download")
     public void downloadZip(@PathVariable long jobId, HttpServletResponse response) throws IOException {
         List<ConfirmedOutput> outputs = outputQueryService.list(jobId);
-        List<Path> files = new ArrayList<>();
-        for (ConfirmedOutput output : outputs) files.add(outputStorage.confirmedFile(output.storagePath()));
+        List<Resource> files = new ArrayList<>();
+        for (ConfirmedOutput output : outputs) files.add(outputStorage.confirmedResource(output.storagePath()));
         response.setContentType("application/zip");
         response.setHeader(HttpHeaders.CONTENT_DISPOSITION,
                 ContentDisposition.attachment().filename("job-" + jobId + ".zip").build().toString());
@@ -88,13 +85,13 @@ public class OutputQueryController {
     }
 
     /**
-     * 확정 결과의 프레임별 이름으로 원본 바이트를 순차 전송하고 각 ZIP 항목을 닫는다.
+     * 확정 결과의 프레임별 이름으로 원본 바이트를 순차 전송하고 각 입력 스트림과 ZIP 항목을 닫는다.
      */
-    private static void writeZip(List<ConfirmedOutput> outputs, List<Path> files, OutputStream stream) throws IOException {
+    private static void writeZip(List<ConfirmedOutput> outputs, List<Resource> files, OutputStream stream) throws IOException {
         try (ZipOutputStream zip = new ZipOutputStream(stream)) {
             for (int index = 0; index < outputs.size(); index++) {
                 zip.putNextEntry(new ZipEntry(outputs.get(index).fileName()));
-                Files.copy(files.get(index), zip);
+                try (InputStream input = files.get(index).getInputStream()) { input.transferTo(zip); }
                 zip.closeEntry();
             }
         }

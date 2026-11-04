@@ -100,7 +100,7 @@ class OutputValidatorTest {
     }
 
     @Test void interruptedUploadKeepsOriginalCauseAndRemovesPartialFile() throws Exception {
-        OutputStorage storage = new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"));
+        OutputStorage storage = new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator());
         IOException cause = new IOException("전송 중단");
         assertSame(cause, assertThrows(IOException.class, () -> storage.stage(new InputStream() {
             @Override public int read() throws IOException { throw cause; }

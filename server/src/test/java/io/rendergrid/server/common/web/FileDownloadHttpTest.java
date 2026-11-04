@@ -39,6 +39,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.FileSystemResource;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -106,7 +107,7 @@ class FileDownloadHttpTest {
             when(context.getBean(OutputQueryService.class).get(10, frame))
                     .thenReturn(new ConfirmedOutput(index + 1, frame, format, originalBytes[index].length,
                             Instant.EPOCH, format));
-            when(context.getBean(OutputStorage.class).confirmedFile(format)).thenReturn(outputPath);
+            when(context.getBean(OutputStorage.class).confirmedResource(format)).thenReturn(new FileSystemResource(outputPath));
             for (int repeat = 0; repeat < 2; repeat++) {
                 assertDownload("/api/v1/jobs/10/outputs/" + frame + "/download",
                         index == 0 ? "image/png" : "image/x-exr",
@@ -126,7 +127,7 @@ class FileDownloadHttpTest {
                 .thenReturn(new ProjectArchiveFile(directory.resolve("missing.zip"), "missing.zip"));
         when(context.getBean(OutputQueryService.class).get(10, 500))
                 .thenReturn(new ConfirmedOutput(500, 500, "PNG", 1, Instant.EPOCH, "missing-output"));
-        when(context.getBean(OutputStorage.class).confirmedFile("missing-output"))
+        when(context.getBean(OutputStorage.class).confirmedResource("missing-output"))
                 .thenThrow(new IOException("결과 파일을 읽을 수 없습니다."));
         assertError("/api/v1/internal/projects/404/archive", 404, "PROJECT_NOT_FOUND");
         assertError("/api/v1/jobs/10/outputs/404/download", 404, "OUTPUT_NOT_FOUND");

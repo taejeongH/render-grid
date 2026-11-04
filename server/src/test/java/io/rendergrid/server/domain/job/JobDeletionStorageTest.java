@@ -3,6 +3,7 @@ package io.rendergrid.server.domain.job;
 import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.domain.job.service.JobDeletionStorage;
 import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.service.OutputValidator;
 import java.io.IOException;
 import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
@@ -37,7 +38,7 @@ class JobDeletionStorageTest {
 
     @Test void cleanupUsesStoredOriginalPreviewAndLogsAndPreservesOtherAttempts() throws Exception {
         RenderGridProperties renderGridProperties = properties();
-        OutputStorage outputStorage = new OutputStorage(renderGridProperties);
+        OutputStorage outputStorage = new OutputStorage(renderGridProperties, new OutputValidator());
         JobDeletionStorage jobDeletionStorage = new JobDeletionStorage(renderGridProperties, outputStorage);
         Path staged = outputStorage.stage(new ByteArrayInputStream(new byte[]{1, 2}));
         outputStorage.install(7, staged);
@@ -91,7 +92,7 @@ class JobDeletionStorageTest {
 
     private JobDeletionStorage storage() {
         RenderGridProperties renderGridProperties = properties();
-        return new JobDeletionStorage(renderGridProperties, new OutputStorage(renderGridProperties));
+        return new JobDeletionStorage(renderGridProperties, new OutputStorage(renderGridProperties, new OutputValidator()));
     }
 
     private RenderGridProperties properties() {
