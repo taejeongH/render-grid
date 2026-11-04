@@ -1,0 +1,360 @@
+[
+  {
+    "observedAt": "2026-11-04T23:40:10.073129+00:00",
+    "monotonicSeconds": 1169.75,
+    "event": "scenario_started",
+    "scenario": "restart"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:10.583136+00:00",
+    "monotonicSeconds": 1170.25,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:40:11.373058+00:00",
+    "monotonicSeconds": 1171.046,
+    "event": "job_created",
+    "jobId": 15,
+    "blendFile": "png",
+    "endFrame": 1
+  },
+  {
+    "observedAt": "2026-11-04T23:40:12.081164+00:00",
+    "monotonicSeconds": 1171.75,
+    "event": "job_created",
+    "jobId": 16,
+    "blendFile": "png",
+    "endFrame": 1
+  },
+  {
+    "observedAt": "2026-11-04T23:40:13.622806+00:00",
+    "monotonicSeconds": 1173.296,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:40:13.366070+00:00",
+      "responseReceivedAt": "2026-11-04T23:40:13.369397+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:40:13.620236+00:00",
+    "responseReceivedAt": "2026-11-04T23:40:13.622806+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:13.794082+00:00",
+    "monotonicSeconds": 1173.468,
+    "event": "kill_started",
+    "service": "worker-1"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:14.362344+00:00",
+    "monotonicSeconds": 1174.031,
+    "event": "kill_confirmed",
+    "service": "worker-1",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:40:08.067709886Z",
+      "FinishedAt": "2026-11-04T23:40:13.871367564Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:40:14.533136+00:00",
+    "monotonicSeconds": 1174.203,
+    "event": "kill_started",
+    "service": "worker-2"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:15.052051+00:00",
+    "monotonicSeconds": 1174.718,
+    "event": "kill_confirmed",
+    "service": "worker-2",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:40:08.056192674Z",
+      "FinishedAt": "2026-11-04T23:40:14.61109394Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:40:16.489463+00:00",
+    "monotonicSeconds": 1176.156,
+    "event": "kill_started",
+    "service": "server"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:17.163877+00:00",
+    "monotonicSeconds": 1176.843,
+    "event": "kill_confirmed",
+    "service": "server",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:40:03.205819754Z",
+      "FinishedAt": "2026-11-04T23:40:16.595189705Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:40:35.365675+00:00",
+    "monotonicSeconds": 1195.031,
+    "event": "start_returned",
+    "services": [
+      "server"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:40:40.991590+00:00",
+    "monotonicSeconds": 1200.671,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:40:39.767731+00:00",
+      "responseReceivedAt": "2026-11-04T23:40:40.279530+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:40:40.529918+00:00",
+    "responseReceivedAt": "2026-11-04T23:40:40.991590+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:41.835511+00:00",
+    "monotonicSeconds": 1201.515,
+    "event": "expiry_observed",
+    "task": {
+      "id": 21,
+      "job_id": 15,
+      "frame_number": 1,
+      "status": "PENDING",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 34,
+      "created_at": "2026-11-04T23:40:11.366584+00:00",
+      "updated_at": "2026-11-04T23:40:40.455292+00:00",
+      "retry_available_at": "2026-11-04T23:40:50.927292+00:00"
+    },
+    "attempt": {
+      "id": 34,
+      "task_id": 21,
+      "worker_id": 22,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-04T23:40:27.773283+00:00",
+      "assigned_at": "2026-11-04T23:40:12.773283+00:00",
+      "started_at": "2026-11-04T23:40:12.812413+00:00",
+      "finished_at": "2026-11-04T23:40:40.455292+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 595,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-04T23:40:13.399713+00:00"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:40:42.260483+00:00",
+    "monotonicSeconds": 1201.937,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-04T23:40:41.836513+00:00",
+    "responseReceivedAt": "2026-11-04T23:40:42.260483+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:43.284690+00:00",
+    "monotonicSeconds": 1202.953,
+    "event": "kill_started",
+    "service": "server"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:43.934813+00:00",
+    "monotonicSeconds": 1203.609,
+    "event": "kill_confirmed",
+    "service": "server",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:40:34.99641594Z",
+      "FinishedAt": "2026-11-04T23:40:43.39005303Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:40:45.974660+00:00",
+    "monotonicSeconds": 1205.64,
+    "event": "start_returned",
+    "services": [
+      "server"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:40:50.668983+00:00",
+    "monotonicSeconds": 1210.343,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:40:50.316437+00:00",
+      "responseReceivedAt": "2026-11-04T23:40:50.336587+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:40:50.587179+00:00",
+    "responseReceivedAt": "2026-11-04T23:40:50.668983+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:50.670037+00:00",
+    "monotonicSeconds": 1210.343,
+    "event": "server_ready"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:51.111353+00:00",
+    "monotonicSeconds": 1210.781,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-04T23:40:50.671095+00:00",
+    "responseReceivedAt": "2026-11-04T23:40:51.111353+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:51.971110+00:00",
+    "monotonicSeconds": 1211.64,
+    "event": "expiry_observed",
+    "task": {
+      "id": 22,
+      "job_id": 16,
+      "frame_number": 1,
+      "status": "PENDING",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 35,
+      "created_at": "2026-11-04T23:40:12.076477+00:00",
+      "updated_at": "2026-11-04T23:40:50.516299+00:00",
+      "retry_available_at": "2026-11-04T23:41:01.401299+00:00"
+    },
+    "attempt": {
+      "id": 35,
+      "task_id": 22,
+      "worker_id": 21,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-04T23:40:27.787966+00:00",
+      "assigned_at": "2026-11-04T23:40:12.787966+00:00",
+      "started_at": "2026-11-04T23:40:12.827831+00:00",
+      "finished_at": "2026-11-04T23:40:50.516299+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 589,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-04T23:40:13.404097+00:00"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:40:53.548664+00:00",
+    "monotonicSeconds": 1213.218,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:40:54.639598+00:00",
+    "monotonicSeconds": 1214.312,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:40:54.369088+00:00",
+      "responseReceivedAt": "2026-11-04T23:40:54.380092+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:40:54.631004+00:00",
+    "responseReceivedAt": "2026-11-04T23:40:54.639598+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:40:54.640644+00:00",
+    "monotonicSeconds": 1214.312,
+    "event": "job_status_observed",
+    "jobId": 15,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T23:41:02.765558+00:00",
+    "monotonicSeconds": 1222.437,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:41:02.497598+00:00",
+      "responseReceivedAt": "2026-11-04T23:41:02.506845+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:41:02.757173+00:00",
+    "responseReceivedAt": "2026-11-04T23:41:02.765029+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:41:02.766589+00:00",
+    "monotonicSeconds": 1222.437,
+    "event": "job_status_observed",
+    "jobId": 16,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T23:41:36.448480+00:00",
+    "monotonicSeconds": 1256.125,
+    "event": "scenario_passed",
+    "scenario": "restart",
+    "result": {
+      "jobs": [
+        15,
+        16
+      ],
+      "firstCommittedReservation": {
+        "id": 21,
+        "job_id": 15,
+        "frame_number": 1,
+        "status": "PENDING",
+        "execution_round": 1,
+        "retry_count": 1,
+        "current_attempt_id": 34,
+        "created_at": "2026-11-04T23:40:11.366584+00:00",
+        "updated_at": "2026-11-04T23:40:40.455292+00:00",
+        "retry_available_at": "2026-11-04T23:40:50.927292+00:00"
+      },
+      "secondBeforeRollback": {
+        "id": 22,
+        "job_id": 16,
+        "frame_number": 1,
+        "status": "RUNNING",
+        "execution_round": 1,
+        "retry_count": 0,
+        "current_attempt_id": 35,
+        "created_at": "2026-11-04T23:40:12.076477+00:00",
+        "updated_at": "2026-11-04T23:40:12.787966+00:00",
+        "retry_available_at": null
+      },
+      "hashes": [
+        {
+          "1": "39908eba3a29e95c97463d0bc477db59868541e39af5674271a9db14adba84bf"
+        },
+        {
+          "1": "add24fc1ab4716088923e2405c6697b35f965f7b03f195b91b4b790a638219a2"
+        }
+      ]
+    }
+  }
+]

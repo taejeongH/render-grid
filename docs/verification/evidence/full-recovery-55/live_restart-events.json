@@ -1,0 +1,209 @@
+[
+  {
+    "observedAt": "2026-11-04T23:37:09.924449+00:00",
+    "monotonicSeconds": 989.593,
+    "event": "scenario_started",
+    "scenario": "live_restart"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:11.379236+00:00",
+    "monotonicSeconds": 991.046,
+    "event": "start_returned",
+    "services": [
+      "worker-1"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:37:12.139871+00:00",
+    "monotonicSeconds": 991.812,
+    "event": "job_created",
+    "jobId": 12,
+    "blendFile": "recovery",
+    "endFrame": 1
+  },
+  {
+    "observedAt": "2026-11-04T23:37:13.897194+00:00",
+    "monotonicSeconds": 993.562,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:37:12.813316+00:00",
+      "responseReceivedAt": "2026-11-04T23:37:13.231142+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:37:13.481641+00:00",
+    "responseReceivedAt": "2026-11-04T23:37:13.897194+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:15.246018+00:00",
+    "monotonicSeconds": 994.921,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-04T23:37:13.897709+00:00",
+    "responseReceivedAt": "2026-11-04T23:37:15.246018+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:15.854205+00:00",
+    "monotonicSeconds": 995.531,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-04T23:37:15.246524+00:00",
+    "responseReceivedAt": "2026-11-04T23:37:15.854205+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:18.852221+00:00",
+    "monotonicSeconds": 998.531,
+    "event": "blender_process_observed",
+    "service": "worker-1",
+    "processes": "PID                 COMMAND\n14090               /sbin/docker-init -- java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\n14113               java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\n14258               /opt/blender/blender --background --factory-startup --disable-autoexec --python-exit-code 20 --python /data/work/attempt-28-6598157623423633216/render.py -- /data/work/attempt-28-6598157623423633216/project/recovery.blend /data/work/attempt-28-6598157623423633216/project ?????? Scene 1 /data/work/attempt-28-6598157623423633216/output /data/work/attempt-28-6598157623423633216/execution.json",
+    "task": {
+      "id": 18,
+      "job_id": 12,
+      "frame_number": 1,
+      "status": "RUNNING",
+      "execution_round": 1,
+      "retry_count": 0,
+      "current_attempt_id": 28,
+      "created_at": "2026-11-04T23:37:12.135536+00:00",
+      "updated_at": "2026-11-04T23:37:13.548369+00:00",
+      "retry_available_at": null
+    },
+    "attempt": {
+      "id": 28,
+      "task_id": 18,
+      "worker_id": 19,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "RUNNING",
+      "lease_expires_at": "2026-11-04T23:37:32.678857+00:00",
+      "assigned_at": "2026-11-04T23:37:13.548369+00:00",
+      "started_at": "2026-11-04T23:37:13.608975+00:00",
+      "finished_at": null,
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:37:20.193216+00:00",
+    "monotonicSeconds": 999.859,
+    "event": "kill_started",
+    "service": "server"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:21.783083+00:00",
+    "monotonicSeconds": 1001.453,
+    "event": "kill_confirmed",
+    "service": "server",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:30:19.504156773Z",
+      "FinishedAt": "2026-11-04T23:37:20.513914653Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:37:23.735100+00:00",
+    "monotonicSeconds": 1003.406,
+    "event": "start_returned",
+    "services": [
+      "server"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:37:31.455702+00:00",
+    "monotonicSeconds": 1011.125,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:37:31.121964+00:00",
+      "responseReceivedAt": "2026-11-04T23:37:31.199306+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:37:31.450227+00:00",
+    "responseReceivedAt": "2026-11-04T23:37:31.455702+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:31.456750+00:00",
+    "monotonicSeconds": 1011.125,
+    "event": "server_ready"
+  },
+  {
+    "observedAt": "2026-11-04T23:37:32.102939+00:00",
+    "monotonicSeconds": 1011.781,
+    "event": "start_returned",
+    "services": [
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:38:00.172223+00:00",
+    "monotonicSeconds": 1039.843,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:37:59.898014+00:00",
+      "responseReceivedAt": "2026-11-04T23:37:59.915158+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:38:00.165610+00:00",
+    "responseReceivedAt": "2026-11-04T23:38:00.172223+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:38:00.173778+00:00",
+    "monotonicSeconds": 1039.843,
+    "event": "job_status_observed",
+    "jobId": 12,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T23:38:09.429346+00:00",
+    "monotonicSeconds": 1049.109,
+    "event": "scenario_passed",
+    "scenario": "live_restart",
+    "result": {
+      "jobId": 12,
+      "beforeShutdown": {
+        "id": 28,
+        "task_id": 18,
+        "worker_id": 19,
+        "execution_round": 1,
+        "attempt_number": 1,
+        "status": "RUNNING",
+        "lease_expires_at": "2026-11-04T23:37:34.733559+00:00",
+        "assigned_at": "2026-11-04T23:37:13.548369+00:00",
+        "started_at": "2026-11-04T23:37:13.608975+00:00",
+        "finished_at": null,
+        "failure_reason": null,
+        "error_message": null,
+        "execution_duration_millis": null,
+        "process_exit_code": null,
+        "execution_reported_at": null
+      },
+      "completedAttempt": {
+        "id": 29,
+        "task_id": 18,
+        "worker_id": 19,
+        "execution_round": 1,
+        "attempt_number": 2,
+        "status": "COMPLETED",
+        "lease_expires_at": "2026-11-04T23:38:13.181838+00:00",
+        "assigned_at": "2026-11-04T23:37:47.688001+00:00",
+        "started_at": "2026-11-04T23:37:47.74801+00:00",
+        "finished_at": "2026-11-04T23:38:00.089927+00:00",
+        "failure_reason": null,
+        "error_message": null,
+        "execution_duration_millis": 12321,
+        "process_exit_code": 0,
+        "execution_reported_at": "2026-11-04T23:38:00.047065+00:00"
+      },
+      "retryCount": 1,
+      "hashes": {
+        "1": "c7e78eb6e0eac73dc157bb8fa9d53721b49a4347d3a41a0d821524a732f0377d"
+      }
+    }
+  }
+]

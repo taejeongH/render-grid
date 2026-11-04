@@ -88,6 +88,8 @@ class PersistenceIntegrationTest {
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(
                         new MapPropertySource("integration", Map.ofEntries(
                                 Map.entry("rendergrid.worker.api-token", "integration-token"),
+                                // 저장 계층 재기동 검증의 과거 시각 픽스처는 장애 감지 대상에서 제외한다.
+                                Map.entry("rendergrid.worker.detection-enabled", "false"),
                                 Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")),
                                 Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
                                 Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),

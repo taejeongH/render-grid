@@ -1,0 +1,75 @@
+services:
+  gateway:
+    image: rendergrid-issue55-web
+    entrypoint: [node, /gateway.mjs]
+    volumes: ['./recovery_gateway.mjs:/gateway.mjs:ro']
+    ports: ['127.0.0.1:18056:8081']
+  postgres:
+    image: postgres:18.6
+    environment:
+      POSTGRES_DB: rendergrid
+      POSTGRES_USER: rendergrid
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U rendergrid -d rendergrid']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  server:
+    image: rendergrid-issue55-server
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: server
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/rendergrid
+      DB_USERNAME: rendergrid
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?}
+      SERVER_BIND_ADDRESS: 0.0.0.0
+      WORKER_LEASE_DURATION: 15s
+      WORKER_OFFLINE_THRESHOLD: 15s
+      WORKER_DETECTION_DELAY: 500ms
+      WORKER_DETECTION_BATCH_SIZE: 2
+      PROJECTS_DIRECTORY: /data/projects
+      OUTPUTS_DIRECTORY: /data/outputs
+      ANALYSIS_DIRECTORY: /data/analysis
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    ports: ['127.0.0.1:18055:8080']
+    volumes: ['server:/data']
+    depends_on:
+      postgres:
+        condition: service_healthy
+  worker-1: &worker
+    image: rendergrid-issue55-worker
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: worker
+    init: true
+    environment: &worker-env
+      SERVER_URL: http://gateway:8080
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?}
+      WORKER_NAME: issue55-worker-1
+      WORKER_HEARTBEAT_INTERVAL_SECONDS: 2
+      WORKER_WORK_DIRECTORY: /data/work
+    volumes: ['worker1:/data/work']
+  worker-2:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      WORKER_NAME: issue55-worker-2
+    volumes: ['worker2:/data/work']
+  web:
+    image: rendergrid-issue55-web
+    build: ../web
+    environment:
+      API_PROXY_TARGET: http://server:8080
+    ports: ['127.0.0.1:15155:5173']
+volumes:
+  postgres:
+  server:
+  worker1:
+  worker2:

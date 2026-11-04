@@ -1,0 +1,246 @@
+[
+  {
+    "observedAt": "2026-11-04T23:30:38.337115+00:00",
+    "monotonicSeconds": 598.015,
+    "event": "scenario_started",
+    "scenario": "all_down"
+  },
+  {
+    "observedAt": "2026-11-04T23:30:39.128900+00:00",
+    "monotonicSeconds": 598.796,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:30:41.640800+00:00",
+    "monotonicSeconds": 601.312,
+    "event": "job_created",
+    "jobId": 7,
+    "blendFile": "png",
+    "endFrame": 2
+  },
+  {
+    "observedAt": "2026-11-04T23:30:44.989472+00:00",
+    "monotonicSeconds": 604.656,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:30:44.733769+00:00",
+      "responseReceivedAt": "2026-11-04T23:30:44.736288+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:30:44.986990+00:00",
+    "responseReceivedAt": "2026-11-04T23:30:44.989472+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:30:45.716609+00:00",
+    "monotonicSeconds": 605.39,
+    "event": "both_workers_processes",
+    "first": "UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD\nroot                1434                1409                0                   23:30               ?                   00:00:00            /sbin/docker-init -- java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\nroot                1474                1434                19                  23:30               ?                   00:00:01            java -cp /app/lib/* io.rendergrid.worker.WorkerApplication",
+    "second": "UID                 PID                 PPID                C                   STIME               TTY                 TIME                CMD\nroot                1433                1378                0                   23:30               ?                   00:00:00            /sbin/docker-init -- java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\nroot                1498                1433                17                  23:30               ?                   00:00:01            java -cp /app/lib/* io.rendergrid.worker.WorkerApplication"
+  },
+  {
+    "observedAt": "2026-11-04T23:30:45.884145+00:00",
+    "monotonicSeconds": 605.562,
+    "event": "kill_started",
+    "service": "worker-1"
+  },
+  {
+    "observedAt": "2026-11-04T23:30:46.795049+00:00",
+    "monotonicSeconds": 606.468,
+    "event": "kill_confirmed",
+    "service": "worker-1",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:30:38.719067501Z",
+      "FinishedAt": "2026-11-04T23:30:45.967534108Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:30:46.962968+00:00",
+    "monotonicSeconds": 606.64,
+    "event": "kill_started",
+    "service": "worker-2"
+  },
+  {
+    "observedAt": "2026-11-04T23:30:47.479377+00:00",
+    "monotonicSeconds": 607.156,
+    "event": "kill_confirmed",
+    "service": "worker-2",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-04T23:30:38.709047296Z",
+      "FinishedAt": "2026-11-04T23:30:47.05721994Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:31:01.520041+00:00",
+    "monotonicSeconds": 621.187,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:31:00.419576+00:00",
+      "responseReceivedAt": "2026-11-04T23:31:00.849072+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:31:01.099493+00:00",
+    "responseReceivedAt": "2026-11-04T23:31:01.520041+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:31:02.401111+00:00",
+    "monotonicSeconds": 622.078,
+    "event": "expiry_observed",
+    "task": {
+      "id": 11,
+      "job_id": 7,
+      "frame_number": 1,
+      "status": "PENDING",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 13,
+      "created_at": "2026-11-04T23:30:41.630394+00:00",
+      "updated_at": "2026-11-04T23:31:01.102975+00:00",
+      "retry_available_at": "2026-11-04T23:31:11.372975+00:00"
+    },
+    "attempt": {
+      "id": 13,
+      "task_id": 11,
+      "worker_id": 8,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-04T23:31:00.671884+00:00",
+      "assigned_at": "2026-11-04T23:30:43.62947+00:00",
+      "started_at": "2026-11-04T23:30:43.752681+00:00",
+      "finished_at": "2026-11-04T23:31:01.102975+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 1041,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-04T23:30:44.748431+00:00"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:31:02.881157+00:00",
+    "monotonicSeconds": 622.546,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-04T23:31:02.402705+00:00",
+    "responseReceivedAt": "2026-11-04T23:31:02.881157+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:31:03.734839+00:00",
+    "monotonicSeconds": 623.406,
+    "event": "expiry_observed",
+    "task": {
+      "id": 12,
+      "job_id": 7,
+      "frame_number": 2,
+      "status": "PENDING",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 14,
+      "created_at": "2026-11-04T23:30:41.630394+00:00",
+      "updated_at": "2026-11-04T23:31:01.112883+00:00",
+      "retry_available_at": "2026-11-04T23:31:11.492883+00:00"
+    },
+    "attempt": {
+      "id": 14,
+      "task_id": 12,
+      "worker_id": 7,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-04T23:31:00.656113+00:00",
+      "assigned_at": "2026-11-04T23:30:43.656045+00:00",
+      "started_at": "2026-11-04T23:30:43.760611+00:00",
+      "finished_at": "2026-11-04T23:31:01.112883+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 1032,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-04T23:30:44.74127+00:00"
+    }
+  },
+  {
+    "observedAt": "2026-11-04T23:31:18.335825+00:00",
+    "monotonicSeconds": 638.015,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T23:31:19.406756+00:00",
+    "monotonicSeconds": 639.078,
+    "event": "condition_observed",
+    "previousFalse": {
+      "requestStartedAt": "2026-11-04T23:31:19.139415+00:00",
+      "responseReceivedAt": "2026-11-04T23:31:19.148482+00:00"
+    },
+    "requestStartedAt": "2026-11-04T23:31:19.398918+00:00",
+    "responseReceivedAt": "2026-11-04T23:31:19.406756+00:00"
+  },
+  {
+    "observedAt": "2026-11-04T23:31:19.407277+00:00",
+    "monotonicSeconds": 639.078,
+    "event": "job_status_observed",
+    "jobId": 7,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T23:31:32.389269+00:00",
+    "monotonicSeconds": 652.062,
+    "event": "scenario_passed",
+    "scenario": "all_down",
+    "result": {
+      "jobId": 7,
+      "reservations": [
+        {
+          "id": 11,
+          "job_id": 7,
+          "frame_number": 1,
+          "status": "PENDING",
+          "execution_round": 1,
+          "retry_count": 1,
+          "current_attempt_id": 13,
+          "created_at": "2026-11-04T23:30:41.630394+00:00",
+          "updated_at": "2026-11-04T23:31:01.102975+00:00",
+          "retry_available_at": "2026-11-04T23:31:11.372975+00:00"
+        },
+        {
+          "id": 12,
+          "job_id": 7,
+          "frame_number": 2,
+          "status": "PENDING",
+          "execution_round": 1,
+          "retry_count": 1,
+          "current_attempt_id": 14,
+          "created_at": "2026-11-04T23:30:41.630394+00:00",
+          "updated_at": "2026-11-04T23:31:01.112883+00:00",
+          "retry_available_at": "2026-11-04T23:31:11.492883+00:00"
+        }
+      ],
+      "hashes": {
+        "1": "7883b132273bca3a309f98f3592785c2ce22e4ace8c7fd85777244d6f32c57b2",
+        "2": "f4dac29a0fa913510e57714415ff375c7cb1368ef9640d74ea7fca28aaff673a"
+      }
+    }
+  }
+]

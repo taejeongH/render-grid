@@ -1,0 +1,91 @@
+[
+  {
+    "observedAt": "2026-11-04T12:22:47.905160+00:00",
+    "monotonicSeconds": 44153.031,
+    "event": "scenario_started",
+    "scenario": "baseline"
+  },
+  {
+    "observedAt": "2026-11-04T12:22:49.077801+00:00",
+    "monotonicSeconds": 44154.203,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-04T12:22:51.489077+00:00",
+    "monotonicSeconds": 44156.609,
+    "event": "job_created",
+    "jobId": 1,
+    "blendFile": "png",
+    "endFrame": 2
+  },
+  {
+    "observedAt": "2026-11-04T12:22:58.178127+00:00",
+    "monotonicSeconds": 44163.312,
+    "event": "job_status_observed",
+    "jobId": 1,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T12:23:08.229210+00:00",
+    "monotonicSeconds": 44173.359,
+    "event": "job_created",
+    "jobId": 2,
+    "blendFile": "exr",
+    "endFrame": 2
+  },
+  {
+    "observedAt": "2026-11-04T12:23:11.278714+00:00",
+    "monotonicSeconds": 44176.406,
+    "event": "job_status_observed",
+    "jobId": 2,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T12:23:25.858202+00:00",
+    "monotonicSeconds": 44190.984,
+    "event": "job_created",
+    "jobId": 3,
+    "blendFile": "multilayer",
+    "endFrame": 2
+  },
+  {
+    "observedAt": "2026-11-04T12:23:29.346604+00:00",
+    "monotonicSeconds": 44194.468,
+    "event": "job_status_observed",
+    "jobId": 3,
+    "status": "COMPLETED"
+  },
+  {
+    "observedAt": "2026-11-04T12:23:51.759694+00:00",
+    "monotonicSeconds": 44216.89,
+    "event": "scenario_passed",
+    "scenario": "baseline",
+    "result": [
+      {
+        "jobId": 1,
+        "hashes": {
+          "1": "0f7f82b68e44aeb087855b5e04308ad9907c3c045c4817ed145edbc65db1b4ba",
+          "2": "c27c78def7144224a6cb92d9f1091651f6a5368bdb9cf35faa3ef5acd09b3e16"
+        }
+      },
+      {
+        "jobId": 2,
+        "hashes": {
+          "1": "bfd9d1f98395fe9de1f189fc71b28eb950146a6eb33bc5d62e7af4e666c1222b",
+          "2": "7f658f5eb57c8b3032773c169b55f322c8db540a53c9120eb00a8ec09157e5f8"
+        }
+      },
+      {
+        "jobId": 3,
+        "hashes": {
+          "1": "02c3a8e45b02968cf72e8bebadab212521cafb9292959c13fcdf6e0cfe4f6bab",
+          "2": "134007e24062217f0f682a2a8108f264050e66e7771d568790266039a5608c6c"
+        }
+      }
+    ]
+  }
+]
