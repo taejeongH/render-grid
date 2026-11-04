@@ -71,13 +71,17 @@ class WorkerDetectionIntegrationTest {
     }
 
     private static ConfigurableApplicationContext openContext(boolean scheduled) {
+        return openContext(scheduled, "20ms");
+    }
+
+    private static ConfigurableApplicationContext openContext(boolean scheduled, String delay) {
         return new SpringApplicationBuilder(ServerApplication.class)
                 .web(WebApplicationType.NONE)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(
                         new MapPropertySource("integration", Map.ofEntries(
                                 Map.entry("rendergrid.worker.api-token", "integration-token"),
                                 Map.entry("rendergrid.worker.detection-enabled", Boolean.toString(scheduled)),
-                                Map.entry("rendergrid.worker.detection-delay", "20ms"),
+                                Map.entry("rendergrid.worker.detection-delay", delay),
                                 Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")),
                                 Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
                                 Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
@@ -589,4 +593,81 @@ class WorkerDetectionIntegrationTest {
         assertEquals(0, repository(RenderOutputRepository.class).count());
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void startupScanPreservesValidLeaseAndResumesExpiredAttemptWithoutResettingReservation(boolean running) {
+        pendingJob(1);
+        long validWorker = readyWorker();
+        var valid = repository(TaskAssignmentService.class).claim(validWorker).orElseThrow();
+        Instant persistedValidLease = attempt(valid).getLeaseExpiresAt();
+        pendingJob(1);
+        long expiredWorker = readyWorker();
+        var expired = repository(TaskAssignmentService.class).claim(expiredWorker).orElseThrow();
+        if (running) repository(TaskAssignmentService.class).start(expired.attemptId(), expiredWorker);
+        expireNow(expired);
+        // 기동 검사가 실제로 수행됐는지 주기 검사와 분리하려고 주기를 1시간으로 둔다.
+        context.close();
+        context = openContext(true, "1h");
+        try {
+            assertEquals(AttemptStatus.ASSIGNED, attempt(valid).getStatus());
+            assertEquals(persistedValidLease, attempt(valid).getLeaseExpiresAt());
+            assertEquals(0, task(valid).getRetryCount());
+            assertEquals(AttemptStatus.EXPIRED, attempt(expired).getStatus());
+            assertEquals(TaskStatus.PENDING, task(expired).getStatus());
+            assertEquals(1, task(expired).getRetryCount());
+            Instant reservedAt = task(expired).getRetryAvailableAt();
+            Instant finishedAt = attempt(expired).getFinishedAt();
+            context.close();
+            context = openContext(true, "1h");
+            assertEquals(reservedAt, task(expired).getRetryAvailableAt());
+            assertEquals(finishedAt, attempt(expired).getFinishedAt());
+            assertEquals(1, task(expired).getRetryCount());
+            assertEquals(1, task(expired).getExecutionRound());
+            assertEquals(2, repository(TaskAttemptRepository.class).count());
+            assertEquals(List.of(expired.attemptId()), repository(WorkerService.class)
+                    .heartbeat(expiredWorker, new HeartbeatRequest(0, null, null, List.of(expired.attemptId()))).rejectedAttemptIds());
+            assertEquals(1, repository(WorkerService.class)
+                    .heartbeat(validWorker, new HeartbeatRequest(0, null, null, List.of(valid.attemptId()))).renewedLeases().size());
+        } finally {
+            context.close();
+            context = openContext();
+        }
+    }
+
+    @Test
+    void restartAfterPartialScanCommitRetriesRolledBackJobOnly() {
+        pendingJob(1);
+        var first = repository(TaskAssignmentService.class).claim(readyWorker()).orElseThrow();
+        pendingJob(1);
+        var second = repository(TaskAssignmentService.class).claim(readyWorker()).orElseThrow();
+        expireNow(first);
+        expireNow(second);
+        JdbcTemplate sql = repository(JdbcTemplate.class);
+        sql.execute("CREATE FUNCTION reject_restart_recovery() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.id = "
+                + second.taskId() + " AND NEW.status = 'PENDING' THEN RAISE EXCEPTION '테스트용 재기동 복구 장애'; END IF; RETURN NEW; END $$");
+        sql.execute("CREATE TRIGGER reject_restart_recovery BEFORE UPDATE ON task FOR EACH ROW EXECUTE FUNCTION reject_restart_recovery()");
+        try {
+            context.close();
+            context = openContext(true, "1h");
+            assertEquals(AttemptStatus.EXPIRED, attempt(first).getStatus());
+            assertEquals(1, task(first).getRetryCount());
+            Instant reservedAt = task(first).getRetryAvailableAt();
+            assertEquals(AttemptStatus.ASSIGNED, attempt(second).getStatus());
+            assertEquals(0, task(second).getRetryCount());
+            assertNull(attempt(second).getFinishedAt());
+            repository(JdbcTemplate.class).execute("DROP TRIGGER reject_restart_recovery ON task");
+            repository(JdbcTemplate.class).execute("DROP FUNCTION reject_restart_recovery()");
+            context.close();
+            context = openContext(true, "1h");
+            assertEquals(reservedAt, task(first).getRetryAvailableAt());
+            assertEquals(1, task(first).getRetryCount());
+            assertEquals(AttemptStatus.EXPIRED, attempt(second).getStatus());
+            assertEquals(1, task(second).getRetryCount());
+        } finally {
+            repository(JdbcTemplate.class).execute("DROP TRIGGER IF EXISTS reject_restart_recovery ON task");
+            repository(JdbcTemplate.class).execute("DROP FUNCTION IF EXISTS reject_restart_recovery()");
+            context.close();
+            context = openContext();
+        }
+    }
 }
