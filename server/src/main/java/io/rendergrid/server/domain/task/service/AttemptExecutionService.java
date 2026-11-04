@@ -1,6 +1,6 @@
 package io.rendergrid.server.domain.task.service;
 
-import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
@@ -29,16 +29,16 @@ public class AttemptExecutionService {
     private final TaskRepository taskRepository;
     private final TaskAttemptRepository taskAttemptRepository;
     private final Clock clock;
-    private final Path logsDirectory;
+    private final OutputStorage outputStorage;
 
     public AttemptExecutionService(JobRepository jobRepository, TaskRepository taskRepository,
                                    TaskAttemptRepository taskAttemptRepository, Clock clock,
-                                   RenderGridProperties renderGridProperties) {
+                                   OutputStorage outputStorage) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
         this.clock = clock;
-        logsDirectory = renderGridProperties.outputsDirectory().toAbsolutePath().normalize().resolve("attempt-logs");
+        this.outputStorage = outputStorage;
     }
 
     /**
@@ -66,12 +66,11 @@ public class AttemptExecutionService {
     @Transactional(rollbackFor = IOException.class)
     public void storeLog(long attemptId, long workerId, InputStream input) throws IOException {
         lockOwnedAttempt(attemptId, workerId);
-        Files.createDirectories(logsDirectory);
-        Path temporary = Files.createTempFile(logsDirectory, attemptId + "-", ".tmp");
+        Path temporary = outputStorage.createTemporaryLog(attemptId);
         try {
             Files.copy(input, temporary, StandardCopyOption.REPLACE_EXISTING);
             lockOwnedAttempt(attemptId, workerId);
-            Path target = logsDirectory.resolve(attemptId + ".log");
+            Path target = outputStorage.logFile(attemptId);
             if (Files.exists(target)) {
                 if (Files.mismatch(temporary, target) != -1) throw reportConflict();
             } else {

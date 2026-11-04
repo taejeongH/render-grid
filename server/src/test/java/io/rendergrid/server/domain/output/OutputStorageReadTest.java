@@ -6,6 +6,8 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,5 +22,16 @@ class OutputStorageReadTest {
         assertThrows(IOException.class, () -> outputStorage.confirmedFile(outside.toString()));
         assertThrows(IOException.class, () -> outputStorage.confirmedFile("missing"));
         assertThrows(IOException.class, () -> outputStorage.confirmedFile("."));
+    }
+
+    @Test @EnabledOnOs(OS.LINUX) void refusesOriginalAndPreviewPathsThroughSymbolicLinks() throws Exception {
+        Path root = Files.createDirectory(directory.resolve("outputs"));
+        Path outside = Files.createDirectory(directory.resolve("outside"));
+        Files.writeString(outside.resolve("result"), "비공개 파일");
+        Files.createDirectories(root.resolve("attempt-results"));
+        Files.createSymbolicLink(root.resolve("attempt-results/7"), outside);
+        OutputStorage outputStorage = new OutputStorage(new RenderGridProperties(root, root, root, "blender"));
+        assertThrows(IOException.class, () -> outputStorage.confirmedFile("attempt-results/7/result"));
+        assertThrows(IOException.class, () -> outputStorage.previewFile(7, 11));
     }
 }
