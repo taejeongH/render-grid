@@ -9,13 +9,7 @@ import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.channels.FileChannel;
-import java.nio.file.Files;
-import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.StandardOpenOption;
-import java.nio.file.attribute.BasicFileAttributes;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -27,19 +21,17 @@ import org.springframework.transaction.support.TransactionTemplate;
 public class OutputPreviewCacheService {
     private final OutputPreviewService outputPreviewService;
     private final OutputStorage outputStorage;
-    private final OutputValidator outputValidator;
     private final JobRepository jobRepository;
     private final RenderOutputRepository renderOutputRepository;
     private final TransactionTemplate transactionTemplate;
     private final ConcurrentHashMap<Long, GenerationLock> generationLocks = new ConcurrentHashMap<>();
 
     public OutputPreviewCacheService(OutputPreviewService outputPreviewService, OutputStorage outputStorage,
-                                     OutputValidator outputValidator, JobRepository jobRepository,
+                                     JobRepository jobRepository,
                                      RenderOutputRepository renderOutputRepository,
                                      PlatformTransactionManager transactionManager) {
         this.outputPreviewService = outputPreviewService;
         this.outputStorage = outputStorage;
-        this.outputValidator = outputValidator;
         this.jobRepository = jobRepository;
         this.renderOutputRepository = renderOutputRepository;
         transactionTemplate = new TransactionTemplate(transactionManager);
@@ -67,7 +59,8 @@ public class OutputPreviewCacheService {
                     requireGeneratedPng(preview.file());
                     transactionTemplate.executeWithoutResult(status -> {
                         Snapshot current = snapshot(jobId, requestedOutput);
-                        try { install(preview.file(), current.cacheFile()); }
+                        try { outputStorage.installPreview(preview.file(), current.cacheFile()); }
+                        catch (BusinessException failure) { throw previewFailure(failure); }
                         catch (IOException failure) { throw new UncheckedIOException(failure); }
                     });
                 }
@@ -111,8 +104,7 @@ public class OutputPreviewCacheService {
             return transactionTemplate.execute(status -> {
                 Snapshot current = snapshot(jobId, requestedOutput);
                 try {
-                    if (!validPng(current.cacheFile())) return null;
-                    opened[0] = Files.newInputStream(current.cacheFile());
+                    opened[0] = outputStorage.openPreview(current.cacheFile());
                     return opened[0];
                 } catch (IOException failure) { throw new UncheckedIOException(failure); }
             });
@@ -125,53 +117,25 @@ public class OutputPreviewCacheService {
     }
 
     /**
-     * Job 잠금 아래 변환 결과를 검증하고 원자적으로 캐시에 반영해 중간 파일의 공개를 막는다.
-     */
-    private void install(Path generated, Path target) throws IOException {
-        // Job 삭제가 커밋된 뒤에는 이 경로를 만들 수 없도록 호출자가 Job을 잠근다.
-        Files.createDirectories(target.getParent());
-        Path staged = Files.createTempFile(target.getParent(), "preview-", ".tmp");
-        try {
-            Files.copy(generated, staged, StandardCopyOption.REPLACE_EXISTING);
-            try (FileChannel channel = FileChannel.open(staged, StandardOpenOption.WRITE)) { channel.force(true); }
-            requireGeneratedPng(staged);
-            Files.move(staged, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException | RuntimeException | Error failure) {
-            try { Files.deleteIfExists(staged); } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
-            throw failure;
-        }
-    }
-
-    /**
-     * 캐시가 없거나 형식이 손상된 경우에만 재생성을 허용하며 다른 저장소 오류는 전파한다.
-     */
-    private boolean validPng(Path file) throws IOException {
-        try {
-            if (!Files.readAttributes(file, BasicFileAttributes.class).isRegularFile()) {
-                throw new IOException("미리보기 경로가 일반 파일이 아닙니다.");
-            }
-            return "PNG".equals(outputValidator.validate(file));
-        }
-        catch (NoSuchFileException failure) { return false; }
-        catch (BusinessException failure) {
-            if (failure.getErrorCode() != OutputErrorCode.OUTPUT_INVALID) throw failure;
-            return false;
-        }
-    }
-
-    /**
      * 변환 결과가 유효한 PNG가 아니면 원본 업로드 오류와 구분되는 미리보기 오류로 처리한다.
      */
     private void requireGeneratedPng(Path file) throws IOException {
         try {
-            if (!"PNG".equals(outputValidator.validate(file))) {
+            if (!"PNG".equals(outputStorage.validate(file))) {
                 throw new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
                         new IOException("미리보기 변환 결과가 PNG 형식이 아닙니다."));
             }
         } catch (BusinessException failure) {
-            if (failure.getErrorCode() != OutputErrorCode.OUTPUT_INVALID) throw failure;
-            throw new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE, failure);
+            throw previewFailure(failure);
         }
+    }
+
+    /**
+     * 저장 측의 형식 오류를 미리보기 문맥의 오류로 변환하고 원인과 정리 실패를 보존한다.
+     */
+    private BusinessException previewFailure(BusinessException failure) {
+        if (failure.getErrorCode() != OutputErrorCode.OUTPUT_INVALID) return failure;
+        return new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE, failure);
     }
 
     private record Snapshot(Path original, Path cacheFile) {}

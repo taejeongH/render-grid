@@ -1,0 +1,80 @@
+[
+  {
+    "sourceLog": "server-2.log",
+    "@timestamp": "2026-11-04T20:21:38.9436055+09:00",
+    "thread_name": "main",
+    "event": "attempt_detection",
+    "result": "recovered",
+    "observed_at": "2026-11-04T11:21:38.857231200Z",
+    "job_id": 3,
+    "task_id": 3,
+    "attempt_id": 3,
+    "worker_id": 3,
+    "lease_expires_at": "2026-11-04T11:21:24.890113Z"
+  },
+  {
+    "sourceLog": "server-2.log",
+    "@timestamp": "2026-11-04T20:21:38.9771281+09:00",
+    "thread_name": "main",
+    "event": "attempt_detection",
+    "result": "recovered",
+    "observed_at": "2026-11-04T11:21:38.957329500Z",
+    "job_id": 4,
+    "task_id": 4,
+    "attempt_id": 4,
+    "worker_id": 4,
+    "lease_expires_at": "2026-11-04T11:21:25.295998Z"
+  },
+  {
+    "sourceLog": "server-2.log",
+    "@timestamp": "2026-11-04T20:21:39.0184023+09:00",
+    "thread_name": "main",
+    "event": "attempt_detection",
+    "result": "recovered",
+    "observed_at": "2026-11-04T11:21:38.992503Z",
+    "job_id": 6,
+    "task_id": 6,
+    "attempt_id": 6,
+    "worker_id": 6,
+    "lease_expires_at": "2026-11-04T11:21:25.657120Z"
+  },
+  {
+    "sourceLog": "server-3.log",
+    "@timestamp": "2026-11-04T20:22:00.4586129+09:00",
+    "thread_name": "scheduling-1",
+    "event": "attempt_detection",
+    "result": "recovered",
+    "observed_at": "2026-11-04T11:22:00.420788900Z",
+    "job_id": 7,
+    "task_id": 7,
+    "attempt_id": 8,
+    "worker_id": 8,
+    "lease_expires_at": "2026-11-04T11:21:59.275897Z"
+  },
+  {
+    "sourceLog": "server-4.log",
+    "@timestamp": "2026-11-04T20:22:24.6013161+09:00",
+    "thread_name": "main",
+    "event": "attempt_detection",
+    "result": "recovered",
+    "observed_at": "2026-11-04T11:22:14.495526100Z",
+    "job_id": 8,
+    "task_id": 8,
+    "attempt_id": 9,
+    "worker_id": 9,
+    "lease_expires_at": "2026-11-04T11:21:59.717896Z"
+  },
+  {
+    "sourceLog": "server-4.log",
+    "@timestamp": "2026-11-04T20:22:27.4077674+09:00",
+    "thread_name": "scheduling-1",
+    "event": "attempt_detection",
+    "result": "recovered",
+    "observed_at": "2026-11-04T11:22:27.382566300Z",
+    "job_id": 9,
+    "task_id": 9,
+    "attempt_id": 10,
+    "worker_id": 10,
+    "lease_expires_at": "2026-11-04T11:22:26.279492Z"
+  }
+]

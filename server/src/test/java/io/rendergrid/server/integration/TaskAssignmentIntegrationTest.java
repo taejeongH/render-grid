@@ -46,12 +46,16 @@ import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
 import io.rendergrid.server.domain.output.service.OutputService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.service.OutputValidator;
+import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.output.dto.CompleteOutputRequest;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.io.InputStream;
 import java.sql.Timestamp;
 import java.util.Arrays;
@@ -61,6 +65,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.io.ByteArrayInputStream;
 import io.rendergrid.server.common.exception.BusinessException;
 import java.util.Optional;
+import java.time.Clock;
+import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.data.domain.PageRequest;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -71,6 +77,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
@@ -506,6 +513,42 @@ class TaskAssignmentIntegrationTest {
         assertThrows(IOException.class, () -> service.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png)));
         assertThrows(IOException.class, () -> service.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")));
         assertFalse(Files.exists(repository(OutputStorage.class).file(claim.attemptId())));
+    }
+
+    @Test
+    void leaseExpiryDuringStoredFileInspectionRollsBackCompletionAndKeepsPrivateOriginal() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        byte[] original = png();
+        repository(OutputService.class).upload(claim.attemptId(), workerId, new ByteArrayInputStream(original));
+        Instant beforeExpiry = repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow()
+                .getLeaseExpiresAt().minusSeconds(1);
+        AtomicReference<Instant> serverTime = new AtomicReference<>(beforeExpiry);
+        Clock clock = mock(Clock.class);
+        when(clock.instant()).thenAnswer(invocation -> serverTime.get());
+        OutputValidator outputValidator = spy(new OutputValidator());
+        doAnswer(invocation -> {
+            String format = (String) invocation.callRealMethod();
+            // 실제 디스크 검사 도중 만료 경계에 도달한 상황을 재현한다.
+            serverTime.set(beforeExpiry.plusSeconds(1));
+            return format;
+        }).when(outputValidator).validate(any());
+        OutputStorage outputStorage = new OutputStorage(repository(RenderGridProperties.class), outputValidator);
+        OutputService outputService = new OutputService(repository(JobRepository.class), repository(TaskRepository.class),
+                repository(TaskAttemptRepository.class), repository(RenderOutputRepository.class), repository(JobService.class),
+                outputStorage, clock, repository(PlatformTransactionManager.class));
+        BusinessException failure = assertThrows(BusinessException.class, () -> transaction(em -> {
+            try { return outputService.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG")); }
+            catch (IOException storageFailure) { throw new UncheckedIOException(storageFailure); }
+        }));
+        assertEquals("TASK_OWNERSHIP_INVALID", failure.getErrorCode().getCode());
+        assertEquals(0, repository(RenderOutputRepository.class).count());
+        assertEquals(TaskStatus.RUNNING, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+        assertEquals(AttemptStatus.RUNNING, repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getStatus());
+        assertEquals(JobStatus.RUNNING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertArrayEquals(original, Files.readAllBytes(outputStorage.file(claim.attemptId())));
     }
 
     @Test

@@ -13,6 +13,7 @@ import io.rendergrid.server.domain.output.service.OutputPreviewService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.domain.output.service.OutputValidator;
 import java.io.IOException;
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
@@ -46,7 +47,7 @@ class OutputPreviewCacheServiceTest {
 
     @BeforeEach void setup() throws Exception {
         png = OutputValidatorTest.png();
-        outputStorage = new OutputStorage(new RenderGridProperties(directory, directory.resolve("outputs"), directory.resolve("analysis"), "blender"));
+        outputStorage = new OutputStorage(new RenderGridProperties(directory, directory.resolve("outputs"), directory.resolve("analysis"), "blender"), new OutputValidator());
         Files.createDirectories(outputStorage.file(7).getParent());
         Files.write(outputStorage.file(7), new byte[]{1, 2, 3, 4});
         when(jobRepository.findByIdForUpdate(10)).thenReturn(Optional.of(mock(Job.class)));
@@ -58,7 +59,7 @@ class OutputPreviewCacheServiceTest {
     }
 
     private OutputPreviewCacheService service() {
-        return new OutputPreviewCacheService(outputPreviewService, outputStorage, new OutputValidator(), jobRepository,
+        return new OutputPreviewCacheService(outputPreviewService, outputStorage, jobRepository,
                 renderOutputRepository, transactionManager);
     }
 
@@ -161,6 +162,39 @@ class OutputPreviewCacheServiceTest {
         verifyNoInteractions(outputPreviewService);
     }
 
+    @Test void commitFailureClosesOpenedCacheAndPreservesCloseFailure() throws Exception {
+        read(outputPreviewCacheService);
+        var input = spy(new ByteArrayInputStream(png));
+        OutputStorage trackedStorage = spy(outputStorage);
+        doReturn(input).when(trackedStorage).openPreview(any());
+        IOException closeFailure = new IOException("스트림 정리 실패 주입");
+        doThrow(closeFailure).when(input).close();
+        IllegalStateException commitFailure = new IllegalStateException("커밋 실패 주입");
+        doNothing().doThrow(commitFailure).when(transactionManager).commit(any());
+        var service = new OutputPreviewCacheService(outputPreviewService, trackedStorage, jobRepository,
+                renderOutputRepository, transactionManager);
+        assertSame(commitFailure, assertThrows(IllegalStateException.class, () -> read(service)));
+        verify(input).close();
+        assertArrayEquals(new Throwable[]{closeFailure}, commitFailure.getSuppressed());
+    }
+
+    @Test void invalidCopiedPreviewKeepsBusinessContextAndRemovesStaging() throws Exception {
+        OutputValidator outputValidator = spy(new OutputValidator());
+        IOException invalidCause = new IOException("게시 전 검사 실패 주입");
+        doCallRealMethod().doThrow(new BusinessException(OutputErrorCode.OUTPUT_INVALID, invalidCause))
+                .when(outputValidator).validate(any());
+        OutputStorage checkedStorage = new OutputStorage(new RenderGridProperties(directory,
+                directory.resolve("outputs"), directory.resolve("analysis"), "blender"), outputValidator);
+        var service = new OutputPreviewCacheService(outputPreviewService, checkedStorage, jobRepository,
+                renderOutputRepository, transactionManager);
+        BusinessException failure = assertThrows(BusinessException.class, () -> read(service));
+        assertEquals(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE, failure.getErrorCode());
+        assertSame(invalidCause, failure.getCause().getCause());
+        Path cache = checkedStorage.previewFile(7, 11);
+        assertFalse(Files.exists(cache));
+        try (var files = Files.list(cache.getParent())) { assertEquals(0, files.count()); }
+    }
+
     @Test void deletedJobOrUnconfirmedOutputCannotUseEvenExistingCache() throws Exception {
         read(outputPreviewCacheService);
         when(renderOutputRepository.findConfirmedByJobIdAndFrame(10, 3)).thenReturn(Optional.empty());
@@ -191,7 +225,7 @@ class OutputPreviewCacheServiceTest {
         byte[] hash = MessageDigest.getInstance("SHA-256").digest(original);
         OutputPreviewService actualConverter = spy(new OutputPreviewService(new RenderGridProperties(directory,
                 directory.resolve("outputs"), directory.resolve("analysis"), executable)));
-        OutputPreviewCacheService actualCache = new OutputPreviewCacheService(actualConverter, outputStorage, new OutputValidator(),
+        OutputPreviewCacheService actualCache = new OutputPreviewCacheService(actualConverter, outputStorage,
                 jobRepository, renderOutputRepository, transactionManager);
         long start = System.nanoTime();
         byte[] first = read(actualCache);
