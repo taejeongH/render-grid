@@ -1,0 +1,22 @@
+test_cli_bom_json_and_error_exit (test_analyze_measurement.MeasurementTest.test_cli_bom_json_and_error_exit) ... ok
+test_does_not_mutate_snapshot_and_ignores_unrelated_columns (test_analyze_measurement.MeasurementTest.test_does_not_mutate_snapshot_and_ignores_unrelated_columns) ... ok
+test_expired_is_logical_end_without_process_end_inference (test_analyze_measurement.MeasurementTest.test_expired_is_logical_end_without_process_end_inference) ... ok
+test_manual_round_is_separate_from_automatic_retry (test_analyze_measurement.MeasurementTest.test_manual_round_is_separate_from_automatic_retry) ... ok
+test_rejects_invalid_and_incomplete_inputs (test_analyze_measurement.MeasurementTest.test_rejects_invalid_and_incomplete_inputs) ... ok
+test_separates_server_times_from_worker_duration_and_unknown_backoff (test_analyze_measurement.MeasurementTest.test_separates_server_times_from_worker_duration_and_unknown_backoff) ... ok
+test_unstarted_job_and_missing_observation_are_not_zero (test_analyze_measurement.MeasurementTest.test_unstarted_job_and_missing_observation_are_not_zero) ... ok
+test_zero_duration_job_has_no_infinite_rate (test_analyze_measurement.MeasurementTest.test_zero_duration_job_has_no_infinite_rate) ... ok
+test_actual_docker_stream_control_sequences (test_recovery_measurement.RecoveryMeasurementTest.test_actual_docker_stream_control_sequences) ... ok
+test_existing_committed_server_log_contract (test_recovery_measurement.RecoveryMeasurementTest.test_existing_committed_server_log_contract) ... ok
+test_external_delay_is_interval_with_clock_uncertainty (test_recovery_measurement.RecoveryMeasurementTest.test_external_delay_is_interval_with_clock_uncertainty) ... ok
+test_memory_units_and_invalid_unit (test_recovery_measurement.RecoveryMeasurementTest.test_memory_units_and_invalid_unit) ... ok
+test_resource_time_weighting_excludes_long_gap_and_outside_window (test_recovery_measurement.RecoveryMeasurementTest.test_resource_time_weighting_excludes_long_gap_and_outside_window) ... ok
+test_snapshot_audit_checks_ownership_output_and_retry_budget (test_recovery_measurement.RecoveryMeasurementTest.test_snapshot_audit_checks_ownership_output_and_retry_budget) ... ok
+test_stopped_placeholders_do_not_become_running_memory_samples (test_recovery_measurement.RecoveryMeasurementTest.test_stopped_placeholders_do_not_become_running_memory_samples) ... ok
+test_summary_preserves_missing_and_small_sample_counts (test_recovery_measurement.RecoveryMeasurementTest.test_summary_preserves_missing_and_small_sample_counts) ... ok
+test_timeline_uses_preserved_reservation_and_same_task_round (test_recovery_measurement.RecoveryMeasurementTest.test_timeline_uses_preserved_reservation_and_same_task_round) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 0.321s
+
+OK

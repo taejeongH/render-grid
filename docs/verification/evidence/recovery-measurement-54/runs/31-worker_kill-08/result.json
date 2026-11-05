@@ -1,0 +1,117 @@
+{
+  "run_id": "31-worker_kill-08",
+  "condition": "worker_kill",
+  "outcome": "completed",
+  "clock_before": [
+    {
+      "before": "2026-11-05T00:47:58.364599+00:00",
+      "after": "2026-11-05T00:47:58.742673+00:00",
+      "container_time": "2026-11-05T00:47:58,633956612+00:00",
+      "elapsed_seconds": 0.3900000000003274
+    },
+    {
+      "before": "2026-11-05T00:47:58.742673+00:00",
+      "after": "2026-11-05T00:47:59.140748+00:00",
+      "container_time": "2026-11-05T00:47:59,030882174+00:00",
+      "elapsed_seconds": 0.39099999999962165
+    },
+    {
+      "before": "2026-11-05T00:47:59.140748+00:00",
+      "after": "2026-11-05T00:47:59.536598+00:00",
+      "container_time": "2026-11-05T00:47:59,427113471+00:00",
+      "elapsed_seconds": 0.39100000000053114
+    },
+    {
+      "before": "2026-11-05T00:47:59.536598+00:00",
+      "after": "2026-11-05T00:47:59.920533+00:00",
+      "container_time": "2026-11-05T00:47:59,811042762+00:00",
+      "elapsed_seconds": 0.3899999999994179
+    },
+    {
+      "before": "2026-11-05T00:47:59.920533+00:00",
+      "after": "2026-11-05T00:48:00.333407+00:00",
+      "container_time": "2026-11-05T00:48:00,223427484+00:00",
+      "elapsed_seconds": 0.4070000000001528
+    }
+  ],
+  "time_limit_seconds": 600,
+  "observation_start": "2026-11-05T00:48:00.334432+00:00",
+  "job_id": 34,
+  "fault": {
+    "before": "2026-11-05T00:48:08.818189+00:00",
+    "monotonic_before": 5248.484,
+    "service": "worker-1",
+    "worker_id": 67,
+    "attempt_id": 92,
+    "after": "2026-11-05T00:48:09.819406+00:00",
+    "monotonic_after": 5249.5
+  },
+  "target": {
+    "id": 92,
+    "task_id": 67,
+    "worker_id": 67,
+    "execution_round": 1,
+    "attempt_number": 1,
+    "status": "RUNNING",
+    "lease_expires_at": "2026-11-05T00:49:08.129412+00:00",
+    "assigned_at": "2026-11-05T00:48:08.129412+00:00",
+    "started_at": "2026-11-05T00:48:08.189482+00:00",
+    "finished_at": null,
+    "failure_reason": null,
+    "error_message": null,
+    "execution_duration_millis": null,
+    "process_exit_code": null,
+    "execution_reported_at": null
+  },
+  "observation_end": "2026-11-05T00:49:39.493907+00:00",
+  "clock_after": [
+    {
+      "before": "2026-11-05T00:49:39.493907+00:00",
+      "after": "2026-11-05T00:49:39.880556+00:00",
+      "container_time": "2026-11-05T00:49:39,772646089+00:00",
+      "elapsed_seconds": 0.375
+    },
+    {
+      "before": "2026-11-05T00:49:39.880556+00:00",
+      "after": "2026-11-05T00:49:40.258970+00:00",
+      "container_time": "2026-11-05T00:49:40,152445948+00:00",
+      "elapsed_seconds": 0.39099999999962165
+    },
+    {
+      "before": "2026-11-05T00:49:40.258970+00:00",
+      "after": "2026-11-05T00:49:40.658804+00:00",
+      "container_time": "2026-11-05T00:49:40,548749177+00:00",
+      "elapsed_seconds": 0.39100000000053114
+    },
+    {
+      "before": "2026-11-05T00:49:40.658804+00:00",
+      "after": "2026-11-05T00:49:41.102232+00:00",
+      "container_time": "2026-11-05T00:49:40,994204054+00:00",
+      "elapsed_seconds": 0.4529999999995198
+    },
+    {
+      "before": "2026-11-05T00:49:41.102232+00:00",
+      "after": "2026-11-05T00:49:41.496085+00:00",
+      "container_time": "2026-11-05T00:49:41,388555729+00:00",
+      "elapsed_seconds": 0.3900000000003274
+    }
+  ],
+  "files": [
+    {
+      "task_id": 68,
+      "attempt_id": 93,
+      "frame": 2,
+      "bytes": 46401,
+      "sha256": "3d41e2effdcbc0bc6e203247b4a451d5b2162f5149a0f6e6d0461e0c7e95b90e"
+    },
+    {
+      "task_id": 67,
+      "attempt_id": 94,
+      "frame": 1,
+      "bytes": 46400,
+      "sha256": "9596f284510f17e8ff16dc79e7c2e53ad58cb774ea3efda09e2330e344adb26e"
+    }
+  ],
+  "collector_joined": true,
+  "collection_valid": true
+}

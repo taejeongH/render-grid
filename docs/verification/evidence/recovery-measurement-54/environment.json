@@ -1,0 +1,60 @@
+{
+  "zip_sha256": "738b362d310f8c1e9aed489261d98c4f6dbd93e1ca1ca59e0afca0c53c7a7ce7",
+  "frames": [
+    1,
+    2
+  ],
+  "resolution": [
+    256,
+    256
+  ],
+  "samples": 2048,
+  "adaptive_sampling": false,
+  "scene": "선택 Scene",
+  "format": "PNG",
+  "git_sha": "36cceccb7ca3d100820ae1e002ddf212fc6c51eb",
+  "blender": "Blender 5.2.3 LTS\n\tbuild date: 2026-10-22\n\tbuild time: 01:35:05\n\tbuild commit date: 2026-10-21\n\tbuild commit time: 09:21\n\tbuild hash: e13b728c6880\n\tbuild branch: blender-v5.2-release\n\tbuild platform: Linux\n\tbuild type: Release\n\tbuild c flags:  -Wall -Werror=implicit-function-declaration -Wstrict-prototypes -Werror=return-type -Werror=vla -Wmissing-prototypes -Wno-char-subscripts -Wno-unknown-pragmas -Wpointer-arith -Wunused-parameter -Wwrite-strings -Wlogical-op -Wundef -Winit-self -Wmissing-include-dirs -Wno-div-by-zero -Wtype-limits -Wformat-signedness -Wrestrict -Wno-stringop-overread -Wno-stringop-overflow -Wnonnull -Wabsolute-value -Wuninitialized -Wredundant-decls -Wshadow -Wimplicit-fallthrough=5 -Wno-error=unused-but-set-variable  -march=x86-64-v2 -std=gnu11 -pipe -fPIC -funsigned-char -fno-strict-aliasing -ffp-contract=off  \n\tbuild c++ flags:  -Wuninitialized -Wredundant-decls -Wall -Wno-invalid-offsetof -Wno-sign-compare -Wlogical-op -Winit-self -Wmissing-include-dirs -Wno-div-by-zero -Wtype-limits -Werror=return-type -Wno-char-subscripts -Wno-unknown-pragmas -Wpointer-arith -Wunused-parameter -Wwrite-strings -Wundef -Wcomma-subscript -Wformat-signedness -Wrestrict -Wno-suggest-override -Wuninitialized -Wno-stringop-overread -Wno-stringop-overflow -Wimplicit-fallthrough=5 -Wundef -Wmissing-declarations  -march=x86-64-v2 -pipe -fPIC -funsigned-char -fno-strict-aliasing -ffp-contract=off  \n\tbuild link flags: \n\tbuild system: CMake",
+  "java": "openjdk 21.0.13 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+  "postgres": "PostgreSQL 18.6 (Debian 18.6-1.pgdg13+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit",
+  "images": "sha256:a7f530e0f39ea38134d208f11d5254f10abb2ccca3651c6ee0d7c2e814a82c01\nsha256:d6c72193c06a6a7943bbce4116468be585c7c9b674c85a78ed612afd762f0e3c",
+  "cpu": "Architecture:                         x86_64\nCPU op-mode(s):                       32-bit, 64-bit\nAddress sizes:                        48 bits physical, 48 bits virtual\nByte Order:                           Little Endian\nCPU(s):                               12\nOn-line CPU(s) list:                  0-11\nVendor ID:                            AuthenticAMD\nModel name:                           AMD Ryzen 5 9600X 6-Core Processor\nCPU family:                           26\nModel:                                68\nThread(s) per core:                   2\nCore(s) per socket:                   6\nSocket(s):                            1\nStepping:                             0\nBogoMIPS:                             7785.18\nFlags:                                fpu vme de pse tsc msr pae mce cx8 apic sep mtrr pge mca cmov pat pse36 clflush mmx fxsr sse sse2 ht syscall nx mmxext fxsr_opt pdpe1gb rdtscp lm constant_tsc rep_good nopl tsc_reliable nonstop_tsc cpuid extd_apicid tsc_known_freq pni pclmulqdq ssse3 fma cx16 sse4_1 sse4_2 movbe popcnt aes xsave avx f16c rdrand hypervisor lahf_lm cmp_legacy svm cr8_legacy abm sse4a misalignsse 3dnowprefetch osvw topoext perfctr_core ssbd ibrs ibpb stibp vmmcall fsgsbase bmi1 avx2 smep bmi2 erms invpcid avx512f avx512dq rdseed adx smap avx512ifma clflushopt clwb avx512cd sha_ni avx512bw avx512vl xsaveopt xsavec xgetbv1 xsaves avx_vnni avx512_bf16 clzero xsaveerptr arat npt nrip_save tsc_scale vmcb_clean flushbyasid decodeassists pausefilter pfthreshold v_vmsave_vmload avx512vbmi umip avx512_vbmi2 gfni vaes vpclmulqdq avx512_vnni avx512_bitalg avx512_vpopcntdq rdpid fsrm avx512_vp2intersect\nVirtualization:                       AMD-V\nHypervisor vendor:                    Microsoft\nVirtualization type:                  full\nL1d cache:                            288 KiB (6 instances)\nL1i cache:                            192 KiB (6 instances)\nL2 cache:                             6 MiB (6 instances)\nL3 cache:                             32 MiB (1 instance)\nNUMA node(s):                         1\nNUMA node0 CPU(s):                    0-11\nVulnerability Gather data sampling:   Not affected\nVulnerability Itlb multihit:          Not affected\nVulnerability L1tf:                   Not affected\nVulnerability Mds:                    Not affected\nVulnerability Meltdown:               Not affected\nVulnerability Mmio stale data:        Not affected\nVulnerability Reg file data sampling: Not affected\nVulnerability Retbleed:               Not affected\nVulnerability Spec rstack overflow:   Not affected\nVulnerability Spec store bypass:      Mitigation; Speculative Store Bypass disabled via prctl\nVulnerability Spectre v1:             Mitigation; usercopy/swapgs barriers and __user pointer sanitization\nVulnerability Spectre v2:             Mitigation; Retpolines; IBPB conditional; IBRS_FW; STIBP always-on; RSB filling; PBRSB-eIBRS Not affected; BHI Not affected\nVulnerability Srbds:                  Not affected\nVulnerability Tsx async abort:        Not affected",
+  "settings": {
+    "heartbeat_seconds": 10,
+    "lease_seconds": 60,
+    "offline_seconds": 60,
+    "scan_delay_seconds": 5,
+    "batch_size": 100
+  },
+  "docker": {
+    "ServerVersion": "29.1.2",
+    "NCPU": 12,
+    "MemTotal": 32377081856,
+    "OperatingSystem": "Docker Desktop",
+    "OSType": "linux",
+    "Architecture": "x86_64",
+    "KernelVersion": "6.6.87.2-microsoft-standard-WSL2",
+    "Driver": "overlayfs"
+  },
+  "project_id": 1,
+  "compose_project": "rendergrid-issue54",
+  "server_port": 18054,
+  "gateway_control_port": 18057,
+  "python": "3.11.9",
+  "host_os": "Windows-10-10.0.26200-SP0",
+  "docker_client": "Docker version 29.1.2, build 890dcca",
+  "gateway_node": "v24.22.2",
+  "observed_container_settings": {
+    "server": {
+      "WORKER_LEASE_DURATION": "60s",
+      "WORKER_OFFLINE_THRESHOLD": "60s",
+      "WORKER_DETECTION_DELAY": "5s",
+      "WORKER_DETECTION_BATCH_SIZE": "100"
+    },
+    "worker-1": {
+      "WORKER_HEARTBEAT_INTERVAL_SECONDS": "10"
+    },
+    "worker-2": {
+      "WORKER_HEARTBEAT_INTERVAL_SECONDS": "10"
+    }
+  }
+}

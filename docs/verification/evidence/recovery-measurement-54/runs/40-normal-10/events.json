@@ -1,0 +1,39 @@
+[
+  {
+    "observedAt": "2026-11-05T01:03:37.253860+00:00",
+    "monotonicSeconds": 6176.921,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-05T01:03:37.695132+00:00",
+    "monotonicSeconds": 6177.375,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-05T01:03:37.255547+00:00",
+    "responseReceivedAt": "2026-11-05T01:03:37.695132+00:00"
+  },
+  {
+    "observedAt": "2026-11-05T01:03:39.692685+00:00",
+    "monotonicSeconds": 6179.359,
+    "event": "run_started",
+    "runId": "40-normal-10",
+    "condition": "normal",
+    "limitSeconds": 600
+  },
+  {
+    "observedAt": "2026-11-05T01:03:40.099258+00:00",
+    "monotonicSeconds": 6179.765,
+    "event": "job_created",
+    "jobId": 43
+  },
+  {
+    "observedAt": "2026-11-05T01:04:09.350774+00:00",
+    "monotonicSeconds": 6209.031,
+    "event": "terminal_observed",
+    "status": "COMPLETED"
+  }
+]

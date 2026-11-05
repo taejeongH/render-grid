@@ -97,7 +97,7 @@ def resources(records, start, end, cpus=12, max_gap=5):
             if elapsed > max_gap:
                 gaps.append(elapsed)
                 continue
-            # 정지/재기동 중 CLI의 0B/0B 표시는 실제 자원 표본으로 집계하지 않는다.
+            # 정지/재기동 또는 미수신 시 CLI의 0B/0B 표시는 실제 표본으로 집계하지 않는다.
             if previous[3] == 0 or following[3] == 0:
                 continue
             # 표본 간 직전 값을 유지하며 5초 초과 공백은 보간하지 않는다.
@@ -106,18 +106,19 @@ def resources(records, start, end, cpus=12, max_gap=5):
             memory_area += previous[2] * elapsed
         output[name] = {'samples': len(samples), 'covered_seconds': covered,
             'running_display_samples': sum(sample[3] > 0 for sample in samples),
-            'stopped_placeholder_samples': sum(sample[3] == 0 for sample in samples),
+            'unavailable_placeholder_samples': sum(sample[3] == 0 for sample in samples),
             'window_seconds': gap(start, end), 'long_gaps_seconds': gaps,
             'mean_cpu_percent_one_core': cpu_area / covered if covered else None,
             'mean_cpu_percent_capacity': cpu_area / covered / cpus if covered else None,
             'observed_core_seconds': cpu_area / 100,
+            'observed_memory_byte_seconds': memory_area,
             'mean_memory_bytes': memory_area / covered if covered else None,
             'peak_memory_bytes': max(sample[2] for sample in samples),
             'memory_limits_bytes': sorted(set(sample[3] for sample in samples)),
             'max_interval_seconds': max((b[0] - a[0] for a, b in zip(samples, samples[1:])), default=None),
         }
     return {'containers': output, 'collector_errors': errors, 'host_cpu_count': cpus,
-            'method': '직전 표시값 유지, 5초 초과 공백 및 0B/0B 정지 표시 제외, 관측 구간만 시간 가중'}
+            'method': '직전 표시값 유지, 5초 초과 공백 및 0B/0B 미수신 표시 제외, 관측 구간만 시간 가중'}
 
 
 def timeline(snapshot, samples, records, result, clocks):
@@ -144,7 +145,9 @@ def timeline(snapshot, samples, records, result, clocks):
         completed = new['finished_at'] if new and new['status'] == 'COMPLETED' else None
         worker_detection = offline[0]['observed_at'] if offline else None
         row = {'old_attempt_id': old['id'], 'task_id': old['task_id'], 'worker_id': old['worker_id'],
+            'execution_round': old['execution_round'],
             'next_attempt_id': new['id'] if new else None,
+            'next_worker_id': new['worker_id'] if new else None,
             'H_offline': offline[0]['last_heartbeat_at'] if offline else None,
             'D_worker': worker_detection, 'L': detection[0]['lease_expires_at'],
             'D_attempt': detection[0]['observed_at'], 'R': old['finished_at'], 'B': reservation,
@@ -196,6 +199,8 @@ def audit_snapshot(snapshot):
 
 def analyze_run(directory):
     result = read(directory / 'result.json')
+    events = read(directory / 'events.json')
+    gateway = read(directory / 'gateway.json')
     snapshot = read(directory / 'database.json')
     records = recovery_records(directory / 'server.log')
     clocks = clock_bounds(result['clock_before'] + result.get('clock_after', []))
@@ -208,8 +213,19 @@ def analyze_run(directory):
     window = gap(result['observation_start'], result['observation_end'])
     resource_report['worker_observed_core_seconds'] = core_seconds
     resource_report['worker_cpu_capacity_percent_observed_window'] = core_seconds / window / 12 * 100 if window else None
+    memory_area = sum(row['observed_memory_byte_seconds'] for row in workers.values())
+    resource_report['worker_memory_bytes_observed_window'] = memory_area / window if window else None
+    controls = [event for event in gateway['events'] if event['event'] == 'control']
+    blocked = next((event for event in controls if event['blockedWorkers']), None)
+    restored = next((event for event in controls if blocked and not event['blockedWorkers']
+                     and instant(event['at']) > instant(blocked['at'])), None)
+    ready = next((event for event in events if event['event'] == 'restart_ready'), None)
+    before_fault = next((event for event in events if event['event'] == 'render_observed'), None)
     return {'run_id': result['run_id'], 'condition': result['condition'], 'outcome': result['outcome'],
         'collection_valid': result.get('collection_valid', False), 'audit': audit,
+        'H_before_fault': before_fault['worker']['last_heartbeat_at'] if before_fault else None,
+        'network_block_seconds': gap(blocked['at'], restored['at']) if blocked and restored else None,
+        'restart_fault_to_ready_seconds': (ready['monotonicSeconds'] - result['fault']['monotonic_after']) if ready else None,
         'harness_missed_fault': result.get('harness_missed_fault', False), 'clock': clocks,
         'job': base, 'resources': resource_report,
         'timeline': timeline(snapshot, lines(directory / 'database-samples.jsonl'), records, result, clocks),
@@ -239,6 +255,8 @@ def main():
             r['resources']['worker_observed_core_seconds'] for r in group])
         summary[condition]['worker_cpu_capacity_percent_observed_window'] = summarize([
             r['resources']['worker_cpu_capacity_percent_observed_window'] for r in group])
+        summary[condition]['worker_memory_bytes_observed_window'] = summarize([
+            r['resources']['worker_memory_bytes_observed_window'] for r in group])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps({'runs': reports, 'summary': summary}, ensure_ascii=False, indent=2), encoding='utf-8')
     print(json.dumps(summary, ensure_ascii=False, indent=2))

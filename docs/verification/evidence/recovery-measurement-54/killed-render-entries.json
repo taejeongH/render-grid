@@ -1,0 +1,72 @@
+[
+  {
+    "run_id": "02-worker_kill-01",
+    "attempt_id": 11,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 164
+  },
+  {
+    "run_id": "05-worker_kill-02",
+    "attempt_id": 21,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 165
+  },
+  {
+    "run_id": "12-worker_kill-03",
+    "attempt_id": 41,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 165
+  },
+  {
+    "run_id": "15-worker_kill-04",
+    "attempt_id": 48,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 164
+  },
+  {
+    "run_id": "18-worker_kill-05",
+    "attempt_id": 56,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 165
+  },
+  {
+    "run_id": "21-worker_kill-06",
+    "attempt_id": 64,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 164
+  },
+  {
+    "run_id": "28-worker_kill-07",
+    "attempt_id": 83,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 164
+  },
+  {
+    "run_id": "31-worker_kill-08",
+    "attempt_id": 92,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 164
+  },
+  {
+    "run_id": "34-worker_kill-09",
+    "attempt_id": 100,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 165
+  },
+  {
+    "run_id": "37-worker_kill-10",
+    "attempt_id": 110,
+    "render_entry_marker": true,
+    "no_saved_output_marker": true,
+    "log_bytes": 166
+  }
+]

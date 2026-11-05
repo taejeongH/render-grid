@@ -1,0 +1,9 @@
+{
+  "product_base_sha": "36cceccb7ca3d100820ae1e002ddf212fc6c51eb",
+  "collector_commit": "0990493",
+  "files": {
+    "measure_recovery.py": "b4535733c428f286f486dda9ce5d021eefcc284119c0e9703f6b404da63b0905",
+    "measurement_gateway.mjs": "fd2a2e832a6e156232cac794e61039d6be21a5778f0e88868f3796b6ba4dd976",
+    "compose.measurement.yaml": "7e38edca7263dc76e2aeda3b802efdca37f0c64f326f81bbe61a510a5d03ea95"
+  }
+}

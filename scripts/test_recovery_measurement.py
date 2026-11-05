@@ -36,7 +36,7 @@ class RecoveryMeasurementTest(unittest.TestCase):
         row = resources(records, '2026-11-05T00:00:00Z', '2026-11-05T00:00:04Z')['containers']['worker']
         self.assertEqual(row['covered_seconds'], 1)
         self.assertEqual(row['running_display_samples'], 2)
-        self.assertEqual(row['stopped_placeholder_samples'], 2)
+        self.assertEqual(row['unavailable_placeholder_samples'], 2)
         self.assertEqual(row['mean_memory_bytes'], 10 * 1024**2)
 
     def test_resource_time_weighting_excludes_long_gap_and_outside_window(self):
@@ -55,6 +55,7 @@ class RecoveryMeasurementTest(unittest.TestCase):
         self.assertEqual(sample['mean_cpu_percent_capacity'], 12.5)
         self.assertEqual(sample['observed_core_seconds'], 6)
         self.assertEqual(sample['mean_memory_bytes'], 15 * 1024**2)
+        self.assertEqual(sample['observed_memory_byte_seconds'], 60 * 1024**2)
         self.assertEqual(len(result['collector_errors']), 1)
 
     def test_external_delay_is_interval_with_clock_uncertainty(self):
@@ -93,6 +94,7 @@ class RecoveryMeasurementTest(unittest.TestCase):
         result = {'condition': 'worker_kill', 'fault': None}
         row = timeline(snapshot, samples, records, result, {})[0]
         self.assertEqual(row['next_attempt_id'], 2)
+        self.assertEqual(row['next_worker_id'], 8)
         self.assertEqual(row['backoff_seconds'], 11)
         self.assertEqual(row['post_backoff_assignment_seconds'], 4)
         self.assertEqual(row['expiry_to_recovery_seconds'], 2)

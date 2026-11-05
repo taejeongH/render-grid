@@ -1,0 +1,485 @@
+{
+  "blockedWorkers": [],
+  "events": [
+    {
+      "at": "2026-11-05T00:01:39.740Z",
+      "event": "control",
+      "blockedWorkers": []
+    },
+    {
+      "at": "2026-11-05T00:01:40.722Z",
+      "event": "heartbeat",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:01:40.701Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:01:40.763Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:01:40.753Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:01:50.732Z",
+      "event": "claim",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 200,
+      "startedAt": "2026-11-05T00:01:50.713Z",
+      "attemptId": 6,
+      "taskId": 5,
+      "frameNumber": 1
+    },
+    {
+      "at": "2026-11-05T00:01:50.739Z",
+      "event": "heartbeat",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:01:50.725Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:01:50.778Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:01:50.766Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:01:50.790Z",
+      "event": "claim",
+      "workerId": 6,
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 200,
+      "startedAt": "2026-11-05T00:01:50.767Z",
+      "attemptId": 7,
+      "taskId": 6,
+      "frameNumber": 2
+    },
+    {
+      "at": "2026-11-05T00:01:50.798Z",
+      "event": "attempt_response",
+      "workerId": 5,
+      "path": "/api/v1/internal/attempts/6/start",
+      "status": 204,
+      "startedAt": "2026-11-05T00:01:50.770Z"
+    },
+    {
+      "at": "2026-11-05T00:01:50.842Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/7/start",
+      "status": 204,
+      "startedAt": "2026-11-05T00:01:50.829Z"
+    },
+    {
+      "at": "2026-11-05T00:01:52.863Z",
+      "event": "control",
+      "blockedWorkers": [
+        5
+      ]
+    },
+    {
+      "at": "2026-11-05T00:02:00.774Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:02:00.827Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:00.795Z",
+      "activeAttemptIds": [
+        7
+      ],
+      "availableSlots": 0,
+      "response": {
+        "renewedLeases": [
+          {
+            "attemptId": 7,
+            "leaseExpiresAt": "2026-11-05T00:03:00.812939682Z"
+          }
+        ],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:02:10.834Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:02:10.870Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:10.851Z",
+      "activeAttemptIds": [
+        7
+      ],
+      "availableSlots": 0,
+      "response": {
+        "renewedLeases": [
+          {
+            "attemptId": 7,
+            "leaseExpiresAt": "2026-11-05T00:03:10.857953311Z"
+          }
+        ],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:02:12.366Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/attempts/6/log"
+    },
+    {
+      "at": "2026-11-05T00:02:12.369Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/attempts/6/execution"
+    },
+    {
+      "at": "2026-11-05T00:02:12.371Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/attempts/6/output"
+    },
+    {
+      "at": "2026-11-05T00:02:12.459Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/7/log",
+      "status": 204,
+      "startedAt": "2026-11-05T00:02:12.447Z"
+    },
+    {
+      "at": "2026-11-05T00:02:12.473Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/7/execution",
+      "status": 204,
+      "startedAt": "2026-11-05T00:02:12.463Z"
+    },
+    {
+      "at": "2026-11-05T00:02:12.499Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/7/output",
+      "status": 201,
+      "startedAt": "2026-11-05T00:02:12.475Z"
+    },
+    {
+      "at": "2026-11-05T00:02:12.516Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/7/complete",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:12.501Z"
+    },
+    {
+      "at": "2026-11-05T00:02:20.750Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:02:20.840Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:02:20.890Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:20.878Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:02:30.753Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:02:30.845Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:02:30.905Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:30.893Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:02:40.756Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:02:40.849Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:02:40.921Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:40.909Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:02:50.758Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:02:50.852Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:02:50.935Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:02:50.923Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:03:00.762Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:03:00.856Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:03:00.947Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:03:00.938Z",
+      "activeAttemptIds": [],
+      "availableSlots": 1,
+      "response": {
+        "renewedLeases": [],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:03:10.765Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:03:10.860Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:03:10.887Z",
+      "event": "claim",
+      "workerId": 6,
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 200,
+      "startedAt": "2026-11-05T00:03:10.867Z",
+      "attemptId": 8,
+      "taskId": 5,
+      "frameNumber": 1
+    },
+    {
+      "at": "2026-11-05T00:03:10.911Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/8/start",
+      "status": 204,
+      "startedAt": "2026-11-05T00:03:10.898Z"
+    },
+    {
+      "at": "2026-11-05T00:03:10.970Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:03:10.951Z",
+      "activeAttemptIds": [
+        8
+      ],
+      "availableSlots": 0,
+      "response": {
+        "renewedLeases": [
+          {
+            "attemptId": 8,
+            "leaseExpiresAt": "2026-11-05T00:04:10.957820890Z"
+          }
+        ],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:03:20.789Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/tasks/claim"
+    },
+    {
+      "at": "2026-11-05T00:03:20.868Z",
+      "event": "disconnected",
+      "workerId": 5,
+      "path": "/api/v1/internal/workers/5/heartbeat"
+    },
+    {
+      "at": "2026-11-05T00:03:20.998Z",
+      "event": "heartbeat",
+      "workerId": 6,
+      "path": "/api/v1/internal/workers/6/heartbeat",
+      "status": 200,
+      "startedAt": "2026-11-05T00:03:20.975Z",
+      "activeAttemptIds": [
+        8
+      ],
+      "availableSlots": 0,
+      "response": {
+        "renewedLeases": [
+          {
+            "attemptId": 8,
+            "leaseExpiresAt": "2026-11-05T00:04:20.986387056Z"
+          }
+        ],
+        "rejectedAttemptIds": [],
+        "cancelAttemptIds": []
+      }
+    },
+    {
+      "at": "2026-11-05T00:03:22.787Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/8/log",
+      "status": 204,
+      "startedAt": "2026-11-05T00:03:22.773Z"
+    },
+    {
+      "at": "2026-11-05T00:03:22.798Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/8/execution",
+      "status": 204,
+      "startedAt": "2026-11-05T00:03:22.789Z"
+    },
+    {
+      "at": "2026-11-05T00:03:22.822Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/8/output",
+      "status": 201,
+      "startedAt": "2026-11-05T00:03:22.800Z"
+    },
+    {
+      "at": "2026-11-05T00:03:22.845Z",
+      "event": "attempt_response",
+      "workerId": 6,
+      "path": "/api/v1/internal/attempts/8/complete",
+      "status": 200,
+      "startedAt": "2026-11-05T00:03:22.825Z"
+    },
+    {
+      "at": "2026-11-05T00:03:23.005Z",
+      "event": "control",
+      "blockedWorkers": []
+    },
+    {
+      "at": "2026-11-05T00:03:26.280Z",
+      "event": "control",
+      "blockedWorkers": []
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "job": [
+    {
+      "id": 29,
+      "project_id": 1,
+      "blend_file_path": "measurement.blend",
+      "scene_name": "선택 Scene",
+      "start_frame": 1,
+      "end_frame": 2,
+      "status": "COMPLETED",
+      "created_at": "2026-11-05T00:40:43.203524+00:00",
+      "started_at": "2026-11-05T00:40:50.652251+00:00",
+      "finished_at": "2026-11-05T00:42:33.052451+00:00"
+    }
+  ],
+  "task": [
+    {
+      "id": 57,
+      "job_id": 29,
+      "frame_number": 1,
+      "status": "COMPLETED",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 79,
+      "created_at": "2026-11-05T00:40:43.203524+00:00",
+      "updated_at": "2026-11-05T00:42:33.024133+00:00",
+      "retry_available_at": null
+    },
+    {
+      "id": 58,
+      "job_id": 29,
+      "frame_number": 2,
+      "status": "COMPLETED",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 80,
+      "created_at": "2026-11-05T00:40:43.203524+00:00",
+      "updated_at": "2026-11-05T00:42:33.049103+00:00",
+      "retry_available_at": null
+    }
+  ],
+  "task_attempt": [
+    {
+      "id": 77,
+      "task_id": 57,
+      "worker_id": 57,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-05T00:41:50.647875+00:00",
+      "assigned_at": "2026-11-05T00:40:50.647875+00:00",
+      "started_at": "2026-11-05T00:40:50.707413+00:00",
+      "finished_at": "2026-11-05T00:41:55.514518+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    },
+    {
+      "id": 78,
+      "task_id": 58,
+      "worker_id": 58,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-05T00:41:50.67419+00:00",
+      "assigned_at": "2026-11-05T00:40:50.67419+00:00",
+      "started_at": "2026-11-05T00:40:50.734377+00:00",
+      "finished_at": "2026-11-05T00:41:55.532115+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    },
+    {
+      "id": 79,
+      "task_id": 57,
+      "worker_id": 57,
+      "execution_round": 1,
+      "attempt_number": 2,
+      "status": "COMPLETED",
+      "lease_expires_at": "2026-11-05T00:43:25.952234+00:00",
+      "assigned_at": "2026-11-05T00:42:10.732045+00:00",
+      "started_at": "2026-11-05T00:42:10.780069+00:00",
+      "finished_at": "2026-11-05T00:42:33.024133+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 22190,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-05T00:42:32.971915+00:00"
+    },
+    {
+      "id": 80,
+      "task_id": 58,
+      "worker_id": 58,
+      "execution_round": 1,
+      "attempt_number": 2,
+      "status": "COMPLETED",
+      "lease_expires_at": "2026-11-05T00:43:25.962744+00:00",
+      "assigned_at": "2026-11-05T00:42:10.753041+00:00",
+      "started_at": "2026-11-05T00:42:10.784535+00:00",
+      "finished_at": "2026-11-05T00:42:33.049103+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 22235,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-05T00:42:33.015811+00:00"
+    }
+  ],
+  "render_output": [
+    {
+      "id": 57,
+      "task_id": 57,
+      "attempt_id": 79,
+      "storage_path": "attempt-results/79/result",
+      "file_format": "PNG",
+      "file_size": 46398,
+      "created_at": "2026-11-05T00:42:33.024133+00:00"
+    },
+    {
+      "id": 58,
+      "task_id": 58,
+      "attempt_id": 80,
+      "storage_path": "attempt-results/80/result",
+      "file_format": "PNG",
+      "file_size": 46400,
+      "created_at": "2026-11-05T00:42:33.049103+00:00"
+    }
+  ],
+  "worker": [
+    {
+      "id": 57,
+      "name": "issue54-worker-1",
+      "status": "IDLE",
+      "cpu_cores": 12,
+      "memory_bytes": 32377081856,
+      "last_heartbeat_at": "2026-11-05T00:42:35.976985+00:00",
+      "created_at": "2026-11-05T00:40:40.591802+00:00",
+      "available_slots": 1,
+      "cpu_usage_percent": 69.89111745873356,
+      "memory_available_bytes": 25054908416
+    },
+    {
+      "id": 58,
+      "name": "issue54-worker-2",
+      "status": "IDLE",
+      "cpu_cores": 12,
+      "memory_bytes": 32377081856,
+      "last_heartbeat_at": "2026-11-05T00:42:35.978428+00:00",
+      "created_at": "2026-11-05T00:40:40.62176+00:00",
+      "available_slots": 1,
+      "cpu_usage_percent": 69.82106928761392,
+      "memory_available_bytes": 25054908416
+    }
+  ]
+}

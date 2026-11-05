@@ -1,0 +1,141 @@
+{
+  "job": [
+    {
+      "id": 34,
+      "project_id": 1,
+      "blend_file_path": "measurement.blend",
+      "scene_name": "선택 Scene",
+      "start_frame": 1,
+      "end_frame": 2,
+      "status": "COMPLETED",
+      "created_at": "2026-11-05T00:48:00.870596+00:00",
+      "started_at": "2026-11-05T00:48:08.134581+00:00",
+      "finished_at": "2026-11-05T00:49:39.273245+00:00"
+    }
+  ],
+  "task": [
+    {
+      "id": 67,
+      "job_id": 34,
+      "frame_number": 1,
+      "status": "COMPLETED",
+      "execution_round": 1,
+      "retry_count": 1,
+      "current_attempt_id": 94,
+      "created_at": "2026-11-05T00:48:00.870596+00:00",
+      "updated_at": "2026-11-05T00:49:39.269983+00:00",
+      "retry_available_at": null
+    },
+    {
+      "id": 68,
+      "job_id": 34,
+      "frame_number": 2,
+      "status": "COMPLETED",
+      "execution_round": 1,
+      "retry_count": 0,
+      "current_attempt_id": 93,
+      "created_at": "2026-11-05T00:48:00.870596+00:00",
+      "updated_at": "2026-11-05T00:48:19.88923+00:00",
+      "retry_available_at": null
+    }
+  ],
+  "task_attempt": [
+    {
+      "id": 92,
+      "task_id": 67,
+      "worker_id": 67,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "EXPIRED",
+      "lease_expires_at": "2026-11-05T00:49:08.129412+00:00",
+      "assigned_at": "2026-11-05T00:48:08.129412+00:00",
+      "started_at": "2026-11-05T00:48:08.189482+00:00",
+      "finished_at": "2026-11-05T00:49:12.144969+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    },
+    {
+      "id": 93,
+      "task_id": 68,
+      "worker_id": 68,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "COMPLETED",
+      "lease_expires_at": "2026-11-05T00:49:18.175602+00:00",
+      "assigned_at": "2026-11-05T00:48:08.145651+00:00",
+      "started_at": "2026-11-05T00:48:08.20443+00:00",
+      "finished_at": "2026-11-05T00:48:19.88923+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 11681,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-05T00:48:19.864375+00:00"
+    },
+    {
+      "id": 94,
+      "task_id": 67,
+      "worker_id": 68,
+      "execution_round": 1,
+      "attempt_number": 2,
+      "status": "COMPLETED",
+      "lease_expires_at": "2026-11-05T00:50:38.267557+00:00",
+      "assigned_at": "2026-11-05T00:49:28.224183+00:00",
+      "started_at": "2026-11-05T00:49:28.254184+00:00",
+      "finished_at": "2026-11-05T00:49:39.269983+00:00",
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": 10994,
+      "process_exit_code": 0,
+      "execution_reported_at": "2026-11-05T00:49:39.244371+00:00"
+    }
+  ],
+  "render_output": [
+    {
+      "id": 67,
+      "task_id": 68,
+      "attempt_id": 93,
+      "storage_path": "attempt-results/93/result",
+      "file_format": "PNG",
+      "file_size": 46401,
+      "created_at": "2026-11-05T00:48:19.88923+00:00"
+    },
+    {
+      "id": 68,
+      "task_id": 67,
+      "attempt_id": 94,
+      "storage_path": "attempt-results/94/result",
+      "file_format": "PNG",
+      "file_size": 46400,
+      "created_at": "2026-11-05T00:49:39.269983+00:00"
+    }
+  ],
+  "worker": [
+    {
+      "id": 67,
+      "name": "issue54-worker-1",
+      "status": "OFFLINE",
+      "cpu_cores": 12,
+      "memory_bytes": 32377081856,
+      "last_heartbeat_at": "2026-11-05T00:48:08.137054+00:00",
+      "created_at": "2026-11-05T00:47:58.071643+00:00",
+      "available_slots": 0,
+      "cpu_usage_percent": 3.4973301012732403,
+      "memory_available_bytes": 25056382976
+    },
+    {
+      "id": 68,
+      "name": "issue54-worker-2",
+      "status": "BUSY",
+      "cpu_cores": 12,
+      "memory_bytes": 32377081856,
+      "last_heartbeat_at": "2026-11-05T00:49:38.267557+00:00",
+      "created_at": "2026-11-05T00:47:58.085113+00:00",
+      "available_slots": 0,
+      "cpu_usage_percent": 96.5433833003115,
+      "memory_available_bytes": 24994902016
+    }
+  ]
+}

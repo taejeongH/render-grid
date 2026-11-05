@@ -1,0 +1,111 @@
+[
+  {
+    "observedAt": "2026-11-05T00:10:11.710634+00:00",
+    "monotonicSeconds": 2971.39,
+    "event": "start_returned",
+    "services": [
+      "worker-1",
+      "worker-2"
+    ]
+  },
+  {
+    "observedAt": "2026-11-05T00:10:12.156935+00:00",
+    "monotonicSeconds": 2971.828,
+    "event": "condition_observed",
+    "previousFalse": null,
+    "requestStartedAt": "2026-11-05T00:10:11.711636+00:00",
+    "responseReceivedAt": "2026-11-05T00:10:12.156935+00:00"
+  },
+  {
+    "observedAt": "2026-11-05T00:10:14.121938+00:00",
+    "monotonicSeconds": 2973.796,
+    "event": "run_started",
+    "runId": "05-worker_kill-02",
+    "condition": "worker_kill",
+    "limitSeconds": 600
+  },
+  {
+    "observedAt": "2026-11-05T00:10:14.567113+00:00",
+    "monotonicSeconds": 2974.234,
+    "event": "job_created",
+    "jobId": 8
+  },
+  {
+    "observedAt": "2026-11-05T00:10:22.542923+00:00",
+    "monotonicSeconds": 2982.218,
+    "event": "render_observed",
+    "target": {
+      "id": 21,
+      "task_id": 15,
+      "worker_id": 15,
+      "execution_round": 1,
+      "attempt_number": 1,
+      "status": "RUNNING",
+      "lease_expires_at": "2026-11-05T00:11:21.915829+00:00",
+      "assigned_at": "2026-11-05T00:10:21.915829+00:00",
+      "started_at": "2026-11-05T00:10:21.975133+00:00",
+      "finished_at": null,
+      "failure_reason": null,
+      "error_message": null,
+      "execution_duration_millis": null,
+      "process_exit_code": null,
+      "execution_reported_at": null
+    },
+    "worker": {
+      "id": 15,
+      "name": "issue54-worker-2",
+      "status": "BUSY",
+      "cpu_cores": 12,
+      "memory_bytes": 32377081856,
+      "last_heartbeat_at": "2026-11-05T00:10:21.912605+00:00",
+      "created_at": "2026-11-05T00:10:11.855459+00:00",
+      "available_slots": 0,
+      "cpu_usage_percent": 4.722260497485274,
+      "memory_available_bytes": 25365241856
+    },
+    "processes": "PID                 COMMAND\n59671               /sbin/docker-init -- java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\n59713               java -cp /app/lib/* io.rendergrid.worker.WorkerApplication\n60232               /opt/blender/blender --background --factory-startup --disable-autoexec --python-exit-code 20 --python /data/work/attempt-21-10697037698506924857/render.py -- /data/work/attempt-21-10697037698506924857/project/measurement.blend /data/work/attempt-21-10697037698506924857/project ?????? Scene 1 /data/work/attempt-21-10697037698506924857/output /data/work/attempt-21-10697037698506924857/execution.json"
+  },
+  {
+    "observedAt": "2026-11-05T00:10:22.747358+00:00",
+    "monotonicSeconds": 2982.421,
+    "event": "kill_started",
+    "service": "worker-2"
+  },
+  {
+    "observedAt": "2026-11-05T00:10:23.529068+00:00",
+    "monotonicSeconds": 2983.203,
+    "event": "kill_confirmed",
+    "service": "worker-2",
+    "state": {
+      "Status": "exited",
+      "Running": false,
+      "Paused": false,
+      "Restarting": false,
+      "OOMKilled": false,
+      "Dead": false,
+      "Pid": 0,
+      "ExitCode": 137,
+      "Error": "",
+      "StartedAt": "2026-11-05T00:10:11.313517176Z",
+      "FinishedAt": "2026-11-05T00:10:22.882832864Z"
+    }
+  },
+  {
+    "observedAt": "2026-11-05T00:10:23.530074+00:00",
+    "monotonicSeconds": 2983.203,
+    "event": "fault_confirmed",
+    "before": "2026-11-05T00:10:22.543924+00:00",
+    "monotonic_before": 2982.218,
+    "service": "worker-2",
+    "worker_id": 15,
+    "attempt_id": 21,
+    "after": "2026-11-05T00:10:23.530074+00:00",
+    "monotonic_after": 2983.203
+  },
+  {
+    "observedAt": "2026-11-05T00:11:54.992973+00:00",
+    "monotonicSeconds": 3074.671,
+    "event": "terminal_observed",
+    "status": "COMPLETED"
+  }
+]

@@ -1,0 +1,101 @@
+{
+  "existing_container_count": 28,
+  "unchanged_count": 28,
+  "rendergrid_containers": [
+    {
+      "id": "6d514dd834f804dba6e41ddd71fcfeefeb32dcb85b7b103d53d8a022a5123ca4",
+      "name": "/rendergrid-issue55-verification",
+      "unchanged": true
+    },
+    {
+      "id": "a29cde2a7bd5c564a912b14fe3128a5cb3d55b0e70ab1fe5a73add0efe400321",
+      "name": "/rendergrid-issue55-worker-1-1",
+      "unchanged": true
+    },
+    {
+      "id": "42066f21be7517b49775681151bb21e1f7cb025212b49a0e23c34ee84b38c8b6",
+      "name": "/rendergrid-issue55-worker-2-1",
+      "unchanged": true
+    },
+    {
+      "id": "5c99fa72f27424324c95cc2b22e138432395ba008a5d131253e2cd2949e54bd6",
+      "name": "/rendergrid-issue55-server-1",
+      "unchanged": true
+    },
+    {
+      "id": "17a707bcc056c24dbec13d7870bb6673a6161993c065ce1e8f65e3b07f31cbdc",
+      "name": "/rendergrid-issue55-postgres-1",
+      "unchanged": true
+    },
+    {
+      "id": "7b621c0480e25e2fd732a4870f720e206054290ee96a402fd85c343b5ec40a31",
+      "name": "/rendergrid-issue55-gateway-1",
+      "unchanged": true
+    },
+    {
+      "id": "fc4fb1c45a494eb5610d5a337f9f8021667c3f230032fb246ad2584fe8a5fc4d",
+      "name": "/rendergrid-issue55-web-1",
+      "unchanged": true
+    },
+    {
+      "id": "70eef4a3e7daf58d6b58678c06af41ea982236e572f85294a9eb9645f9260aad",
+      "name": "/rendergrid-issue17-server-1",
+      "unchanged": true
+    },
+    {
+      "id": "9cc75ea8803e6a799081a564fb50317c934761d5a3fbebeb534133273dba3ee0",
+      "name": "/rendergrid-issue17-postgres-1",
+      "unchanged": true
+    },
+    {
+      "id": "18f858bba790ef7f289df994ff523e52813d4844754506451964914071f11642",
+      "name": "/rendergrid-issue17-worker-2-1",
+      "unchanged": true
+    },
+    {
+      "id": "f920603c37021ee54e6cdec132012e634f3500c9e60a8d50b97c47ce19d73f95",
+      "name": "/rendergrid-issue17-worker-1-1",
+      "unchanged": true
+    },
+    {
+      "id": "9d3115cb447f5724db5ec3e70eac6cf6bc955ffa8af3c46ed243ac19e36cfe3e",
+      "name": "/rendergrid-issue17-tests",
+      "unchanged": true
+    },
+    {
+      "id": "72b583c253ae7c2a41111ff61fda2b126844e4429559eba6f165c12ab14c6fb9",
+      "name": "/rendergrid-issue17-web-1",
+      "unchanged": true
+    },
+    {
+      "id": "ff813723b2857d6fd513c513381e12b619f096a9a9cb73c7e5ce99411cee561e",
+      "name": "/render-grid-web-1",
+      "unchanged": true
+    },
+    {
+      "id": "bd2d740a98d077ac4348ea39a704bfedb87ba8f953302410ca972b3075fd1163",
+      "name": "/render-grid-worker-2-1",
+      "unchanged": true
+    },
+    {
+      "id": "a6f54d7f0a9a154bbc7163e9ba3aa6524bb439c33ed413ca89b222c4559ac767",
+      "name": "/render-grid-worker-1-1",
+      "unchanged": true
+    },
+    {
+      "id": "db5ae45e81db2cb0f044d61568507e1876b09001e817e094024291b39ffa2722",
+      "name": "/render-grid-server-1",
+      "unchanged": true
+    },
+    {
+      "id": "13dd589c844d21ab21ad752d0dbef7897266b7b46b103c1f912787fdca13c503",
+      "name": "/render-grid-postgres-test-1",
+      "unchanged": true
+    },
+    {
+      "id": "26e24c75c6ce2f68f87e9361ff45c0dc46c24f1540c6bb6b8750b767f804139e",
+      "name": "/render-grid-postgres-1",
+      "unchanged": true
+    }
+  ]
+}

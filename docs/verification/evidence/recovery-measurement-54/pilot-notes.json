@@ -1,0 +1,43 @@
+{
+  "excluded_from_main_40": true,
+  "setup_failures": [
+    {
+      "stage": "최초 입력 업로드",
+      "exception": "RemoteDisconnected",
+      "cause": "서버 readiness 대기를 생략한 상태에서 업로드했다.",
+      "resolution": "readiness를 기다리도록 보완하고 이미 만든 ZIP 바이트를 보존해 다시 업로드했다.",
+      "evidence_kind": "도구 실행 콘솔에서 관찰한 준비 실패 설명. 별도 서버 오류나 본 실행 표본이 아님."
+    },
+    {
+      "stage": "최초 정상 사전 확인의 시작 준비",
+      "directory": "runs/pilot-normal",
+      "exception": "CalledProcessError",
+      "cause": "아직 생성하지 않은 Worker 컨테이너에 stop을 요청했다.",
+      "resolution": "전용 Worker 컨테이너를 create한 뒤 새 사전 실행 ID로 진행했다. 빈 기존 디렉터리를 보존했다."
+    }
+  ],
+  "pilot_runs": [
+    {
+      "run_id": "pilot-normal-235818",
+      "job_id": 1,
+      "job_outcome": "COMPLETED",
+      "resource_collection_valid": false,
+      "reason": "초기 Docker stats 스트림의 ANSI 화면 지시문을 JSON으로 읽어 수집 스레드가 실패했다."
+    },
+    {
+      "run_id": "pilot-worker_kill-235919",
+      "job_id": 2,
+      "job_outcome": "COMPLETED",
+      "resource_collection_valid": false,
+      "reason": "ANSI 제거 후 남은 빈 화면 갱신 줄을 JSON으로 읽어 수집이 중단됐다. 원시 오류 레코드를 보존했다."
+    },
+    {
+      "run_id": "pilot-network-000138",
+      "job_id": 3,
+      "job_outcome": "COMPLETED",
+      "resource_collection_valid": true,
+      "reason": "ANSI 및 빈 줄 처리를 보완한 뒤 실제 단절·복구·예약·자원 연결을 확인했다."
+    }
+  ],
+  "interpretation": "사전 실행의 성공 파일은 최종 보존 감사에 포함하지만, 사전 완료시간이나 자원 표본은 본 40회 조건별 분포에 포함하지 않는다."
+}

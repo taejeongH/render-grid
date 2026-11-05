@@ -1,0 +1,3071 @@
+[
+  {
+    "worker": "worker1",
+    "directory": "attempt-1-9120313701841516740",
+    "file": "blender.log",
+    "modified_at": "2026-11-04T23:58:54.275Z",
+    "sha256": "be3f0241272e9893b4eb98368dd1b92478681b3c41b5fb77ad41c9cd11ea3413",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker1/attempt-1-9120313701841516740/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-1-9120313701841516740",
+    "file": "report.json",
+    "modified_at": "2026-11-04T23:58:54.295Z",
+    "sha256": "f9ff4a592e82771ff3a7c2f0188c6b40f917246615d3e39db3f2e60cf6d53477",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-1-9120313701841516740/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-1-9120313701841516740",
+    "file": "execution.json",
+    "modified_at": "2026-11-04T23:58:54.195Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-1-9120313701841516740/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-100-5245767003355003584",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:52:28.049Z",
+    "sha256": "038b9f7925056dcdbd1568c645c0768fd83a06c7f2252da6c1cbcca36e2d56e8",
+    "bytes": 165,
+    "file_in_evidence": "worker-reports/worker1/attempt-100-5245767003355003584/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-104-2169246185134088042",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:54:38.965Z",
+    "sha256": "1e85c5f8adf8a4bc590b7b4538177629b263f714163f3fef8bc7753d0bc474b7",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-104-2169246185134088042/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-104-2169246185134088042",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:54:38.985Z",
+    "sha256": "c3d20a9d0a5c81448980727a92ef1cfe2b731bb192e90cbae0756656198ff978",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-104-2169246185134088042/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-104-2169246185134088042",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:54:38.909Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-104-2169246185134088042/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-105-10479584725987567470",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:55:47.403Z",
+    "sha256": "c0f670fb394dc899ba86e6e740945217fd140d9d325fdf8799f16761cf64b880",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker1/attempt-105-10479584725987567470/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-105-10479584725987567470",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:55:47.411Z",
+    "sha256": "789115bbf3c37b1c1a226cbe75953b6a6d9eff5504920146f7e5aff8c93047cc",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-105-10479584725987567470/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-105-10479584725987567470",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:55:47.359Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-105-10479584725987567470/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-107-1374827261268871570",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:56:28.679Z",
+    "sha256": "5d85bc981afb47ad3a338627b8e10485bb6a180c27da05c15151b8496df8d87a",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-107-1374827261268871570/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-107-1374827261268871570",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:56:28.703Z",
+    "sha256": "1a5f93e248ca133cdd651bec540184c20c7dbe4a1da9510cd06ae3a25edc2a11",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-107-1374827261268871570/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-107-1374827261268871570",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:56:28.619Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-107-1374827261268871570/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-109-16644344226996493554",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:57:47.445Z",
+    "sha256": "9eea2732ff72d7975981151c9a001bb9ccf15aad58fbd71932dc3a444fcd0504",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker1/attempt-109-16644344226996493554/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-109-16644344226996493554",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:57:47.457Z",
+    "sha256": "eb91d1eb5e7546706d8e46150f2c08f7581f2586b1bbaa147e10b0594dbf994e",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-109-16644344226996493554/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-109-16644344226996493554",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:57:47.381Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-109-16644344226996493554/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-110-17079463244772021064",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:58:06.477Z",
+    "sha256": "05167d01ad00b35ce71ed78cf74510c1a28ddc1f6fe44fa9026d1928557388c3",
+    "bytes": 166,
+    "file_in_evidence": "worker-reports/worker1/attempt-110-17079463244772021064/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-114-15568283922261114236",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:00:19.109Z",
+    "sha256": "282e247ff0a0afb4cf830f77c7558ec952c094f2237eef1162d705a4c5875b4a",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker1/attempt-114-15568283922261114236/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-114-15568283922261114236",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:00:19.137Z",
+    "sha256": "f4d81e40cf3efe81fa121bdbc3f5d9ffd4dc30f3939ebb186ed44eee249f2b83",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-114-15568283922261114236/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-114-15568283922261114236",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:00:19.005Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-114-15568283922261114236/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-115-3830422561386193514",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:01:27.306Z",
+    "sha256": "085788b8374b9d781123cc071062ef6e8ea14707d1fe32cdf9ce2327d3f3ff0f",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-115-3830422561386193514/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-115-3830422561386193514",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:01:27.314Z",
+    "sha256": "db744e1babea55c8d25d40434f09afb053a3f9c20ef9084655b5fd0bd609bc56",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-115-3830422561386193514/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-115-3830422561386193514",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:01:27.262Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-115-3830422561386193514/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-116-12937932260582814582",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:02:08.803Z",
+    "sha256": "797cf11862a8820d7ada048eb0c1952fbd6bf8550e1c018d6b1c03391ec31385",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker1/attempt-116-12937932260582814582/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-116-12937932260582814582",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:02:08.831Z",
+    "sha256": "c33ed64df7e009002bac2fcd924a0fdf12a0f30abf86682aff653281dcbd8716",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-116-12937932260582814582/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-116-12937932260582814582",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:02:08.715Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-116-12937932260582814582/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-118-9568259163875555485",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:03:28.499Z",
+    "sha256": "01ea46b30e07915acf896fa64d9c145ffa34d656e7d92efc269f8815ee956ed9",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-118-9568259163875555485/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-118-9568259163875555485",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:03:28.511Z",
+    "sha256": "975e64d56236a5990bc2f4de875c1ab873c6c7a4f9d4b41f3959b84ad89fe150",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-118-9568259163875555485/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-118-9568259163875555485",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:03:28.439Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-118-9568259163875555485/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-12-5175890994953816537",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:04:52.048Z",
+    "sha256": "80ab708d5cda6425b3114da59128f214dbf97889f37314fcc44ff9d1ef3af8ed",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-12-5175890994953816537/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-12-5175890994953816537",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:04:52.068Z",
+    "sha256": "ad1235cd8fe607de7034b4bdf4dcb7aff324d833bfb6ab6c2e26d591ff18e545",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-12-5175890994953816537/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-12-5175890994953816537",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:04:51.980Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-12-5175890994953816537/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-120-9273343642995352533",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:04:08.933Z",
+    "sha256": "c036236638c7cfab6807cd54176d1666dc0044668688604d574c2db7f00031f7",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-120-9273343642995352533/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-120-9273343642995352533",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:04:08.953Z",
+    "sha256": "2f14eca16159c8100b4fe7b809dc2ebb7f05af8abd5d0798ae4c01b8da4f69a6",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-120-9273343642995352533/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-120-9273343642995352533",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:04:08.857Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-120-9273343642995352533/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-13-15701973295242350925",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:06:11.320Z",
+    "sha256": "f928ef8e79244a5c15c7fbca5000bf3c4ff07a8159ded2e768ea5c739bda6eb8",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-13-15701973295242350925/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-13-15701973295242350925",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:06:11.332Z",
+    "sha256": "3abeabc4a06bdae7f85f51d9bbbbd2adc989d9bee1e15d8196f5227308f43785",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-13-15701973295242350925/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-13-15701973295242350925",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:06:11.280Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-13-15701973295242350925/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-14-7345459062846361014",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:06:52.671Z",
+    "sha256": "d0e0e1a7a0a193467da0ecd0d173097807ac574465e2efcf49f6bcde1e68b1d0",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-14-7345459062846361014/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-14-7345459062846361014",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:06:52.695Z",
+    "sha256": "a1113f608a596820813adfee00d14ea677699a46fe44b91094004535da61b9ee",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-14-7345459062846361014/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-14-7345459062846361014",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:06:52.611Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-14-7345459062846361014/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-17-1266255425822577494",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:08:43.446Z",
+    "sha256": "b48bee8aa1642517f1f2e1db03848a7bd976ba1338f17d7ab532f6d57b763f2a",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-17-1266255425822577494/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-17-1266255425822577494",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:08:43.470Z",
+    "sha256": "6eb1b79813863b4d66196a6da40f6d58cfc323c795b33b14d1aa9557c3c387eb",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-17-1266255425822577494/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-17-1266255425822577494",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:08:43.386Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-17-1266255425822577494/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-19-1069712126241883535",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:10:02.758Z",
+    "sha256": "3b7c74f788f5321cf9e11862e6a8f395ac937eb1d54578f53935327e96cc0669",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-19-1069712126241883535/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-19-1069712126241883535",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:10:02.770Z",
+    "sha256": "14e8b6e7b3a8e13cd7784feb83011fcf2a2fe36c2ea1957e0f129e74bcdf9c2d",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-19-1069712126241883535/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-19-1069712126241883535",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:10:02.666Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-19-1069712126241883535/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-22-5146764438523612826",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:10:34.431Z",
+    "sha256": "4667942e504b6fd04578960a9905513b9dad33490a6d1323b1f72a62bab6ba35",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-22-5146764438523612826/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-22-5146764438523612826",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:10:34.451Z",
+    "sha256": "ec3101629f7c56a0caac1bb37b079849252468ed3689577c6395a32bf73a00b6",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-22-5146764438523612826/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-22-5146764438523612826",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:10:34.379Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-22-5146764438523612826/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-23-17280615326363694538",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:11:54.054Z",
+    "sha256": "8c6b81381c238763cb15fbd5965b996c217c1e6192967a1adc444049af8228d3",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-23-17280615326363694538/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-23-17280615326363694538",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:11:54.066Z",
+    "sha256": "f561a8c0fcc66e2d805ae1a47d34a7ebb0d7b79e58ed0d263891caaf781e32c5",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-23-17280615326363694538/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-23-17280615326363694538",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:11:54.010Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-23-17280615326363694538/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-24-1430512024929976074",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:12:36.036Z",
+    "sha256": "9d8aad317853f2285354f9b8714108d9f0ed781c4e30a5572ccf004701de622d",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-24-1430512024929976074/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-24-1430512024929976074",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:12:36.060Z",
+    "sha256": "256c45da4c22df8d949fe9fa644c60173d5f9671a73b9b89e60d555df4dccbbe",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-24-1430512024929976074/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-24-1430512024929976074",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:12:35.984Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-24-1430512024929976074/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-27-4398599577424682241",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:14:30.075Z",
+    "sha256": "9293941bd15b48b0fc0d6ef7242a95c8b21ddd20204b10d918b1063eee268cdd",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-27-4398599577424682241/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-27-4398599577424682241",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:14:30.103Z",
+    "sha256": "986a7c2a88f5e21fc2729dd97d819daf4283dc59a798c400670689ddfbec57e8",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-27-4398599577424682241/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-27-4398599577424682241",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:14:29.991Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-27-4398599577424682241/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-3-15233856948405901360",
+    "file": "blender.log",
+    "modified_at": "2026-11-04T23:59:31.719Z",
+    "sha256": "fe8702601adaa18630e72859b25a55a2ef9785f074f47d4a6bc1985a8f4e4a89",
+    "bytes": 164,
+    "file_in_evidence": "worker-reports/worker1/attempt-3-15233856948405901360/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-30-15413207404353704991",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:15:47.453Z",
+    "sha256": "974f43c47fbaaa954051e5cc32c6397273a1daa2f2a274600a09102fb983bc7e",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-30-15413207404353704991/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-30-15413207404353704991",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:15:47.461Z",
+    "sha256": "e093ffe3b7af62f1f79a32c8c630298419cfe7ea501d3de714a92d554965527b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-30-15413207404353704991/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-30-15413207404353704991",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:15:47.397Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-30-15413207404353704991/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-31-11669214323651130019",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:16:31.852Z",
+    "sha256": "8d1f8700eee8443b3a123fe52e0219eb2a5d2a67a671e6ca256a66b3144b63a7",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-31-11669214323651130019/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-31-11669214323651130019",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:16:31.880Z",
+    "sha256": "9006ab173ac1b5f39617cf239dac3b511ca32d05b6779f2fc9e895f2a9b67c81",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-31-11669214323651130019/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-31-11669214323651130019",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:16:31.740Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-31-11669214323651130019/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-34-13112792203550493550",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:17:15.794Z",
+    "sha256": "842c7f96bb97bfa803040b1b8a0b84ec7f13baa98d6b915462cfdf09f40f5c9a",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-34-13112792203550493550/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-34-13112792203550493550",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:17:15.814Z",
+    "sha256": "486d2321c7933247922b60661626bbba6989be14dbcb20e7a36b45b98417ad43",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-34-13112792203550493550/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-34-13112792203550493550",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:17:15.734Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-34-13112792203550493550/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-35-6873302362695549330",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:18:23.591Z",
+    "sha256": "6df05c46e1167c46af8550e11b9901d4cc0f545896bbddd154f155d3da9659e2",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-35-6873302362695549330/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-35-6873302362695549330",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:18:23.603Z",
+    "sha256": "d9d3af915a8ed6a7a5e93ed30500c1be9fe3946da887858f91b4be5f56298b44",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-35-6873302362695549330/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-35-6873302362695549330",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:18:23.547Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-35-6873302362695549330/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-37-1923068671480395350",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:19:10.341Z",
+    "sha256": "cf70694d54df88bc226d674ec4797b90a6ef123e1a52180ed7e031f9bb024f9f",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-37-1923068671480395350/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-37-1923068671480395350",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:19:10.369Z",
+    "sha256": "553af4a547a6f9dede0c0e821248cf427c160b6dd8f07da2b1e81fcdd82dd30c",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-37-1923068671480395350/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-37-1923068671480395350",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:19:10.277Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-37-1923068671480395350/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-40-16143975726782354586",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:20:58.774Z",
+    "sha256": "4d7a2df3e056eb041ac690270f930e22a0f1f2f0c624c4c6f405429d3d8a2fb3",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-40-16143975726782354586/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-40-16143975726782354586",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:20:58.802Z",
+    "sha256": "a3d0ccc1fb6b7a18fc8cc5f888f8413bec5f62f1560483d51cda8a6eb7a8378b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-40-16143975726782354586/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-40-16143975726782354586",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:20:58.718Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-40-16143975726782354586/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-42-649922044484931206",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:21:32.014Z",
+    "sha256": "5f9c0100f1688651d5a8d2f6674a70d3a5c6c416b595963ddccce0efc982bbd4",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker1/attempt-42-649922044484931206/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-42-649922044484931206",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:21:32.042Z",
+    "sha256": "e7a007f012615ced6c86dfda1c27ef66022877fd8de6c63c64afd070167bd18b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-42-649922044484931206/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-42-649922044484931206",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:21:31.962Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-42-649922044484931206/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-43-14820843911808882392",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:22:50.427Z",
+    "sha256": "0ed5adf403acaeb4a3cf82bebdfa4c5dca7dea367b181f9f270c26d0af625ca7",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-43-14820843911808882392/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-43-14820843911808882392",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:22:50.439Z",
+    "sha256": "76b8d3c4ebb990d415a8c21ea1bdfbc49f131c3ce72bfdf19e744990f6351ef0",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-43-14820843911808882392/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-43-14820843911808882392",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:22:50.379Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-43-14820843911808882392/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-45-396210968185788206",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:23:38.326Z",
+    "sha256": "f19699c0a1091eeb4cd1f5caa13205ad8f9fe89e56bd0562a67b84294338b3ad",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker1/attempt-45-396210968185788206/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-45-396210968185788206",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:23:38.350Z",
+    "sha256": "ec21b0cf33adbb96758dde360bb1b6f63971013526551b51b777ec0fab6d5255",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-45-396210968185788206/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-45-396210968185788206",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:23:38.270Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-45-396210968185788206/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-47-9852667643146933437",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:24:24.105Z",
+    "sha256": "0d59b896791fd3f1e876fdbdbc82686c19a6eb9f245ed721d1829117182b4a29",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-47-9852667643146933437/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-47-9852667643146933437",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:24:24.125Z",
+    "sha256": "3dec51e6907abc6e7def202fe184e6164409e572ada165d98a99f1ced9ac71fb",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-47-9852667643146933437/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-47-9852667643146933437",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:24:24.041Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-47-9852667643146933437/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-49-1793100889985968737",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:24:56.186Z",
+    "sha256": "84b9ed1c90276bcff07dc3ec32e12ea4d4ba2a5a38f11ba1e9c943b74fbd04e5",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-49-1793100889985968737/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-49-1793100889985968737",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:24:56.206Z",
+    "sha256": "b1142634a4860aeef676c59bd564521097f6e6c3dfe6bb7fe8223a3193300bcb",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-49-1793100889985968737/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-49-1793100889985968737",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:24:56.142Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-49-1793100889985968737/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-50-12216271812723164711",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:26:15.467Z",
+    "sha256": "fb632b4739749e3c0c25148d8ef085cc3a6c30e6950608ba237e5a0c667fd922",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-50-12216271812723164711/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-50-12216271812723164711",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:26:15.479Z",
+    "sha256": "c52e1395a4842832921809f502cfae5a90c4aca824548b8bbafdb55149b813e7",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-50-12216271812723164711/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-50-12216271812723164711",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:26:15.415Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-50-12216271812723164711/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-52-3949420349166716883",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:26:58.155Z",
+    "sha256": "e0432e908d977b83526c11eb65015faaedd39b141b8cd77d1b5dd6bbba8dff59",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-52-3949420349166716883/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-52-3949420349166716883",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:26:58.175Z",
+    "sha256": "3e123fdaf472aadeed3c5b87110d41478a8d4ad7c098a5e44599bc0230c5316b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-52-3949420349166716883/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-52-3949420349166716883",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:26:58.107Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-52-3949420349166716883/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-53-5732432325936600023",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:28:07.922Z",
+    "sha256": "8f266eeb7644ef0ce6b4601f5c9700fdd9f8d293fdd167d667848cbbfd6c443f",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-53-5732432325936600023/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-53-5732432325936600023",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:28:07.930Z",
+    "sha256": "0155df92229dc509c8ad7bea0a6e0f8dd80a7eb06e4a710203658ea1136400d3",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-53-5732432325936600023/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-53-5732432325936600023",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:28:07.874Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-53-5732432325936600023/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-55-1297508813998909484",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:28:51.787Z",
+    "sha256": "c1af42e342b6402e4f53671e6af2dfc326f9cf1f58687d4274744c8c34fe0de1",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-55-1297508813998909484/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-55-1297508813998909484",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:28:51.811Z",
+    "sha256": "303ee116c703babeaa6e27a4ecdc5d8cba4c966802c99938168781de9b2de9eb",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-55-1297508813998909484/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-55-1297508813998909484",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:28:51.735Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-55-1297508813998909484/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-56-13324718227642750820",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:29:11.881Z",
+    "sha256": "b4a40498375872ed5d2144f1b9378ab96b4416f55baa6c69b98b34b03287f33c",
+    "bytes": 165,
+    "file_in_evidence": "worker-reports/worker1/attempt-56-13324718227642750820/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-6-951267295222023977",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:02:12.337Z",
+    "sha256": "f72ca032a751ccf7254b59b437edc533c660ef83787d8d7f19918ac2e462faf4",
+    "bytes": 337,
+    "file_in_evidence": "worker-reports/worker1/attempt-6-951267295222023977/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-6-951267295222023977",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:02:12.361Z",
+    "sha256": "487fd452ebdf92b14d19d9addb8bbd1962be1ed52eb63f5024e612d57e07f8b0",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-6-951267295222023977/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-6-951267295222023977",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:02:12.249Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-6-951267295222023977/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-60-7110217126124218195",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:31:32.622Z",
+    "sha256": "347f1da436ba1ac2c6936b554d2826dbc2f9462e4755cf9ecaf6bdbdfadf91fd",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-60-7110217126124218195/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-60-7110217126124218195",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:31:32.646Z",
+    "sha256": "9697c1f85ea0558ae999f28c70e2909405886e62f961e75b922d3e4484c67ff7",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-60-7110217126124218195/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-60-7110217126124218195",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:31:32.550Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-60-7110217126124218195/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-61-6192086257568246568",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:32:38.394Z",
+    "sha256": "466b87d0a98d6b4d5151a2929a45146be5bdee5bf5f75f17f20e26a50ff81376",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-61-6192086257568246568/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-61-6192086257568246568",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:32:38.406Z",
+    "sha256": "765664f2d8f7783e1dc53cb0a9ded32b278ffecce9343fd7074344576a411780",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-61-6192086257568246568/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-61-6192086257568246568",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:32:38.346Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-61-6192086257568246568/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-62-14232983933091403226",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:33:26.962Z",
+    "sha256": "6e948c56c09c8a3b0bc969b6d9f0f17307d7290aa004374d0749d29318b22443",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-62-14232983933091403226/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-62-14232983933091403226",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:33:26.990Z",
+    "sha256": "0659a70af3e524d5bd742172e4ab9c5f84d22bfbb29ca5f694860b41cb8e826f",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-62-14232983933091403226/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-62-14232983933091403226",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:33:26.882Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-62-14232983933091403226/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-65-12037637599318572567",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:34:00.056Z",
+    "sha256": "bd5fbd21528fee8f295fe26b15ce091096fbc96328c52f0c5be7f22514327aad",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-65-12037637599318572567/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-65-12037637599318572567",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:34:00.100Z",
+    "sha256": "7a53d699f14abb517789b729dea85108bb1503328ef2c7b210a7aa03e85ad239",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-65-12037637599318572567/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-65-12037637599318572567",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:33:59.960Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-65-12037637599318572567/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-66-9545731114959661800",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:35:18.627Z",
+    "sha256": "7d38c7d97934e30df862be328216ef3c4abf07da72089f4d4ab2d17f7a838963",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-66-9545731114959661800/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-66-9545731114959661800",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:35:18.639Z",
+    "sha256": "2e74748ef6c8d0834f0206931b789ed2fa0090d134d0261817d8460cfab39b60",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-66-9545731114959661800/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-66-9545731114959661800",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:35:18.579Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-66-9545731114959661800/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-67-2774907851330846457",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:36:01.512Z",
+    "sha256": "0c6ec224ac2a1faae1c8bdfe9386ede887fee98b2b2e64262a1a6bd28a02ae97",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-67-2774907851330846457/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-67-2774907851330846457",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:36:01.544Z",
+    "sha256": "497a06abddcad637a82c7dd1d44435d5d56103199892fb8764aeb8846f9e9ec2",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-67-2774907851330846457/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-67-2774907851330846457",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:36:01.392Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-67-2774907851330846457/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-70-6115956089234426224",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:37:57.037Z",
+    "sha256": "62152ee87e77fde28fc025c078146239033329634741032a03956a2abb25a932",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-70-6115956089234426224/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-70-6115956089234426224",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:37:57.065Z",
+    "sha256": "a4201e5574c3b8c55a497acf6364f8435b7b620dbc0a964e36fac95659dd94cf",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-70-6115956089234426224/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-70-6115956089234426224",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:37:56.949Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-70-6115956089234426224/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-73-6279793288562022939",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:38:40.788Z",
+    "sha256": "a1cb65eea42c43a2d009e7115aaa0caf7a4a0ecc78078720fc372c8ad32e709b",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-73-6279793288562022939/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-73-6279793288562022939",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:38:40.812Z",
+    "sha256": "dda52cefe319fb74e450ec7a3e0a4b3c84f300a5a81ad58219e5634902571afe",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-73-6279793288562022939/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-73-6279793288562022939",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:38:40.716Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-73-6279793288562022939/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-74-17078339271727042176",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:39:23.006Z",
+    "sha256": "e955116926bd1fba6f1d56bdb1f058e80bdec1a9407c9ec7b8d5f4c516d4509a",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-74-17078339271727042176/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-74-17078339271727042176",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:39:23.030Z",
+    "sha256": "8812351b1150b7382455b7b17bf49ae3ded79d90aa6f0bcab0b5ed5c0c44468f",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-74-17078339271727042176/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-74-17078339271727042176",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:39:22.918Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-74-17078339271727042176/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-77-10384127236791569631",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:41:14.595Z",
+    "sha256": "60db890f4a20e0eef173662a91569dc26cb922435759295b1f94408c4b1b9ebd",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-77-10384127236791569631/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-77-10384127236791569631",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:41:14.619Z",
+    "sha256": "c27a8f62816f806f3a053d56c56a6f0d37fc6a246d7a158a3bd0af8ec11385e7",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-77-10384127236791569631/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-77-10384127236791569631",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:41:14.527Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-77-10384127236791569631/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-79-38987617667798613",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:42:32.933Z",
+    "sha256": "1634e7ca756dced9eefad9b7dfde961b5d3a081405d6b916460eadc70d06d4f3",
+    "bytes": 337,
+    "file_in_evidence": "worker-reports/worker1/attempt-79-38987617667798613/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-79-38987617667798613",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:42:32.941Z",
+    "sha256": "6432e82d063362fbe50c5acc50eea03260b48b4d14031e20841114ae8b8fda6d",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-79-38987617667798613/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-79-38987617667798613",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:42:32.865Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-79-38987617667798613/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-81-12038076783814905327",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:43:14.003Z",
+    "sha256": "9a3c846bec579b9757e1f9e24240815ae27816847cb8ab697939a56d14a9f50b",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-81-12038076783814905327/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-81-12038076783814905327",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:43:14.027Z",
+    "sha256": "278cf91a2eca20e7dd5adcceb62b8efcf57afd107fa30ee29e2f560aa0a2e789",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-81-12038076783814905327/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-81-12038076783814905327",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:43:13.935Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-81-12038076783814905327/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-84-18272816144513091493",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:43:45.552Z",
+    "sha256": "313d57033963208cf844dc6b74f6460fd68665a22dee8687afc64d8e25df4f2b",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-84-18272816144513091493/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-84-18272816144513091493",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:43:45.572Z",
+    "sha256": "dc4edf92a2e40e5d734615ee83bdce149220c703ead58b6aed92bb210f704204",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-84-18272816144513091493/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-84-18272816144513091493",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:43:45.504Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-84-18272816144513091493/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-85-8484614788411305924",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:45:06.126Z",
+    "sha256": "35064363b323ceb88b89633ea1e3c6a7a0e213d3d17872c8db7779e613906a55",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-85-8484614788411305924/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-85-8484614788411305924",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:45:06.138Z",
+    "sha256": "d8032fcf065ba1ce170a5a7525f7d648e75d562fc6815d3686b6860dda0303a4",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-85-8484614788411305924/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-85-8484614788411305924",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:45:06.070Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-85-8484614788411305924/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-87-1466021336622744259",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:45:51.612Z",
+    "sha256": "1c0a3e9cfb809e6eb6346b0e7b4f05e492ffb96e77c2b16a4fbc02e2399b960d",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-87-1466021336622744259/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-87-1466021336622744259",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:45:51.636Z",
+    "sha256": "64c5f11a6164b306ea25a01ceb6551ca68ea5dec7e6f981ab1d2706c7725b37a",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-87-1466021336622744259/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-87-1466021336622744259",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:45:51.536Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-87-1466021336622744259/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-88-897275490509274610",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:47:08.201Z",
+    "sha256": "5eb6bf04aa6cc5cf15bead5cba571ab2cac3617b3bbb11a84107686ad8774e4d",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker1/attempt-88-897275490509274610/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-88-897275490509274610",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:47:08.213Z",
+    "sha256": "b393e731ce93ed77238764b8259aa55703ccc74223caf73bee3877318addacdb",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-88-897275490509274610/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-88-897275490509274610",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:47:08.161Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-88-897275490509274610/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-9-6548996789486398476",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:04:21.975Z",
+    "sha256": "9f2137b4c5c259258209ddd255a7064969b175b4079b7d1ec6e14aa4372f1115",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker1/attempt-9-6548996789486398476/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-9-6548996789486398476",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:04:21.995Z",
+    "sha256": "4cd1f10eb3c07447fe647b05075a91d03e257c532db960e4a2e9f4e5e7c9ed91",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-9-6548996789486398476/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-9-6548996789486398476",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:04:21.879Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-9-6548996789486398476/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-90-6026239387614854537",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:47:49.647Z",
+    "sha256": "6827cd4d7b95491197093abd9b520f9eead8088e8cfb087761cd2fe6612903da",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-90-6026239387614854537/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-90-6026239387614854537",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:47:49.679Z",
+    "sha256": "975e64d56236a5990bc2f4de875c1ab873c6c7a4f9d4b41f3959b84ad89fe150",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-90-6026239387614854537/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-90-6026239387614854537",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:47:49.539Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-90-6026239387614854537/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-92-9316744459306194142",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:48:08.578Z",
+    "sha256": "2dca8da70d5ccc35285a0da1af7a7fbfb74c5e232dab79250f61be8f5881aa1a",
+    "bytes": 164,
+    "file_in_evidence": "worker-reports/worker1/attempt-92-9316744459306194142/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-96-5164877180659767072",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:50:18.502Z",
+    "sha256": "ac74a29b4afd2ac1556a0ef5c1310bf055e21e9b75e3a0a376f1f003c38efc93",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-96-5164877180659767072/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-96-5164877180659767072",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:50:18.522Z",
+    "sha256": "ef5bc19b79e8038c99e28e155d419641931df0bf5acaafc1c7189aac1e57b9d2",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-96-5164877180659767072/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-96-5164877180659767072",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:50:18.458Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-96-5164877180659767072/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-97-6272135125322123752",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:51:28.002Z",
+    "sha256": "a2cfd2c7163a9d945fb7640ee022dc4701b494879147f3eef81e87361a0de08f",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker1/attempt-97-6272135125322123752/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-97-6272135125322123752",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:51:28.014Z",
+    "sha256": "3bfdd730946c75bcff997e5aa7e9c58c349cbfd3737499e6b2c2a5007d4dcdb0",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-97-6272135125322123752/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-97-6272135125322123752",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:51:27.958Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-97-6272135125322123752/execution.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-99-14259735955289887059",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:52:08.776Z",
+    "sha256": "051a22e6f182a0a9d0d40f515c7f9e7543f6861fae7fd17aacc3e8b15c5db990",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker1/attempt-99-14259735955289887059/blender.log.gz"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-99-14259735955289887059",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:52:08.800Z",
+    "sha256": "59883eb976e54ef34387e85c25db0253cbc801149948ec8f27053c91c6be0f14",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker1/attempt-99-14259735955289887059/report.json"
+  },
+  {
+    "worker": "worker1",
+    "directory": "attempt-99-14259735955289887059",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:52:08.688Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker1/attempt-99-14259735955289887059/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-10-11020257058961909615",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:04:22.027Z",
+    "sha256": "fadd1abf340703f5b524a32b42a7c283b1d4b554c64cde83137874a0aa7b4a39",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-10-11020257058961909615/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-10-11020257058961909615",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:04:22.051Z",
+    "sha256": "04bb10d1575967e41c1b96aada6768bbd71aae39c183f482bc202964b594ff1d",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-10-11020257058961909615/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-10-11020257058961909615",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:04:21.971Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-10-11020257058961909615/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-101-12616024290549649334",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:52:39.842Z",
+    "sha256": "85b760baab0c4c51ae7a8908fb7db7a3b3c98ca2bc27cf15063afba6560b2111",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker2/attempt-101-12616024290549649334/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-101-12616024290549649334",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:52:39.866Z",
+    "sha256": "213a86f1722af6387bb1042542ee0cb77b92a13cd6c6ffcf60c7ceee759507d8",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-101-12616024290549649334/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-101-12616024290549649334",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:52:39.794Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-101-12616024290549649334/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-102-12508901610772784190",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:53:58.583Z",
+    "sha256": "354496f8c127d4c1602d8ab9abaeca9dcd1237a8f1ac6157e1e49f7f5270d31d",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker2/attempt-102-12508901610772784190/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-102-12508901610772784190",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:53:58.595Z",
+    "sha256": "32e754825bcca61a4651f310f351633f90a1fff9a63841c9efe137f0393bab65",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-102-12508901610772784190/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-102-12508901610772784190",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:53:58.539Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-102-12508901610772784190/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-103-9599932030325158090",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:54:38.729Z",
+    "sha256": "0fc23410f87580414b413b1d17a921a795790b124bbd6510104e94a5adec75cc",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-103-9599932030325158090/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-103-9599932030325158090",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:54:38.761Z",
+    "sha256": "08ea0dfb35728f4cf0917540f932b3098dc9802ea34ad3b5343b4aa4318bc825",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-103-9599932030325158090/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-103-9599932030325158090",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:54:38.661Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-103-9599932030325158090/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-106-4474057009797412273",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:56:28.519Z",
+    "sha256": "b440f4683b041bd286c272c8ea1703a91ab3206e31aa26d5756da904f46713bb",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-106-4474057009797412273/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-106-4474057009797412273",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:56:28.567Z",
+    "sha256": "4fb902b5ccd5adac8339238eace710236639dc3aadec1ad079bcd82fee846653",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-106-4474057009797412273/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-106-4474057009797412273",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:56:28.423Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-106-4474057009797412273/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-108-17450449964830913632",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:57:47.501Z",
+    "sha256": "901d9d4f045b966afef3b73959d118c31783823ee5934baf24007f5b4ae3be6f",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker2/attempt-108-17450449964830913632/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-108-17450449964830913632",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:57:47.509Z",
+    "sha256": "e3a875a49146565bc0cc02e59d090f1174ac820fbd78b57c792d5a7f95898443",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-108-17450449964830913632/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-108-17450449964830913632",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:57:47.449Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-108-17450449964830913632/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-11-5254163826595580585",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:04:40.116Z",
+    "sha256": "ace6c5d29910e818c883105561361fd867de94e04a49791541c7b0c173aeb6e1",
+    "bytes": 164,
+    "file_in_evidence": "worker-reports/worker2/attempt-11-5254163826595580585/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-111-11040467445124413519",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:58:18.037Z",
+    "sha256": "3dfedcf44086f23dc54bc46506da5b1c879bf6b4cd231f53e5edff17c0589fcf",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker2/attempt-111-11040467445124413519/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-111-11040467445124413519",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:58:18.057Z",
+    "sha256": "32635ee1bf2e267d5a63bfb18703b81e02769006809ed14ad95744e3c51b25dd",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-111-11040467445124413519/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-111-11040467445124413519",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:58:17.997Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-111-11040467445124413519/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-112-2512741880701753021",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:59:37.328Z",
+    "sha256": "d59be3a0b6c0f3971dba0ca6f88bca678b8cfee555a4fa0e7057cc8326f5e097",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-112-2512741880701753021/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-112-2512741880701753021",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:59:37.336Z",
+    "sha256": "4ba24ef9685a919b2c994065d542b60dd6c68fc64ec44f2a41dcd2e580aeff4f",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-112-2512741880701753021/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-112-2512741880701753021",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:59:37.276Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-112-2512741880701753021/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-113-10991457927512957814",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:00:19.249Z",
+    "sha256": "9886b86c905d425372a5d85556dcd5778e32ed2dd33bc06a9b016ac8572896ba",
+    "bytes": 345,
+    "file_in_evidence": "worker-reports/worker2/attempt-113-10991457927512957814/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-113-10991457927512957814",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:00:19.281Z",
+    "sha256": "c6f97ddaeae5d72fff9e4196cef29af8496c3f54552da5e511122ea2b9d6d05b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-113-10991457927512957814/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-113-10991457927512957814",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:00:19.165Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-113-10991457927512957814/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-117-338323083833038905",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:02:08.871Z",
+    "sha256": "06f8d1db66ad9d21c784d22b306ab8a8de170886c779a95dbbcc29f698c306b9",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-117-338323083833038905/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-117-338323083833038905",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:02:08.895Z",
+    "sha256": "8ddd61c3ce97fae426bc2f8f719ad97f5219dc09bb91382b4d7604434ad6ab04",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-117-338323083833038905/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-117-338323083833038905",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:02:08.795Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-117-338323083833038905/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-119-3536724385506275698",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:03:28.435Z",
+    "sha256": "32c6ab769edc65fe63fac9bc36167d164901389ccd689aaa90591c97681feccb",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-119-3536724385506275698/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-119-3536724385506275698",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:03:28.451Z",
+    "sha256": "b59ca9f84fefacacd9c340f66f7d52031ba5334bba55b4a1d2a6fc5280bb6a64",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-119-3536724385506275698/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-119-3536724385506275698",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:03:28.351Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-119-3536724385506275698/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-121-9637932969436572518",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T01:04:09.005Z",
+    "sha256": "ce14291f7b1b532f2ea611613b170cdad1d4263ec5815e4dc96955680303b39d",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-121-9637932969436572518/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-121-9637932969436572518",
+    "file": "report.json",
+    "modified_at": "2026-11-05T01:04:09.029Z",
+    "sha256": "31fa3aebef42fc8a8e6b6ff94786f43963e24c954ebe4a063cadbf8d70dd5e46",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-121-9637932969436572518/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-121-9637932969436572518",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T01:04:08.945Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-121-9637932969436572518/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-15-8994437733185289701",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:06:52.687Z",
+    "sha256": "ffaac45fbd028a248ce2eb85ff3c9ec95bdbf641f0b23cceac595b406009aef9",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-15-8994437733185289701/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-15-8994437733185289701",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:06:52.711Z",
+    "sha256": "8635cf50e7f82c06fcf92f3322a2e5c6992f2c5e63a6687433a46ba807bdae61",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-15-8994437733185289701/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-15-8994437733185289701",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:06:52.631Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-15-8994437733185289701/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-16-13708240843470692007",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:08:01.256Z",
+    "sha256": "791761c6e68b5c08e4852a341a632ea35b6f299c23512f09e63bfb05cb2e343c",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-16-13708240843470692007/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-16-13708240843470692007",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:08:01.264Z",
+    "sha256": "d68171776dfa1ef87262c7ee930b03b486496f45f36e00a6b043e2af0ebb2a2e",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-16-13708240843470692007/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-16-13708240843470692007",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:08:01.212Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-16-13708240843470692007/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-18-3722883243085001125",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:08:43.394Z",
+    "sha256": "a272b97082fea5b1e283c1a54551af4187c3a7dfd28069654d8e067fe3e012c5",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-18-3722883243085001125/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-18-3722883243085001125",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:08:43.418Z",
+    "sha256": "c82e154a588bdfc1cad3685c9d98252784433708749f6cade94cf2372328dae9",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-18-3722883243085001125/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-18-3722883243085001125",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:08:43.330Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-18-3722883243085001125/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-2-16357967226911954306",
+    "file": "blender.log",
+    "modified_at": "2026-11-04T23:58:54.327Z",
+    "sha256": "f276c454d77211cc38da85db51e26c88b3a9e104b0edd189a88e1146d412447c",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-2-16357967226911954306/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-2-16357967226911954306",
+    "file": "report.json",
+    "modified_at": "2026-11-04T23:58:54.351Z",
+    "sha256": "e8c9634678b0a5c05e1c93f596f4073808145f025fcf31971287cbe1123c7fa6",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-2-16357967226911954306/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-2-16357967226911954306",
+    "file": "execution.json",
+    "modified_at": "2026-11-04T23:58:54.263Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-2-16357967226911954306/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-20-15064266304180853979",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:10:02.834Z",
+    "sha256": "065397e841313aadcbe47e66612a6238afd884e30482f0e81c0cc8c0d0cef6ee",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-20-15064266304180853979/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-20-15064266304180853979",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:10:02.842Z",
+    "sha256": "f8837a31abdc1efe43cdceecc7778cfcf976757761aaad6df53e98d1cb4c6278",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-20-15064266304180853979/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-20-15064266304180853979",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:10:02.770Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-20-15064266304180853979/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-21-10697037698506924857",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:10:22.358Z",
+    "sha256": "3898b5d4e008f8fadafde6dd2a5f580d9b5638cacf0d2c714cb6b0a49712292c",
+    "bytes": 165,
+    "file_in_evidence": "worker-reports/worker2/attempt-21-10697037698506924857/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-25-11428937316830589893",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:12:36.056Z",
+    "sha256": "2816535abc8d2bc696480ccdfe83986d036bef527e936523941ac626fc82458d",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-25-11428937316830589893/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-25-11428937316830589893",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:12:36.080Z",
+    "sha256": "6377f172ad5b364409e2659f7a823ba509a6e29050a44372661916e0f618238e",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-25-11428937316830589893/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-25-11428937316830589893",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:12:35.996Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-25-11428937316830589893/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-26-7044692248111876971",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:13:44.510Z",
+    "sha256": "dcdb367959cd83da62d9117a2e990b996b7279b9819b310c605b2f0acb7858ad",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-26-7044692248111876971/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-26-7044692248111876971",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:13:44.522Z",
+    "sha256": "b14628622d8e99d28311bc840f0e2f514a41a7e31ad089354e9447b21d5a7bf5",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-26-7044692248111876971/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-26-7044692248111876971",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:13:44.462Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-26-7044692248111876971/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-28-8540898849525527944",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:14:30.031Z",
+    "sha256": "6592c3b36ca72fae211e2dc094e675c09c10901f172254518fba2e7793522c3f",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-28-8540898849525527944/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-28-8540898849525527944",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:14:30.063Z",
+    "sha256": "987313a454e10575c7dcf688c3705491b172e5af0357bbb9a28ee9cb0940c2b1",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-28-8540898849525527944/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-28-8540898849525527944",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:14:29.943Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-28-8540898849525527944/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-29-15120114806757490333",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:15:47.353Z",
+    "sha256": "4d32f39de37b889c6ec79be7af2e9d8cf7b67de30202af13224f043ea11361aa",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-29-15120114806757490333/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-29-15120114806757490333",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:15:47.365Z",
+    "sha256": "c43340cc946142c6daa5e5241533e5ad9dbc6e12f45853a4481fb19fb4d05fa3",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-29-15120114806757490333/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-29-15120114806757490333",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:15:47.237Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-29-15120114806757490333/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-32-15983898362307625394",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:16:31.944Z",
+    "sha256": "491e7d7179a284630fcc021d897123621c35fa2b8d90365dde5379bf0c8976ab",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-32-15983898362307625394/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-32-15983898362307625394",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:16:31.968Z",
+    "sha256": "20fc83babd50304ff956165723fbcddd6b8220010f79def56719c1676b363b6b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-32-15983898362307625394/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-32-15983898362307625394",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:16:31.876Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-32-15983898362307625394/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-33-13228615684426558303",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:17:15.806Z",
+    "sha256": "c569a8aa7738e09f9478a663db315b3435e0ee53b4f4a88c33abf6ad06f1817b",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-33-13228615684426558303/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-33-13228615684426558303",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:17:15.826Z",
+    "sha256": "ac8d887d9b5e08e09e1cbbbbe85164fbddd57c2fdb86c4a17ccad72f99a3df30",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-33-13228615684426558303/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-33-13228615684426558303",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:17:15.746Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-33-13228615684426558303/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-36-13807317241655311457",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:19:09.765Z",
+    "sha256": "69bdd30b68fd35bd5d144cc2aab30d915c361fec1145f292638d578569a7e892",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-36-13807317241655311457/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-36-13807317241655311457",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:19:09.841Z",
+    "sha256": "e1c0804697f1e03ec3bbcfa89193989632589d2af7726b99c05a3564cc3b1b46",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-36-13807317241655311457/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-36-13807317241655311457",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:19:09.605Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-36-13807317241655311457/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-38-4616850526057600678",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:20:15.721Z",
+    "sha256": "74fc8dd58c80f69e73e09024815d99e768dce8d7afc4dd333b7209e74dcb4473",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-38-4616850526057600678/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-38-4616850526057600678",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:20:15.729Z",
+    "sha256": "8be3ff1b7bde3bca078325079ec139a329ebdd3a5988b3941a4fb73cf890bae0",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-38-4616850526057600678/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-38-4616850526057600678",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:20:15.669Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-38-4616850526057600678/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-39-12412668989852576803",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:20:58.754Z",
+    "sha256": "7079426e82d99a0169c397700ac2adb55ff54b053ab4fb122e121c5993f4ea66",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-39-12412668989852576803/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-39-12412668989852576803",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:20:58.778Z",
+    "sha256": "ed0fe8a5ffdb9c17e9e994843a3617a97821ef77ff9d6f3175968841191901bb",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-39-12412668989852576803/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-39-12412668989852576803",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:20:58.690Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-39-12412668989852576803/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-4-15004463077634069959",
+    "file": "blender.log",
+    "modified_at": "2026-11-04T23:59:43.040Z",
+    "sha256": "aa8e7ac2387494eb7162525592036ddfa5d0a88fda2a98763ab8cad969dbc33b",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-4-15004463077634069959/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-4-15004463077634069959",
+    "file": "report.json",
+    "modified_at": "2026-11-04T23:59:43.060Z",
+    "sha256": "1a12a377d73686c5c79c5648d2bd4abd67d623b466fb9b6b0191edfdd4e87336",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-4-15004463077634069959/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-4-15004463077634069959",
+    "file": "execution.json",
+    "modified_at": "2026-11-04T23:59:42.992Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-4-15004463077634069959/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-41-13657882377466806061",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:21:18.144Z",
+    "sha256": "000504c0c45180a13d92262cfd69f75f0ed57ee3b4a8009fe51810e025b243b2",
+    "bytes": 165,
+    "file_in_evidence": "worker-reports/worker2/attempt-41-13657882377466806061/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-44-18382939929858598850",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:23:38.270Z",
+    "sha256": "9fe7d71f660b3d69b3e6a584581feb9b3acea2ae91d2a8ba51bd19a00a8fb849",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-44-18382939929858598850/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-44-18382939929858598850",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:23:38.290Z",
+    "sha256": "ad09e096fa4de8e1099c7c406e2225e098d355fb1d9d6e6190ba5fa9fc050a39",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-44-18382939929858598850/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-44-18382939929858598850",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:23:38.186Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-44-18382939929858598850/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-46-10792341371180612308",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:24:24.061Z",
+    "sha256": "8116c0302e135f4d123e5ae58dc9db5379f25c8ce66c1487aa63ac3674b310f5",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-46-10792341371180612308/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-46-10792341371180612308",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:24:24.085Z",
+    "sha256": "0c94101e892a80eb54b67e90f01f5ae432b5fd475de779b67c65b9e1d0b729ac",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-46-10792341371180612308/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-46-10792341371180612308",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:24:23.997Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-46-10792341371180612308/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-48-9726692152797074590",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:24:43.183Z",
+    "sha256": "56b9ad5e548c2a50d6f844f8c75ede737f85c7a1a47a13f3bd414d0582fd1d19",
+    "bytes": 164,
+    "file_in_evidence": "worker-reports/worker2/attempt-48-9726692152797074590/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-5-4682987475844222048",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:01:02.339Z",
+    "sha256": "80f35642a7b013eae5bb1ee65ca4f5f4c398dec5ddad9d41d3e85d7635c4bc88",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker2/attempt-5-4682987475844222048/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-5-4682987475844222048",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:01:02.347Z",
+    "sha256": "476c5e1c32a9727fe87d710d751b0e43bc17d7175c3b6cb3b9f7f7ec3ccd2f1e",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-5-4682987475844222048/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-5-4682987475844222048",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:01:02.295Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-5-4682987475844222048/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-51-12559081103097352917",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:26:57.995Z",
+    "sha256": "5b4f274ec5b77202855b370af86e0fcc42b4365bcf3d3e18b638dd9fd3903863",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-51-12559081103097352917/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-51-12559081103097352917",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:26:58.027Z",
+    "sha256": "cf0344ec064336d3f1c5b53e3b3a3bfa076a2af640357cf00ee737b864956091",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-51-12559081103097352917/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-51-12559081103097352917",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:26:57.895Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-51-12559081103097352917/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-54-12558361249646253529",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:28:51.755Z",
+    "sha256": "aceb979046de062b5c03b7ce8736ab8e48aec4610e7f2b9e484421ecf96b76cc",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-54-12558361249646253529/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-54-12558361249646253529",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:28:51.775Z",
+    "sha256": "30251ccb975d8ed9ab7de24bb8fd37bb0d39e17128f02ee90dd65f8cbad48a23",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-54-12558361249646253529/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-54-12558361249646253529",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:28:51.695Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-54-12558361249646253529/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-57-2181546761186690600",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:29:25.389Z",
+    "sha256": "f242e108c3d10024643970c8c5926b4805c0d42b6e6d62c62c75c602df034364",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-57-2181546761186690600/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-57-2181546761186690600",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:29:25.413Z",
+    "sha256": "c9d33e80615bf105399ed9fd75ae46eca0339cb8ced3247242c0e6535b342a59",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-57-2181546761186690600/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-57-2181546761186690600",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:29:25.317Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-57-2181546761186690600/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-58-4382931041086880616",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:30:46.185Z",
+    "sha256": "2c931f1e980f7f38502958fd9c936473e9ce67ffc233f7e4397b24e43e93bda1",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-58-4382931041086880616/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-58-4382931041086880616",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:30:46.201Z",
+    "sha256": "dcb9c7993e563dbb88be910ff9c9179e26f47e3ddf70b2f8bc6205375c7046c3",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-58-4382931041086880616/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-58-4382931041086880616",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:30:46.081Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-58-4382931041086880616/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-59-5049057054928116056",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:31:32.626Z",
+    "sha256": "c9ac13dcd57d53e7674eece89c3790b6a3b924a8b02945ed2e05431fee400679",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-59-5049057054928116056/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-59-5049057054928116056",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:31:32.650Z",
+    "sha256": "12e00056ca693a93298f8799e3e201b9c14b88ea46f1c9a281f193899c050163",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-59-5049057054928116056/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-59-5049057054928116056",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:31:32.554Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-59-5049057054928116056/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-63-3038428397721234498",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:33:26.954Z",
+    "sha256": "8bcf457d10bcf3843e029023f802f64d034cafbb4c0da6d7efe0ebcec9e8f1ad",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-63-3038428397721234498/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-63-3038428397721234498",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:33:26.978Z",
+    "sha256": "5144b1580fded300b24971230bb6a7651d949ef39ff1c51eb50585c87c8f5553",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-63-3038428397721234498/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-63-3038428397721234498",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:33:26.874Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-63-3038428397721234498/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-64-8221912711581324238",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:33:46.868Z",
+    "sha256": "ee061a7bfc36e7fdad43a4f95f8ef3dd3c4349947ed1eefde81fcc14527dfeda",
+    "bytes": 164,
+    "file_in_evidence": "worker-reports/worker2/attempt-64-8221912711581324238/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-68-250596107273161236",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:36:01.616Z",
+    "sha256": "34174381d85ef0a5d423e9c1bb93246e77ddf670bf938cf579657befa372d3dc",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker2/attempt-68-250596107273161236/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-68-250596107273161236",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:36:01.640Z",
+    "sha256": "6ee145408db17fa641718a67ed8ec48e8e5d68ebc55f97f5cf4d9d02367b1847",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-68-250596107273161236/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-68-250596107273161236",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:36:01.540Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-68-250596107273161236/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-69-378213139909508155",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:37:10.758Z",
+    "sha256": "37e6d31b6f956d0f27be748ef75cde6d62b6c90de306f8c45a62af49afa43bda",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker2/attempt-69-378213139909508155/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-69-378213139909508155",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:37:10.770Z",
+    "sha256": "cd83870f108a271e66fdcf6de23af32e1b1ab8dc751f45cf24f064abcc040e60",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-69-378213139909508155/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-69-378213139909508155",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:37:10.702Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-69-378213139909508155/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-7-273680366184216429",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:02:12.421Z",
+    "sha256": "5a9f4424c9704c3b535d12ff6d43a4986fedbac439c51fd5b23cd80ac24e8f08",
+    "bytes": 337,
+    "file_in_evidence": "worker-reports/worker2/attempt-7-273680366184216429/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-7-273680366184216429",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:02:12.441Z",
+    "sha256": "7eb6b1fc846c4a6d587f266cd17a40da7eb7945ac70f4c9e3650e2e82f3f3d12",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-7-273680366184216429/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-7-273680366184216429",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:02:12.373Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-7-273680366184216429/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-71-2381044505446653424",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:37:57.101Z",
+    "sha256": "ab0561e289c7cfea2f0b23e55432ad2ae8be7fc61d49bf094cac05573662ac05",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-71-2381044505446653424/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-71-2381044505446653424",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:37:57.125Z",
+    "sha256": "31d8ff05fcff88b5ad7f9cbd802bbb8c93977d31ebf417035cf5c47a0ad23810",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-71-2381044505446653424/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-71-2381044505446653424",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:37:57.013Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-71-2381044505446653424/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-72-4653389815129090019",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:38:40.788Z",
+    "sha256": "f67a6ed7bd141a576b9ba17b0d23b4a4a9529c5819b2bfd36d8092405632f397",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-72-4653389815129090019/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-72-4653389815129090019",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:38:40.812Z",
+    "sha256": "c8ce682ca521441f0088e4d172d515bd1d118d5609c8c21cdb44c289f6155534",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-72-4653389815129090019/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-72-4653389815129090019",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:38:40.716Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-72-4653389815129090019/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-75-44642837254508042",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:39:23.098Z",
+    "sha256": "9459bfb697720743a446b231b7b9111a0051d240a317152ddcbbac719cd6e780",
+    "bytes": 337,
+    "file_in_evidence": "worker-reports/worker2/attempt-75-44642837254508042/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-75-44642837254508042",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:39:23.118Z",
+    "sha256": "e18e67d4d0d4235eda32c8061ed3d4f567c2750fdb98afd829b5341b491184d9",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-75-44642837254508042/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-75-44642837254508042",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:39:23.054Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-75-44642837254508042/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-76-13172852048256735382",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:40:31.545Z",
+    "sha256": "293d41fac00a623ccc7b7e97ac01eae7c3dad6c3a3eef55e0fb5ccc92bd342e3",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-76-13172852048256735382/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-76-13172852048256735382",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:40:31.557Z",
+    "sha256": "44809d1337ad29f9075db8c79ed893ea27693da7ef9abc8d1b187bc58f1ac148",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-76-13172852048256735382/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-76-13172852048256735382",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:40:31.493Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-76-13172852048256735382/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-78-8086065940434401672",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:41:14.411Z",
+    "sha256": "b79bc3dd9aaee8f0d6c6a32adfa03278727f8747a438728dad93137a8be150e8",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-78-8086065940434401672/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-78-8086065940434401672",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:41:14.451Z",
+    "sha256": "137663ceec0a39a02053d1312b0f72d2c175f0e1023737cf14d5b3cbcb5e2ce8",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-78-8086065940434401672/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-78-8086065940434401672",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:41:14.311Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-78-8086065940434401672/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-8-9284560697002521564",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:03:22.753Z",
+    "sha256": "e0c79314c64ed9fc3117b8a86434e4be6d328fe5dbaffd15390a896918536d64",
+    "bytes": 339,
+    "file_in_evidence": "worker-reports/worker2/attempt-8-9284560697002521564/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-8-9284560697002521564",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:03:22.765Z",
+    "sha256": "7b088b59d48a0fa122f27a2a41d6e3dfbb111ee2504252683324bdd0ac6284bd",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-8-9284560697002521564/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-8-9284560697002521564",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:03:22.713Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-8-9284560697002521564/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-80-5532569000353130225",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:42:32.985Z",
+    "sha256": "3c3702fbe3c50a3156c52d264a946569be7365b903a4df941143e6742c234922",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-80-5532569000353130225/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-80-5532569000353130225",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:42:32.997Z",
+    "sha256": "91d27b59585f72fcbc95cb231baf9c6bbedbbb3186e258ec0573923bd446973f",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-80-5532569000353130225/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-80-5532569000353130225",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:42:32.937Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-80-5532569000353130225/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-82-13075748765389420685",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:43:14.059Z",
+    "sha256": "adb264dcc892e7b9d5b56ab5fa7965a32b94881b012feb2dce2e64430471e304",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-82-13075748765389420685/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-82-13075748765389420685",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:43:14.079Z",
+    "sha256": "feb84cf6a74c8d0c0d2a05b14d174b495f37762180321555e941df830d07845b",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-82-13075748765389420685/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-82-13075748765389420685",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:43:14.003Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-82-13075748765389420685/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-83-5011421683328583621",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:43:33.387Z",
+    "sha256": "13c2b42c034225c5befc427e9e9710bc885d305b938b3c11034c2f8c8f56fc1d",
+    "bytes": 164,
+    "file_in_evidence": "worker-reports/worker2/attempt-83-5011421683328583621/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-86-8797029525955010169",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:45:51.672Z",
+    "sha256": "44509f9e3a670aad44d19dc6957aab8cc78a23e801162f131b4a01a5bcd66355",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-86-8797029525955010169/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-86-8797029525955010169",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:45:51.700Z",
+    "sha256": "1fbe70422322a754b4963b5edfbc8c30e49620bc8e2bd4469f057834e68a52a4",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-86-8797029525955010169/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-86-8797029525955010169",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:45:51.592Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-86-8797029525955010169/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-89-15564024703455998493",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:47:07.757Z",
+    "sha256": "54ed938252fddf188cd6a4a9d08137c62d4c5dd33afc06abd075b2c0e346044c",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-89-15564024703455998493/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-89-15564024703455998493",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:47:07.777Z",
+    "sha256": "6c3564c5cee9583852b03f8c11f7f7b9c4f2385166698e1d072e3cf9eaf20432",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-89-15564024703455998493/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-89-15564024703455998493",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:47:07.685Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-89-15564024703455998493/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-91-11540373203864083808",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:47:49.755Z",
+    "sha256": "4a5dd7743f78ece5d704c94f8bc7a618d9ebe2933a4644d6842991e05b899ba2",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-91-11540373203864083808/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-91-11540373203864083808",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:47:49.775Z",
+    "sha256": "6e7ac4e2f433cd263cce27aeec4707cb7810e9b08c77276999cca777b8f3226e",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-91-11540373203864083808/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-91-11540373203864083808",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:47:49.703Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-91-11540373203864083808/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-93-18141029597510572780",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:48:19.823Z",
+    "sha256": "fded50ae060d4465ab862c570be670eac8f1cd18f682d0b0ce563b37089fb359",
+    "bytes": 343,
+    "file_in_evidence": "worker-reports/worker2/attempt-93-18141029597510572780/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-93-18141029597510572780",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:48:19.843Z",
+    "sha256": "732b3f30739a1048de1e7f190545a99236dfeecff5ba7068c8a11c20f1f3f9ff",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-93-18141029597510572780/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-93-18141029597510572780",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:48:19.775Z",
+    "sha256": "314380b970c975d312d66617b06705362e90b457c0d71079b4c4b53a6b3e183e",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-93-18141029597510572780/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-94-9694544735623469438",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:49:39.216Z",
+    "sha256": "7b9b71dd60e8209a377e622f7ffab2f61c6c86c3cd8ff87a2c634cfd2133396f",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-94-9694544735623469438/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-94-9694544735623469438",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:49:39.224Z",
+    "sha256": "8c6c95cef696d95e60635ddd42c8e2037ce69fb0aa1cd3eae522e3b840c1218f",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-94-9694544735623469438/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-94-9694544735623469438",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:49:39.172Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-94-9694544735623469438/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-95-7737848764694075392",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:50:18.382Z",
+    "sha256": "61f09ef2b54aac8007b49c3028db58b12e274d322772901e6599334b81e3b549",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-95-7737848764694075392/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-95-7737848764694075392",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:50:18.422Z",
+    "sha256": "76b572f01679741de86e097854a584b1fedb09be28b0ea8f1275ab8e9d19633e",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-95-7737848764694075392/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-95-7737848764694075392",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:50:18.266Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-95-7737848764694075392/execution.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-98-8824494540732988101",
+    "file": "blender.log",
+    "modified_at": "2026-11-05T00:52:08.844Z",
+    "sha256": "b10ceef68c83d697807239ae8151e9cd8528be43e8df61da4af6f48fd9656f5f",
+    "bytes": 341,
+    "file_in_evidence": "worker-reports/worker2/attempt-98-8824494540732988101/blender.log.gz"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-98-8824494540732988101",
+    "file": "report.json",
+    "modified_at": "2026-11-05T00:52:08.864Z",
+    "sha256": "f30fa02fc7107b6644aff75aa46e236323898b0009df9f02a60db0bf8f2a5f93",
+    "bytes": 78,
+    "file_in_evidence": "worker-reports/worker2/attempt-98-8824494540732988101/report.json"
+  },
+  {
+    "worker": "worker2",
+    "directory": "attempt-98-8824494540732988101",
+    "file": "execution.json",
+    "modified_at": "2026-11-05T00:52:08.780Z",
+    "sha256": "7f108d2cc325f8e2e2b4c7a5ce030f5809fbe31fa2437143b9e7f7038c6dc8db",
+    "bytes": 221,
+    "file_in_evidence": "worker-reports/worker2/attempt-98-8824494540732988101/execution.json"
+  }
+]
