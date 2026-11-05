@@ -23,7 +23,7 @@ Blender 5.2의 메시 속성 `storage_type`은 읽기 전용 내부 저장 방�
 
 ## 완료 결과
 
-2026-11-05 UTC에 별도 사전 확인 **4 Job을 완료했다. 예열과 추가 Job은 0개다.** [실행 전 고정 기록](https://github.com/taejeongH/render-grid/issues/54#issuecomment-6657364138)의 순서와 입력을 유지했다. 제품 기준은 main `e37aa182c20e8cce2f71c9df12833829d05ff04d`, 실제 실행 도구는 `79290b5615fa45c71738d858edee1c414877ca7a`다. 상세 숫자와 시각은 [작은 요약 JSON](evidence/small-input-preflight-54.json)에 보관한다. **총32회 본 측정은 실행하지 않았으며 후속 지시를 기다린다.**
+2026-11-05 UTC에 별도 사전 확인 **4 Job을 완료했다. 예열과 추가 Job은 0개다.** [실행 전 고정 기록](https://github.com/taejeongH/render-grid/issues/54#issuecomment-6657364138)의 순서와 입력을 유지했다. 제품 기준은 main `e37aa182c20e8cce2f71c9df12833829d05ff04d`, 실제 실행 도구는 `79290b5615fa45c71738d858edee1c414877ca7a`다. 상세 숫자와 시각은 [작은 요약 JSON](evidence/small-input-preflight-54.json)에 보관한다. 사전 확인 완료 당시 총32회 본 측정은 실행하지 않고 대기했다. 이후 확정해 실행한 본 측정은 [적응형 본 측정 기록](adaptive-small-measurement-54.md)을 따른다.
 
 | 조건 | Job ID | 생성→완료(초) | 계측 포함 실행 구간(초) | 장애 주입과 결과 |
 |---|---:|---:|---:|---|
