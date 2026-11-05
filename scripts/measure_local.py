@@ -421,7 +421,7 @@ class Pilot:
         sql = ("SELECT count(*) FROM (SELECT DISTINCT ON (name) * FROM worker "
                "WHERE name IN ('measurement-worker-1','measurement-worker-2') ORDER BY name,id DESC) w "
                "WHERE status='IDLE' AND available_slots=1 AND last_heartbeat_at > now()-interval '20 seconds';")
-        return self.invoke('docker', 'exec', self.container('postgres'), 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1',
+        return self.invoke('docker', 'exec', '-i', self.container('postgres'), 'psql', '-XqAt', '-v', 'ON_ERROR_STOP=1',
                            '-U', 'rendergrid', '-d', 'rendergrid', input=sql) == '2'
 
     def snapshot(self):

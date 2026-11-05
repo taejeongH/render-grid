@@ -267,6 +267,14 @@ class MeasurementTest(unittest.TestCase):
         self.assertEqual(2, result[0]['observed_idle_report_to_claim_seconds'])
         self.assertFalse(result[0]['exact_slot_release_measured'])
 
+    def test_worker_readiness_forwards_sql_to_container_stdin(self):
+        pilot = measurement.Pilot(self.root, [self.storage], self.profile)
+        with patch.object(pilot, 'container', return_value='measurement-postgres'), \
+                patch.object(pilot, 'invoke', return_value='2') as invoke:
+            self.assertTrue(pilot.ready_workers())
+        self.assertEqual(('docker', 'exec', '-i', 'measurement-postgres'), invoke.call_args.args[:4])
+        self.assertIn('SELECT count(*)', invoke.call_args.kwargs['input'])
+
 
 if __name__ == '__main__':
     unittest.main()
