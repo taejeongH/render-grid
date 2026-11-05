@@ -91,6 +91,17 @@ class AdaptivePilot(small.SmallPilot):
         common.write(self.root / 'input.json', actual)
 
 
+def verify_fixture(shared):
+    manifest = small.source_manifest(shared / 'fixture')
+    # settings.json은 진단 파일이며 기존 ZIP 계약의 렌더 입력에는 포함하지 않는다.
+    assets = [row for row in manifest if row['path'] != 'settings.json']
+    with zipfile.ZipFile(shared / 'input.zip') as archive:
+        common.require(set(archive.namelist()) == {row['path'] for row in assets}, '입력 ZIP의 파일 집합이 다릅니다.')
+        for row in assets:
+            common.require(hashlib.sha256(archive.read(row['path'])).hexdigest() == row['sha256'], '공유 fixture와 ZIP 바이트가 다릅니다.')
+    return manifest
+
+
 def initialize(args):
     approved, selected = profile()
     common.require(not args.root.exists() and args.input_root is not None, '새 원본 경로와 검증된 입력 경로가 필요합니다.')
@@ -113,11 +124,7 @@ def initialize(args):
     for target, expected in source['images'].items():
         common.require(common.command('docker', 'image', 'inspect', source['image_prefix'] + '-' + target,
             '--format', '{{.Id}}') == expected, '사전 확인 이미지가 변경됐습니다.')
-    with zipfile.ZipFile(args.input_root / 'shared-input/input.zip') as archive:
-        manifest = small.source_manifest(args.input_root / 'shared-input/fixture')
-        common.require(set(archive.namelist()) == {row['path'] for row in manifest}, '입력 ZIP의 파일 집합이 다릅니다.')
-        for row in manifest:
-            common.require(hashlib.sha256(archive.read(row['path'])).hexdigest() == row['sha256'], '공유 fixture와 ZIP 바이트가 다릅니다.')
+    manifest = verify_fixture(args.input_root / 'shared-input')
     selected.update(approval=args.registration_url, schedule=[])
     args.root.mkdir(parents=True)
     shutil.copytree(args.input_root / 'shared-input', args.root / 'shared-input')

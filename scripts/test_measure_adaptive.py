@@ -7,6 +7,7 @@ from pathlib import Path
 import statistics
 import tempfile
 import unittest
+import zipfile
 from unittest.mock import patch
 
 import measure_adaptive as adaptive
@@ -39,6 +40,21 @@ class FakePilot:
 
 
 class AdaptiveTest(unittest.TestCase):
+    def test_fixture_validation_separates_diagnostics_and_checks_asset_bytes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            shared = Path(directory)
+            fixture = shared / 'fixture'
+            fixture.mkdir()
+            for name in ('measurement.blend', 'texture.png', 'settings.json'):
+                (fixture / name).write_bytes(name.encode())
+            with zipfile.ZipFile(shared / 'input.zip', 'w') as archive:
+                for name in ('measurement.blend', 'texture.png'):
+                    archive.writestr(name, (fixture / name).read_bytes())
+            self.assertEqual(len(adaptive.verify_fixture(shared)), 3)
+            (fixture / 'texture.png').write_bytes(b'changed')
+            with self.assertRaises(ValueError):
+                adaptive.verify_fixture(shared)
+
     def test_earliest_stop_is_fifth_sample_and_more_samples_are_rejected(self):
         self.assertIsNone(adaptive.decision([10])['trace'][0]['cv_percent'])
         four = adaptive.decision([10] * 4)
