@@ -1,0 +1,102 @@
+name: 수동 CI 측정 사전 검증
+on:
+  workflow_dispatch:
+    inputs:
+      base_sha:
+        description: 기준 버전의 전체 40자리 SHA
+        required: true
+        type: string
+      candidate_sha:
+        description: 비교 버전의 전체 40자리 SHA (동일 버전 사전 검증은 기준 SHA와 같게 지정)
+        required: true
+        type: string
+      cost_checked:
+        description: 계정 포함 사용량과 artifact 여유 및 추가 지출 차단 설정을 확인했음
+        required: true
+        default: false
+        type: boolean
+permissions:
+  contents: read
+concurrency:
+  group: rendergrid-measurement
+  cancel-in-progress: false
+jobs:
+  pilot:
+    if: ${{ inputs.cost_checked }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      BASE_SHA: ${{ inputs.base_sha }}
+      CANDIDATE_SHA: ${{ inputs.candidate_sha }}
+    steps:
+      - name: 결과 경로 설정
+        run: echo "RESULT_ROOT=$RUNNER_TEMP/measurement86" >> "$GITHUB_ENV"
+      - name: 측정 도구 체크아웃
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: harness
+          persist-credentials: false
+      - name: 입력과 도구 검증
+        working-directory: harness
+        run: |
+          python3 -B scripts/measure_ci.py plan --root "$RESULT_ROOT" --base-sha "$BASE_SHA" --candidate-sha "$CANDIDATE_SHA"
+          python3 -B -m unittest discover -s scripts -p 'test_*measure*.py' -v
+          node --test scripts/test_measurement_gateway.mjs
+      - name: 기준 버전 체크아웃
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.base_sha }}
+          path: base
+          persist-credentials: false
+      - name: 비교 버전 체크아웃
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ inputs.candidate_sha }}
+          path: candidate
+          persist-credentials: false
+      - name: 두 버전 빌드 (측정 창 밖)
+        timeout-minutes: 25
+        working-directory: harness
+        run: python3 -B scripts/measure_ci.py build --root "$RESULT_ROOT" --base-path ../base --candidate-path ../candidate
+      - name: 같은 runner에서 A B A B 사전 실행
+        timeout-minutes: 15
+        working-directory: harness
+        run: python3 -B scripts/measure_ci.py run --root "$RESULT_ROOT" --base-sha "$BASE_SHA" --candidate-sha "$CANDIDATE_SHA" --cost-checked
+      - name: 전용 컨테이너 볼륨 후속 정리
+        if: ${{ always() }}
+        working-directory: harness
+        run: python3 -B scripts/measure_ci.py cleanup --root "$RESULT_ROOT"
+      - name: 성공 또는 실패 자료 압축
+        id: package
+        if: ${{ always() }}
+        working-directory: harness
+        run: python3 -B scripts/measure_ci.py package --root "$RESULT_ROOT"
+      - name: 요약 표시
+        if: ${{ always() }}
+        run: |
+          if [ -f "$RESULT_ROOT/report.md" ]; then cat "$RESULT_ROOT/report.md" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [ -f "$RESULT_ROOT/archive.json" ]; then cat "$RESULT_ROOT/archive.json" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: 보고서와 원시 자료 보관 (3일)
+        if: ${{ always() && steps.package.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: measurement86-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/measurement86/report.md
+            ${{ runner.temp }}/measurement86/summary.json
+            ${{ runner.temp }}/measurement86/job-seconds.svg
+            ${{ runner.temp }}/measurement86/archive.json
+            ${{ runner.temp }}/measurement86/raw.tar.gz
+      - name: 압축 실패 요약 보관 (원본 보관 실패 명시)
+        if: ${{ always() && steps.package.outcome != 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: measurement86-packaging-failed-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/measurement86/report.md
+            ${{ runner.temp }}/measurement86/summary.json
