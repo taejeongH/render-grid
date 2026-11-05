@@ -1,0 +1,83 @@
+# #85 전용 환경이며 기존 개발 볼륨과 .env를 공유하지 않는다.
+services:
+  postgres:
+    image: postgres:18.6
+    cpus: 1
+    mem_limit: 2g
+    memswap_limit: 2g
+    environment:
+      POSTGRES_DB: rendergrid
+      POSTGRES_USER: rendergrid
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?}
+    volumes: ['postgres:/var/lib/postgresql']
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U rendergrid -d rendergrid']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+  server:
+    image: ${MEASUREMENT_PROJECT:?}-server
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: server
+    init: true
+    cpus: 2
+    mem_limit: 4g
+    memswap_limit: 4g
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/rendergrid
+      DB_USERNAME: rendergrid
+      DB_PASSWORD: ${DB_PASSWORD:?}
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?}
+      SERVER_BIND_ADDRESS: 0.0.0.0
+      WORKER_LEASE_DURATION: 60s
+      WORKER_OFFLINE_THRESHOLD: 60s
+      WORKER_DETECTION_DELAY: 5s
+      WORKER_DETECTION_BATCH_SIZE: 100
+      PROJECTS_DIRECTORY: /data/projects
+      OUTPUTS_DIRECTORY: /data/outputs
+      ANALYSIS_DIRECTORY: /data/analysis
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: logstash
+    ports: ['127.0.0.1:${MEASUREMENT_API_PORT:?}:8080']
+    volumes: ['server:/data']
+    depends_on:
+      postgres:
+        condition: service_healthy
+  gateway:
+    image: node:22.19.0-bookworm-slim
+    init: true
+    cpus: 0.5
+    mem_limit: 512m
+    memswap_limit: 512m
+    entrypoint: [node, /gateway.mjs]
+    volumes: ['./measurement_gateway.mjs:/gateway.mjs:ro']
+    ports: ['127.0.0.1:${MEASUREMENT_CONTROL_PORT:?}:8081']
+  worker-1: &worker
+    image: ${MEASUREMENT_PROJECT:?}-worker
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: worker
+    init: true
+    cpus: 3
+    mem_limit: 6g
+    memswap_limit: 6g
+    environment: &worker-env
+      SERVER_URL: http://gateway:8080
+      INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?}
+      WORKER_NAME: measurement-worker-1
+      WORKER_HEARTBEAT_INTERVAL_SECONDS: 10
+      WORKER_WORK_DIRECTORY: /data/work
+    volumes: ['worker1:/data/work']
+  worker-2:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      WORKER_NAME: measurement-worker-2
+    volumes: ['worker2:/data/work']
+volumes:
+  postgres:
+  server:
+  worker1:
+  worker2:

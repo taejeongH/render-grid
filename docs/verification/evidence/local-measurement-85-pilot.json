@@ -1,0 +1,1211 @@
+{
+  "schema_version": 1,
+  "date_kst": "2026-11-05",
+  "product_base_sha": "36cceccb7ca3d100820ae1e002ddf212fc6c51eb",
+  "source_sha": "e004e43572ad41b34786fac35e71b348ccf9ee3d",
+  "tool_sha256": "15414d28a6a1cd8630d03004da043d011b06542ea66d4e9d5e7f9add5837cc73",
+  "session_started_at": "2026-11-05T06:42:56.248368+00:00",
+  "session_ended_at": "2026-11-05T07:13:40.365220+00:00",
+  "session_status": "completed",
+  "input": {
+    "sha256": "356d856b4824096c8053e2f2edd745cbd0a5b23500119a3497188a246f9c0698",
+    "settings": {
+      "scene": "선택 Scene",
+      "frames": [
+        1,
+        8
+      ],
+      "resolution": [
+        256,
+        256
+      ],
+      "percentage": 100,
+      "samples": 2048,
+      "adaptive": false,
+      "denoising": false,
+      "seed": 0,
+      "animated_seed": false,
+      "threads_mode": "FIXED",
+      "threads": 3,
+      "engine": "CYCLES",
+      "device": "CPU",
+      "format": "PNG",
+      "color_mode": "RGBA",
+      "color_depth": "8",
+      "camera": "Camera"
+    },
+    "generator_sha256": "fca1ea19793e19108a2a21d6c42ee5e45fde41d9f83a5793d9a7c030b41fc8a4"
+  },
+  "versions": {
+    "java": "openjdk 21.0.13 2026-10-20 LTS\nOpenJDK Runtime Environment Temurin-21.0.13+9 (build 21.0.13+9-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13+9 (build 21.0.13+9-LTS, mixed mode, sharing)",
+    "blender": "Blender 5.2.3 LTS",
+    "postgres": "postgres (PostgreSQL) 18.6 (Debian 18.6-1.pgdg13+2)",
+    "node": "v22.19.0",
+    "images": {
+      "server": {
+        "image": "sha256:bc452d35a3aad005c46cdc0f2fffd262d00f5e4f0c87ad7087da1f69e588b7cd",
+        "cpu": 2000000000,
+        "memory": 4294967296,
+        "swap": 4294967296,
+        "repo_digests": [
+          "rendergrid-measure85-20261105064256-e5c9-server@sha256:bc452d35a3aad005c46cdc0f2fffd262d00f5e4f0c87ad7087da1f69e588b7cd"
+        ]
+      },
+      "postgres": {
+        "image": "sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81",
+        "cpu": 1000000000,
+        "memory": 2147483648,
+        "swap": 2147483648,
+        "repo_digests": [
+          "postgres@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81"
+        ]
+      },
+      "gateway": {
+        "image": "sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90",
+        "cpu": 500000000,
+        "memory": 536870912,
+        "swap": 536870912,
+        "repo_digests": [
+          "node@sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90"
+        ]
+      },
+      "worker-1": {
+        "image": "sha256:b29808b6ff0f9c3a3878414b1f2b8ba965502c5c01181fd4139698f007fc8c51",
+        "cpu": 3000000000,
+        "memory": 6442450944,
+        "swap": 6442450944,
+        "repo_digests": [
+          "rendergrid-measure85-20261105064256-e5c9-worker@sha256:b29808b6ff0f9c3a3878414b1f2b8ba965502c5c01181fd4139698f007fc8c51"
+        ]
+      },
+      "worker-2": {
+        "image": "sha256:b29808b6ff0f9c3a3878414b1f2b8ba965502c5c01181fd4139698f007fc8c51",
+        "cpu": 3000000000,
+        "memory": 6442450944,
+        "swap": 6442450944,
+        "repo_digests": [
+          "rendergrid-measure85-20261105064256-e5c9-worker@sha256:b29808b6ff0f9c3a3878414b1f2b8ba965502c5c01181fd4139698f007fc8c51"
+        ]
+      }
+    }
+  },
+  "normal_variation": {
+    "n": 3,
+    "values": [
+      187.896912,
+      192.330901,
+      194.630904
+    ],
+    "min": 187.896912,
+    "median": 192.330901,
+    "max": 194.630904,
+    "range_over_median": 0.0350125329054638,
+    "sample_stdev_over_mean": 0.017862928440166504
+  },
+  "runs": [
+    {
+      "run_id": "01-warmup",
+      "job_id": 1,
+      "condition": "warmup",
+      "outcome": "completed",
+      "job_seconds": 183.445184,
+      "task_count": 8,
+      "attempt_count": 8,
+      "output_count": 8,
+      "resource_errors": {},
+      "resource_sampling_median_seconds": 4.66212797164917,
+      "resource_sampling_max_seconds": 4.808552026748657,
+      "resources": {
+        "server": {
+          "samples": 44,
+          "covered_seconds": 181.42692685127258,
+          "long_gaps_seconds": [],
+          "window_seconds": 184.65814685821533,
+          "coverage": 0.9825016114267422,
+          "cpu_percent_one_logical_cpu": 1.247949474484972,
+          "cpu_percent_of_quota": 0.623974737242486,
+          "memory_bytes": 463252502.7511399
+        },
+        "postgres": {
+          "samples": 44,
+          "covered_seconds": 181.42692685127258,
+          "long_gaps_seconds": [],
+          "window_seconds": 184.65814685821533,
+          "coverage": 0.9825016114267422,
+          "cpu_percent_one_logical_cpu": 4.265171937301778,
+          "cpu_percent_of_quota": 4.265171937301778,
+          "memory_bytes": 67696043.07770838
+        },
+        "gateway": {
+          "samples": 44,
+          "covered_seconds": 181.42692685127258,
+          "long_gaps_seconds": [],
+          "window_seconds": 184.65814685821533,
+          "coverage": 0.9825016114267422,
+          "cpu_percent_one_logical_cpu": 0.18560275067660117,
+          "cpu_percent_of_quota": 0.37120550135320235,
+          "memory_bytes": 16417295.718618453
+        },
+        "worker-1": {
+          "samples": 44,
+          "covered_seconds": 181.42692685127258,
+          "long_gaps_seconds": [],
+          "window_seconds": 184.65814685821533,
+          "coverage": 0.9825016114267422,
+          "cpu_percent_one_logical_cpu": 208.9540630790316,
+          "cpu_percent_of_quota": 69.6513543596772,
+          "memory_bytes": 181536303.95738846
+        },
+        "worker-2": {
+          "samples": 44,
+          "covered_seconds": 181.42692685127258,
+          "long_gaps_seconds": [],
+          "window_seconds": 184.65814685821533,
+          "coverage": 0.9825016114267422,
+          "cpu_percent_one_logical_cpu": 206.81319174197785,
+          "cpu_percent_of_quota": 68.93773058065928,
+          "memory_bytes": 180284709.99974978
+        }
+      },
+      "recovery": [],
+      "clock_offset_bounds_seconds": [
+        -0.11032795906066895,
+        0.3083817958831787
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 1,
+          "attempt_id": 3,
+          "idle_report_at": "2026-11-05T06:46:14.686Z",
+          "claim_response_at": "2026-11-05T06:46:24.623Z",
+          "observed_idle_report_to_claim_seconds": 9.936999797821045,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 4,
+          "idle_report_at": "2026-11-05T06:46:14.680Z",
+          "claim_response_at": "2026-11-05T06:46:24.631Z",
+          "observed_idle_report_to_claim_seconds": 9.950999975204468,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 5,
+          "idle_report_at": "2026-11-05T06:47:04.769Z",
+          "claim_response_at": "2026-11-05T06:47:14.650Z",
+          "observed_idle_report_to_claim_seconds": 9.88100004196167,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 6,
+          "idle_report_at": "2026-11-05T06:47:04.765Z",
+          "claim_response_at": "2026-11-05T06:47:14.657Z",
+          "observed_idle_report_to_claim_seconds": 9.891999959945679,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 7,
+          "idle_report_at": "2026-11-05T06:47:54.851Z",
+          "claim_response_at": "2026-11-05T06:48:04.675Z",
+          "observed_idle_report_to_claim_seconds": 9.823999881744385,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 8,
+          "idle_report_at": "2026-11-05T06:47:54.850Z",
+          "claim_response_at": "2026-11-05T06:48:04.682Z",
+          "observed_idle_report_to_claim_seconds": 9.832000017166138,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [],
+      "events": [],
+      "state_sampling_median_seconds": 1.4997022151947021,
+      "state_sampling_max_seconds": 1.5990290641784668
+    },
+    {
+      "run_id": "02-normal",
+      "job_id": 2,
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 187.896912,
+      "task_count": 8,
+      "attempt_count": 8,
+      "output_count": 8,
+      "resource_errors": {},
+      "resource_sampling_median_seconds": 4.703557014465332,
+      "resource_sampling_max_seconds": 4.867543935775757,
+      "resources": {
+        "server": {
+          "samples": 45,
+          "covered_seconds": 186.59701204299927,
+          "long_gaps_seconds": [],
+          "window_seconds": 189.82310700416565,
+          "coverage": 0.9830047299715962,
+          "cpu_percent_one_logical_cpu": 0.5440008743227837,
+          "cpu_percent_of_quota": 0.27200043716139183,
+          "memory_bytes": 476186873.6510064
+        },
+        "postgres": {
+          "samples": 45,
+          "covered_seconds": 186.59701204299927,
+          "long_gaps_seconds": [],
+          "window_seconds": 189.82310700416565,
+          "coverage": 0.9830047299715962,
+          "cpu_percent_one_logical_cpu": 4.557618667420322,
+          "cpu_percent_of_quota": 4.557618667420322,
+          "memory_bytes": 69495218.71575713
+        },
+        "gateway": {
+          "samples": 45,
+          "covered_seconds": 186.59701204299927,
+          "long_gaps_seconds": [],
+          "window_seconds": 189.82310700416565,
+          "coverage": 0.9830047299715962,
+          "cpu_percent_one_logical_cpu": 0.13526554440111552,
+          "cpu_percent_of_quota": 0.27053108880223103,
+          "memory_bytes": 16861720.600206923
+        },
+        "worker-1": {
+          "samples": 45,
+          "covered_seconds": 186.59701204299927,
+          "long_gaps_seconds": [],
+          "window_seconds": 189.82310700416565,
+          "coverage": 0.9830047299715962,
+          "cpu_percent_one_logical_cpu": 211.67644019254544,
+          "cpu_percent_of_quota": 70.55881339751515,
+          "memory_bytes": 189012495.92821777
+        },
+        "worker-2": {
+          "samples": 45,
+          "covered_seconds": 186.59701204299927,
+          "long_gaps_seconds": [],
+          "window_seconds": 189.82310700416565,
+          "coverage": 0.9830047299715962,
+          "cpu_percent_one_logical_cpu": 211.62130418185703,
+          "cpu_percent_of_quota": 70.54043472728567,
+          "memory_bytes": 192003741.27182692
+        }
+      },
+      "recovery": [],
+      "clock_offset_bounds_seconds": [
+        -0.11198997497558594,
+        0.31006598472595215
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 1,
+          "attempt_id": 11,
+          "idle_report_at": "2026-11-05T06:49:45.016Z",
+          "claim_response_at": "2026-11-05T06:49:54.725Z",
+          "observed_idle_report_to_claim_seconds": 9.708999872207642,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 12,
+          "idle_report_at": "2026-11-05T06:49:45.015Z",
+          "claim_response_at": "2026-11-05T06:49:54.732Z",
+          "observed_idle_report_to_claim_seconds": 9.717000007629395,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 13,
+          "idle_report_at": "2026-11-05T06:50:35.090Z",
+          "claim_response_at": "2026-11-05T06:50:44.751Z",
+          "observed_idle_report_to_claim_seconds": 9.66100001335144,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 14,
+          "idle_report_at": "2026-11-05T06:50:35.089Z",
+          "claim_response_at": "2026-11-05T06:50:44.758Z",
+          "observed_idle_report_to_claim_seconds": 9.668999910354614,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 15,
+          "idle_report_at": "2026-11-05T06:51:25.160Z",
+          "claim_response_at": "2026-11-05T06:51:34.774Z",
+          "observed_idle_report_to_claim_seconds": 9.613999843597412,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 16,
+          "idle_report_at": "2026-11-05T06:51:25.165Z",
+          "claim_response_at": "2026-11-05T06:51:34.780Z",
+          "observed_idle_report_to_claim_seconds": 9.615000009536743,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [
+        {
+          "at": "2026-11-05T06:48:50.161Z",
+          "blocked_workers": []
+        }
+      ],
+      "events": [],
+      "state_sampling_median_seconds": 1.5236189365386963,
+      "state_sampling_max_seconds": 1.6027801036834717
+    },
+    {
+      "run_id": "03-normal",
+      "job_id": 3,
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 192.330901,
+      "task_count": 8,
+      "attempt_count": 8,
+      "output_count": 8,
+      "resource_errors": {},
+      "resource_sampling_median_seconds": 4.72123908996582,
+      "resource_sampling_max_seconds": 4.907994031906128,
+      "resources": {
+        "server": {
+          "samples": 46,
+          "covered_seconds": 190.8659110069275,
+          "long_gaps_seconds": [],
+          "window_seconds": 194.0698401927948,
+          "coverage": 0.9834908444161935,
+          "cpu_percent_one_logical_cpu": 0.4926252176107992,
+          "cpu_percent_of_quota": 0.2463126088053996,
+          "memory_bytes": 481216688.96268404
+        },
+        "postgres": {
+          "samples": 46,
+          "covered_seconds": 190.8659110069275,
+          "long_gaps_seconds": [],
+          "window_seconds": 194.0698401927948,
+          "coverage": 0.9834908444161935,
+          "cpu_percent_one_logical_cpu": 4.287927309578225,
+          "cpu_percent_of_quota": 4.287927309578225,
+          "memory_bytes": 69725065.35973038
+        },
+        "gateway": {
+          "samples": 46,
+          "covered_seconds": 190.8659110069275,
+          "long_gaps_seconds": [],
+          "window_seconds": 194.0698401927948,
+          "coverage": 0.9834908444161935,
+          "cpu_percent_one_logical_cpu": 0.11045801939725777,
+          "cpu_percent_of_quota": 0.22091603879451555,
+          "memory_bytes": 17007950.73366808
+        },
+        "worker-1": {
+          "samples": 46,
+          "covered_seconds": 190.8659110069275,
+          "long_gaps_seconds": [],
+          "window_seconds": 194.0698401927948,
+          "coverage": 0.9834908444161935,
+          "cpu_percent_one_logical_cpu": 206.3419159786059,
+          "cpu_percent_of_quota": 68.7806386595353,
+          "memory_bytes": 188824781.02203867
+        },
+        "worker-2": {
+          "samples": 46,
+          "covered_seconds": 190.8659110069275,
+          "long_gaps_seconds": [],
+          "window_seconds": 194.0698401927948,
+          "coverage": 0.9834908444161935,
+          "cpu_percent_one_logical_cpu": 206.0779692328491,
+          "cpu_percent_of_quota": 68.69265641094971,
+          "memory_bytes": 191907361.84719002
+        }
+      },
+      "recovery": [],
+      "clock_offset_bounds_seconds": [
+        -0.11096906661987305,
+        0.32154011726379395
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 1,
+          "attempt_id": 19,
+          "idle_report_at": "2026-11-05T06:53:25.322Z",
+          "claim_response_at": "2026-11-05T06:53:34.831Z",
+          "observed_idle_report_to_claim_seconds": 9.509000062942505,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 20,
+          "idle_report_at": "2026-11-05T06:53:25.325Z",
+          "claim_response_at": "2026-11-05T06:53:34.838Z",
+          "observed_idle_report_to_claim_seconds": 9.513000011444092,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 21,
+          "idle_report_at": "2026-11-05T06:54:15.406Z",
+          "claim_response_at": "2026-11-05T06:54:24.851Z",
+          "observed_idle_report_to_claim_seconds": 9.445000171661377,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 22,
+          "idle_report_at": "2026-11-05T06:54:15.407Z",
+          "claim_response_at": "2026-11-05T06:54:24.858Z",
+          "observed_idle_report_to_claim_seconds": 9.450999975204468,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 23,
+          "idle_report_at": "2026-11-05T06:55:05.482Z",
+          "claim_response_at": "2026-11-05T06:55:14.873Z",
+          "observed_idle_report_to_claim_seconds": 9.390999794006348,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 24,
+          "idle_report_at": "2026-11-05T06:55:05.480Z",
+          "claim_response_at": "2026-11-05T06:55:14.879Z",
+          "observed_idle_report_to_claim_seconds": 9.3989999294281,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [
+        {
+          "at": "2026-11-05T06:52:25.273Z",
+          "blocked_workers": []
+        }
+      ],
+      "events": [],
+      "state_sampling_median_seconds": 1.5347697734832764,
+      "state_sampling_max_seconds": 1.6209771633148193
+    },
+    {
+      "run_id": "04-normal",
+      "job_id": 4,
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 194.630904,
+      "task_count": 8,
+      "attempt_count": 8,
+      "output_count": 8,
+      "resource_errors": {},
+      "resource_sampling_median_seconds": 4.728111982345581,
+      "resource_sampling_max_seconds": 5.633198976516724,
+      "resources": {
+        "server": {
+          "samples": 46,
+          "covered_seconds": 193.1555998325348,
+          "long_gaps_seconds": [],
+          "window_seconds": 196.20839190483093,
+          "coverage": 0.9844410728681938,
+          "cpu_percent_one_logical_cpu": 0.5834651565977379,
+          "cpu_percent_of_quota": 0.29173257829886895,
+          "memory_bytes": 485524231.66107225
+        },
+        "postgres": {
+          "samples": 46,
+          "covered_seconds": 193.1555998325348,
+          "long_gaps_seconds": [],
+          "window_seconds": 196.20839190483093,
+          "coverage": 0.9844410728681938,
+          "cpu_percent_one_logical_cpu": 4.626908794268266,
+          "cpu_percent_of_quota": 4.626908794268266,
+          "memory_bytes": 69921452.57756913
+        },
+        "gateway": {
+          "samples": 46,
+          "covered_seconds": 193.1555998325348,
+          "long_gaps_seconds": [],
+          "window_seconds": 196.20839190483093,
+          "coverage": 0.9844410728681938,
+          "cpu_percent_one_logical_cpu": 0.14915521142013982,
+          "cpu_percent_of_quota": 0.29831042284027964,
+          "memory_bytes": 17335417.424103048
+        },
+        "worker-1": {
+          "samples": 46,
+          "covered_seconds": 193.1555998325348,
+          "long_gaps_seconds": [],
+          "window_seconds": 196.20839190483093,
+          "coverage": 0.9844410728681938,
+          "cpu_percent_one_logical_cpu": 211.89172971714288,
+          "cpu_percent_of_quota": 70.63057657238096,
+          "memory_bytes": 199958687.78428438
+        },
+        "worker-2": {
+          "samples": 46,
+          "covered_seconds": 193.1555998325348,
+          "long_gaps_seconds": [],
+          "window_seconds": 196.20839190483093,
+          "coverage": 0.9844410728681938,
+          "cpu_percent_one_logical_cpu": 211.09245136317747,
+          "cpu_percent_of_quota": 70.36415045439249,
+          "memory_bytes": 197718812.69381282
+        }
+      },
+      "recovery": [],
+      "clock_offset_bounds_seconds": [
+        -0.10981106758117676,
+        0.314669132232666
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 1,
+          "attempt_id": 27,
+          "idle_report_at": "2026-11-05T06:57:05.638Z",
+          "claim_response_at": "2026-11-05T06:57:14.927Z",
+          "observed_idle_report_to_claim_seconds": 9.289000034332275,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 28,
+          "idle_report_at": "2026-11-05T06:57:05.641Z",
+          "claim_response_at": "2026-11-05T06:57:14.933Z",
+          "observed_idle_report_to_claim_seconds": 9.29200005531311,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 29,
+          "idle_report_at": "2026-11-05T06:57:55.707Z",
+          "claim_response_at": "2026-11-05T06:58:04.945Z",
+          "observed_idle_report_to_claim_seconds": 9.23799991607666,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 30,
+          "idle_report_at": "2026-11-05T06:57:55.708Z",
+          "claim_response_at": "2026-11-05T06:58:04.951Z",
+          "observed_idle_report_to_claim_seconds": 9.243000030517578,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 1,
+          "attempt_id": 31,
+          "idle_report_at": "2026-11-05T06:58:45.785Z",
+          "claim_response_at": "2026-11-05T06:58:54.963Z",
+          "observed_idle_report_to_claim_seconds": 9.17799997329712,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 32,
+          "idle_report_at": "2026-11-05T06:58:45.787Z",
+          "claim_response_at": "2026-11-05T06:58:54.969Z",
+          "observed_idle_report_to_claim_seconds": 9.182000160217285,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [
+        {
+          "at": "2026-11-05T06:56:05.457Z",
+          "blocked_workers": []
+        }
+      ],
+      "events": [],
+      "state_sampling_median_seconds": 1.5543789863586426,
+      "state_sampling_max_seconds": 1.7989249229431152
+    },
+    {
+      "run_id": "05-worker_kill",
+      "job_id": 5,
+      "condition": "worker_kill",
+      "outcome": "completed",
+      "job_seconds": 313.75757,
+      "task_count": 8,
+      "attempt_count": 9,
+      "output_count": 8,
+      "resource_errors": {
+        "cgroup": 77
+      },
+      "resource_sampling_median_seconds": 4.206380486488342,
+      "resource_sampling_max_seconds": 4.893124103546143,
+      "resources": {
+        "server": {
+          "samples": 79,
+          "covered_seconds": 312.2796869277954,
+          "long_gaps_seconds": [],
+          "window_seconds": 315.53791904449463,
+          "coverage": 0.9896740394100153,
+          "cpu_percent_one_logical_cpu": 0.5399801733696015,
+          "cpu_percent_of_quota": 0.26999008668480073,
+          "memory_bytes": 493576457.27982765
+        },
+        "postgres": {
+          "samples": 79,
+          "covered_seconds": 312.2796869277954,
+          "long_gaps_seconds": [],
+          "window_seconds": 315.53791904449463,
+          "coverage": 0.9896740394100153,
+          "cpu_percent_one_logical_cpu": 3.816495429173493,
+          "cpu_percent_of_quota": 3.816495429173493,
+          "memory_bytes": 70005271.67161597
+        },
+        "gateway": {
+          "samples": 79,
+          "covered_seconds": 312.2796869277954,
+          "long_gaps_seconds": [],
+          "window_seconds": 315.53791904449463,
+          "coverage": 0.9896740394100153,
+          "cpu_percent_one_logical_cpu": 0.11507420313884924,
+          "cpu_percent_of_quota": 0.23014840627769848,
+          "memory_bytes": 17449574.80044143
+        },
+        "worker-1": {
+          "samples": 79,
+          "covered_seconds": 312.2796869277954,
+          "long_gaps_seconds": [],
+          "window_seconds": 315.53791904449463,
+          "coverage": 0.9896740394100153,
+          "cpu_percent_one_logical_cpu": 4.686613361849328,
+          "cpu_percent_of_quota": 1.562204453949776,
+          "memory_bytes": 5415510.191961428
+        },
+        "worker-2": {
+          "samples": 79,
+          "covered_seconds": 312.2796869277954,
+          "long_gaps_seconds": [],
+          "window_seconds": 315.53791904449463,
+          "coverage": 0.9896740394100153,
+          "cpu_percent_one_logical_cpu": 211.32751769254222,
+          "cpu_percent_of_quota": 70.44250589751407,
+          "memory_bytes": 214366855.35394195
+        }
+      },
+      "recovery": [
+        {
+          "attempt_id": 34,
+          "L": "2026-11-05T07:01:05.883671+00:00",
+          "R": "2026-11-05T07:01:08.135719+00:00",
+          "B": "2026-11-05T07:01:19.253719+00:00",
+          "A": "2026-11-05T07:01:25.029557+00:00",
+          "expiry_to_recovery_seconds": 2.252048,
+          "backoff_seconds": 11.118,
+          "post_backoff_seconds": 5.775838,
+          "D_attempt": "2026-11-05T07:01:08.135718789Z",
+          "fault_to_detection_bounds_seconds": [
+            57.40410232543945,
+            58.623374938964844
+          ]
+        }
+      ],
+      "clock_offset_bounds_seconds": [
+        -0.1109778881072998,
+        0.3215188980102539
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 2,
+          "attempt_id": 35,
+          "idle_report_at": "2026-11-05T07:00:35.923Z",
+          "claim_response_at": "2026-11-05T07:00:45.012Z",
+          "observed_idle_report_to_claim_seconds": 9.08899998664856,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 36,
+          "idle_report_at": "2026-11-05T07:01:15.978Z",
+          "claim_response_at": "2026-11-05T07:01:25.039Z",
+          "observed_idle_report_to_claim_seconds": 9.061000108718872,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 37,
+          "idle_report_at": "2026-11-05T07:01:56.033Z",
+          "claim_response_at": "2026-11-05T07:02:05.062Z",
+          "observed_idle_report_to_claim_seconds": 9.029000043869019,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 38,
+          "idle_report_at": "2026-11-05T07:02:36.092Z",
+          "claim_response_at": "2026-11-05T07:02:45.090Z",
+          "observed_idle_report_to_claim_seconds": 8.997999906539917,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 39,
+          "idle_report_at": "2026-11-05T07:03:16.146Z",
+          "claim_response_at": "2026-11-05T07:03:25.113Z",
+          "observed_idle_report_to_claim_seconds": 8.967000007629395,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 40,
+          "idle_report_at": "2026-11-05T07:03:56.205Z",
+          "claim_response_at": "2026-11-05T07:04:05.141Z",
+          "observed_idle_report_to_claim_seconds": 8.936000108718872,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 41,
+          "idle_report_at": "2026-11-05T07:04:36.270Z",
+          "claim_response_at": "2026-11-05T07:04:45.171Z",
+          "observed_idle_report_to_claim_seconds": 8.901000022888184,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [
+        {
+          "at": "2026-11-05T06:59:48.265Z",
+          "blocked_workers": []
+        }
+      ],
+      "events": [
+        {
+          "event": "render_observed",
+          "attempt_id": 34,
+          "at": "2026-11-05T07:00:06.383078+00:00",
+          "monotonic_seconds": 27566.062
+        },
+        {
+          "event": "kill_started",
+          "service": "worker-1",
+          "at": "2026-11-05T07:00:09.828798+00:00",
+          "monotonic_seconds": 27569.5
+        },
+        {
+          "event": "kill_confirmed",
+          "service": "worker-1",
+          "at": "2026-11-05T07:00:10.410097+00:00",
+          "monotonic_seconds": 27570.078
+        }
+      ],
+      "state_sampling_median_seconds": 1.5070840120315552,
+      "state_sampling_max_seconds": 2.290708065032959
+    },
+    {
+      "run_id": "06-network",
+      "job_id": 6,
+      "condition": "network",
+      "outcome": "completed",
+      "job_seconds": 232.895637,
+      "task_count": 8,
+      "attempt_count": 9,
+      "output_count": 8,
+      "resource_errors": {},
+      "resource_sampling_median_seconds": 4.528238415718079,
+      "resource_sampling_max_seconds": 4.920471906661987,
+      "resources": {
+        "server": {
+          "samples": 55,
+          "covered_seconds": 231.46157002449036,
+          "long_gaps_seconds": [],
+          "window_seconds": 234.73299384117126,
+          "coverage": 0.9860632126607031,
+          "cpu_percent_one_logical_cpu": 1.140856250992119,
+          "cpu_percent_of_quota": 0.5704281254960595,
+          "memory_bytes": 496328306.3728235
+        },
+        "postgres": {
+          "samples": 55,
+          "covered_seconds": 231.46157002449036,
+          "long_gaps_seconds": [],
+          "window_seconds": 234.73299384117126,
+          "coverage": 0.9860632126607031,
+          "cpu_percent_one_logical_cpu": 4.529113481868475,
+          "cpu_percent_of_quota": 4.529113481868475,
+          "memory_bytes": 69042640.13519229
+        },
+        "gateway": {
+          "samples": 55,
+          "covered_seconds": 231.46157002449036,
+          "long_gaps_seconds": [],
+          "window_seconds": 234.73299384117126,
+          "coverage": 0.9860632126607031,
+          "cpu_percent_one_logical_cpu": 0.18448720137813288,
+          "cpu_percent_of_quota": 0.36897440275626575,
+          "memory_bytes": 18184787.83059818
+        },
+        "worker-1": {
+          "samples": 55,
+          "covered_seconds": 231.46157002449036,
+          "long_gaps_seconds": [],
+          "window_seconds": 234.73299384117126,
+          "coverage": 0.9860632126607031,
+          "cpu_percent_one_logical_cpu": 165.41290497552683,
+          "cpu_percent_of_quota": 55.137634991842276,
+          "memory_bytes": 150463251.50213966
+        },
+        "worker-2": {
+          "samples": 55,
+          "covered_seconds": 231.46157002449036,
+          "long_gaps_seconds": [],
+          "window_seconds": 234.73299384117126,
+          "coverage": 0.9860632126607031,
+          "cpu_percent_one_logical_cpu": 201.91117531575156,
+          "cpu_percent_of_quota": 67.30372510525052,
+          "memory_bytes": 221833824.2090996
+        }
+      },
+      "recovery": [
+        {
+          "attempt_id": 43,
+          "L": "2026-11-05T07:06:48.407999+00:00",
+          "R": "2026-11-05T07:06:53.264691+00:00",
+          "B": "2026-11-05T07:07:04.029691+00:00",
+          "A": "2026-11-05T07:07:15.254059+00:00",
+          "expiry_to_recovery_seconds": 4.856692,
+          "backoff_seconds": 10.765,
+          "post_backoff_seconds": 11.224368,
+          "D_attempt": "2026-11-05T07:06:53.264690572Z",
+          "fault_to_detection_bounds_seconds": [
+            60.57581281661987,
+            61.03813314437866
+          ]
+        }
+      ],
+      "clock_offset_bounds_seconds": [
+        -0.11294317245483398,
+        0.3186161518096924
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 2,
+          "attempt_id": 44,
+          "idle_report_at": "2026-11-05T07:06:26.448Z",
+          "claim_response_at": "2026-11-05T07:06:35.237Z",
+          "observed_idle_report_to_claim_seconds": 8.789000034332275,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 45,
+          "idle_report_at": "2026-11-05T07:07:06.519Z",
+          "claim_response_at": "2026-11-05T07:07:15.263Z",
+          "observed_idle_report_to_claim_seconds": 8.74399995803833,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 3,
+          "attempt_id": 46,
+          "idle_report_at": "2026-11-05T07:07:08.489Z",
+          "claim_response_at": "2026-11-05T07:07:18.469Z",
+          "observed_idle_report_to_claim_seconds": 9.980000019073486,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 47,
+          "idle_report_at": "2026-11-05T07:07:56.616Z",
+          "claim_response_at": "2026-11-05T07:08:05.289Z",
+          "observed_idle_report_to_claim_seconds": 8.67300009727478,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 3,
+          "attempt_id": 48,
+          "idle_report_at": "2026-11-05T07:07:58.574Z",
+          "claim_response_at": "2026-11-05T07:08:08.492Z",
+          "observed_idle_report_to_claim_seconds": 9.918000221252441,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 49,
+          "idle_report_at": "2026-11-05T07:08:46.700Z",
+          "claim_response_at": "2026-11-05T07:08:55.311Z",
+          "observed_idle_report_to_claim_seconds": 8.611000061035156,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 3,
+          "attempt_id": 50,
+          "idle_report_at": "2026-11-05T07:08:48.653Z",
+          "claim_response_at": "2026-11-05T07:08:58.523Z",
+          "observed_idle_report_to_claim_seconds": 9.869999885559082,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [
+        {
+          "at": "2026-11-05T07:05:27.479Z",
+          "blocked_workers": []
+        },
+        {
+          "at": "2026-11-05T07:05:52.341Z",
+          "blocked_workers": [
+            3
+          ]
+        },
+        {
+          "at": "2026-11-05T07:07:07.432Z",
+          "blocked_workers": []
+        }
+      ],
+      "events": [
+        {
+          "event": "render_observed",
+          "attempt_id": 43,
+          "at": "2026-11-05T07:05:49.184286+00:00",
+          "monotonic_seconds": 27908.859
+        },
+        {
+          "event": "network_restored",
+          "at": "2026-11-05T07:07:07.461263+00:00",
+          "monotonic_seconds": 27987.14
+        }
+      ],
+      "state_sampling_median_seconds": 1.5486979484558105,
+      "state_sampling_max_seconds": 2.0638539791107178
+    },
+    {
+      "run_id": "07-server_restart",
+      "job_id": 7,
+      "condition": "server_restart",
+      "outcome": "completed",
+      "job_seconds": 200.332259,
+      "task_count": 8,
+      "attempt_count": 8,
+      "output_count": 8,
+      "resource_errors": {
+        "cgroup": 2
+      },
+      "resource_sampling_median_seconds": 4.5609660148620605,
+      "resource_sampling_max_seconds": 5.224812030792236,
+      "resources": {
+        "server": {
+          "samples": 48,
+          "covered_seconds": 199.10761094093323,
+          "long_gaps_seconds": [],
+          "window_seconds": 201.81908702850342,
+          "coverage": 0.9865648183851549,
+          "cpu_percent_one_logical_cpu": 6.523687817753732,
+          "cpu_percent_of_quota": 3.261843908876866,
+          "memory_bytes": 336961407.4235627
+        },
+        "postgres": {
+          "samples": 48,
+          "covered_seconds": 199.10761094093323,
+          "long_gaps_seconds": [],
+          "window_seconds": 201.81908702850342,
+          "coverage": 0.9865648183851549,
+          "cpu_percent_one_logical_cpu": 5.0092531479829505,
+          "cpu_percent_of_quota": 5.0092531479829505,
+          "memory_bytes": 64361490.89741035
+        },
+        "gateway": {
+          "samples": 48,
+          "covered_seconds": 199.10761094093323,
+          "long_gaps_seconds": [],
+          "window_seconds": 201.81908702850342,
+          "coverage": 0.9865648183851549,
+          "cpu_percent_one_logical_cpu": 0.16535110739801706,
+          "cpu_percent_of_quota": 0.3307022147960341,
+          "memory_bytes": 19711290.265653294
+        },
+        "worker-1": {
+          "samples": 48,
+          "covered_seconds": 199.10761094093323,
+          "long_gaps_seconds": [],
+          "window_seconds": 201.81908702850342,
+          "coverage": 0.9865648183851549,
+          "cpu_percent_one_logical_cpu": 185.68011733122464,
+          "cpu_percent_of_quota": 61.89337244374155,
+          "memory_bytes": 163316356.71011123
+        },
+        "worker-2": {
+          "samples": 48,
+          "covered_seconds": 199.10761094093323,
+          "long_gaps_seconds": [],
+          "window_seconds": 201.81908702850342,
+          "coverage": 0.9865648183851549,
+          "cpu_percent_one_logical_cpu": 179.5702960309378,
+          "cpu_percent_of_quota": 59.85676534364594,
+          "memory_bytes": 222593227.5958947
+        }
+      },
+      "recovery": [],
+      "clock_offset_bounds_seconds": [
+        -0.11127305030822754,
+        0.31202101707458496
+      ],
+      "idle_slot_observations": [
+        {
+          "worker_id": 3,
+          "attempt_id": 53,
+          "idle_report_at": "2026-11-05T07:10:30.700Z",
+          "claim_response_at": "2026-11-05T07:10:38.581Z",
+          "observed_idle_report_to_claim_seconds": 7.88100004196167,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 54,
+          "idle_report_at": "2026-11-05T07:11:00.770Z",
+          "claim_response_at": "2026-11-05T07:11:10.493Z",
+          "observed_idle_report_to_claim_seconds": 9.723000049591064,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 3,
+          "attempt_id": 55,
+          "idle_report_at": "2026-11-05T07:11:10.787Z",
+          "claim_response_at": "2026-11-05T07:11:18.612Z",
+          "observed_idle_report_to_claim_seconds": 7.825000047683716,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 56,
+          "idle_report_at": "2026-11-05T07:11:50.901Z",
+          "claim_response_at": "2026-11-05T07:12:00.524Z",
+          "observed_idle_report_to_claim_seconds": 9.622999906539917,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 3,
+          "attempt_id": 57,
+          "idle_report_at": "2026-11-05T07:12:00.911Z",
+          "claim_response_at": "2026-11-05T07:12:08.647Z",
+          "observed_idle_report_to_claim_seconds": 7.736000061035156,
+          "exact_slot_release_measured": false
+        },
+        {
+          "worker_id": 2,
+          "attempt_id": 58,
+          "idle_report_at": "2026-11-05T07:12:41.013Z",
+          "claim_response_at": "2026-11-05T07:12:50.556Z",
+          "observed_idle_report_to_claim_seconds": 9.542999982833862,
+          "exact_slot_release_measured": false
+        }
+      ],
+      "gateway_lost_events": 0,
+      "control_events": [
+        {
+          "at": "2026-11-05T07:09:47.340Z",
+          "blocked_workers": []
+        }
+      ],
+      "events": [
+        {
+          "event": "render_observed",
+          "attempt_id": 51,
+          "at": "2026-11-05T07:09:59.367615+00:00",
+          "monotonic_seconds": 28159.046
+        },
+        {
+          "event": "kill_started",
+          "service": "server",
+          "at": "2026-11-05T07:10:02.629683+00:00",
+          "monotonic_seconds": 28162.296
+        },
+        {
+          "event": "kill_confirmed",
+          "service": "server",
+          "at": "2026-11-05T07:10:03.414127+00:00",
+          "monotonic_seconds": 28163.093
+        },
+        {
+          "event": "server_ready",
+          "at": "2026-11-05T07:10:17.220877+00:00",
+          "monotonic_seconds": 28176.89
+        }
+      ],
+      "state_sampling_median_seconds": 1.5576999187469482,
+      "state_sampling_max_seconds": 9.146852970123291
+    }
+  ],
+  "total": {
+    "jobs": 7,
+    "tasks": 56,
+    "attempts": 58,
+    "outputs": 56,
+    "expired_attempts": 2,
+    "failed_jobs": 0,
+    "incomplete_jobs": 0
+  },
+  "space": {
+    "samples": 895,
+    "first_at": "2026-11-05T06:43:47.612370+00:00",
+    "last_at": "2026-11-05T07:13:40.907486+00:00",
+    "all_above_threshold": true,
+    "results": {
+      "minimum_free_bytes": 111585349632,
+      "minimum_free_gib": 103.92195510864258,
+      "threshold_bytes": 21474836480
+    },
+    "docker": {
+      "minimum_free_bytes": 24203132928,
+      "minimum_free_gib": 22.540924072265625,
+      "threshold_bytes": 21474836480
+    }
+  },
+  "preservation": {
+    "baseline_containers": 12,
+    "all_baseline_unchanged": true,
+    "restored_ids": [],
+    "all_measurement_containers_stopped": true,
+    "cleanup_errors": [],
+    "volumes_deleted": false,
+    "initial_baseline_containers": 7,
+    "all_initial_baseline_unchanged": true,
+    "total_containers_after": 17
+  },
+  "preparation_failure": {
+    "jobs": 0,
+    "cause": "Worker 준비 SQL의 docker exec -i 누락",
+    "source_sha": "d77293a68d616e3eb769b6a18de7af414aad0fb8",
+    "cleanup": {
+      "errors": [],
+      "restored_ids": [],
+      "restoration_verified": true,
+      "volumes_deleted": false
+    },
+    "archive": {
+      "logical_location": "session/raw.tar.gz",
+      "bytes": 7576,
+      "sha256": "f6c4c491c81e7e9ca3227cbb64eff5466a45c8104ba2ba7cde3d71bc4fc2799f",
+      "review_after": "2026-12-05",
+      "automatic_deletion": false
+    }
+  },
+  "raw_archive": {
+    "logical_location": "session/raw.tar.gz",
+    "bytes": 3120490,
+    "sha256": "8c34ffaf4dec53a201b630884256921fe4c23835d8e325a034ab6cabdb971ff4",
+    "review_after": "2026-12-05",
+    "automatic_deletion": false
+  },
+  "verified_manifest_files": 159,
+  "limitations": [
+    "normal_n_3",
+    "fault_n_1_each",
+    "single_host",
+    "pure_render_unmeasured",
+    "overhead_unmeasured",
+    "no_performance_pass_threshold",
+    "cgroup_expected_gaps_during_stopped_container"
+  ],
+  "evidence_bundle": {
+    "logical_location": "data/measurement85-20261105-resume-evidence.tar.gz",
+    "bytes": 3116218,
+    "sha256": "ae7e5b0a4726265728aff864952fb16133b2da60a50c766889ac2792eeef1785",
+    "review_after": "2026-12-05",
+    "automatic_deletion": false
+  },
+  "expected_transport_errors": {
+    "network_disconnected": 14,
+    "server_restart_upstream_errors": 3
+  }
+}

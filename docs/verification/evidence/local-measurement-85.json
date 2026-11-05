@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "date_kst": "2026-11-05",
+  "pilot_exit_code": 2,
+  "pilot_started": false,
+  "jobs_started": 0,
+  "build_started": false,
+  "containers_unchanged": true,
+  "container_count": 33,
+  "pause_candidate_count": 9,
+  "minimum_free_bytes": 21474836480,
+  "checks": [
+    {
+      "kind": "results",
+      "free_bytes": 8722354176,
+      "ok": false
+    },
+    {
+      "kind": "docker",
+      "free_bytes": 8722354176,
+      "ok": false
+    },
+    {
+      "kind": "docker",
+      "free_bytes": 8722354176,
+      "ok": false
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "approval": "https://github.com/taejeongH/render-grid/issues/85#issuecomment-6649628558",
+  "resources": {
+    "worker-1": {"cpus": 3, "memory_gib": 6},
+    "worker-2": {"cpus": 3, "memory_gib": 6},
+    "server": {"cpus": 2, "memory_gib": 4},
+    "postgres": {"cpus": 1, "memory_gib": 2},
+    "gateway": {"cpus": 0.5, "memory_gib": 0.5}
+  },
+  "input": {
+    "scene": "선택 Scene", "blend_file": "measurement.blend", "frames": 8,
+    "resolution": 256, "samples": 2048, "threads": 3, "seed": 0
+  },
+  "limits": {
+    "job_seconds": 600, "session_seconds": 3600, "injection_seconds": 120,
+    "recovery_seconds": 120, "raw_bytes": 5368709120, "min_free_bytes": 21474836480
+  },
+  "sampling": {"resource_seconds": 2, "state_seconds": 1, "max_gap_seconds": 6},
+  "schedule": ["warmup", "normal", "normal", "normal", "worker_kill", "network", "server_restart"],
+  "network_seconds": 75,
+  "server_down_seconds": 5,
+  "render_delay_seconds": 2,
+  "idle_seconds": 120,
+  "retention_review_days": 30,
+  "ports": {"api": 18085, "control": 18086},
+  "pause_projects": ["rendergrid-issue17", "rendergrid-issue54", "rendergrid-issue55"]
+}
