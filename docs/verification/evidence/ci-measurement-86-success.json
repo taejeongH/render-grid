@@ -1,0 +1,338 @@
+{
+  "run_id": 42001475487,
+  "run_attempt": 1,
+  "url": "https://github.com/taejeongH/render-grid/actions/runs/42001475487",
+  "event": "workflow_dispatch",
+  "source_sha": "adfe0a125105f3cb632413158050e347222ff14c",
+  "base_sha": "adfe0a125105f3cb632413158050e347222ff14c",
+  "candidate_sha": "adfe0a125105f3cb632413158050e347222ff14c",
+  "merged_pr": 89,
+  "authorization": "관리 채팅에서 사용자가 PR #89 병합 후 이번 CI 실행을 명시 요청함",
+  "dispatch_source": "관리 채팅에서 이미 요청한 실행만 추적했으며 이 채팅에서는 dispatch하지 않음",
+  "cost_basis": "기존 사용자 제공 화면의 Actions $0 예산 및 Usage blocked 유지",
+  "remaining_allowance_verified": false,
+  "existing_artifact_storage_verified": false,
+  "conclusion": "success",
+  "job_started_at": "2026-11-05T09:19:54Z",
+  "job_completed_at": "2026-11-05T09:29:12Z",
+  "runner_duration_seconds": 558,
+  "runner_image": "ubuntu24",
+  "runner_version": "20261101.360.1",
+  "planned_jobs": 8,
+  "completed_jobs": 8,
+  "failed_jobs": 0,
+  "variant_order": [
+    "A",
+    "B",
+    "A",
+    "B"
+  ],
+  "jobs": [
+    {
+      "position": "01-A",
+      "condition": "warmup",
+      "outcome": "completed",
+      "job_seconds": 18.605449,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.8770942985470188,
+      "sample_intervals": {
+        "n": 9,
+        "values": [
+          2.017848014831543,
+          2.0219781398773193,
+          2.0180959701538086,
+          2.020037889480591,
+          2.02355694770813,
+          3.029893159866333,
+          3.178544044494629,
+          3.212924003601074,
+          3.052332878112793
+        ],
+        "min": 2.017848014831543,
+        "median": 2.02355694770813,
+        "max": 3.212924003601074,
+        "range_over_median": 0.5905818416047387,
+        "sample_stdev_over_mean": 0.23179692348789308
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "01-A",
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 6.055053,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.684817660292231,
+      "sample_intervals": {
+        "n": 3,
+        "values": [
+          3.035792827606201,
+          3.1792869567871094,
+          3.022958993911743
+        ],
+        "min": 3.022958993911743,
+        "median": 3.035792827606201,
+        "max": 3.1792869567871094,
+        "range_over_median": 0.05149493781452628,
+        "sample_stdev_over_mean": 0.028184142033449707
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "02-B",
+      "condition": "warmup",
+      "outcome": "completed",
+      "job_seconds": 10.029289,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.7967324539112491,
+      "sample_intervals": {
+        "n": 4,
+        "values": [
+          3.8018569946289062,
+          3.0254099369049072,
+          3.2864301204681396,
+          3.2604429721832275
+        ],
+        "min": 3.0254099369049072,
+        "median": 3.2734365463256836,
+        "max": 3.8018569946289062,
+        "range_over_median": 0.23719630630858976,
+        "sample_stdev_over_mean": 0.09789832376553019
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "02-B",
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 7.027759,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.7322716349625167,
+      "sample_intervals": {
+        "n": 4,
+        "values": [
+          2.021010160446167,
+          3.151550054550171,
+          3.031857967376709,
+          2.134549856185913
+        ],
+        "min": 2.021010160446167,
+        "median": 2.583203911781311,
+        "max": 3.151550054550171,
+        "range_over_median": 0.4376502717992606,
+        "sample_stdev_over_mean": 0.22797289164765058
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "03-A",
+      "condition": "warmup",
+      "outcome": "completed",
+      "job_seconds": 11.902707,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.8136769155421288,
+      "sample_intervals": {
+        "n": 5,
+        "values": [
+          2.043858051300049,
+          3.1368510723114014,
+          3.0479278564453125,
+          3.370748996734619,
+          3.1716861724853516
+        ],
+        "min": 2.043858051300049,
+        "median": 3.1368510723114014,
+        "max": 3.370748996734619,
+        "range_over_median": 0.42300093783440135,
+        "sample_stdev_over_mean": 0.17683819844828505
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "03-A",
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 6.20706,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.6823482136808651,
+      "sample_intervals": {
+        "n": 3,
+        "values": [
+          3.067548990249634,
+          3.1339800357818604,
+          2.020885944366455
+        ],
+        "min": 2.020885944366455,
+        "median": 3.067548990249634,
+        "max": 3.1339800357818604,
+        "range_over_median": 0.36286106430685655,
+        "sample_stdev_over_mean": 0.2277988922648372
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "04-B",
+      "condition": "warmup",
+      "outcome": "completed",
+      "job_seconds": 9.81673,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.7969906387552855,
+      "sample_intervals": {
+        "n": 4,
+        "values": [
+          3.3166160583496094,
+          3.1102418899536133,
+          3.0748131275177,
+          3.1389169692993164
+        ],
+        "min": 3.0748131275177,
+        "median": 3.124579429626465,
+        "max": 3.3166160583496094,
+        "range_over_median": 0.0773873528511375,
+        "sample_stdev_over_mean": 0.034035513235632225
+      },
+      "long_gaps_seconds": []
+    },
+    {
+      "position": "04-B",
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 6.913695,
+      "png_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "coverage": 0.7301410431637522,
+      "sample_intervals": {
+        "n": 4,
+        "values": [
+          2.0198419094085693,
+          3.15952205657959,
+          3.1093239784240723,
+          3.1993908882141113
+        ],
+        "min": 2.0198419094085693,
+        "median": 3.134423017501831,
+        "max": 3.1993908882141113,
+        "range_over_median": 0.37632092803659134,
+        "sample_stdev_over_mean": 0.19822718931267252
+      },
+      "long_gaps_seconds": []
+    }
+  ],
+  "normal_variation_all_positions": {
+    "n": 4,
+    "values": [
+      6.055053,
+      7.027759,
+      6.20706,
+      6.913695
+    ],
+    "min": 6.055053,
+    "median": 6.5603774999999995,
+    "max": 7.027759,
+    "range_over_median": 0.14826982136317607,
+    "sample_stdev_over_mean": 0.07494447214052602
+  },
+  "normal_variation_by_variant": {
+    "A": {
+      "n": 2,
+      "values": [
+        6.055053,
+        6.20706
+      ],
+      "min": 6.055053,
+      "median": 6.1310565,
+      "max": 6.20706,
+      "range_over_median": 0.024792953710343436,
+      "sample_stdev_over_mean": 0.017531265694228016
+    },
+    "B": {
+      "n": 2,
+      "values": [
+        7.027759,
+        6.913695
+      ],
+      "min": 6.913695,
+      "median": 6.970727,
+      "max": 7.027759,
+      "range_over_median": 0.016363286067579457,
+      "sample_stdev_over_mean": 0.011570590540880788
+    }
+  },
+  "performance_threshold_defined": false,
+  "performance_superiority_claimed": false,
+  "input_copies_verified": [
+    "01-A/input.zip",
+    "02-B/input.zip",
+    "03-A/input.zip",
+    "04-B/input.zip",
+    "shared-input/input.zip"
+  ],
+  "input_zip_sha256": "35db9dc02a5660d7dd2be0eb7c5e70871be83e7cae728d149984d6c74ff3d3bc",
+  "complete_input_reuse": true,
+  "actual_resource_quotas_verified": true,
+  "build_and_runtime_image_ids_verified": true,
+  "db_output_ownership_verified": true,
+  "png_crc_dimensions_size_hash_verified": true,
+  "png_files_verified": 16,
+  "cleanup": {
+    "01-A/cleanup-ci.json": {
+      "errors": [],
+      "volumes_deleted": true
+    },
+    "02-B/cleanup-ci.json": {
+      "errors": [],
+      "volumes_deleted": true
+    },
+    "03-A/cleanup-ci.json": {
+      "errors": [],
+      "volumes_deleted": true
+    },
+    "04-B/cleanup-ci.json": {
+      "errors": [],
+      "volumes_deleted": true
+    },
+    "cleanup-fallback.json": {
+      "errors": []
+    }
+  },
+  "artifact": {
+    "id": 13402624148,
+    "name": "measurement86-42001475487-1",
+    "zip_bytes": 1176352,
+    "zip_sha256": "b20b55dd73c23ccd88b93a673fbe9dd66d5c7b7333ea8ab2827f9ad6e2d1cb2a",
+    "zip_digest_verified": true,
+    "expires_at": "2026-11-08T09:29:07Z",
+    "retention_days": 3,
+    "raw_bytes": 1118331,
+    "raw_sha256": "0e00ead1999d5ef4ff0c95f664bb31c37bf78250856be5d2cfef4faafa3da41d",
+    "raw_digest_verified": true,
+    "manifest_files_verified": 189,
+    "env_files_present": false
+  },
+  "local_evidence": "data/measurement86-actions-42001475487-attempt1",
+  "storage_location": "요청한 E: 저장소의 ignored data",
+  "previous_failed_run_preserved": 41996454309,
+  "previous_failed_copies_digest_verified": true,
+  "ci_harness_tests": {
+    "python_passed": 46,
+    "node_passed": 7
+  },
+  "extra_dispatch": false,
+  "product_tuning": false,
+  "billing_settings_changed": false
+}
