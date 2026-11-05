@@ -1,0 +1,148 @@
+{
+  "run_id": 41996454309,
+  "run_attempt": 1,
+  "url": "https://github.com/taejeongH/render-grid/actions/runs/41996454309",
+  "event": "workflow_dispatch",
+  "source_sha": "c15200d5f84e46ced0dcf1d3ad8453b82d36bfeb",
+  "base_sha": "c15200d5f84e46ced0dcf1d3ad8453b82d36bfeb",
+  "candidate_sha": "c15200d5f84e46ced0dcf1d3ad8453b82d36bfeb",
+  "authorization": "https://github.com/taejeongH/render-grid/issues/86#issuecomment-6653586616",
+  "cost_basis": "사용자 제공 화면의 Actions $0 예산과 Usage blocked 및 명시적 실행 승인",
+  "remaining_allowance_verified": false,
+  "existing_artifact_storage_verified": false,
+  "conclusion": "failure",
+  "job_started_at": "2026-11-05T08:41:51Z",
+  "job_completed_at": "2026-11-05T08:46:13Z",
+  "planned_jobs": 8,
+  "completed_jobs": 2,
+  "not_executed_jobs": 6,
+  "failed_variant": "02-B",
+  "failure_phase": "setup_port_check",
+  "error_type": "OSError",
+  "errno": 98,
+  "error_message": "Address already in use",
+  "failed_port_observed": false,
+  "ci_tcp_state_observed": false,
+  "analysis": "기존 bind 검사의 Linux TIME_WAIT 오판을 로컬에서 재현했다. CI 당시 TCP 상태는 미수집이다.",
+  "jobs": [
+    {
+      "condition": "warmup",
+      "outcome": "completed",
+      "job_seconds": 18.424821,
+      "outputs_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "resource_coverage": 0.8752743534715676
+    },
+    {
+      "condition": "normal",
+      "outcome": "completed",
+      "job_seconds": 4.602241,
+      "outputs_verified": 2,
+      "resource_errors": 0,
+      "missing_services": [],
+      "resource_coverage": 0.5736647281316334
+    }
+  ],
+  "normal_samples": {
+    "A": 1,
+    "B": 0
+  },
+  "normal_repeat_variation_verified": false,
+  "sampling": {
+    "01-A/runs/01-warmup/sampling.json": {
+      "n": 9,
+      "values": [
+        2.0225110054016113,
+        2.018602132797241,
+        2.020479917526245,
+        2.018821954727173,
+        2.018105983734131,
+        3.2391510009765625,
+        3.477544069290161,
+        3.1884419918060303,
+        3.272603988647461
+      ],
+      "min": 2.018105983734131,
+      "median": 2.0225110054016113,
+      "max": 3.477544069290161,
+      "range_over_median": 0.7215971046180927,
+      "sample_stdev_over_mean": 0.26150646508017417
+    },
+    "01-A/runs/02-normal/sampling.json": {
+      "n": 2,
+      "values": [
+        3.637666940689087,
+        3.0385961532592773
+      ],
+      "min": 3.0385961532592773,
+      "median": 3.338131546974182,
+      "max": 3.637666940689087,
+      "range_over_median": 0.17946290582012311,
+      "sample_stdev_over_mean": 0.12689943767685177
+    }
+  },
+  "output_files_verified": 4,
+  "input_zip_sha256": "67e24239d56fc6206e85f79cc8eb89bd6413aa02ffa2398bd09eb0211cfaf767",
+  "input_copies_verified": [
+    "01-A/input.zip",
+    "shared-input/input.zip"
+  ],
+  "cross_variant_input_reuse_verified": false,
+  "cleanup": {
+    "01-A/cleanup-ci.json": {
+      "errors": [],
+      "volumes_deleted": true
+    },
+    "01-A/cleanup.json": {
+      "errors": [],
+      "restored_ids": [],
+      "restoration_verified": true,
+      "volumes_deleted": false
+    },
+    "02-B/cleanup-ci.json": {
+      "errors": [],
+      "volumes_deleted": false
+    },
+    "02-B/cleanup.json": {
+      "errors": [],
+      "restored_ids": [],
+      "restoration_verified": true,
+      "volumes_deleted": false
+    },
+    "cleanup-fallback.json": {
+      "errors": []
+    }
+  },
+  "artifact": {
+    "id": 13400846527,
+    "name": "measurement86-41996454309-1",
+    "zip_bytes": 449225,
+    "zip_sha256": "aff2edfb8bfe305bca4a25a70535d3edfa5d226f805a5718fe6188cba7109a14",
+    "zip_digest_verified": true,
+    "expires_at": "2026-11-08T08:46:07Z",
+    "retention_days": 3,
+    "raw_bytes": 432972,
+    "raw_sha256": "91aca7690b41fcf1bf6c45dc7d4335938242b1f1a5052d44e1bc91cade44c3df",
+    "raw_digest_verified": true,
+    "manifest_files_verified": 72,
+    "env_files_present": false
+  },
+  "local_evidence": "data/measurement86-actions-41996454309-attempt1",
+  "local_tests": {
+    "linux": {
+      "python": "3.13",
+      "tests": 46,
+      "passed": 46,
+      "skipped": 0
+    },
+    "windows": {
+      "python": "3.11.9",
+      "tests": 46,
+      "passed": 45,
+      "skipped": 1
+    },
+    "actionlint": "1.7.12"
+  },
+  "actual_workflow_rerun": false
+}
