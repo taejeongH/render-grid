@@ -136,7 +136,7 @@ def prepare(args):
         '/scripts/resize_measurement_input.py', '--', '/input', '/output', timeout=120)
     audit = args.root / 'input-audit'
     audit.mkdir()
-    for name in ('protected-before.json', 'protected-after.json', 'settings-before.json'):
+    for name in ('protected-before.json', 'protected-after.json', 'settings-before.json', 'storage-before.json', 'storage-after.json'):
         shutil.move(str(shared / name), audit / name)
     common.require(common.read(audit / 'protected-before.json') == common.read(audit / 'protected-after.json'), '보호 대상 전후 상태가 다릅니다.')
     common.require(before == source_manifest(args.source_root / 'fixture'), '기존 입력 원본이 변경됐습니다.')

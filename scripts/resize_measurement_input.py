@@ -31,6 +31,9 @@ def rna(value, ancestors=(), depth=0, expand_id=False):
             name = prop.identifier
             if name in RUNTIME:
                 continue
+            # 저장·재열기에 따른 압축 표현 변화는 속성값과 별도로 기록한다.
+            if isinstance(value, bpy.types.Attribute) and name == 'storage_type' and prop.is_readonly:
+                continue
             if isinstance(value, bpy.types.Scene) and name in {'frame_start', 'frame_end'}:
                 continue
             if isinstance(value, bpy.types.RenderSettings) and name in {'resolution_x', 'resolution_y'}:
@@ -63,6 +66,7 @@ def main():
     source, destination = map(Path, sys.argv[sys.argv.index('--') + 1:])
     bpy.ops.wm.open_mainfile(filepath=str(source / 'measurement.blend'), load_ui=False)
     before = protected_snapshot()
+    storage_before = {mesh.name_full: {item.name: item.storage_type for item in mesh.attributes} for mesh in bpy.data.meshes}
     old_settings = settings(bpy.data.scenes['선택 Scene'])
     scene = bpy.data.scenes['선택 Scene']
     scene.frame_start, scene.frame_end = 1, 2
@@ -70,9 +74,11 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=str(destination / 'measurement.blend'), relative_remap=False)
     bpy.ops.wm.open_mainfile(filepath=str(destination / 'measurement.blend'), load_ui=False)
     after = protected_snapshot()
+    storage_after = {mesh.name_full: {item.name: item.storage_type for item in mesh.attributes} for mesh in bpy.data.meshes}
     new_settings = settings(bpy.data.scenes['선택 Scene'])
     for name, data in [('protected-before.json', before), ('protected-after.json', after),
-                       ('settings.json', new_settings), ('settings-before.json', old_settings)]:
+                       ('settings.json', new_settings), ('settings-before.json', old_settings),
+                       ('storage-before.json', storage_before), ('storage-after.json', storage_after)]:
         (destination / name).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
     if before != after:
         raise ValueError('허용한 프레임 범위와 해상도 외에 보호 대상의 상태가 달라졌습니다.')
