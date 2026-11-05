@@ -3,9 +3,11 @@
 import argparse
 from collections import namedtuple
 import copy
+import errno
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import socket
 import subprocess
 import sys
 import tarfile
@@ -30,6 +32,32 @@ class MeasurementTest(unittest.TestCase):
 
     def usage(self, free):
         return namedtuple('Usage', 'total used free')(100 * measurement.GIB, 0, free)
+
+    def test_port_check_rejects_live_listener_and_accepts_after_close(self):
+        with socket.create_server(('127.0.0.1', 0)) as server:
+            port = server.getsockname()[1]
+            with self.assertRaises(OSError):
+                measurement.check_ports([port])
+        measurement.check_ports([port])
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'Linux TIME_WAIT 재현 검증')
+    def test_port_check_accepts_time_wait_after_server_active_close(self):
+        with socket.create_server(('127.0.0.1', 0)) as server:
+            address = server.getsockname()
+            with socket.create_connection(address, timeout=2) as client:
+                connection, _ = server.accept()
+                with connection:
+                    connection.settimeout(2)
+                    connection.shutdown(socket.SHUT_WR)
+                    self.assertEqual(b'', client.recv(1))
+                    client.shutdown(socket.SHUT_WR)
+                    self.assertEqual(b'', connection.recv(1))
+        # 기존 검사에서 충돌하던 연결 종료 상태를 먼저 확인해 거짓 통과를 막는다.
+        with socket.socket() as probe:
+            with self.assertRaises(OSError) as failure:
+                probe.bind(address)
+        self.assertEqual(errno.EADDRINUSE, failure.exception.errno)
+        measurement.check_ports([address[1]])
 
     def test_docker_space_alone_blocks_even_when_result_drive_is_large(self):
         (self.root / 'result-drive').mkdir()

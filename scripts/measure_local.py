@@ -84,6 +84,13 @@ def capacity_report(root, storage_paths, minimum, disk_usage=shutil.disk_usage):
     return {'at': now(), 'ok': all(row['ok'] for row in checks), 'checks': checks}
 
 
+def check_ports(ports):
+    # 종료된 연결의 TIME_WAIT는 허용하되 실제 리스너와의 충돌은 그대로 거부한다.
+    for port in ports:
+        with socket.create_server(('127.0.0.1', port)):
+            pass
+
+
 def discover_storage(explicit):
     if explicit:
         return [Path(value).resolve() for value in explicit]
@@ -446,9 +453,7 @@ class Pilot:
         require(engine['cpus'] >= minimum['cpus'] and engine['memory'] >= minimum['memory_gib'] * GIB, '측정 프로필에 필요한 Docker CPU/메모리가 부족합니다.')
         require(not self.invoke('docker', 'ps', '-aq', '--filter', f'label=com.docker.compose.project={self.project}'), '기존 측정 컨테이너가 있습니다.')
         require(not self.invoke('docker', 'volume', 'ls', '-q', '--filter', f'label=com.docker.compose.project={self.project}'), '기존 측정 볼륨이 있습니다.')
-        for port in self.profile['ports'].values():
-            with socket.socket() as listener:
-                listener.bind(('127.0.0.1', port))
+        check_ports(self.profile['ports'].values())
         before = containers()
         write(self.root / 'preserved-before.json', before)
         for identity in pause_targets(before, self.profile['pause_projects']):
