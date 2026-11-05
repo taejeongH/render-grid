@@ -1,0 +1,1209 @@
+{
+  "schema_version": 1,
+  "approval": "https://github.com/taejeongH/render-grid/issues/54#issuecomment-6657163932",
+  "source_sha": "79290b5615fa45c71738d858edee1c414877ca7a",
+  "product_base_sha": "e37aa182c20e8cce2f71c9df12833829d05ff04d",
+  "images": {
+    "server": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+    "worker": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f"
+  },
+  "versions": {
+    "server": {
+      "image": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+      "cpu": 2000000000,
+      "memory": 4294967296,
+      "swap": 4294967296,
+      "repo_digests": [
+        "rendergrid-small54-20261105t115540-server@sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c"
+      ]
+    },
+    "postgres": {
+      "image": "sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81",
+      "cpu": 1000000000,
+      "memory": 2147483648,
+      "swap": 2147483648,
+      "repo_digests": [
+        "postgres@sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81"
+      ]
+    },
+    "gateway": {
+      "image": "sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90",
+      "cpu": 500000000,
+      "memory": 536870912,
+      "swap": 536870912,
+      "repo_digests": [
+        "node@sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90"
+      ]
+    },
+    "worker-1": {
+      "image": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+      "cpu": 3000000000,
+      "memory": 6442450944,
+      "swap": 6442450944,
+      "repo_digests": [
+        "rendergrid-small54-20261105t115540-worker@sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f"
+      ]
+    },
+    "worker-2": {
+      "image": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+      "cpu": 3000000000,
+      "memory": 6442450944,
+      "swap": 6442450944,
+      "repo_digests": [
+        "rendergrid-small54-20261105t115540-worker@sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f"
+      ]
+    },
+    "java": "openjdk 21.0.13 2026-10-20 LTS",
+    "blender": "Blender 5.2.3 LTS",
+    "postgres_version": "postgres (PostgreSQL) 18.6 (Debian 18.6-1.pgdg13+2)",
+    "node": "v22.19.0",
+    "docker": "{\"cpus\":12,\"memory\":32377081856,\"version\":\"29.1.2\"}"
+  },
+  "source_zip_sha256": "356d856b4824096c8053e2f2edd745cbd0a5b23500119a3497188a246f9c0698",
+  "input_zip_sha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+  "input_blend_sha256": "a40269acd20b0de58671fba70469107b8ca4330ea193f387a509009b059af320",
+  "input_settings": {
+    "scene": "선택 Scene",
+    "frames": [
+      1,
+      2
+    ],
+    "resolution": [
+      128,
+      128
+    ],
+    "percentage": 100,
+    "samples": 2048,
+    "adaptive": false,
+    "denoising": false,
+    "seed": 0,
+    "animated_seed": false,
+    "threads_mode": "FIXED",
+    "threads": 3,
+    "engine": "CYCLES",
+    "device": "CPU",
+    "format": "PNG",
+    "color_mode": "RGBA",
+    "color_depth": "8",
+    "camera": "Camera"
+  },
+  "source_fixture_manifest": [
+    {
+      "path": "measurement.blend",
+      "bytes": 90069,
+      "sha256": "1d20d169e4b5c6315093176f8d5c5e6c559c718d19b9cd70cb4a7dff230548d3"
+    },
+    {
+      "path": "settings.json",
+      "bytes": 394,
+      "sha256": "4103a7c6b26b43ab888b161b8a74c1be0c5c994514314f2f9c268cf8e1bd1f1e"
+    },
+    {
+      "path": "texture.png",
+      "bytes": 257,
+      "sha256": "8ce8b35596af5d2b00d9ec3ad4d99308bc0c92a34249786ab5ddb16935c09a39"
+    }
+  ],
+  "protected_before_sha256": "d80af77e8fa48b0538bbf347e57da12867dc8d00e1c923b773d5557b19619655",
+  "protected_after_sha256": "d80af77e8fa48b0538bbf347e57da12867dc8d00e1c923b773d5557b19619655",
+  "storage_representation_before": {
+    "Cube": {
+      "UVMap": "ARRAY",
+      ".select_vert": "ARRAY",
+      ".select_edge": "ARRAY",
+      ".select_poly": "ARRAY",
+      "sharp_face": "ARRAY",
+      ".uv_select_vert": "ARRAY",
+      ".uv_select_edge": "ARRAY",
+      ".uv_select_face": "ARRAY",
+      "position": "ARRAY",
+      ".edge_verts": "ARRAY",
+      ".corner_vert": "ARRAY",
+      ".corner_edge": "ARRAY"
+    }
+  },
+  "storage_representation_after": {
+    "Cube": {
+      "UVMap": "ARRAY",
+      ".select_vert": "ARRAY",
+      ".select_edge": "ARRAY",
+      ".select_poly": "ARRAY",
+      "sharp_face": "ARRAY",
+      ".uv_select_vert": "ARRAY",
+      ".uv_select_edge": "ARRAY",
+      ".uv_select_face": "ARRAY",
+      "position": "ARRAY",
+      ".edge_verts": "ARRAY",
+      ".corner_vert": "ARRAY",
+      ".corner_edge": "ARRAY"
+    }
+  },
+  "max_jobs": 4,
+  "actual_jobs": 4,
+  "warmup_jobs": 0,
+  "idle_observation_seconds": 0,
+  "main_execution_approved": false,
+  "runs": [
+    {
+      "index": 1,
+      "condition": "normal",
+      "job_id": 1,
+      "outcome": "completed",
+      "job_seconds": 14.380111,
+      "instrumented_run_seconds": 37.4476158618927,
+      "attempts": [
+        {
+          "attempt_id": 1,
+          "task_id": 1,
+          "worker_id": 2,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.103491,
+          "assignment_to_finish_seconds": 10.093563,
+          "execution_duration_millis": 9917
+        },
+        {
+          "attempt_id": 2,
+          "task_id": 2,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.076552,
+          "assignment_to_finish_seconds": 10.003821,
+          "execution_duration_millis": 9815
+        }
+      ],
+      "fault": null,
+      "events": [],
+      "gateway": {
+        "control_events": [],
+        "disconnected_requests": 0,
+        "upstream_errors": 0,
+        "lost_events": 0,
+        "block_seconds": null
+      },
+      "recovery": [],
+      "detection": {
+        "server_offset_bounds_seconds": [
+          -0.11024188995361328,
+          0.33776116371154785
+        ],
+        "records": []
+      },
+      "result_files": [
+        {
+          "task_id": 1,
+          "attempt_id": 1,
+          "sha256": "bf94c6125d2156f20137bca8c57abaeaf2cc5109a2b6b4b02d47a2ae06ae6bae",
+          "bytes": 13477
+        },
+        {
+          "task_id": 2,
+          "attempt_id": 2,
+          "sha256": "23fc67e0464e3ea5ee9a8bac01709d2508f87579bb346f9f2858b8fec7a7a083",
+          "bytes": 13477
+        }
+      ],
+      "pure_render_seconds": null,
+      "resources": {
+        "services": {
+          "server": {
+            "samples": 6,
+            "covered_seconds": 11.492050886154175,
+            "long_gaps_seconds": [],
+            "window_seconds": 16.384215831756592,
+            "coverage": 0.7014098815690518,
+            "cpu_percent_one_logical_cpu": 4.670191653498759,
+            "cpu_percent_of_quota": 2.3350958267493795,
+            "memory_bytes": 424044134.4
+          },
+          "postgres": {
+            "samples": 6,
+            "covered_seconds": 11.492050886154175,
+            "long_gaps_seconds": [],
+            "window_seconds": 16.384215831756592,
+            "coverage": 0.7014098815690518,
+            "cpu_percent_one_logical_cpu": 3.596512376518778,
+            "cpu_percent_of_quota": 3.596512376518778,
+            "memory_bytes": 91358134.11206949
+          },
+          "gateway": {
+            "samples": 6,
+            "covered_seconds": 11.492050886154175,
+            "long_gaps_seconds": [],
+            "window_seconds": 16.384215831756592,
+            "coverage": 0.7014098815690518,
+            "cpu_percent_one_logical_cpu": 0.41516748011536236,
+            "cpu_percent_of_quota": 0.8303349602307247,
+            "memory_bytes": 15528774.1986079
+          },
+          "worker-1": {
+            "samples": 6,
+            "covered_seconds": 11.492050886154175,
+            "long_gaps_seconds": [],
+            "window_seconds": 16.384215831756592,
+            "coverage": 0.7014098815690518,
+            "cpu_percent_one_logical_cpu": 177.22087616199235,
+            "cpu_percent_of_quota": 59.073625387330786,
+            "memory_bytes": 157640122.74629393
+          },
+          "worker-2": {
+            "samples": 6,
+            "covered_seconds": 11.492050886154175,
+            "long_gaps_seconds": [],
+            "window_seconds": 16.384215831756592,
+            "coverage": 0.7014098815690518,
+            "cpu_percent_one_logical_cpu": 176.51208254864434,
+            "cpu_percent_of_quota": 58.83736084954811,
+            "memory_bytes": 157191617.35364813
+          }
+        },
+        "errors": [],
+        "host_aggregation": "raw_only",
+        "missing_services": []
+      },
+      "sampling": {
+        "containers": {
+          "n": 6,
+          "interval_min_seconds": 4.0482399463653564,
+          "interval_median_seconds": 4.678045988082886,
+          "interval_max_seconds": 4.873532056808472
+        },
+        "host": {
+          "n": 6,
+          "interval_min_seconds": 4.574175119400024,
+          "interval_median_seconds": 4.696848154067993,
+          "interval_max_seconds": 4.883319854736328
+        },
+        "cgroup": {
+          "n": 6,
+          "interval_min_seconds": 4.003172159194946,
+          "interval_median_seconds": 4.658749103546143,
+          "interval_max_seconds": 4.818436861038208
+        }
+      },
+      "clock_failed_samples": 0,
+      "condition_check": {
+        "condition": "normal",
+        "job_completed": true,
+        "fault_required": false,
+        "fault_injected": false
+      }
+    },
+    {
+      "index": 2,
+      "condition": "worker_kill",
+      "job_id": 2,
+      "outcome": "completed",
+      "job_seconds": 91.796506,
+      "instrumented_run_seconds": 111.06136107444763,
+      "attempts": [
+        {
+          "attempt_id": 3,
+          "task_id": 3,
+          "worker_id": 2,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "EXPIRED",
+          "assignment_to_start_seconds": 0.030565,
+          "assignment_to_finish_seconds": 62.902761,
+          "execution_duration_millis": null
+        },
+        {
+          "attempt_id": 5,
+          "task_id": 3,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 2,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.037572,
+          "assignment_to_finish_seconds": 7.292633,
+          "execution_duration_millis": 7227
+        },
+        {
+          "attempt_id": 4,
+          "task_id": 4,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.02461,
+          "assignment_to_finish_seconds": 7.970791,
+          "execution_duration_millis": 7907
+        }
+      ],
+      "fault": {
+        "before": "2026-11-05T11:58:08.051657+00:00",
+        "monotonic_before": 45447.718,
+        "attempt_id": 3,
+        "worker_id": 2,
+        "after": "2026-11-05T11:58:08.848787+00:00",
+        "monotonic_after": 45448.515
+      },
+      "events": [
+        {
+          "event": "render_observed",
+          "attempt_id": 3,
+          "at": "2026-11-05T11:58:04.933345+00:00",
+          "monotonic_seconds": 45444.609
+        },
+        {
+          "event": "kill_started",
+          "service": "worker-1",
+          "at": "2026-11-05T11:58:08.261125+00:00",
+          "monotonic_seconds": 45447.937
+        },
+        {
+          "event": "kill_confirmed",
+          "service": "worker-1",
+          "at": "2026-11-05T11:58:08.848787+00:00",
+          "monotonic_seconds": 45448.515
+        }
+      ],
+      "gateway": {
+        "control_events": [
+          {
+            "seq": 33,
+            "at": "2026-11-05T11:57:48.093Z",
+            "event": "control",
+            "blocked_workers": []
+          }
+        ],
+        "disconnected_requests": 0,
+        "upstream_errors": 0,
+        "lost_events": 0,
+        "block_seconds": null
+      },
+      "recovery": [
+        {
+          "attempt_id": 3,
+          "L": "2026-11-05T11:59:03.893104+00:00",
+          "R": "2026-11-05T11:59:06.757015+00:00",
+          "B": "2026-11-05T11:59:17.749015+00:00",
+          "A": "2026-11-05T11:59:23.976208+00:00",
+          "expiry_to_recovery_seconds": 2.863911,
+          "backoff_seconds": 10.992,
+          "post_backoff_seconds": 6.227193,
+          "D_attempt": "2026-11-05T11:59:06.757015221Z",
+          "fault_to_detection_bounds_seconds": [
+            57.588428020477295,
+            58.816565990448
+          ]
+        }
+      ],
+      "detection": {
+        "server_offset_bounds_seconds": [
+          -0.11120796203613281,
+          0.31979990005493164
+        ],
+        "records": [
+          {
+            "@timestamp": "2026-11-05T11:59:06.748469799Z",
+            "@version": "1",
+            "message": "Worker 장애 검사",
+            "logger_name": "io.rendergrid.server.domain.worker.service.WorkerDetectionService",
+            "thread_name": "scheduling-1",
+            "level": "INFO",
+            "level_value": 20000,
+            "event": "worker_detection",
+            "observed_at": "2026-11-05T11:59:06.742956793Z",
+            "worker_id": 2,
+            "result": "offline",
+            "last_heartbeat_at": "2026-11-05T11:58:03.893104Z"
+          },
+          {
+            "@timestamp": "2026-11-05T11:59:06.763458813Z",
+            "@version": "1",
+            "message": "Attempt 만료 복구 검사",
+            "logger_name": "io.rendergrid.server.domain.worker.service.WorkerDetectionService",
+            "thread_name": "scheduling-1",
+            "level": "INFO",
+            "level_value": 20000,
+            "event": "attempt_detection",
+            "observed_at": "2026-11-05T11:59:06.757015221Z",
+            "result": "recovered",
+            "job_id": 2,
+            "task_id": 3,
+            "attempt_id": 3,
+            "worker_id": 2,
+            "lease_expires_at": "2026-11-05T11:59:03.893104Z"
+          }
+        ]
+      },
+      "result_files": [
+        {
+          "task_id": 3,
+          "attempt_id": 5,
+          "sha256": "d5c8f919ae0a9c4e17c6a51a1f11a50ec94381e5c0a80094ac7173baad73e627",
+          "bytes": 13477
+        },
+        {
+          "task_id": 4,
+          "attempt_id": 4,
+          "sha256": "e73e82c83bce8c41c59af393b20e6d6f6150a2d91c9b05c9cdb48c1826938844",
+          "bytes": 13477
+        }
+      ],
+      "pure_render_seconds": null,
+      "resources": {
+        "services": {
+          "server": {
+            "samples": 25,
+            "covered_seconds": 89.7323169708252,
+            "long_gaps_seconds": [],
+            "window_seconds": 93.00417709350586,
+            "coverage": 0.9648202884544513,
+            "cpu_percent_one_logical_cpu": 0.34843773023551183,
+            "cpu_percent_of_quota": 0.17421886511775592,
+            "memory_bytes": 457101962.3190591
+          },
+          "postgres": {
+            "samples": 25,
+            "covered_seconds": 89.7323169708252,
+            "long_gaps_seconds": [],
+            "window_seconds": 93.00417709350586,
+            "coverage": 0.9648202884544513,
+            "cpu_percent_one_logical_cpu": 3.49287219960125,
+            "cpu_percent_of_quota": 3.49287219960125,
+            "memory_bytes": 96721366.04273048
+          },
+          "gateway": {
+            "samples": 25,
+            "covered_seconds": 89.7323169708252,
+            "long_gaps_seconds": [],
+            "window_seconds": 93.00417709350586,
+            "coverage": 0.9648202884544513,
+            "cpu_percent_one_logical_cpu": 0.11881349409318544,
+            "cpu_percent_of_quota": 0.23762698818637087,
+            "memory_bytes": 18281958.746879037
+          },
+          "worker-1": {
+            "samples": 25,
+            "covered_seconds": 89.7323169708252,
+            "long_gaps_seconds": [],
+            "window_seconds": 93.00417709350586,
+            "coverage": 0.9648202884544513,
+            "cpu_percent_one_logical_cpu": 15.896204527420291,
+            "cpu_percent_of_quota": 5.29873484247343,
+            "memory_bytes": 14738040.95106537
+          },
+          "worker-2": {
+            "samples": 25,
+            "covered_seconds": 89.7323169708252,
+            "long_gaps_seconds": [],
+            "window_seconds": 93.00417709350586,
+            "coverage": 0.9648202884544513,
+            "cpu_percent_one_logical_cpu": 42.76003080953816,
+            "cpu_percent_of_quota": 14.253343603179387,
+            "memory_bytes": 109316794.98281312
+          }
+        },
+        "errors": [
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:12.215261+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:16.379508+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:20.508492+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:24.656330+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:28.773377+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:32.901118+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:36.429147+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:40.589865+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:44.716144+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:48.877160+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:53.033822+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:58:56.460821+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:00.592993+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:04.728020+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:08.939829+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:13.117549+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:16.446179+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:20.606092+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:24.835285+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:29.106362+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:33.281253+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:37.445795+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T11:59:41.609814+00:00",
+            "type": "CalledProcessError"
+          }
+        ],
+        "host_aggregation": "raw_only",
+        "missing_services": []
+      },
+      "sampling": {
+        "containers": {
+          "n": 25,
+          "interval_min_seconds": 3.3540709018707275,
+          "interval_median_seconds": 4.151858448982239,
+          "interval_max_seconds": 4.774546146392822
+        },
+        "host": {
+          "n": 25,
+          "interval_min_seconds": 3.314531087875366,
+          "interval_median_seconds": 4.173001527786255,
+          "interval_max_seconds": 4.555723190307617
+        },
+        "cgroup": {
+          "n": 25,
+          "interval_min_seconds": 3.328629970550537,
+          "interval_median_seconds": 4.16031551361084,
+          "interval_max_seconds": 4.336104869842529
+        }
+      },
+      "clock_failed_samples": 5,
+      "condition_check": {
+        "condition": "worker_kill",
+        "job_completed": true,
+        "fault_required": true,
+        "fault_injected": true
+      }
+    },
+    {
+      "index": 3,
+      "condition": "network",
+      "job_id": 3,
+      "outcome": "completed",
+      "job_seconds": 97.840704,
+      "instrumented_run_seconds": 120.2906129360199,
+      "attempts": [
+        {
+          "attempt_id": 6,
+          "task_id": 5,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.028754,
+          "assignment_to_finish_seconds": 7.787556,
+          "execution_duration_millis": 7714
+        },
+        {
+          "attempt_id": 7,
+          "task_id": 6,
+          "worker_id": 3,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "EXPIRED",
+          "assignment_to_start_seconds": 0.058067,
+          "assignment_to_finish_seconds": 64.212849,
+          "execution_duration_millis": null
+        },
+        {
+          "attempt_id": 8,
+          "task_id": 6,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 2,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.025211,
+          "assignment_to_finish_seconds": 7.598852,
+          "execution_duration_millis": 7540
+        }
+      ],
+      "fault": {
+        "before": "2026-11-05T12:00:07.202942+00:00",
+        "monotonic_before": 45566.875,
+        "attempt_id": 7,
+        "worker_id": 3,
+        "after": "2026-11-05T12:00:07.237628+00:00",
+        "monotonic_after": 45566.906
+      },
+      "events": [
+        {
+          "event": "render_observed",
+          "attempt_id": 7,
+          "at": "2026-11-05T12:00:04.146912+00:00",
+          "monotonic_seconds": 45563.812
+        },
+        {
+          "event": "network_restored",
+          "at": "2026-11-05T12:01:23.399679+00:00",
+          "monotonic_seconds": 45643.078
+        }
+      ],
+      "gateway": {
+        "control_events": [
+          {
+            "seq": 74,
+            "at": "2026-11-05T11:59:41.620Z",
+            "event": "control",
+            "blocked_workers": []
+          },
+          {
+            "seq": 96,
+            "at": "2026-11-05T12:00:07.222Z",
+            "event": "control",
+            "blocked_workers": [
+              3
+            ]
+          },
+          {
+            "seq": 130,
+            "at": "2026-11-05T12:01:23.388Z",
+            "event": "control",
+            "blocked_workers": []
+          }
+        ],
+        "disconnected_requests": 19,
+        "upstream_errors": 0,
+        "lost_events": 0,
+        "block_seconds": 76.16600012779236
+      },
+      "recovery": [
+        {
+          "attempt_id": 7,
+          "L": "2026-11-05T12:01:02.624589+00:00",
+          "R": "2026-11-05T12:01:06.837438+00:00",
+          "B": "2026-11-05T12:01:17.049438+00:00",
+          "A": "2026-11-05T12:01:24.121269+00:00",
+          "expiry_to_recovery_seconds": 4.212849,
+          "backoff_seconds": 10.212,
+          "post_backoff_seconds": 7.071831,
+          "D_attempt": "2026-11-05T12:01:06.837438200Z",
+          "fault_to_detection_bounds_seconds": [
+            59.205345153808594,
+            59.745216369628906
+          ]
+        }
+      ],
+      "detection": {
+        "server_offset_bounds_seconds": [
+          -0.11072015762329102,
+          0.39446496963500977
+        ],
+        "records": [
+          {
+            "@timestamp": "2026-11-05T12:01:06.832821451Z",
+            "@version": "1",
+            "message": "Worker 장애 검사",
+            "logger_name": "io.rendergrid.server.domain.worker.service.WorkerDetectionService",
+            "thread_name": "scheduling-1",
+            "level": "INFO",
+            "level_value": 20000,
+            "event": "worker_detection",
+            "observed_at": "2026-11-05T12:01:06.830535736Z",
+            "worker_id": 3,
+            "result": "offline",
+            "last_heartbeat_at": "2026-11-05T12:00:02.631763Z"
+          },
+          {
+            "@timestamp": "2026-11-05T12:01:06.843656945Z",
+            "@version": "1",
+            "message": "Attempt 만료 복구 검사",
+            "logger_name": "io.rendergrid.server.domain.worker.service.WorkerDetectionService",
+            "thread_name": "scheduling-1",
+            "level": "INFO",
+            "level_value": 20000,
+            "event": "attempt_detection",
+            "observed_at": "2026-11-05T12:01:06.837438200Z",
+            "result": "recovered",
+            "job_id": 3,
+            "task_id": 6,
+            "attempt_id": 7,
+            "worker_id": 3,
+            "lease_expires_at": "2026-11-05T12:01:02.624589Z"
+          }
+        ]
+      },
+      "result_files": [
+        {
+          "task_id": 5,
+          "attempt_id": 6,
+          "sha256": "83b0391c9d554dcedc6fcabfafeb663f8c6d3c7b279e8046bb3f053bc0191927",
+          "bytes": 13477
+        },
+        {
+          "task_id": 6,
+          "attempt_id": 8,
+          "sha256": "1b501d18f15c50edfb13a007e07a2027380e84b311bb483df5b4b22caa8fe6fe",
+          "bytes": 13476
+        }
+      ],
+      "pure_render_seconds": null,
+      "resources": {
+        "services": {
+          "server": {
+            "samples": 25,
+            "covered_seconds": 95.96556210517883,
+            "long_gaps_seconds": [],
+            "window_seconds": 99.20893907546997,
+            "coverage": 0.9673076136030057,
+            "cpu_percent_one_logical_cpu": 0.5931064032470291,
+            "cpu_percent_of_quota": 0.29655320162351456,
+            "memory_bytes": 463052196.5595502
+          },
+          "postgres": {
+            "samples": 25,
+            "covered_seconds": 95.96556210517883,
+            "long_gaps_seconds": [],
+            "window_seconds": 99.20893907546997,
+            "coverage": 0.9673076136030057,
+            "cpu_percent_one_logical_cpu": 3.9749247395101914,
+            "cpu_percent_of_quota": 3.9749247395101914,
+            "memory_bytes": 97458582.17859364
+          },
+          "gateway": {
+            "samples": 25,
+            "covered_seconds": 95.96556210517883,
+            "long_gaps_seconds": [],
+            "window_seconds": 99.20893907546997,
+            "coverage": 0.9673076136030057,
+            "cpu_percent_one_logical_cpu": 0.13931502978217314,
+            "cpu_percent_of_quota": 0.2786300595643463,
+            "memory_bytes": 18996693.66537394
+          },
+          "worker-1": {
+            "samples": 25,
+            "covered_seconds": 95.96556210517883,
+            "long_gaps_seconds": [],
+            "window_seconds": 99.20893907546997,
+            "coverage": 0.9673076136030057,
+            "cpu_percent_one_logical_cpu": 29.050481342913233,
+            "cpu_percent_of_quota": 9.683493780971078,
+            "memory_bytes": 88999808.6876374
+          },
+          "worker-2": {
+            "samples": 25,
+            "covered_seconds": 95.96556210517883,
+            "long_gaps_seconds": [],
+            "window_seconds": 99.20893907546997,
+            "coverage": 0.9673076136030057,
+            "cpu_percent_one_logical_cpu": 49.09912176580532,
+            "cpu_percent_of_quota": 16.366373921935107,
+            "memory_bytes": 124792047.19756153
+          }
+        },
+        "errors": [],
+        "host_aggregation": "raw_only",
+        "missing_services": []
+      },
+      "sampling": {
+        "containers": {
+          "n": 25,
+          "interval_min_seconds": 4.038088083267212,
+          "interval_median_seconds": 4.498980522155762,
+          "interval_max_seconds": 4.786657094955444
+        },
+        "host": {
+          "n": 25,
+          "interval_min_seconds": 4.026254177093506,
+          "interval_median_seconds": 4.483214497566223,
+          "interval_max_seconds": 4.740843057632446
+        },
+        "cgroup": {
+          "n": 25,
+          "interval_min_seconds": 4.024988889694214,
+          "interval_median_seconds": 4.48369300365448,
+          "interval_max_seconds": 4.705046892166138
+        }
+      },
+      "clock_failed_samples": 0,
+      "condition_check": {
+        "condition": "network",
+        "job_completed": true,
+        "fault_required": true,
+        "fault_injected": true
+      }
+    },
+    {
+      "index": 4,
+      "condition": "server_restart",
+      "job_id": 4,
+      "outcome": "completed",
+      "job_seconds": 96.428408,
+      "instrumented_run_seconds": 119.18937110900879,
+      "attempts": [
+        {
+          "attempt_id": 9,
+          "task_id": 7,
+          "worker_id": 3,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "EXPIRED",
+          "assignment_to_start_seconds": 0.033037,
+          "assignment_to_finish_seconds": 63.388414,
+          "execution_duration_millis": null
+        },
+        {
+          "attempt_id": 11,
+          "task_id": 7,
+          "worker_id": 3,
+          "execution_round": 1,
+          "attempt_number": 2,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.04919,
+          "assignment_to_finish_seconds": 8.810909,
+          "execution_duration_millis": 8692
+        },
+        {
+          "attempt_id": 10,
+          "task_id": 8,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 1,
+          "status": "EXPIRED",
+          "assignment_to_start_seconds": 0.027564,
+          "assignment_to_finish_seconds": 61.956239,
+          "execution_duration_millis": null
+        },
+        {
+          "attempt_id": 12,
+          "task_id": 8,
+          "worker_id": 1,
+          "execution_round": 1,
+          "attempt_number": 2,
+          "status": "COMPLETED",
+          "assignment_to_start_seconds": 0.030337,
+          "assignment_to_finish_seconds": 9.076738,
+          "execution_duration_millis": 9001
+        }
+      ],
+      "fault": {
+        "before": "2026-11-05T12:02:07.223046+00:00",
+        "monotonic_before": 45686.89,
+        "attempt_id": 9,
+        "worker_id": 3,
+        "after": "2026-11-05T12:02:08.189897+00:00",
+        "monotonic_after": 45687.859
+      },
+      "events": [
+        {
+          "event": "render_observed",
+          "attempt_id": 9,
+          "at": "2026-11-05T12:02:03.998216+00:00",
+          "monotonic_seconds": 45683.671
+        },
+        {
+          "event": "kill_started",
+          "service": "server",
+          "at": "2026-11-05T12:02:07.424061+00:00",
+          "monotonic_seconds": 45687.093
+        },
+        {
+          "event": "kill_confirmed",
+          "service": "server",
+          "at": "2026-11-05T12:02:08.189897+00:00",
+          "monotonic_seconds": 45687.859
+        },
+        {
+          "event": "server_ready",
+          "at": "2026-11-05T12:02:21.739667+00:00",
+          "monotonic_seconds": 45701.406
+        }
+      ],
+      "gateway": {
+        "control_events": [
+          {
+            "seq": 147,
+            "at": "2026-11-05T12:01:45.182Z",
+            "event": "control",
+            "blocked_workers": []
+          }
+        ],
+        "disconnected_requests": 0,
+        "upstream_errors": 8,
+        "lost_events": 0,
+        "block_seconds": null
+      },
+      "recovery": [
+        {
+          "attempt_id": 9,
+          "L": "2026-11-05T12:03:02.709497+00:00",
+          "R": "2026-11-05T12:03:06.097911+00:00",
+          "B": "2026-11-05T12:03:17.321911+00:00",
+          "A": "2026-11-05T12:03:22.83808+00:00",
+          "expiry_to_recovery_seconds": 3.388414,
+          "backoff_seconds": 11.224,
+          "post_backoff_seconds": 5.516169,
+          "D_attempt": "2026-11-05T12:03:06.097910531Z",
+          "fault_to_detection_bounds_seconds": [
+            57.560664653778076,
+            58.98653268814087
+          ]
+        },
+        {
+          "attempt_id": 10,
+          "L": "2026-11-05T12:03:04.168696+00:00",
+          "R": "2026-11-05T12:03:06.124935+00:00",
+          "B": "2026-11-05T12:03:17.763935+00:00",
+          "A": "2026-11-05T12:03:24.249466+00:00",
+          "expiry_to_recovery_seconds": 1.956239,
+          "backoff_seconds": 11.639,
+          "post_backoff_seconds": 6.485531,
+          "D_attempt": "2026-11-05T12:03:06.124934830Z",
+          "fault_to_detection_bounds_seconds": [
+            57.5876886844635,
+            59.013556718826294
+          ]
+        }
+      ],
+      "detection": {
+        "server_offset_bounds_seconds": [
+          -0.11166882514953613,
+          0.3473482131958008
+        ],
+        "records": [
+          {
+            "@timestamp": "2026-11-05T12:03:06.117468612Z",
+            "@version": "1",
+            "message": "Attempt 만료 복구 검사",
+            "logger_name": "io.rendergrid.server.domain.worker.service.WorkerDetectionService",
+            "thread_name": "scheduling-1",
+            "level": "INFO",
+            "level_value": 20000,
+            "event": "attempt_detection",
+            "observed_at": "2026-11-05T12:03:06.097910531Z",
+            "result": "recovered",
+            "job_id": 4,
+            "task_id": 7,
+            "attempt_id": 9,
+            "worker_id": 3,
+            "lease_expires_at": "2026-11-05T12:03:02.709497Z"
+          },
+          {
+            "@timestamp": "2026-11-05T12:03:06.131886731Z",
+            "@version": "1",
+            "message": "Attempt 만료 복구 검사",
+            "logger_name": "io.rendergrid.server.domain.worker.service.WorkerDetectionService",
+            "thread_name": "scheduling-1",
+            "level": "INFO",
+            "level_value": 20000,
+            "event": "attempt_detection",
+            "observed_at": "2026-11-05T12:03:06.124934830Z",
+            "result": "recovered",
+            "job_id": 4,
+            "task_id": 8,
+            "attempt_id": 10,
+            "worker_id": 1,
+            "lease_expires_at": "2026-11-05T12:03:04.168696Z"
+          }
+        ]
+      },
+      "result_files": [
+        {
+          "task_id": 7,
+          "attempt_id": 11,
+          "sha256": "bda9d25f8e72185439e6bcac2872d2c70803cd047087bf504ba2442622ab37a1",
+          "bytes": 13478
+        },
+        {
+          "task_id": 8,
+          "attempt_id": 12,
+          "sha256": "389744011e6e2e90d55443b9e0e82ff4793d8bcc1a60f72af751c3fb0c3b0ba4",
+          "bytes": 13477
+        }
+      ],
+      "pure_render_seconds": null,
+      "resources": {
+        "services": {
+          "server": {
+            "samples": 25,
+            "covered_seconds": 94.01952791213989,
+            "long_gaps_seconds": [],
+            "window_seconds": 97.32365989685059,
+            "coverage": 0.9660500644117513,
+            "cpu_percent_one_logical_cpu": 10.635865709282527,
+            "cpu_percent_of_quota": 5.317932854641263,
+            "memory_bytes": 312497481.3366013
+          },
+          "postgres": {
+            "samples": 25,
+            "covered_seconds": 94.01952791213989,
+            "long_gaps_seconds": [],
+            "window_seconds": 97.32365989685059,
+            "coverage": 0.9660500644117513,
+            "cpu_percent_one_logical_cpu": 4.599809095773803,
+            "cpu_percent_of_quota": 4.599809095773803,
+            "memory_bytes": 92642042.72344933
+          },
+          "gateway": {
+            "samples": 25,
+            "covered_seconds": 94.01952791213989,
+            "long_gaps_seconds": [],
+            "window_seconds": 97.32365989685059,
+            "coverage": 0.9660500644117513,
+            "cpu_percent_one_logical_cpu": 0.19069126104185713,
+            "cpu_percent_of_quota": 0.38138252208371426,
+            "memory_bytes": 19151254.80387044
+          },
+          "worker-1": {
+            "samples": 25,
+            "covered_seconds": 94.01952791213989,
+            "long_gaps_seconds": [],
+            "window_seconds": 97.32365989685059,
+            "coverage": 0.9660500644117513,
+            "cpu_percent_one_logical_cpu": 35.713744492616016,
+            "cpu_percent_of_quota": 11.904581497538672,
+            "memory_bytes": 104038331.0001388
+          },
+          "worker-2": {
+            "samples": 25,
+            "covered_seconds": 94.01952791213989,
+            "long_gaps_seconds": [],
+            "window_seconds": 97.32365989685059,
+            "coverage": 0.9660500644117513,
+            "cpu_percent_one_logical_cpu": 43.16901809541183,
+            "cpu_percent_of_quota": 14.38967269847061,
+            "memory_bytes": 123663793.87391853
+          }
+        },
+        "errors": [
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T12:02:09.349090+00:00",
+            "type": "CalledProcessError"
+          },
+          {
+            "kind": "cgroup",
+            "at": "2026-11-05T12:02:13.041487+00:00",
+            "type": "CalledProcessError"
+          }
+        ],
+        "host_aggregation": "raw_only",
+        "missing_services": []
+      },
+      "sampling": {
+        "containers": {
+          "n": 25,
+          "interval_min_seconds": 3.0271778106689453,
+          "interval_median_seconds": 4.517412424087524,
+          "interval_max_seconds": 4.912904977798462
+        },
+        "host": {
+          "n": 25,
+          "interval_min_seconds": 3.4836227893829346,
+          "interval_median_seconds": 4.5464959144592285,
+          "interval_max_seconds": 4.891414165496826
+        },
+        "cgroup": {
+          "n": 25,
+          "interval_min_seconds": 3.6326799392700195,
+          "interval_median_seconds": 4.53528094291687,
+          "interval_max_seconds": 4.917703151702881
+        }
+      },
+      "clock_failed_samples": 0,
+      "condition_check": {
+        "condition": "server_restart",
+        "job_completed": true,
+        "fault_required": true,
+        "fault_injected": true
+      }
+    }
+  ],
+  "session_seconds": 434.4950039386749,
+  "linear_estimate_32_job_seconds": 2403.565832,
+  "linear_estimate_32_instrumented_run_seconds": 3103.911687850952,
+  "preserved_container_count": 22,
+  "verified_png_files": 8,
+  "archive": {
+    "logical_location": "session/raw.tar.gz",
+    "bytes": 344778,
+    "sha256": "5f67f4026a7d26af93785df148de3f5e4b06ab0217a053364214ea130518776d",
+    "review_after": "2026-12-05",
+    "automatic_deletion": false
+  },
+  "archive_verified_manifest_files": 72,
+  "capacity_min_free_bytes": {
+    "docker": 22826319872,
+    "results": 111530160128
+  },
+  "total_raw_bytes": 3174316,
+  "source_preparation_failures_without_jobs": 4,
+  "pure_render_measured": false,
+  "instrumentation_overhead_measured": false,
+  "all_preparation_attempts_raw_bytes": 4578324,
+  "previous_cancelled_archives_unchanged": true,
+  "input_editor_script_sha256": "97f6276c93b2ebc270b55c326f31bea4dfbaa53bec090730380bb1257cdbc99d",
+  "legacy_input_generator_field": "공통 input.json의 generator_sha256은 공통 fixture 스크립트 버전이며 이번 입력을 재생성했다는 뜻이 아니다. 이번 실제 편집 도구는 input_editor_script_sha256과 source_sha로 식별한다."
+}

@@ -88,6 +88,32 @@ class SmallPreflightTest(unittest.TestCase):
                 self.assertEqual(common.read(root / 'session/session.json')['status'], 'failed')
                 self.assertTrue(common.read(root / 'session/verification.json')['archive_verified'])
 
+    def test_completed_job_without_required_fault_stops_next_condition(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'shared-input').mkdir()
+            (root / 'shared-input/input.zip').write_bytes(b'input')
+            _, selected = small.profile()
+            common.write(root / 'plan.json', {'approval': small.APPROVAL, 'profile': selected, 'max_jobs': 4,
+                'main_execution_approved': False, 'source_sha': 'fixed', 'images': {},
+                'input_sha256': common.digest(root / 'shared-input/input.zip')})
+            def completed_without_fault(index, condition):
+                run = root / 'session/runs' / f'{index:02d}-{condition}'
+                run.mkdir(parents=True)
+                common.write(run / 'result.json', {'index': index, 'condition': condition,
+                    'job_id': index, 'outcome': 'completed', 'fault': None})
+            with patch.object(common, 'command', side_effect=lambda *args, **kwargs: 'fixed' if args[-1] == 'HEAD' else ''), \
+                    patch.object(small, 'SmallPilot') as pilot_type:
+                pilot = pilot_type.return_value
+                pilot.project = 'rendergrid-small54-20261105120000-abcd'
+                pilot.cleanup_errors = []
+                pilot.run_one.side_effect = completed_without_fault
+                with self.assertRaisesRegex(ValueError, '장애 주입이 성립하지 않았습니다'):
+                    small.run(argparse.Namespace(root=root))
+                self.assertEqual(pilot.run_one.call_count, 2)
+                self.assertFalse(common.read(root / 'session/runs/02-worker_kill/condition-check.json')['fault_injected'])
+                self.assertEqual(common.read(root / 'session/session.json')['status'], 'failed')
+
 
 if __name__ == '__main__':
     unittest.main()
