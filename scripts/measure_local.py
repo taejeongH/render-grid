@@ -336,6 +336,8 @@ class Pilot:
         self.current_job = None
         self.current_job_terminal = False
         self.mutated = False
+        self.prebuilt = False
+        self.shared_input = None
 
     def remaining(self, maximum=30):
         seconds = min(self.deadline, self.job_deadline) - time.monotonic()
@@ -350,7 +352,7 @@ class Pilot:
         self.remaining()
         require(tree_bytes(self.root) < self.profile['limits']['raw_bytes'], '원시 자료 상한에 도달했습니다.')
         report = capacity_report(self.root, self.storage_paths, self.profile['limits']['min_free_bytes'])
-        require(report['ok'], '결과 또는 Docker 저장소 여유가 20GiB 미만입니다.')
+        require(report['ok'], '결과 또는 Docker 저장소 여유가 프로필의 최소값보다 작습니다.')
 
     def append(self, path, value):
         with self.lock:
@@ -440,7 +442,8 @@ class Pilot:
         self.check_budget()
         write(self.root / 'host-environment.json', environment_snapshot())
         engine = json.loads(self.invoke('docker', 'info', '--format', '{"cpus":{{.NCPU}},"memory":{{.MemTotal}}}'))
-        require(engine['cpus'] >= 12 and engine['memory'] >= 30 * GIB, '승인된 로컬 프로필에 필요한 Docker CPU/메모리가 부족합니다.')
+        minimum = self.profile.get('engine', {'cpus': 12, 'memory_gib': 30})
+        require(engine['cpus'] >= minimum['cpus'] and engine['memory'] >= minimum['memory_gib'] * GIB, '측정 프로필에 필요한 Docker CPU/메모리가 부족합니다.')
         require(not self.invoke('docker', 'ps', '-aq', '--filter', f'label=com.docker.compose.project={self.project}'), '기존 측정 컨테이너가 있습니다.')
         require(not self.invoke('docker', 'volume', 'ls', '-q', '--filter', f'label=com.docker.compose.project={self.project}'), '기존 측정 볼륨이 있습니다.')
         for port in self.profile['ports'].values():
@@ -459,7 +462,8 @@ class Pilot:
             stream.write(env)
         self.mutated = True
         # 빌드 출력은 비공개 원시 자료로 남기며 측정 창과 분리한다.
-        self.capture(self.root / 'build.log', *self.compose, 'build', 'server', 'worker-1', timeout=1800)
+        if not self.prebuilt:
+            self.capture(self.root / 'build.log', *self.compose, 'build', 'server', 'worker-1', timeout=1800)
         self.check_budget()
         self.invoke(*self.compose, 'up', '-d', '--no-build', 'postgres', 'server', 'gateway', maximum=120)
         self.wait(lambda: self.request(self.base, '/actuator/health')['status'] == 'UP')
@@ -504,16 +508,29 @@ class Pilot:
                         process.wait(timeout=10)
 
     def fixture(self):
-        server = self.container('server')
-        self.invoke('docker', 'cp', str(REPOSITORY / 'scripts/measurement_fixture.py'), server + ':/tmp/measurement_fixture.py')
-        self.invoke('docker', 'exec', server, 'blender', '--background', '--factory-startup', '--python-exit-code', '20',
-                    '--python', '/tmp/measurement_fixture.py', '--', '/tmp/measurement85', maximum=120)
-        self.invoke('docker', 'cp', server + ':/tmp/measurement85', str(self.root / 'fixture'))
+        shared = self.shared_input
+        if shared and (shared / 'input.zip').exists():
+            shutil.copytree(shared / 'fixture', self.root / 'fixture')
+            shutil.copyfile(shared / 'input.zip', self.root / 'input.zip')
+        else:
+            server = self.container('server')
+            self.invoke('docker', 'cp', str(REPOSITORY / 'scripts/measurement_fixture.py'), server + ':/tmp/measurement_fixture.py')
+            write(self.root / 'fixture-profile.json', self.profile['input'])
+            self.invoke('docker', 'cp', str(self.root / 'fixture-profile.json'), server + ':/tmp/fixture-profile.json')
+            self.invoke('docker', 'exec', server, 'blender', '--background', '--factory-startup', '--python-exit-code', '20',
+                        '--python', '/tmp/measurement_fixture.py', '--', '/tmp/measurement85', '/tmp/fixture-profile.json', maximum=120)
+            self.invoke('docker', 'cp', server + ':/tmp/measurement85', str(self.root / 'fixture'))
+            deterministic_zip(self.root / 'fixture', self.root / 'input.zip')
+            if shared:
+                shared.mkdir(parents=True, exist_ok=False)
+                shutil.copytree(self.root / 'fixture', shared / 'fixture')
+                shutil.copyfile(self.root / 'input.zip', shared / 'input.zip')
         actual = read(self.root / 'fixture/settings.json')
-        require(actual['threads_mode'] == 'FIXED' and actual['threads'] == 3 and actual['samples'] == 2048
-                and actual['frames'] == [1, 8] and actual['resolution'] == [256, 256]
+        expected = self.profile['input']
+        require(actual['threads_mode'] == 'FIXED' and actual['threads'] == expected['threads']
+                and actual['samples'] == expected['samples'] and actual['frames'] == [1, expected['frames']]
+                and actual['resolution'] == [expected['resolution']] * 2
                 and not actual['adaptive'] and not actual['denoising'], '저장된 측정 입력 설정이 다릅니다.')
-        deterministic_zip(self.root / 'fixture', self.root / 'input.zip')
         payload = (self.root / 'input.zip').read_bytes()
         boundary = 'rendergrid-measure85'
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="measurement.zip"\r\n'
@@ -588,7 +605,7 @@ class Pilot:
             self.job_deadline = min(self.deadline, created + self.profile['limits']['job_seconds'])
             result['observation_start'] = now()
             self.current_job = self.request(self.base, '/api/v1/jobs', {'projectId': self.project_id,
-                'blendFile': 'measurement.blend', 'sceneName': '선택 Scene', 'startFrame': 1, 'endFrame': 8}, expected=201)['jobId']
+                'blendFile': 'measurement.blend', 'sceneName': '선택 Scene', 'startFrame': 1, 'endFrame': self.profile['input']['frames']}, expected=201)['jobId']
             self.current_job_terminal = False
             result['job_id'] = self.current_job
             while True:
@@ -682,7 +699,7 @@ class Pilot:
 
     def verify_outputs(self, snapshot, directory):
         audit_snapshot(snapshot)
-        require(len(snapshot['task']) == 8 and sorted(row['frame_number'] for row in snapshot['task']) == list(range(1, 9)), '고정 8프레임 작업량이 다릅니다.')
+        require(len(snapshot['task']) == self.profile['input']['frames'] and sorted(row['frame_number'] for row in snapshot['task']) == list(range(1, self.profile['input']['frames'] + 1)), '프로필의 프레임 작업량과 다릅니다.')
         rows = []
         for task in snapshot['task']:
             outputs = [o for o in snapshot['render_output'] if o['task_id'] == task['id']]
@@ -736,13 +753,14 @@ class Pilot:
                                           'volumes_deleted': False})
 
 
-def summarize(root):
+def summarize(root, profile=None):
+    profile = profile or read(PROFILE)
     runs = []
     for path in sorted((root / 'runs').glob('*/result.json')):
         run = read(path)
         directory = path.parent
         if run.get('observation_end'):
-            run['resources'] = resource_summary(lines(directory / 'resources.jsonl'), run['observation_start'], run['observation_end'], read(PROFILE))
+            run['resources'] = resource_summary(lines(directory / 'resources.jsonl'), run['observation_start'], run['observation_end'], profile)
         events = [event for page in lines(directory / 'gateway.jsonl') for event in page['events']]
         run['requests'] = request_summary(events)
         run['idle_slot_observations'] = slot_wait_observations(events, lines(directory / 'database-samples.jsonl'))

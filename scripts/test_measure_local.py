@@ -63,7 +63,7 @@ class MeasurementTest(unittest.TestCase):
     def test_space_is_rechecked_before_setup_mutates(self):
         pilot = measurement.Pilot(self.root, [self.storage], self.profile)
         with patch.object(measurement, 'capacity_report', return_value={'ok': False}), patch.object(pilot, 'invoke') as invoke:
-            with self.assertRaisesRegex(ValueError, '20GiB'):
+            with self.assertRaisesRegex(ValueError, '최소값'):
                 pilot.setup()
         invoke.assert_not_called()
 

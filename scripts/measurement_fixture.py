@@ -25,21 +25,24 @@ def settings(scene):
 
 def main():
     root = Path(sys.argv[sys.argv.index('--') + 1])
+    arguments = sys.argv[sys.argv.index('--') + 1:]
+    profile = json.loads(Path(arguments[1]).read_text(encoding='utf-8')) if len(arguments) > 1 else {
+        'frames': 8, 'samples': 2048, 'resolution': 256, 'threads': 3}
     root.mkdir(parents=True, exist_ok=False)
     bpy.ops.wm.read_factory_settings(use_empty=True)
     scene = bpy.context.scene
     scene.name = '선택 Scene'
-    scene.frame_start, scene.frame_end = 1, 8
+    scene.frame_start, scene.frame_end = 1, profile['frames']
     scene.render.engine = 'CYCLES'
     scene.cycles.device = 'CPU'
-    scene.cycles.samples = 2048
+    scene.cycles.samples = profile['samples']
     scene.cycles.use_adaptive_sampling = False
     scene.cycles.use_denoising = False
     scene.cycles.seed = 0
     scene.cycles.use_animated_seed = False
-    scene.render.resolution_x = scene.render.resolution_y = 256
+    scene.render.resolution_x = scene.render.resolution_y = profile['resolution']
     scene.render.resolution_percentage = 100
-    scene.render.threads_mode, scene.render.threads = 'FIXED', 3
+    scene.render.threads_mode, scene.render.threads = 'FIXED', profile['threads']
     scene.render.image_settings.file_format = 'PNG'
     scene.render.image_settings.color_mode = 'RGBA'
     scene.render.image_settings.color_depth = '8'
