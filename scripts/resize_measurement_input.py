@@ -1,0 +1,83 @@
+"""기존 입력을 열어 프레임 범위와 해상도만 바꾸고 보호 대상의 전후 상태를 비교한다."""
+
+import hashlib
+import json
+from pathlib import Path
+import sys
+
+import bpy
+
+from measurement_fixture import settings
+
+
+# 저장·재열기 과정에서 바뀌는 런타임 식별자는 씬 내용 비교에서 제외한다.
+RUNTIME = {'rna_type', 'id_data', 'original', 'session_uid', 'is_updated', 'is_updated_data',
+           'is_updated_transform', 'preview', 'users', 'is_runtime_data', 'is_evaluated',
+           'is_missing', 'is_loaded', 'has_data', 'is_dirty', 'bindcode'}
+
+
+def rna(value, ancestors=(), depth=0, expand_id=False):
+    if value is None or isinstance(value, (str, bool, int, float)):
+        return value
+    if isinstance(value, bpy.types.ID) and not expand_id:
+        return {'type': value.bl_rna.identifier, 'name': value.name_full}
+    if hasattr(value, 'bl_rna'):
+        identity = value.as_pointer()
+        if identity in ancestors or depth > 12:
+            return {'type': value.bl_rna.identifier, 'name': getattr(value, 'name', None)}
+        result = {}
+        for prop in value.bl_rna.properties:
+            name = prop.identifier
+            if name in RUNTIME:
+                continue
+            if isinstance(value, bpy.types.Scene) and name in {'frame_start', 'frame_end'}:
+                continue
+            if isinstance(value, bpy.types.RenderSettings) and name in {'resolution_x', 'resolution_y'}:
+                continue
+            result[name] = rna(getattr(value, name), (*ancestors, identity), depth + 1)
+        if isinstance(value, bpy.types.ID):
+            result['custom_properties'] = {key: rna(value[key]) for key in value.keys() if key != '_RNA_UI'}
+        return result
+    return [rna(item, ancestors, depth + 1) for item in value]
+
+
+def protected_snapshot():
+    result = {}
+    for name in ('scenes', 'objects', 'meshes', 'cameras', 'lights', 'materials', 'textures',
+                 'images', 'actions', 'armatures', 'node_groups', 'worlds', 'collections'):
+        result[name] = {item.name_full: rna(item, expand_id=True) for item in getattr(bpy.data, name)}
+    result['embedded_node_trees'] = {
+        f'{item.bl_rna.identifier}/{item.name_full}': rna(item.node_tree, expand_id=True)
+        for group in (bpy.data.materials, bpy.data.worlds, bpy.data.scenes) for item in group if item.node_tree}
+    return result
+
+
+def main():
+    source, destination = map(Path, sys.argv[sys.argv.index('--') + 1:])
+    bpy.ops.wm.open_mainfile(filepath=str(source / 'measurement.blend'), load_ui=False)
+    before = protected_snapshot()
+    old_settings = settings(bpy.data.scenes['선택 Scene'])
+    scene = bpy.data.scenes['선택 Scene']
+    scene.frame_start, scene.frame_end = 1, 2
+    scene.render.resolution_x = scene.render.resolution_y = 128
+    bpy.ops.wm.save_as_mainfile(filepath=str(destination / 'measurement.blend'), relative_remap=False)
+    bpy.ops.wm.open_mainfile(filepath=str(destination / 'measurement.blend'), load_ui=False)
+    after = protected_snapshot()
+    new_settings = settings(bpy.data.scenes['선택 Scene'])
+    for name, data in [('protected-before.json', before), ('protected-after.json', after),
+                       ('settings.json', new_settings), ('settings-before.json', old_settings)]:
+        (destination / name).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+    if before != after:
+        raise ValueError('허용한 프레임 범위와 해상도 외에 보호 대상의 상태가 달라졌습니다.')
+    expected = {**old_settings, 'frames': [1, 2], 'resolution': [128, 128]}
+    if new_settings != expected:
+        raise ValueError('프레임 범위와 해상도 이외의 렌더 설정이 달라졌습니다.')
+    for path in source.rglob('*'):
+        if path.is_file() and path.suffix != '.blend' and path.name != 'settings.json':
+            target = destination / path.relative_to(source)
+            if hashlib.sha256(path.read_bytes()).digest() != hashlib.sha256(target.read_bytes()).digest():
+                raise ValueError('입력에 포함된 텍스처 또는 부속 파일이 달라졌습니다.')
+
+
+if __name__ == '__main__':
+    main()
