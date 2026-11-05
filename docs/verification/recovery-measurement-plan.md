@@ -131,4 +131,4 @@ Python 3.11.9에서 테스트 8개 통과. 합성 행은 기존 감사 도구의
 
 ## GitHub Actions 사전 검증
 
-#86의 수동 workflow, 작은 runner 프로필 제안, 비용 확인과 실행/보관 절차는 [CI 사전 검증 기록](ci-measurement-86.md)을 따른다. 실제 CI 동일 버전 반복 실행은 아직 검증하지 않았다.
+#86의 수동 workflow, 승인된 작은 runner 프로필, 비용 확인과 실행/보관 절차는 [CI 사전 검증 기록](ci-measurement-86.md)을 따른다. 실제 CI 동일 버전 반복 실행은 아직 검증하지 않았다.

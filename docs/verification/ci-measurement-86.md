@@ -4,28 +4,26 @@
 
 2026-11-05에 최신 main `cbc0045`와 병합된 #87의 공통 도구를 기준으로 구현했다. #54 본 측정이나 성능 개선 완료를 뜻하지 않는다. 기준 버전과 비교 버전의 제품 소스를 각각 빌드하되 수집기, 입력 생성기, 분석기와 Compose 정의는 workflow를 실행한 커밋의 것을 함께 사용한다.
 
-**아직 실행 가능한 정책으로 확정하지 않았다.** 아래 프로필과 artifact 보관 조건은 사용자 확인을 기다리는 추천안이다. `scripts/measurement86.json`의 `status`는 `proposal-pending-user-confirmation`이며 빌드와 측정을 차단한다. 확인 후 승인 근거와 함께 `approved`로 변경해야 한다. 비용 확인도 별도로 필요하다. 확인 없이 이 값을 바꾸거나 실행하지 않는다.
+**작은 사전 검증 프로필과 보관 조건은 승인되었으며, 실제 Actions 실행은 보류 중이다.** [2026-11-05 승인 댓글](https://github.com/taejeongH/render-grid/issues/86#issuecomment-6652771017)에 따라 `scripts/measurement86.json`의 `status`를 `approved`로 변경하고 `approval`에 승인 근거를 기록했다. 첫 사전 검증은 A와 B에 같은 전체 SHA를 지정한다. 이 승인은 비용 확인이나 실제 실행 승인을 대신하지 않는다. #54 본 측정과 PR 병합은 승인 범위 밖이다.
 
 ## runner와 비용 확인
 
-[GitHub 공식 runner 사양](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)을 2026-11-05 확인했다. 비공개 저장소의 일반 `ubuntu-24.04` x64 runner는 2 CPU, 메모리 8 GB, SSD 14 GB로 안내되어 있다. SSD 전체가 여유 공간이라는 뜻은 아니다. 실제 OS 이미지 버전, CPU, 메모리, Docker 저장 위치의 여유, 도구와 이미지 식별자는 실행 자료에 기록한다. GitHub-hosted runner의 작업 제한은 [6시간](https://docs.github.com/en/actions/reference/limits)이며 이 workflow의 제안 상한은 45분이다. 물리 서버를 독점한다고 가정하지 않는다.
+[GitHub 공식 runner 사양](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)을 2026-11-05 확인했다. 비공개 저장소의 일반 `ubuntu-24.04` x64 runner는 2 CPU, 메모리 8 GB, SSD 14 GB로 안내되어 있다. SSD 전체가 여유 공간이라는 뜻은 아니다. 실제 OS 이미지 버전, CPU, 메모리, Docker 저장 위치의 여유, 도구와 이미지 식별자는 실행 자료에 기록한다. GitHub-hosted runner의 작업 제한은 [6시간](https://docs.github.com/en/actions/reference/limits)이며 이 workflow의 상한은 45분이다. 물리 서버를 독점한다고 가정하지 않는다.
 
 [공식 요금 문서](https://docs.github.com/en/billing/concepts/product-billing/github-actions)는 포함 연산 사용량을 월별 금액으로 안내한다. Free는 월 $12와 artifact 500 MB, Pro는 월 $18와 1 GB다. 표준 Linux 2 CPU의 안내 요율은 분당 $0.006이다. 계정의 실제 플랜이나 잔여량을 이 표로 추정하지 않는다. 저장소 공개 범위는 비공개로 확인했다. 현재 CLI 인증에서는 계정 plan이 null이고 사용량/예산 조회는 404 및 `user` scope 부족으로 실패했다. 인증 scope나 계정 설정을 변경하지 않았다.
 
-따라서 **실제 Actions 실행과 짧은 CI 렌더 검증은 보류**한다. 이 처리는 [이슈 댓글의 비용 지침](https://github.com/taejeongH/render-grid/issues/86#issuecomment-6652290948)을 따른다. 아래 항목을 소유자가 계정 Billing 화면에서 확인한 후에만 `cost_checked`를 선택한다.
+사용자는 이번 달 Actions를 사용하지 않았다고 밝혔다. 이 진술은 기존 artifact/Packages 저장량이나 추가 지출 차단 설정의 확인을 뜻하지 않는다. 따라서 **실제 Actions 실행과 짧은 CI 렌더 검증은 보류**한다. 이 처리는 [이슈 댓글의 비용 지침](https://github.com/taejeongH/render-grid/issues/86#issuecomment-6652290948)을 따른다. 아래 항목을 소유자가 계정 Billing 화면에서 확인한 후에만 `cost_checked`를 선택한다.
 
-- 월별 포함 사용량의 잔여 금액과 다른 작업의 사용량.
-- artifact/Packages 공유 저장량과 이미 누적된 저장 비용.
-- 추가 지출이 차단되는 계정 설정. 알림만 보내는 예산은 지출 차단 확인을 대신하지 않는다.
-- 이번 실행과 보관이 남은 포함량 안에 들어가는지 여부.
+- 추가 지출이 실제로 차단되는 계정 설정. 알림만 보내는 예산은 지출 차단 확인을 대신하지 않는다.
+- 남은 포함 연산 사용량과 artifact/Packages 공유 저장 여유. 이번 최대 45분 실행과 최대 512 MiB의 3일 보관이 그 안에 들어가는지 확인한다. 이미 누적된 저장 비용도 구분한다.
 
 `cost_checked`는 확인 기록을 요구하는 입력이며 GitHub의 결제 설정을 자동 검사하거나 변경하지 않는다. 기본값 false이면 runner 작업 자체를 시작하지 않는다. 유료 runner, 저장소 공개 전환, 유료 서비스, 원격 캐시는 사용하지 않는다.
 
 45분 실행 시 안내 요율 기준 연산 사용량은 최대 약 $0.27이다. artifact 512 MiB를 3일 보관하면 최대 36 GiB-hour 수준이며 다른 저장량과 합산된다. 저장 비용은 시간별 누적이므로 삭제가 이미 발생한 비용을 취소하지 않는다. 이 계산은 무료 실행 보장이나 지출 승인이 아니다.
 
-## 비교할 사전 검증안
+## 승인된 사전 검증 조건
 
-| 항목 | 추천안 | 대안과 이유 |
+| 항목 | 승인 조건 | 선택 이유와 남은 한계 |
 |---|---|---|
 | runner | 표준 ubuntu-24.04 x64 | self-hosted는 로컬 환경 영향과 별도 운영 책임이 있어 이번 초기안에서 제외 |
 | Worker 2개 | 각각 0.5 CPU / 1 GiB | 각각 1 CPU면 서버와 DB가 추가로 경쟁하므로 작은 초기안 우선 |
@@ -66,6 +64,8 @@ gh run download <실행-ID> --repo taejeongH/render-grid --name measurement86-<�
 - Node 게이트 테스트: `node --test scripts/test_measurement_gateway.mjs` — 7개 통과. 최초 샌드박스 실행은 루프백 통신 제한으로 실패했으며 로컬 통신을 허용해 재검증했다.
 - actionlint 1.7.12: `.github/workflows/measurement.yml` 문법 통과. 최초 검사에서 job env의 `runner` context 사용 오류를 발견해 step의 `GITHUB_ENV` 설정으로 수정했다.
 - 실제 Docker Compose `config --format json`: 서비스 5개의 CPU/메모리/swap과 사전 빌드 이미지 override가 프로필과 일치했다. 컨테이너는 기동하지 않았다.
-- 실제 Actions 실행, artifact 업로드/다운로드와 작은 입력의 Linux runner 렌더링은 미검증이다. 프로필 사용자 확인과 비용 상한 확인이 선행 조건이다. 제품 Java/웹 코드와 상태 정책을 변경하지 않아 해당 테스트를 다시 실행하지 않았다.
+- 실제 Actions 실행, artifact 업로드/다운로드와 작은 입력의 Linux runner 렌더링은 미검증이다. 프로필 승인은 반영했으며 비용 상한 확인이 남은 선행 조건이다. 제품 Java/웹 코드와 상태 정책을 변경하지 않아 해당 테스트를 다시 실행하지 않았다.
+
+승인 반영 후 Python 테스트 44개와 actionlint 검증을 다시 통과했다. 비용 미확인 차단 테스트는 승인된 실제 프로필을 읽고도 Docker 조회 전에 중단되는지 확인한다. workflow의 `cost_checked` 기본값 false와 작업 실행 조건은 유지했다. 실제 Actions는 실행하지 않았다.
 
 #86은 실제 CI 동일 버전 반복/편차와 artifact 수신까지 확인하기 전 완료로 닫지 않는다. #54 본 측정과 성능 합격 기준은 여전히 미확정이다.

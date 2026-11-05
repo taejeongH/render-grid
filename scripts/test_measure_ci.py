@@ -138,13 +138,9 @@ class CiMeasurementTest(unittest.TestCase):
         pilot.verify_outputs({'task': [{'id': index, 'frame_number': index, 'status': 'FAILED', 'retry_count': 0,
                                       'current_attempt_id': None} for index in (1, 2)], 'task_attempt': [], 'render_output': []}, self.root)
 
-    def test_missing_cost_confirmation_stops_before_docker(self):
-        profile = copy.deepcopy(self.profile)
-        profile['status'] = 'approved'
-        path = self.root / 'profile.json'
-        common.write(path, profile)
+    def test_approved_profile_without_cost_confirmation_stops_before_docker(self):
         args = argparse.Namespace(root=self.root / 'result', cost_checked=False)
-        with patch.object(ci, 'PROFILE', path), patch.object(common, 'discover_storage') as discover:
+        with patch.object(common, 'discover_storage') as discover:
             with self.assertRaisesRegex(ValueError, '지출'):
                 ci.run(args)
         discover.assert_not_called()

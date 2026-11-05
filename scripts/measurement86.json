@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
-  "status": "proposal-pending-user-confirmation",
+  "status": "approved",
+  "approval": "https://github.com/taejeongH/render-grid/issues/86#issuecomment-6652771017",
   "engine": {"cpus": 2, "memory_gib": 6},
   "resources": {
     "worker-1": {"cpus": 0.5, "memory_gib": 1},
