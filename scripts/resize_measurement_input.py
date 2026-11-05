@@ -47,9 +47,15 @@ def protected_snapshot():
     for name in ('scenes', 'objects', 'meshes', 'cameras', 'lights', 'materials', 'textures',
                  'images', 'actions', 'armatures', 'node_groups', 'worlds', 'collections'):
         result[name] = {item.name_full: rna(item, expand_id=True) for item in getattr(bpy.data, name)}
-    result['embedded_node_trees'] = {
-        f'{item.bl_rna.identifier}/{item.name_full}': rna(item.node_tree, expand_id=True)
-        for group in (bpy.data.materials, bpy.data.worlds, bpy.data.scenes) for item in group if item.node_tree}
+    result['embedded_node_trees'] = {}
+    for group in (bpy.data.materials, bpy.data.worlds, bpy.data.scenes):
+        for item in group:
+            for prop in item.bl_rna.properties:
+                if prop.type == 'POINTER':
+                    tree = getattr(item, prop.identifier)
+                    if isinstance(tree, bpy.types.NodeTree):
+                        key = f'{item.bl_rna.identifier}/{item.name_full}/{prop.identifier}'
+                        result['embedded_node_trees'][key] = rna(tree, expand_id=True)
     return result
 
 
