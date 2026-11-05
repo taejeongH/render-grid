@@ -22,7 +22,7 @@ def rna(value, ancestors=(), depth=0, expand_id=False):
         return value
     if isinstance(value, bpy.types.ID) and not expand_id:
         return {'type': value.bl_rna.identifier, 'name': value.name_full}
-    if hasattr(value, 'bl_rna'):
+    if hasattr(value, 'bl_rna') and hasattr(value, 'as_pointer'):
         identity = value.as_pointer()
         if identity in ancestors or depth > 12:
             return {'type': value.bl_rna.identifier, 'name': getattr(value, 'name', None)}
