@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "status": "approved_adaptive",
+  "base_approval": "https://github.com/taejeongH/render-grid/issues/54#issuecomment-6659027013",
+  "input_sha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+  "minimum_check_samples": 4,
+  "cv_percent_max": 10,
+  "mean_change_percent_max": 5,
+  "consecutive_passes": 2,
+  "maximum_samples": 10,
+  "session_rounds": [[1, 5], [6, 10]],
+  "warmup_jobs_per_session": 1,
+  "idle_seconds_per_session": 120
+}
