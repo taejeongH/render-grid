@@ -7,6 +7,7 @@ import sys
 
 import bpy
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from measurement_fixture import settings
 
 
