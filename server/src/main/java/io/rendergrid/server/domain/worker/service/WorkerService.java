@@ -64,6 +64,8 @@ public class WorkerService {
         // 식별자만 먼저 조회하고 Job → Worker 순서로 잠근 뒤 변경할 상태를 읽는다.
         Map<Long, Job> jobs = new HashMap<>();
         Set<Long> jobIds = new TreeSet<>(taskAttemptRepository.findCurrentActiveJobIdsByWorkerId(workerId));
+        List<TaskAttempt> pendingStops = taskAttemptRepository.findPendingStopsByWorkerId(workerId);
+        if (!pendingStops.isEmpty()) jobIds.addAll(taskAttemptRepository.findJobIds(pendingStops.stream().map(TaskAttempt::getId).toList()));
         if (!request.activeAttemptIds().isEmpty()) jobIds.addAll(taskAttemptRepository.findJobIds(request.activeAttemptIds()));
         for (Long jobId : jobIds) {
             jobRepository.findByIdForUpdate(jobId).ifPresent(job -> jobs.put(jobId, job));
@@ -74,6 +76,8 @@ public class WorkerService {
         List<HeartbeatResponse.RenewedLease> renewed = new ArrayList<>();
         List<Long> rejected = new ArrayList<>();
         List<Long> cancelled = new ArrayList<>();
+        // Task 완료 후에도 중단 확인이 없는 실행은 매 Heartbeat에서 다시 전달한다.
+        for (TaskAttempt attempt : taskAttemptRepository.findPendingStopsByWorkerId(workerId)) cancelled.add(attempt.getId());
         for (Long attemptId : request.activeAttemptIds()) {
             TaskAttempt attempt = taskAttemptRepository.findById(attemptId).orElse(null);
             Task task = attempt == null ? null : taskRepository.findById(attempt.getTaskId()).orElse(null);
@@ -89,7 +93,7 @@ public class WorkerService {
                 rejected.add(attemptId);
             }
             Job job = task == null ? null : jobs.get(task.getJobId());
-            if (owned && job != null && job.getStatus() == JobStatus.CANCELLING) { cancelled.add(attemptId); }
+            if (owned && job != null && job.getStatus() == JobStatus.CANCELLING && !cancelled.contains(attemptId)) { cancelled.add(attemptId); }
         }
         // 실행 종료와 보고 거부가 Heartbeat 사이에 발생해도 서버에 남은 취소 대상을 전달한다.
         List<TaskAttempt> currentAttempts = taskAttemptRepository.findCurrentActiveByWorkerId(workerId);
@@ -102,7 +106,8 @@ public class WorkerService {
                 cancelled.add(attempt.getId());
             }
         }
-        boolean hasCurrentAttempt = !currentAttempts.isEmpty() || !request.activeAttemptIds().isEmpty();
+        boolean hasCurrentAttempt = !currentAttempts.isEmpty() || !request.activeAttemptIds().isEmpty()
+                || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty();
         worker.recordHeartbeat(request.availableSlots(), request.cpuUsagePercent(), request.memoryAvailableBytes(), hasCurrentAttempt, now);
         return new HeartbeatResponse(renewed, rejected, cancelled);
     }

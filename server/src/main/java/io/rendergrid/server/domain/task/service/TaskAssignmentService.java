@@ -6,6 +6,7 @@ import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.output.service.RecoveryCredential;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
 import io.rendergrid.server.domain.task.entity.Task;
@@ -72,19 +73,22 @@ public class TaskAssignmentService {
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
         if (selectedTask == null || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
-                || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()) {
+                || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()
+                || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty()) {
             return Optional.empty();
         }
         Instant now = clock.instant();
         TaskAttempt attempt = taskAttemptRepository.save(new TaskAttempt(selectedTask.getId(), workerId,
                 selectedTask.getExecutionRound(), taskAttemptRepository.findMaxAttemptNumber(selectedTask.getId()) + 1,
                 AttemptStatus.ASSIGNED, now.plus(workerProperties.leaseDuration()), now, null, null, null, null));
+        String recoverySecret = RecoveryCredential.issue();
+        attempt.initializeRecovery(RecoveryCredential.hash(recoverySecret), RecoveryCredential.fingerprint(selectedJob, selectedTask));
         selectedTask.assign(attempt, now);
         worker.occupySlot();
         jobService.aggregateJobStatus(selectedJob.getId());
         return Optional.of(new ClaimTaskResponse(selectedTask.getId(), attempt.getId(), attempt.getLeaseExpiresAt(),
                 selectedJob.getProjectId(), selectedJob.getBlendFilePath(), selectedJob.getSceneName(),
-                selectedTask.getFrameNumber(), "CYCLES", "CPU"));
+                selectedTask.getFrameNumber(), "CYCLES", "CPU", recoverySecret, attempt.getInputFingerprint(), selectedTask.getExecutionRound()));
     }
 
     /**

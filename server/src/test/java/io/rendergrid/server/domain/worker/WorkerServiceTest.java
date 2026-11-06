@@ -51,6 +51,23 @@ class WorkerServiceTest {
 
     private HeartbeatResponse heartbeat() { return workerService.heartbeat(1, new HeartbeatRequest(0, 50.0, 400L, List.of(100L))); }
 
+    @Test void completedTaskStillRepeatsStopCommandAndBlocksIdleSlotUntilExplicitConfirmation() {
+        attempt.requestSupersededStop(NOW);
+        ReflectionTestUtils.setField(task, "status", TaskStatus.COMPLETED);
+        when(taskAttemptRepository.findCurrentActiveByWorkerId(1L)).thenReturn(List.of());
+        when(taskAttemptRepository.findPendingStopsByWorkerId(1L)).thenReturn(List.of(attempt));
+        for (int count = 0; count < 2; count++) {
+            var response = workerService.heartbeat(1, new HeartbeatRequest(1, null, null, List.of()));
+            assertEquals(List.of(100L), response.cancelAttemptIds());
+            assertEquals(0, worker.getAvailableSlots());
+            assertTrue(response.renewedLeases().isEmpty());
+        }
+        attempt.confirmStop(NOW);
+        when(taskAttemptRepository.findPendingStopsByWorkerId(1L)).thenReturn(List.of());
+        assertTrue(workerService.heartbeat(1, new HeartbeatRequest(1, null, null, List.of())).cancelAttemptIds().isEmpty());
+        assertEquals(1, worker.getAvailableSlots());
+    }
+
     @Test
     void renewsCurrentLeaseAndRecordsResourcesAfterJobAndWorkerLocks() {
         assertEquals(NOW.plusSeconds(60), heartbeat().renewedLeases().getFirst().leaseExpiresAt());

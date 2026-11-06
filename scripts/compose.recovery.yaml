@@ -2,7 +2,7 @@ services:
   gateway:
     image: rendergrid-issue55-web
     entrypoint: [node, /gateway.mjs]
-    volumes: ['./recovery_gateway.mjs:/gateway.mjs:ro']
+    volumes: ['./recovery_gateway.mjs:/gateway.mjs:ro', './claim_metadata.mjs:/claim_metadata.mjs:ro']
     ports: ['127.0.0.1:18056:8081']
   postgres:
     image: postgres:18.6

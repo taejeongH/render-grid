@@ -279,7 +279,11 @@ exec /opt/blender/blender "$@"
             request = urllib.request.Request(self.base + '/api/v1/internal/tasks/claim', data=json.dumps({'workerId': worker}).encode(), headers={'Authorization': 'Bearer ' + self.env['INTERNAL_API_TOKEN'], 'Content-Type': 'application/json'})
             with urllib.request.urlopen(request, timeout=30) as response:
                 payload = response.read()
-                return {'worker': worker, 'status': response.status, 'assignment': json.loads(payload) if payload else None}
+                assignment = json.loads(payload) if payload else None
+                if assignment is not None:
+                    # 복구 자격은 실행에 쓰지 않으며 원본 증거와 실패 진단에도 남기지 않는다.
+                    assignment.pop('recoverySecret', None)
+                return {'worker': worker, 'status': response.status, 'assignment': assignment}
         with ThreadPoolExecutor(max_workers=2) as executor:
             claims = list(executor.map(claim, workers))
         assert sorted(c['status'] for c in claims) == [200, 204], claims

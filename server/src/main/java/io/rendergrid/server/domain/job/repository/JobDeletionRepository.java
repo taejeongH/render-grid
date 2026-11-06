@@ -16,6 +16,13 @@ public class JobDeletionRepository {
         return jdbcTemplate.queryForObject("SELECT status FROM job WHERE id = ?", String.class, jobId);
     }
 
+    public boolean hasPendingStops(long jobId) {
+        return jdbcTemplate.queryForObject("""
+                SELECT count(*) FROM task_attempt a JOIN task t ON t.id = a.task_id
+                WHERE t.job_id = ? AND a.stop_requested_at IS NOT NULL AND a.stop_confirmed_at IS NULL
+                """, Long.class, jobId) > 0;
+    }
+
     /**
      * Job의 전체 실행 이력을 조회해 실패·취소된 Attempt 파일도 정리 대상으로 삼는다.
      */

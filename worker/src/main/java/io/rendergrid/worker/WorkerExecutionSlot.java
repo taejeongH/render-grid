@@ -18,6 +18,9 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         void cancel();
         // 같은 실행 큐에서 run 반환 뒤 호출해 중단 확인을 외부에 보고한다.
         default void confirmCancellation() throws Exception {}
+        // 실제 프로세스 종료가 확인되지 않으면 실패 반환 뒤에도 슬롯을 점유한다.
+        default boolean isStopped() { return true; }
+        default boolean hasPendingSubmission() { return false; }
     }
 
     private record ActiveExecution(long attemptId, Execution execution) {}
@@ -27,13 +30,19 @@ public final class WorkerExecutionSlot implements AutoCloseable {
     private Long confirmationAttemptId;
     private boolean cancellationRequested;
     private boolean closed;
+    private boolean recoveryPending;
+    public record Snapshot(List<Long> activeAttemptIds, int availableSlots) {}
+
+    synchronized void recoveryPending(boolean pending) { recoveryPending = pending; }
+    public synchronized int availableSlots() { return activeExecution == null && !recoveryPending ? 1 : 0; }
+    public synchronized Snapshot snapshot() { return new Snapshot(activeAttemptIds(), availableSlots()); }
 
     /**
      * 단일 슬롯에 Attempt를 먼저 등록한 뒤 전용 큐에서 실행한다.
      * 실행의 정리와 보고가 반환된 뒤 슬롯을 비우고 호출자에게 완료 또는 실패를 전달한다.
      */
     public synchronized CompletionStage<Void> submit(long attemptId, Execution execution) {
-        if (closed || activeExecution != null) { throw new IllegalStateException("Worker 실행 슬롯을 사용할 수 없습니다."); }
+        if (closed || activeExecution != null || recoveryPending) { throw new IllegalStateException("Worker 실행 슬롯을 사용할 수 없습니다."); }
         if (attemptId < 1 || execution == null) { throw new IllegalArgumentException("유효한 Attempt와 실행 작업이 필요합니다."); }
         activeExecution = new ActiveExecution(attemptId, execution);
         cancellationRequested = false;
@@ -45,7 +54,10 @@ public final class WorkerExecutionSlot implements AutoCloseable {
             } catch (Throwable failure) {
                 executionFailure = failure;
             } finally {
-                synchronized (this) { lastExecution = activeExecution; activeExecution = null; }
+                synchronized (this) {
+                    recoveryPending = recoveryPending || execution.hasPendingSubmission();
+                    if (execution.isStopped()) { lastExecution = activeExecution; activeExecution = null; }
+                }
             }
             if (executionFailure == null) { completion.complete(null); }
             else { completion.completeExceptionally(executionFailure); }
@@ -82,7 +94,7 @@ public final class WorkerExecutionSlot implements AutoCloseable {
 
     /**
      * 활성 실행 또는 마지막 실행의 취소 확인을 렌더 큐 뒤에 예약해 실행 종료와 순서를 보장한다.
-     * 확인 대상은 전송 전에 기억하므로 현재 구현은 확인 전송 실패를 자동 재시도하지 않는다.
+     * 전송 실패 시 대상 표시를 해제해 다음 Heartbeat의 반복 명령으로 다시 확인할 수 있다.
      */
     public void cancelAndConfirm(long attemptId) {
         ActiveExecution target;
@@ -96,8 +108,15 @@ public final class WorkerExecutionSlot implements AutoCloseable {
         synchronized (this) { confirmationAttemptId = attemptId; }
         // 실행 종료 뒤 확인하므로 시작 전 취소와 실행 종료 직후 도착한 응답도 처리한다.
         executor.execute(() -> {
-            try { target.execution().confirmCancellation(); }
+            try {
+                if (!target.execution().isStopped()) throw new IllegalStateException("실행 종료가 확인되지 않아 중단 확인을 보낼 수 없습니다.");
+                target.execution().confirmCancellation();
+                synchronized (this) {
+                    if (activeExecution == target) { lastExecution = target; activeExecution = null; }
+                }
+            }
             catch (Exception failure) {
+                synchronized (this) { confirmationAttemptId = null; }
                 if (failure instanceof InterruptedException) Thread.currentThread().interrupt();
                 Logger.getLogger(WorkerExecutionSlot.class.getName())
                         .log(Level.WARNING, "취소 확인 보고에 실패했습니다.", failure);

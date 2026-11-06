@@ -11,6 +11,46 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
+    @Column(name = "recovery_secret_hash")
+    private String recoverySecretHash;
+    @Column(name = "input_fingerprint")
+    private String inputFingerprint;
+    @Column(name = "stop_requested_at")
+    private Instant stopRequestedAt;
+    @Column(name = "stop_confirmed_at")
+    private Instant stopConfirmedAt;
+    @Column(name = "stop_reason")
+    private String stopReason;
+    @Column(name = "execution_stopped_at")
+    private Instant executionStoppedAt;
+
+    public void initializeRecovery(String secretHash, String fingerprint) {
+        if (recoverySecretHash != null) throw new IllegalStateException("복구 자격은 다시 발급할 수 없습니다.");
+        recoverySecretHash = secretHash;
+        inputFingerprint = fingerprint;
+    }
+
+    /** 결과 채택 뒤 실행 권한을 종료하며 실제 프로세스 종료 확인은 별도로 기록한다. */
+    public void requestSupersededStop(Instant now) {
+        if (stopRequestedAt != null || !isActive() && status != AttemptStatus.EXPIRED) return;
+        if (isActive()) expire(now);
+        stopReason = "RESULT_SUPERSEDED";
+        stopRequestedAt = now;
+        if (executionStoppedAt != null) stopConfirmedAt = now;
+    }
+
+    public boolean isStopPending() { return stopRequestedAt != null && stopConfirmedAt == null; }
+
+    public void confirmStop(Instant now) {
+        if (stopRequestedAt == null) throw new IllegalStateException("중단 요청이 없는 실행입니다.");
+        if (stopConfirmedAt == null) stopConfirmedAt = now;
+        recordPhysicalStop(now);
+    }
+
+    public void recordPhysicalStop(Instant now) {
+        if (executionStoppedAt == null) executionStoppedAt = now;
+        if (stopRequestedAt != null && stopConfirmedAt == null) stopConfirmedAt = now;
+    }
     /**
      * 활성 실행을 실패로 종료하고 수락한 실패 원인과 종료 시각을 기록한다.
      */

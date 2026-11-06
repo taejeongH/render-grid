@@ -11,6 +11,15 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task")
 public class Task {
+    /** 서버의 별도 후보 심사 후 결과만 채택하며 이전 실행 권한이나 참조는 부활시키지 않는다. */
+    public void adoptResult(Instant now) {
+        if (status != TaskStatus.PENDING && status != TaskStatus.RUNNING && status != TaskStatus.FAILED) {
+            throw new IllegalStateException("결과 후보를 채택할 수 없는 Task 상태입니다.");
+        }
+        status = TaskStatus.COMPLETED;
+        retryAvailableAt = null;
+        updatedAt = now;
+    }
     @Column(name = "retry_available_at")
     private Instant retryAvailableAt;
 

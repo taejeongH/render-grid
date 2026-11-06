@@ -1,5 +1,6 @@
 // 실제 Worker 요청의 지연과 통신 단절만 주입한다. 인증 헤더와 본문은 기록하지 않는다.
 import http from 'node:http';
+import { claimMetadata } from './claim_metadata.mjs';
 
 let control = {};
 const pending = [];
@@ -16,8 +17,9 @@ function forward(request, response, body) {
       const payload = Buffer.concat(chunks);
       if (request.url.endsWith('/tasks/claim') && result.statusCode === 200) {
         const claim = JSON.parse(payload);
-        claims.set(claim.attemptId, claim);
-        record('claim', { ...claim, workerId: JSON.parse(body).workerId });
+        const metadata = claimMetadata(claim);
+        claims.set(claim.attemptId, metadata);
+        record('claim', { ...metadata, workerId: JSON.parse(body).workerId });
       }
       if (/\/attempts\//.test(request.url)) record('response', { path: request.url, status: result.statusCode });
       response.writeHead(result.statusCode, result.headers);

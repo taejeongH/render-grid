@@ -17,6 +17,7 @@ public final class WorkerApplication {
      */
     public static void main(String[] args) throws Exception {
         WorkerConfiguration workerConfiguration = WorkerConfiguration.fromEnvironment(System.getenv());
+        SubmissionConfiguration submissionConfiguration = SubmissionConfiguration.fromEnvironment(System.getenv());
         CountDownLatch stop = new CountDownLatch(1);
         CountDownLatch stopped = new CountDownLatch(1);
         Runtime.getRuntime().addShutdownHook(new Thread(() -> {
@@ -39,18 +40,39 @@ public final class WorkerApplication {
                 if (total > 0) { memoryBytes = total; }
             }
             long workerId = workerApiClient.register(Runtime.getRuntime().availableProcessors(), memoryBytes);
+            SubmissionRecovery submissionRecovery = new SubmissionRecovery(workerConfiguration.workDirectory(), workerApiClient,
+                    submissionConfiguration);
             try (WorkerHeartbeat workerHeartbeat = new WorkerHeartbeat(workerApiClient, workerExecutionSlot, workerId, workerConfiguration.heartbeatInterval())) {
                 System.out.printf("Worker 등록 완료. ID=%d 이름=%s%n", workerId, workerConfiguration.name());
+                long recoveredGeneration = -1;
+                boolean recovered = false;
                 while (stop.getCount() != 0) {
                     if (workerExecutionSlot.activeAttemptIds().isEmpty()) {
                         try {
+                            long generation = workerHeartbeat.connectionGeneration();
+                            if (generation > 0 && generation != recoveredGeneration) {
+                                recoveredGeneration = generation;
+                                workerExecutionSlot.recoveryPending(true);
+                                recovered = submissionRecovery.recover();
+                                workerExecutionSlot.recoveryPending(!recovered);
+                            }
+                            if (!recovered || workerExecutionSlot.availableSlots() == 0 || submissionRecovery.underPressure()) {
+                                stop.await(workerConfiguration.heartbeatInterval().toMillis(), TimeUnit.MILLISECONDS);
+                                continue;
+                            }
                             AssignedTask assignedTask = workerApiClient.claim(workerId);
                             if (assignedTask != null) {
                                 workerExecutionSlot.submit(assignedTask.attemptId(),
-                                        new BlenderExecution(workerConfiguration, workerApiClient, assignedTask, workerId))
+                                        new BlenderExecution(workerConfiguration, workerApiClient, assignedTask, workerId, submissionRecovery))
                                         .whenComplete((ignored, failure) -> {
                                             if (failure != null) Logger.getLogger(WorkerApplication.class.getName())
                                                     .log(Level.SEVERE, "렌더링 실행 또는 보고에 실패했습니다.", failure);
+                                            try {
+                                                if (submissionRecovery.hasPendingResults()) workerExecutionSlot.recoveryPending(true);
+                                            } catch (IOException journalFailure) {
+                                                workerExecutionSlot.recoveryPending(true);
+                                                Logger.getLogger(WorkerApplication.class.getName()).log(Level.SEVERE, "제출 보관 상태를 확인하지 못해 신규 claim을 중단합니다.", journalFailure);
+                                            }
                                         });
                             }
                         } catch (IOException | RuntimeException failure) {

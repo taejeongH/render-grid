@@ -45,6 +45,11 @@ import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
 import io.rendergrid.server.domain.output.service.OutputService;
+import io.rendergrid.server.domain.output.service.ResultCandidateService;
+import io.rendergrid.server.domain.output.dto.ResultCandidateRequest;
+import io.rendergrid.server.domain.job.service.JobDeletionService;
+import java.security.MessageDigest;
+import java.util.HexFormat;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.domain.output.service.OutputValidator;
 import io.rendergrid.server.common.config.RenderGridProperties;
@@ -81,6 +86,58 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
+    @Test void candidateAndReplacementCompletionRaceKeepsOneOutputAndTracksStopUntilConfirmation() throws Exception {
+        Job job = pendingJob(1);
+        long oldWorkerId = readyWorker();
+        TaskAssignmentService assignment = repository(TaskAssignmentService.class);
+        ClaimTaskResponse old = assignment.claim(oldWorkerId).orElseThrow();
+        assertNotNull(old.recoverySecret());
+        assertFalse(old.toString().contains(old.recoverySecret()));
+        assertTrue(assignment.claim(oldWorkerId).isEmpty());
+        assignment.start(old.attemptId(), oldWorkerId);
+        JdbcTemplate jdbc = context.getBean(JdbcTemplate.class);
+        jdbc.update("UPDATE task_attempt SET status = 'EXPIRED', lease_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = ?", old.attemptId());
+        jdbc.update("UPDATE task SET status = 'PENDING' WHERE id = ?", old.taskId());
+        long newWorkerId = readyWorker();
+        ClaimTaskResponse replacement = assignment.claim(newWorkerId).orElseThrow();
+        assignment.start(replacement.attemptId(), newWorkerId);
+        byte[] bytes = png();
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        ResultCandidateRequest request = new ResultCandidateRequest(old.inputFingerprint(), old.executionRound(), "PNG", bytes.length, hash);
+        ResultCandidateService candidates = repository(ResultCandidateService.class);
+        candidates.confirmStopped(old.attemptId(), old.recoverySecret());
+        candidates.upload(old.attemptId(), old.recoverySecret(), request, new ByteArrayInputStream(bytes));
+        repository(OutputService.class).upload(replacement.attemptId(), newWorkerId, new ByteArrayInputStream(bytes));
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            Future<String> adopted = executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                return candidates.adopt(old.attemptId(), old.recoverySecret(), request).status();
+            });
+            Future<Boolean> completed = executor.submit(() -> {
+                assertTrue(go.await(5, TimeUnit.SECONDS));
+                try { repository(OutputService.class).complete(replacement.attemptId(), newWorkerId, new CompleteOutputRequest("PNG")); return true; }
+                catch (BusinessException failure) { assertEquals("TASK_OWNERSHIP_INVALID", failure.getErrorCode().getCode()); return false; }
+            });
+            go.countDown();
+            boolean newWon = completed.get(10, TimeUnit.SECONDS);
+            assertEquals(newWon ? "ALREADY_COMPLETED" : "ACCEPTED", adopted.get(10, TimeUnit.SECONDS));
+            assertEquals(1, repository(RenderOutputRepository.class).count());
+            assertEquals(newWon ? replacement.attemptId() : old.attemptId(), repository(RenderOutputRepository.class).findByTaskId(old.taskId()).orElseThrow().getAttemptId());
+            assertEquals(TaskStatus.COMPLETED, repository(TaskRepository.class).findById(old.taskId()).orElseThrow().getStatus());
+            assertEquals(JobStatus.COMPLETED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+            if (!newWon) {
+                var response = repository(WorkerService.class).heartbeat(newWorkerId, new HeartbeatRequest(1, null, null, List.of()));
+                assertEquals(List.of(replacement.attemptId()), response.cancelAttemptIds());
+                assertEquals(0, repository(WorkerRepository.class).findById(newWorkerId).orElseThrow().getAvailableSlots());
+                var refused = assertThrows(BusinessException.class, () -> repository(JobDeletionService.class).delete(job.getId()));
+                assertEquals("JOB_EXECUTION_STOP_PENDING", refused.getErrorCode().getCode());
+                repository(TaskCancellationService.class).confirm(replacement.attemptId(), newWorkerId);
+                assertNotNull(repository(TaskAttemptRepository.class).findById(replacement.attemptId()).orElseThrow().getStopConfirmedAt());
+                assertEquals("ACCEPTED", candidates.adopt(old.attemptId(), old.recoverySecret(), request).status());
+            }
+        }
+    }
     @Test
     void completionAndFailureRaceAcceptsOneTransitionAndNeverInvalidatesCommittedOutput() throws Exception {
         pendingJob(1);

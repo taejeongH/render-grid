@@ -10,6 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.ExecutionException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.zip.ZipException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -23,12 +26,23 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
     private Process process;
     private Thread executionThread;
     private InputStream projectDownload;
+    private final SubmissionRecovery submissionRecovery;
+    private ResultJournal.Entry journalEntry;
+    private volatile boolean submissionConfirmed;
+    private volatile boolean successfulRenderResult;
+    private List<ProcessHandle> processHandles = List.of();
 
     BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask, long workerId) {
+        this(workerConfiguration, workerApiClient, assignedTask, workerId, null);
+    }
+
+    BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask,
+                     long workerId, SubmissionRecovery submissionRecovery) {
         this.workerConfiguration = workerConfiguration;
         this.workerApiClient = workerApiClient;
         this.assignedTask = assignedTask;
         this.workerId = workerId;
+        this.submissionRecovery = submissionRecovery;
     }
 
     /**
@@ -52,7 +66,10 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         String phase = "PROJECT_PREPARATION_FAILED";
         try {
             synchronized (this) { if (cancelled) throw new InterruptedException("렌더링 시작 전에 취소되었습니다."); }
-            directory = Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-");
+            directory = submissionRecovery == null
+                    ? Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-")
+                    : submissionRecovery.journal().createDirectory(assignedTask.attemptId());
+            if (submissionRecovery != null) journalEntry = submissionRecovery.journal().prepare(assignedTask, workerId, directory);
             log = Files.createFile(directory.resolve("blender.log"));
             Path archive = directory.resolve("archive.zip");
             try (InputStream input = workerApiClient.openProject(assignedTask.projectId());
@@ -83,11 +100,14 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             }
             synchronized (this) {
                 if (cancelled) throw new InterruptedException("Blender 실행이 취소되었습니다.");
+                // 프로세스 생성 직전 의도를 기록한다. 생성 후 PID 기록 전 중단되면 종료를 추정하지 않는다.
+                if (journalEntry != null) journalEntry = submissionRecovery.journal().launch(journalEntry, null);
                 process = new ProcessBuilder(workerConfiguration.blenderExecutable(), "--background", "--factory-startup",
                         "--disable-autoexec", "--python-exit-code", "20", "--python", script.toString(), "--",
                         blendFile.toString(), projectRoot.toString(), assignedTask.sceneName(), Integer.toString(assignedTask.frameNumber()),
                         output.toString(), result.toString()).directory(directory.toFile()).redirectErrorStream(true)
                         .redirectOutput(ProcessBuilder.Redirect.appendTo(log.toFile())).start();
+                if (journalEntry != null) journalEntry = submissionRecovery.journal().launch(journalEntry, process);
             }
             phase = "RENDER_ERROR";
             exitCode = process.waitFor();
@@ -119,7 +139,14 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         } finally {
             // 부모 프로세스 종료를 확인한 뒤 보고를 마치고 반환한다. 자식 종료 대기는 별도로 하지 않는다.
             Process active;
-            synchronized (this) { active = process; executionThread = null; }
+            synchronized (this) {
+                active = process;
+                if (active != null) {
+                    var handles = new ArrayList<>(active.descendants().toList());
+                    handles.add(active.toHandle());
+                    processHandles = List.copyOf(handles);
+                }
+            }
             if (active != null && active.isAlive()) {
                 active.descendants().forEach(ProcessHandle::destroyForcibly);
                 active.destroyForcibly();
@@ -130,11 +157,30 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                 }
                 exitCode = active.exitValue();
             }
+            // 자식 프로세스도 실제 종료를 확인한 뒤에만 슬롯을 반환한다.
+            for (ProcessHandle handle : processHandles) {
+                if (handle.isAlive()) handle.destroyForcibly();
+                boolean stopped = false;
+                while (!stopped) {
+                    try { handle.onExit().get(); stopped = true; }
+                    catch (InterruptedException failure) { interrupted = true; }
+                    catch (ExecutionException failure) { throw new IOException("Blender 하위 프로세스 종료 확인에 실패했습니다.", failure); }
+                }
+            }
         }
         ExecutionReport report = new ExecutionReport(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), exitCode,
                 reason, message == null ? null : message.substring(0, Math.min(message.length(), 16384)));
         // 보고 실패 시 원인과 로컬 결과를 보존한다. 실패 전이는 관측 정보·로그 전송 후 요청한다.
         Exception reportingFailure = null;
+        // 진단 보고보다 먼저 성공 파일을 게시해 로그 전송 중 재시작되어도 재발견한다.
+        if (submissionRecovery != null && journalEntry != null && executionFailure == null && reason == null
+                && Integer.valueOf(0).equals(exitCode) && !interrupted) {
+            successfulRenderResult = true;
+            try {
+                journalEntry = submissionRecovery.journal().ready(journalEntry,
+                        Files.isRegularFile(directory.resolve("output/result.png")) ? "PNG" : "EXR");
+            } catch (IOException failure) { reportingFailure = failure; }
+        }
         try { if (directory != null) Files.writeString(directory.resolve("report.json"), JsonMapper.builder().build().writeValueAsString(report)); }
         catch (IOException failure) { reportingFailure = failure; }
         try { if (log != null) workerApiClient.uploadLog(assignedTask.attemptId(), workerId, log); }
@@ -161,13 +207,30 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                 Path png = directory.resolve("output/result.png");
                 boolean isPng = Files.isRegularFile(png);
                 Path output = isPng ? png : directory.resolve("output/result.exr");
-                workerApiClient.uploadOutput(assignedTask.attemptId(), workerId, output);
-                workerApiClient.complete(assignedTask.attemptId(), workerId, isPng ? "PNG" : "EXR");
+                if (submissionRecovery == null) {
+                    workerApiClient.uploadOutput(assignedTask.attemptId(), workerId, output);
+                    workerApiClient.complete(assignedTask.attemptId(), workerId, isPng ? "PNG" : "EXR");
+                } else {
+                    if (!"PENDING".equals(journalEntry.phase())) throw new IOException("결과 복구 기록이 게시되지 않았습니다.");
+                    submissionRecovery.submit(journalEntry, this::isCancelled);
+                    submissionConfirmed = true;
+                }
             } catch (Exception failure) {
                 if (reportingFailure == null) reportingFailure = failure;
                 else reportingFailure.addSuppressed(failure);
             }
         }
+        if (submissionRecovery != null && journalEntry != null && !"PENDING".equals(journalEntry.phase()) && isStopped()) {
+            try {
+                journalEntry = submissionRecovery.journal().stopped(journalEntry);
+                workerApiClient.stopped(journalEntry);
+                journalEntry = submissionRecovery.journal().confirmedStop(journalEntry);
+            } catch (Exception failure) {
+                if (reportingFailure == null) reportingFailure = failure;
+                else reportingFailure.addSuppressed(failure);
+            }
+        }
+        synchronized (this) { executionThread = null; }
         if (interrupted) Thread.currentThread().interrupt();
         if (executionFailure != null) {
             if (reportingFailure != null) executionFailure.addSuppressed(reportingFailure);
@@ -190,6 +253,14 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
      * Heartbeat 스레드가 요청한 취소를 렌더·보고 스레드가 같은 동기화 경계에서 확인한다.
      */
     private synchronized boolean isCancelled() { return cancelled; }
+
+    @Override public synchronized boolean isStopped() {
+        return (process == null || !process.isAlive()) && processHandles.stream().noneMatch(ProcessHandle::isAlive);
+    }
+
+    @Override public boolean hasPendingSubmission() {
+        return submissionRecovery != null && successfulRenderResult && !submissionConfirmed;
+    }
 
     /**
      * 실행 큐에서 run 종료 후 실제 부모 프로세스가 살아 있지 않은지 확인하고 중단을 보고한다.

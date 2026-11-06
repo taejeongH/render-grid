@@ -69,7 +69,12 @@ public class TaskCancellationService {
         Job job = jobRepository.findByIdForUpdate(jobIds.getFirst()).orElseThrow(this::invalidOwnership);
         TaskAttempt attempt = taskAttemptRepository.findById(attemptId).orElseThrow(this::invalidOwnership);
         Task task = taskRepository.findById(attempt.getTaskId()).orElseThrow(this::invalidOwnership);
-        if (!attempt.getWorkerId().equals(workerId) || !Long.valueOf(attemptId).equals(task.getCurrentAttemptId())) {
+        if (!attempt.getWorkerId().equals(workerId)) throw invalidOwnership();
+        if (attempt.getStopRequestedAt() != null) {
+            attempt.confirmStop(clock.instant());
+            return;
+        }
+        if (!Long.valueOf(attemptId).equals(task.getCurrentAttemptId())) {
             throw invalidOwnership();
         }
         if ((attempt.getStatus() == AttemptStatus.CANCELLED || attempt.getStatus() == AttemptStatus.EXPIRED)
