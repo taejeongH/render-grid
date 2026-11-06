@@ -1,0 +1,67 @@
+[
+  {
+    "path": "original-plan.json",
+    "bytes": 5454,
+    "sha256": "4ee09f2acb703ccc63153bbcff27af0448497da4d209c78ae94db066e5c977a3"
+  },
+  {
+    "path": "original-versions.json",
+    "bytes": 3513,
+    "sha256": "851f58a07b87b9b7e99f4c627c5c6a3618c6caa55948ccd232352a2c2ac8023f"
+  },
+  {
+    "path": "product-images.json",
+    "bytes": 1621,
+    "sha256": "1462eb5b64e1514ffed68f8f63a5331e752e274e2c18f79ff2a453b0d30f2cb6"
+  },
+  {
+    "path": "build-before-server.log",
+    "bytes": 5478,
+    "sha256": "7a45fb7595d0bc1bd05e778bebd82d28a220ea7b813d844067f27cd72aefb834"
+  },
+  {
+    "path": "build-before-worker.log",
+    "bytes": 3586,
+    "sha256": "a90c515503694b7d1cccf01450034053b83a59b2280eb5eafb26ccc366ada6a3"
+  },
+  {
+    "path": "build-after-server.log",
+    "bytes": 5655,
+    "sha256": "f6c08719f3d57c182ace632d758285acb8f2b20f90ce27802412976e25a08e5f"
+  },
+  {
+    "path": "build-after-worker.log",
+    "bytes": 3583,
+    "sha256": "deb528936eb1953f80fadeac5fecefa45e69ee5bf63ce7d215f63afd8e8c121d"
+  },
+  {
+    "path": "runtime-before.log",
+    "bytes": 1020,
+    "sha256": "f0e68dbc241e213b35fb7fdbd63c3dc06a2b803b555e1b701f0e9c98c12a6800"
+  },
+  {
+    "path": "runtime-after.log",
+    "bytes": 1020,
+    "sha256": "b9edc250a3a05b72030124ede385ff3b6e175186d298cb7ec0913833f5289456"
+  },
+  {
+    "path": "Dockerfile.measurement93",
+    "bytes": 1014,
+    "sha256": "cd8bafeded1df675a2bd2db7731162d55755792e3b1f8e1c6dd52759e03e5d03"
+  },
+  {
+    "path": "tests.json",
+    "bytes": 87,
+    "sha256": "03c29f515481436c347d90a16469cd3088e1bb3bef068f3883d32e53f71e0f41"
+  },
+  {
+    "path": "tests.log",
+    "bytes": 3126,
+    "sha256": "b901976039a8e34a958bf7d2ff69d178ed09faeeb2418b3e8597d52ed78e73b4"
+  },
+  {
+    "path": "gateway-tests.log",
+    "bytes": 1978,
+    "sha256": "2873b60151ba9e272c706cbee1b20be17a1f0bd816a81460afd051dec48f800e"
+  }
+]

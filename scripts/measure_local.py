@@ -173,6 +173,13 @@ def recovery_intervals(snapshot, samples):
                           and row['execution_round'] == old['execution_round']
                           and row['attempt_number'] == old['attempt_number'] + 1), None)
         reservation = reservations.get(old['id'])
+        if old.get('stop_reason') == 'RESULT_SUPERSEDED' and old.get('stop_requested_at') == old['finished_at']:
+            # 채택에 따른 실행 권한 종료를 Lease 만료 후 회수 시간으로 계산하지 않는다.
+            result.append({'attempt_id': old['id'], 'L': old['lease_expires_at'], 'R': old['finished_at'],
+                           'B': None, 'A': successor['assigned_at'] if successor else None,
+                           'expiry_to_recovery_seconds': None, 'backoff_seconds': None, 'post_backoff_seconds': None,
+                           'not_applicable_reason': 'RESULT_SUPERSEDED'})
+            continue
         result.append({'attempt_id': old['id'], 'L': old['lease_expires_at'], 'R': old['finished_at'],
                        'B': reservation, 'A': successor['assigned_at'] if successor else None,
                        'expiry_to_recovery_seconds': gap(old['lease_expires_at'], old['finished_at']),
@@ -290,7 +297,11 @@ def audit_snapshot(snapshot):
         require(len(outputs) == (1 if task['status'] == 'COMPLETED' else 0), 'Task와 확정 결과 수가 일치하지 않습니다.')
         if outputs:
             owner = next((row for row in attempts if row['id'] == outputs[0]['attempt_id']), None)
-            require(owner is not None and owner['id'] == task['current_attempt_id'] and owner['status'] == 'COMPLETED', '확정 결과 소유권이 일치하지 않습니다.')
+            ordinary = owner is not None and owner['id'] == task['current_attempt_id'] and owner['status'] == 'COMPLETED'
+            adopted = (owner is not None and not active and outputs[0].get('adopted_at') is not None
+                       and owner['execution_round'] == task['execution_round'] and owner['started_at'] is not None
+                       and outputs[0].get('sha256') is not None)
+            require(ordinary or adopted, '확정 결과 소유권 또는 채택 근거가 일치하지 않습니다.')
 
 
 def recovery_detection(directory, result):
@@ -442,8 +453,11 @@ class Pilot:
         sql = 'SELECT json_build_object(' + ','.join(
             f"'{table}',(SELECT coalesce(json_agg(x),'[]') FROM (SELECT * FROM {table} WHERE {where} ORDER BY id) x)"
             for table, where in filters.items()) + ');'
-        return json.loads(self.invoke('docker', 'exec', '-i', self.container('postgres'), 'psql', '-XqAt',
-                                     '-v', 'ON_ERROR_STOP=1', '-U', 'rendergrid', '-d', 'rendergrid', input=sql))
+        snapshot = json.loads(self.invoke('docker', 'exec', '-i', self.container('postgres'), 'psql', '-XqAt',
+                                         '-v', 'ON_ERROR_STOP=1', '-U', 'rendergrid', '-d', 'rendergrid', input=sql))
+        for attempt in snapshot['task_attempt']:
+            attempt.pop('recovery_secret_hash', None)
+        return snapshot
 
     def setup(self):
         self.check_budget()
@@ -591,6 +605,11 @@ class Pilot:
         require(not state['running'] and state['exit'] == 137, '강제 종료를 확인하지 못했습니다.')
         events.append({'event': 'kill_confirmed', 'service': service, 'at': now(), 'monotonic_seconds': time.monotonic()})
 
+    def render_log(self, attempt_id):
+        path = f'/data/work/attempt-{attempt_id}-*/blender.log'
+        return self.invoke('docker', 'exec', self.container('worker-1'), 'sh', '-c',
+                           f'for f in {path}; do if [ -f "$f" ]; then cat "$f"; fi; done')
+
     def run_one(self, index, condition):
         self.check_budget()
         self.wait(self.ready_workers)
@@ -628,9 +647,7 @@ class Pilot:
                         target = running[0]
                     if target and render_seen is None:
                         # API 시작 보고가 아닌 해당 Attempt 원본 로그의 렌더 진입 문구를 읽는다.
-                        path = f'/data/work/attempt-{target["id"]}-*/blender.log'
-                        log = self.invoke('docker', 'exec', self.container('worker-1'), 'sh', '-c',
-                                           f'for f in {path}; do if [ -f "$f" ]; then cat "$f"; fi; done')
+                        log = self.render_log(target['id'])
                         if 'RenderGrid: CYCLES CPU' in log:
                             render_seen = time.monotonic()
                             (directory / 'render-entry.log').write_text(log, encoding='utf-8')
@@ -712,7 +729,6 @@ class Pilot:
             if not outputs:
                 continue
             output = outputs[0]
-            require(output['attempt_id'] == task['current_attempt_id'], '현재 Attempt와 결과 소유권이 다릅니다.')
             path = Path(output['storage_path'])
             require(not path.is_absolute() and '..' not in path.parts, '보관 결과 경로가 유효하지 않습니다.')
             payload = self.request(self.base, f'/api/v1/jobs/{self.current_job}/outputs/{task["frame_number"]}/download')
@@ -720,6 +736,7 @@ class Pilot:
             sha = hashlib.sha256(payload).hexdigest()
             server_sha = self.invoke('docker', 'exec', self.container('server'), 'sha256sum', '/data/outputs/' + output['storage_path']).split()[0]
             require(sha == server_sha, '서버 원본과 다운로드 해시가 다릅니다.')
+            require(output.get('sha256') is None or output['sha256'] == sha, 'DB에 기록한 결과 해시가 파일과 다릅니다.')
             (directory / f'frame-{task["frame_number"]}.png').write_bytes(payload)
             rows.append({'task_id': task['id'], 'attempt_id': output['attempt_id'], 'sha256': sha, 'bytes': len(payload)})
         return rows

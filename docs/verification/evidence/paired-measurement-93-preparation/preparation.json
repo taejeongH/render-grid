@@ -1,0 +1,62 @@
+{
+  "actual_warmups": 0,
+  "root_created_at": "2026-11-06T08:07:22.4991712Z",
+  "original_collector_sha": "ce4f9712668ba249a3565526749e3a919b1a9939",
+  "limits": {
+    "minimum_free_bytes": 21474836480,
+    "job_seconds": 600,
+    "raw_bytes": 5368709120,
+    "session_seconds": 3600
+  },
+  "maximum_warmup_jobs": 10,
+  "session_rounds": [
+    [
+      1,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      9,
+      10
+    ]
+  ],
+  "e_free_gib": 103.4913558959961,
+  "maximum_main_jobs": 80,
+  "node_tests": {
+    "failed": 0,
+    "passed": 8
+  },
+  "minimum_main_jobs": 40,
+  "actual_jobs": 0,
+  "approval": "https://github.com/taejeongH/render-grid/issues/93#issuecomment-6680157320",
+  "recorded_at": "2026-11-06T08:27:46.6126641Z",
+  "runtime": {
+    "node": "22.19.0",
+    "java": "Temurin 21.0.13+9",
+    "blender": "5.2.3 LTS",
+    "postgres": "18.6"
+  },
+  "python_tests": {
+    "tests": 63,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 1,
+    "passed": 62
+  },
+  "original_plan_sha256": "4ee09f2acb703ccc63153bbcff27af0448497da4d209c78ae94db066e5c977a3",
+  "input_sha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+  "c_free_gib": 26.13892364501953,
+  "status": "awaiting_switch_confirmation",
+  "source_root": "data/measurement93-paired-20261106"
+}
