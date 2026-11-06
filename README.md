@@ -202,6 +202,7 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
 | Server / Worker | `INTERNAL_API_TOKEN` | 필수. 서버와 Worker에 동일한 공용 Bearer 토큰. 공백 없는 임의 비밀값을 설정하며 저장소·로그에 남기지 않음 |
 | Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간. 운영 기준은 [#27](https://github.com/taejeongH/render-grid/issues/27)에서 측정 후 재검토 |
+| Worker | `WORKER_CLAIM_INTERVAL_MILLIS` | `10000`, 빈 claim 또는 오류 후 다음 요청까지 대기(밀리초). 실행 정리와 보고가 끝나면 대기를 깨워 슬롯 Heartbeat 성공 후 claim. 운영 기본값은 비교 측정 전까지 유지 |
 | Worker | `WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10`, Heartbeat 요청 처리 후 다음 전송까지의 대기 시간(정수 초). 렌더링 실행과 별도 스레드 사용 |
 | Server | `PROJECTS_DIRECTORY` | `./data/projects` |
 | Server | `PROJECT_MAX_ARCHIVE_SIZE` | `5GB` (5 GiB), ZIP 크기 제한 |
@@ -346,3 +347,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 결과와 복구 기록은 `WORKER_WORK_DIRECTORY/result-recovery`에 저장한다. 이 전용 영역에는 렌더 준비 파일도 포함된다. 미확정 원본을 날짜나 용량 때문에 자동 삭제하지 않는다. 보관 압력에 도달하거나 복구 상태를 확인하지 못하면 로그를 남기고 신규 claim을 보류한다. 이미 진행 중인 파일이 기준을 초과할 수 있으므로 10GiB의 엄격한 quota 보장은 아니다. 디스크 I/O 실패는 원인을 남기고 기존 파일을 지워 우회하지 않는다.
 
 소진된 제출은 매 Heartbeat마다 새 라운드를 시작하지 않는다. 프로세스 기동, 통신 실패 후 첫 Heartbeat 성공 또는 처음 확인한 실행 권한 거부에서 보관 결과를 다시 심사한다. 복구 비밀값이 담긴 로컬 기록을 공개하거나 측정 artifact에 포함하지 않는다. 프로세스 생성 직후 식별 기록을 쓰기 전에 강제 종료돼 실제 종료를 확인할 수 없으면 신규 작업을 보류한다. 영구 미복귀 실행의 강제 정리 정책은 아직 없다.
+
+실제 종료가 확인되고 서버가 지정한 과거 Task·Attempt의 삭제를 명시적으로 응답하면 `HELD_TARGET_REMOVED`로 별도 보관한다. 해당 기록은 진행 중 제출 슬롯을 점유하지 않지만 10GiB 압력에 계속 포함된다. 압력 기준에 도달하면 슬롯 0을 보고하고 신규 claim을 중단한다. 파일은 자동 삭제하지 않는다. 일반 404나 서버 전체 장애만으로 이 상태로 전환하지 않는다. [추가 확정 정책](docs/state-model.md#결과-제출-복구와-이전-결과-채택-93)을 따른다.

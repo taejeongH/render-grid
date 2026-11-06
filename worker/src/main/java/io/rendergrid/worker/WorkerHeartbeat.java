@@ -37,6 +37,17 @@ public final class WorkerHeartbeat implements AutoCloseable {
      * 통신 실패는 로그에 남기고 다음 주기의 Heartbeat를 유지한다.
      */
     private void report() {
+        try { reportBeforeClaim(); }
+        catch (IOException failure) {
+            logger.log(Level.WARNING, "Heartbeat 처리에 실패했습니다. 다음 주기에 다시 시도합니다.", failure);
+        }
+    }
+
+    /**
+     * 주기 보고와 직렬화하여 이전 슬롯 보고가 새 보고를 뒤늦게 덮어쓰지 않게 한다.
+     * 슬롯 보고 실패 시 claim을 진행하지 않도록 호출자에게 예외를 전달한다.
+     */
+    synchronized void reportBeforeClaim() throws IOException {
         try {
             Double cpuUsagePercent = null;
             Long memoryAvailableBytes = null;
@@ -71,11 +82,11 @@ public final class WorkerHeartbeat implements AutoCloseable {
         } catch (InterruptedException failure) {
             connected = false;
             Thread.currentThread().interrupt();
-            logger.log(Level.WARNING, "Heartbeat 전송이 중단되었습니다.", failure);
+            throw new IOException("Heartbeat 전송이 중단되었습니다.", failure);
         } catch (IOException | RuntimeException failure) {
             connected = false;
-            // 일시적인 통신 실패로 주기 실행이 중단되지 않게 하되 원인은 로그에 남긴다.
-            logger.log(Level.WARNING, "Heartbeat 처리에 실패했습니다. 다음 주기에 다시 시도합니다.", failure);
+            if (failure instanceof IOException ioFailure) throw ioFailure;
+            throw new IOException("Heartbeat 처리에 실패했습니다.", failure);
         }
     }
 

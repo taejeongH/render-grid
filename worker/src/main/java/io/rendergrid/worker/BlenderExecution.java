@@ -30,6 +30,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
     private ResultJournal.Entry journalEntry;
     private volatile boolean submissionConfirmed;
     private volatile boolean successfulRenderResult;
+    private volatile boolean submissionHeld;
     private List<ProcessHandle> processHandles = List.of();
 
     BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask, long workerId) {
@@ -137,7 +138,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             try { if (log != null) Files.writeString(log, details.toString(), StandardOpenOption.APPEND); }
             catch (IOException logFailure) { failure.addSuppressed(logFailure); }
         } finally {
-            // 부모 프로세스 종료를 확인한 뒤 보고를 마치고 반환한다. 자식 종료 대기는 별도로 하지 않는다.
+            // 부모와 조회 가능한 자식 프로세스의 종료를 확인한 뒤 보고를 마치고 반환한다.
             Process active;
             synchronized (this) {
                 active = process;
@@ -216,6 +217,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                     submissionConfirmed = true;
                 }
             } catch (Exception failure) {
+                if (failure instanceof SubmissionHeldException) submissionHeld = true;
                 if (reportingFailure == null) reportingFailure = failure;
                 else reportingFailure.addSuppressed(failure);
             }
@@ -259,7 +261,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
     }
 
     @Override public boolean hasPendingSubmission() {
-        return submissionRecovery != null && successfulRenderResult && !submissionConfirmed;
+        return submissionRecovery != null && successfulRenderResult && !submissionConfirmed && !submissionHeld;
     }
 
     /**
@@ -273,7 +275,11 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             }
         }
         // 실행 큐가 run 종료 뒤 호출하며 일반 보고 실패와 독립적으로 확인한다.
-        workerApiClient.cancelled(assignedTask.attemptId(), workerId);
+        String disposition = workerApiClient.cancelled(assignedTask.attemptId(), workerId);
+        if (disposition != null && submissionRecovery != null && journalEntry != null) {
+            submissionRecovery.confirmCancellation(journalEntry, disposition);
+            submissionConfirmed = true;
+        }
     }
 
     /**

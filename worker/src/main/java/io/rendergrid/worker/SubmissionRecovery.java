@@ -34,43 +34,65 @@ final class SubmissionRecovery {
     }
 
     ResultJournal journal() { return resultJournal; }
+    /** 중단 확인 응답의 명시적 최종 처분으로 삭제된 Job에 대한 복구 기록이 남지 않게 한다. */
+    void confirmCancellation(ResultJournal.Entry entry, String disposition) throws IOException {
+        if (disposition == null || !List.of("CANCELLED", "ALREADY_COMPLETED").contains(disposition)) {
+            throw new IOException("로컬 결과를 정리할 수 있는 확정 처분이 아닙니다.");
+        }
+        resultJournal.discard(entry);
+    }
     boolean hasPendingResults() throws IOException {
         return resultJournal.entries().stream().anyMatch(entry -> "PENDING".equals(entry.phase()));
     }
 
     /** 정상 권한 거부 시 별도 후보 심사로 전환하며 모든 파일 삭제는 확정 응답 뒤에만 한다. */
     void submit(ResultJournal.Entry entry, BooleanSupplier cancelled) throws IOException, InterruptedException {
+        if (!"PENDING".equals(entry.phase())) throw new IOException("실제 렌더 종료 뒤 게시한 결과만 제출할 수 있습니다.");
         resultJournal.verify(entry);
         Round round = new Round(cancelled);
-        submissionRetry.run(() -> {
-            round.request(() -> { workerApiClient.stopped(entry); return null; });
-            String decision = round.request(() -> workerApiClient.candidate(entry, "check"));
-            if ("NORMAL".equals(decision)) {
-                try {
-                    round.request(() -> { workerApiClient.uploadOutput(entry.task().attemptId(), entry.workerId(), resultJournal.output(entry)); return null; });
-                    round.request(() -> { workerApiClient.complete(entry.task().attemptId(), entry.workerId(), entry.fileFormat()); return null; });
-                    decision = "ACCEPTED";
-                } catch (WorkerApiException failure) {
-                    if (failure.statusCode() != 409) throw failure;
-                    decision = round.request(() -> workerApiClient.candidate(entry, "check"));
-                    if ("NORMAL".equals(decision)) throw failure;
+        try {
+            submissionRetry.run(() -> {
+                round.request(() -> { workerApiClient.stopped(entry); return null; });
+                String decision = round.request(() -> workerApiClient.candidate(entry, "check"));
+                if ("NORMAL".equals(decision)) {
+                    try {
+                        round.request(() -> { workerApiClient.uploadOutput(entry.task().attemptId(), entry.workerId(), resultJournal.output(entry)); return null; });
+                        round.request(() -> { workerApiClient.complete(entry.task().attemptId(), entry.workerId(), entry.fileFormat()); return null; });
+                        decision = "ACCEPTED";
+                    } catch (WorkerApiException failure) {
+                        if (failure.statusCode() != 409) throw failure;
+                        decision = round.request(() -> workerApiClient.candidate(entry, "check"));
+                        if ("NORMAL".equals(decision)) throw failure;
+                    }
                 }
-            }
-            if ("UPLOAD".equals(decision)) {
-                try {
-                    round.request(() -> { workerApiClient.uploadCandidate(entry, resultJournal.output(entry)); return null; });
-                    decision = round.request(() -> workerApiClient.candidate(entry, "adopt"));
-                } catch (WorkerApiException failure) {
-                    if (failure.statusCode() != 409) throw failure;
-                    decision = round.request(() -> workerApiClient.candidate(entry, "check"));
-                    if ("UPLOAD".equals(decision) || "NORMAL".equals(decision)) throw failure;
+                if ("UPLOAD".equals(decision)) {
+                    try {
+                        round.request(() -> { workerApiClient.uploadCandidate(entry, resultJournal.output(entry)); return null; });
+                        decision = round.request(() -> workerApiClient.candidate(entry, "adopt"));
+                    } catch (WorkerApiException failure) {
+                        if (failure.statusCode() != 409) throw failure;
+                        decision = round.request(() -> workerApiClient.candidate(entry, "check"));
+                        if ("UPLOAD".equals(decision) || "NORMAL".equals(decision)) throw failure;
+                    }
                 }
-            }
-            if (!List.of("ACCEPTED", "CANCELLED", "ROUND_CHANGED", "ALREADY_COMPLETED").contains(decision)) {
-                throw new IOException("결과 후보 처리가 확정되지 않았습니다.");
-            }
-        }, cancelled);
+                if (!List.of("ACCEPTED", "CANCELLED", "ROUND_CHANGED", "ALREADY_COMPLETED").contains(decision)) {
+                    throw new IOException("결과 후보 처리가 확정되지 않았습니다.");
+                }
+            }, cancelled);
+        } catch (WorkerApiException failure) {
+            if (isRemovedTarget(failure)) throw holdRemovedTarget(entry, failure);
+            throw failure;
+        }
         resultJournal.discard(entry);
+    }
+
+    private boolean isRemovedTarget(WorkerApiException failure) {
+        return failure.statusCode() == 404 && "RESULT_RECOVERY_TARGET_REMOVED".equals(failure.errorCode());
+    }
+
+    private SubmissionHeldException holdRemovedTarget(ResultJournal.Entry entry, WorkerApiException failure) throws IOException {
+        resultJournal.holdRemovedTarget(entry);
+        return new SubmissionHeldException(failure);
     }
 
     @FunctionalInterface private interface Request<T> { T send() throws IOException, InterruptedException; }
@@ -96,10 +118,13 @@ final class SubmissionRecovery {
     boolean recover() throws IOException, InterruptedException {
         boolean safeToClaim = true;
         for (ResultJournal.Entry entry : resultJournal.entries()) {
+            if ("HELD_TARGET_REMOVED".equals(entry.phase())) continue;
+            boolean physicallyStopped = "PENDING".equals(entry.phase());
             try {
                 if ("PENDING".equals(entry.phase())) submit(entry, () -> false);
                 else {
                     ensureStopped(entry);
+                    physicallyStopped = true;
                     var recovered = resultJournal.recoverReady(entry);
                     if (recovered.isPresent()) {
                         submit(recovered.get(), () -> false);
@@ -109,6 +134,16 @@ final class SubmissionRecovery {
                     // 결과가 없는 실행도 실제 중단을 먼저 기록해 나중에 오는 중단 요청을 확인할 수 있다.
                     workerApiClient.stopped(entry);
                     resultJournal.confirmedStop(entry);
+                }
+            } catch (SubmissionHeldException held) {
+                logger.log(Level.WARNING, "과거 결과를 별도 보류했습니다. Attempt=" + entry.task().attemptId(), held);
+            } catch (WorkerApiException failure) {
+                if (physicallyStopped && isRemovedTarget(failure)) {
+                    SubmissionHeldException held = holdRemovedTarget(entry, failure);
+                    logger.log(Level.WARNING, "종료된 과거 기록을 별도 보류했습니다. Attempt=" + entry.task().attemptId(), held);
+                } else {
+                    safeToClaim = false;
+                    logger.log(Level.WARNING, "과거 실행 종료 보고를 확인하지 못해 claim을 보류합니다. Attempt=" + entry.task().attemptId(), failure);
                 }
             } catch (IOException failure) {
                 safeToClaim = false;

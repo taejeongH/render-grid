@@ -6,13 +6,28 @@ import java.util.Map;
 import java.time.Duration;
 
 public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory,
-                                  String blenderExecutable, String apiToken, Duration heartbeatInterval) {
+                                  String blenderExecutable, String apiToken, Duration heartbeatInterval, Duration claimInterval) {
+    public WorkerConfiguration(String name, URI serverUrl, Path workDirectory, String blenderExecutable,
+                               String apiToken, Duration heartbeatInterval) {
+        this(name, serverUrl, workDirectory, blenderExecutable, apiToken, heartbeatInterval, Duration.ofSeconds(10));
+    }
     public WorkerConfiguration {
+        if (claimInterval == null || claimInterval.compareTo(Duration.ofMillis(1)) < 0
+                || claimInterval.compareTo(Duration.ofDays(365)) > 0) {
+            throw new IllegalArgumentException("claim 주기는 1밀리초 이상 365일 이하여야 합니다.");
+        }
         if (apiToken == null || apiToken.isBlank() || apiToken.chars().anyMatch(Character::isWhitespace)) {
             throw new IllegalArgumentException("INTERNAL_API_TOKEN은 공백 없이 설정해야 합니다.");
         }
         if (heartbeatInterval == null || heartbeatInterval.toMillis() < 1 || heartbeatInterval.compareTo(Duration.ofDays(365)) > 0) {
             throw new IllegalArgumentException("Heartbeat 주기는 1밀리초 이상 365일 이하여야 합니다.");
+        }
+    }
+
+    private static Duration claimInterval(Map<String, String> env) {
+        try { return Duration.ofMillis(Long.parseLong(env.getOrDefault("WORKER_CLAIM_INTERVAL_MILLIS", "10000"))); }
+        catch (NumberFormatException failure) {
+            throw new IllegalArgumentException("WORKER_CLAIM_INTERVAL_MILLIS는 정수여야 합니다.", failure);
         }
     }
 
@@ -43,7 +58,7 @@ public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory
         if (seconds < 1 || seconds > 31536000) {
             throw new IllegalArgumentException("WORKER_HEARTBEAT_INTERVAL_SECONDS는 1 이상 31536000 이하여야 합니다.");
         }
-        return new WorkerConfiguration(name, server, directory, blender, required(env, "INTERNAL_API_TOKEN"), Duration.ofSeconds(seconds));
+        return new WorkerConfiguration(name, server, directory, blender, required(env, "INTERNAL_API_TOKEN"), Duration.ofSeconds(seconds), claimInterval(env));
     }
 
     /**

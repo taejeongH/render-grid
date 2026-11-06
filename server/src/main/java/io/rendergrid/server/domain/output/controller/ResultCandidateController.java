@@ -40,9 +40,11 @@ public class ResultCandidateController {
     }
 
     @PostMapping("/stopped")
-    public ResponseEntity<Void> stopped(@PathVariable long attemptId, @RequestHeader("X-Recovery-Secret") String secret) {
+    public ResponseEntity<Void> stopped(@PathVariable long attemptId, @RequestHeader("X-Recovery-Secret") String secret,
+            @RequestHeader(value = "X-Recovery-Task-Id", required = false) Long sourceTaskId) {
         validate(attemptId);
-        resultCandidateService.confirmStopped(attemptId, secret);
+        if (sourceTaskId != null) validate(sourceTaskId);
+        resultCandidateService.confirmStopped(attemptId, secret, sourceTaskId);
         return ResponseEntity.noContent().build();
     }
 

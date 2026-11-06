@@ -80,7 +80,7 @@ class ResultCandidateHttpTest {
         assertTrue(response.body().contains("UPLOAD"));
         assertFalse(response.body().contains("private-secret"));
         assertEquals(204, send("stopped", "", true, true).statusCode());
-        verify(resultCandidateService).confirmStopped(1L, "private-secret");
+        verify(resultCandidateService).confirmStopped(1L, "private-secret", null);
     }
 
     @Test void ownershipRejectionUsesCommonErrorWithoutRecoveryCredential() throws Exception {

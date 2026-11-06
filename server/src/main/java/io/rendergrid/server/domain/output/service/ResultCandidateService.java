@@ -115,18 +115,36 @@ public class ResultCandidateService {
     /** 재시작 Worker의 복구 자격으로 이전 실행의 실제 중단만 확인하며 권한은 복원하지 않는다. */
     @Transactional
     public void confirmStopped(long attemptId, String secret) {
-        Context context = lock(attemptId, secret);
+        confirmStopped(attemptId, secret, null);
+    }
+
+    @Transactional
+    public void confirmStopped(long attemptId, String secret, Long sourceTaskId) {
+        Context context = lock(attemptId, secret, sourceTaskId);
+        if (sourceTaskId != null && !sourceTaskId.equals(context.task().getId())) throw invalidCredential();
         context.source().recordPhysicalStop(clock.instant());
     }
 
     private Context lock(long attemptId, String secret) {
+        return lock(attemptId, secret, null);
+    }
+
+    private Context lock(long attemptId, String secret, Long sourceTaskId) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
-        if (jobIds.isEmpty()) throw invalidCredential();
-        Job job = jobRepository.findByIdForUpdate(jobIds.getFirst()).orElseThrow(this::invalidCredential);
-        TaskAttempt source = taskAttemptRepository.findById(attemptId).orElseThrow(this::invalidCredential);
+        if (jobIds.isEmpty()) throw missingTarget(attemptId, sourceTaskId);
+        Job job = jobRepository.findByIdForUpdate(jobIds.getFirst()).orElseThrow(() -> missingTarget(attemptId, sourceTaskId));
+        TaskAttempt source = taskAttemptRepository.findById(attemptId).orElseThrow(() -> missingTarget(attemptId, sourceTaskId));
         if (!RecoveryCredential.matches(secret, source.getRecoverySecretHash())) throw invalidCredential();
         Task task = taskRepository.findById(source.getTaskId()).orElseThrow(this::invalidCredential);
         return new Context(job, task, source);
+    }
+
+    /** 내부 인증 후 지정한 과거 Attempt와 Task가 모두 사라진 경우만 구분한다. 파일 삭제 허가는 아니다. */
+    private BusinessException missingTarget(long attemptId, Long sourceTaskId) {
+        if (sourceTaskId != null && !taskAttemptRepository.existsById(attemptId) && !taskRepository.existsById(sourceTaskId)) {
+            return new BusinessException(OutputErrorCode.RESULT_RECOVERY_TARGET_REMOVED);
+        }
+        return invalidCredential();
     }
 
     private String decision(Context context, ResultCandidateRequest request) {

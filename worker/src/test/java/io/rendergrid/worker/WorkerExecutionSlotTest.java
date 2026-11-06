@@ -9,6 +9,22 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class WorkerExecutionSlotTest {
+    @Test void completionNotificationCannotExposeAnIdleSlotWhileSubmissionIsRetained() throws Exception {
+        try (WorkerExecutionSlot slot = new WorkerExecutionSlot()) {
+            var execution = new WorkerExecutionSlot.Execution() {
+                @Override public void run() {}
+                @Override public void cancel() {}
+                @Override public boolean hasPendingSubmission() { return true; }
+            };
+            slot.submit(1, execution).toCompletableFuture().get(5, TimeUnit.SECONDS);
+            assertTrue(slot.activeAttemptIds().isEmpty());
+            assertEquals(0, slot.snapshot().availableSlots());
+            assertThrows(IllegalStateException.class, () -> slot.submit(2, execution));
+            slot.recoveryPending(false);
+            assertEquals(1, slot.snapshot().availableSlots());
+        }
+    }
+
     @Test void failedExecutionCannotReturnSlotBeforeActualStopAndConfirmationCanReleaseItLater() throws Exception {
         AtomicBoolean stopped = new AtomicBoolean();
         CountDownLatch confirmed = new CountDownLatch(1);
@@ -36,6 +52,20 @@ class WorkerExecutionSlotTest {
             assertEquals(0, slot.snapshot().availableSlots());
             slot.recoveryPending(false);
             assertEquals(1, slot.snapshot().availableSlots());
+        }
+    }
+
+    @Test void heldFilesDoNotOccupyExecutionButRetentionPressureStillBlocksSlotAndSubmission() {
+        try (WorkerExecutionSlot slot = new WorkerExecutionSlot()) {
+            assertEquals(1, slot.availableSlots());
+            assertTrue(slot.retentionPressure(true));
+            assertEquals(0, slot.snapshot().availableSlots());
+            assertThrows(IllegalStateException.class, () -> slot.submit(1, new WorkerExecutionSlot.Execution() {
+                public void run() {}
+                public void cancel() {}
+            }));
+            assertTrue(slot.retentionPressure(false));
+            assertEquals(1, slot.availableSlots());
         }
     }
 }

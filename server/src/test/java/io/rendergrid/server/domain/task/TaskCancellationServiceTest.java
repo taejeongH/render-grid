@@ -50,8 +50,8 @@ class TaskCancellationServiceTest {
     @Test void expiredCancellationIsIdempotentAndDoesNotRestoreLeaseOrChangeDiagnostics() {
         attempt.recordExecution(10, 1, "EXECUTION_INTERRUPTED", "중단", NOW);
         service.cancel(10);
-        service.confirm(30, 1);
-        service.confirm(30, 1);
+        assertEquals("CANCELLED", service.confirm(30, 1));
+        assertEquals("CANCELLED", service.confirm(30, 1));
         assertEquals(TaskStatus.CANCELLED, task.getStatus());
         assertEquals(AttemptStatus.CANCELLED, attempt.getStatus());
         assertEquals(NOW, attempt.getFinishedAt());
@@ -68,6 +68,21 @@ class TaskCancellationServiceTest {
         assertThrows(BusinessException.class, () -> service.confirm(30, 1));
         assertEquals(TaskStatus.RUNNING, task.getStatus());
         assertEquals(AttemptStatus.ASSIGNED, attempt.getStatus());
+    }
+
+    @Test void supersededConfirmationReturnsExplicitFinalDispositionWithoutChangingTaskOrLease() throws Exception {
+        attempt.requestSupersededStop(NOW);
+        ReflectionTestUtils.setField(task, "status", TaskStatus.COMPLETED);
+        ReflectionTestUtils.setField(job, "status", JobStatus.COMPLETED);
+        var mvc = MockMvcBuilders.standaloneSetup(new InternalTaskController(mock(TaskAssignmentService.class),
+                mock(AttemptExecutionService.class), mock(TaskFailureService.class), service))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        mvc.perform(post("/api/v1/internal/attempts/30/cancelled").header("X-Worker-Id", "1"))
+                .andExpect(status().isNoContent()).andExpect(header().string("X-Result-Disposition", "ALREADY_COMPLETED"));
+        assertEquals(TaskStatus.COMPLETED, task.getStatus());
+        assertEquals(AttemptStatus.EXPIRED, attempt.getStatus());
+        assertEquals(NOW.minusSeconds(1), attempt.getLeaseExpiresAt());
+        assertEquals(NOW, attempt.getStopConfirmedAt());
     }
 
     @Test void validatesHttpAndTerminalJobsWhileCancellationRepeatsAreAccepted() throws Exception {

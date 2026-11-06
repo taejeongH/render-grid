@@ -68,6 +68,14 @@ final class ResultJournal {
         return next;
     }
 
+    /** 실제 종료와 지정 대상 삭제 확인을 마친 기록만 보류하며 원본과 식별 정보를 보존한다. */
+    Entry holdRemovedTarget(Entry entry) throws IOException {
+        Entry held = new Entry(entry.task(), entry.workerId(), entry.directoryName(), "HELD_TARGET_REMOVED", entry.processId(),
+                entry.processStartedAt(), entry.fileFormat(), entry.fileSize(), entry.sha256());
+        write(held);
+        return held;
+    }
+
     /** 렌더 성공 진단까지 기록됐지만 제출 저널 게시 전에 재시작된 파일을 다시 찾는다. */
     Optional<Entry> recoverReady(Entry entry) throws IOException {
         Path diagnostic = directory(entry).resolve("execution.json");

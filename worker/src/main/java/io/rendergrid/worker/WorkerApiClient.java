@@ -70,8 +70,16 @@ public final class WorkerApiClient implements AutoCloseable {
     /**
      * 로컬 실행 중단을 확인한 뒤 서버에 취소 확인을 보낸다.
      */
-    public void cancelled(long attemptId, long workerId) throws IOException, InterruptedException {
-        sendAttempt(attemptId, workerId, "cancelled", "POST", HttpRequest.BodyPublishers.noBody(), "application/json");
+    public String cancelled(long attemptId, long workerId) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/cancelled")
+                .header("X-Worker-Id", Long.toString(workerId)).POST(HttpRequest.BodyPublishers.noBody()).build();
+        HttpResponse<Void> response = send(request, HttpResponse.BodyHandlers.discarding());
+        checkStatus(response.statusCode(), 204);
+        String disposition = response.headers().firstValue("X-Result-Disposition").orElse(null);
+        if (disposition != null && !List.of("CANCELLED", "ALREADY_COMPLETED").contains(disposition)) {
+            throw new IOException("중단 확인 응답의 결과 처분이 유효하지 않습니다.");
+        }
+        return disposition;
     }
 
     /**
@@ -167,8 +175,20 @@ public final class WorkerApiClient implements AutoCloseable {
     void stopped(ResultJournal.Entry entry) throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/attempts/" + entry.task().attemptId() + "/candidate/stopped")
                 .header("X-Recovery-Secret", entry.task().recoverySecret())
+                .header("X-Recovery-Task-Id", Long.toString(entry.task().taskId()))
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
-        checkStatus(send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 204);
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 404) {
+            try {
+                JsonNode error = jsonMapper.readTree(response.body());
+                JsonNode code = error == null ? null : error.get("code");
+                if (code != null && code.isString() && "RESULT_RECOVERY_TARGET_REMOVED".equals(code.stringValue())) {
+                    throw new WorkerApiException(404, code.stringValue());
+                }
+            } catch (WorkerApiException failure) { throw failure; }
+            catch (RuntimeException failure) { throw new IOException("종료 보고의 오류 응답이 유효하지 않습니다.", failure); }
+        }
+        checkStatus(response.statusCode(), 204);
     }
 
     private Map<String, Object> candidateBody(ResultJournal.Entry entry) {

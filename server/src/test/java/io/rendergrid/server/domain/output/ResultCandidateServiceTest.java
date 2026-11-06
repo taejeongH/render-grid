@@ -163,4 +163,16 @@ class ResultCandidateServiceTest {
         assertEquals(NOW.minusSeconds(1), source.getLeaseExpiresAt());
         assertThrows(BusinessException.class, () -> resultCandidateService.confirmStopped(30, "invalid"));
     }
+
+    @Test void removedTargetRequiresBothExactIdentifiersToBeAbsentAndNeverMasksCredentialFailure() {
+        var removed = assertThrows(BusinessException.class, () -> resultCandidateService.confirmStopped(999, secret, 888L));
+        assertEquals("RESULT_RECOVERY_TARGET_REMOVED", removed.getErrorCode().getCode());
+        when(taskRepository.existsById(20L)).thenReturn(true);
+        var ambiguous = assertThrows(BusinessException.class, () -> resultCandidateService.confirmStopped(999, secret, 20L));
+        assertEquals("TASK_OWNERSHIP_INVALID", ambiguous.getErrorCode().getCode());
+        var wrongSecret = assertThrows(BusinessException.class, () -> resultCandidateService.confirmStopped(30, RecoveryCredential.issue(), 20L));
+        assertEquals("TASK_OWNERSHIP_INVALID", wrongSecret.getErrorCode().getCode());
+        var mismatchedTask = assertThrows(BusinessException.class, () -> resultCandidateService.confirmStopped(30, secret, 888L));
+        assertEquals("TASK_OWNERSHIP_INVALID", mismatchedTask.getErrorCode().getCode());
+    }
 }

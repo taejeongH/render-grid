@@ -13,6 +13,7 @@ import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.worker.entity.WorkerStatus;
 import io.rendergrid.server.domain.worker.service.WorkerService;
+import io.rendergrid.server.domain.worker.service.WorkerDetectionService;
 import io.rendergrid.server.domain.worker.dto.HeartbeatRequest;
 import io.rendergrid.server.domain.worker.dto.RegisterWorkerRequest;
 import io.rendergrid.server.domain.worker.repository.WorkerRepository;
@@ -86,6 +87,88 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
+    private record CandidateFixture(Job job, ClaimTaskResponse source, ResultCandidateRequest request) {}
+
+    private CandidateFixture expiredCandidate() throws Exception {
+        Job job = pendingJob(1);
+        long workerId = readyWorker();
+        ClaimTaskResponse source = repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        repository(TaskAssignmentService.class).start(source.attemptId(), workerId);
+        context.getBean(JdbcTemplate.class).update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = ?", source.attemptId());
+        repository(WorkerDetectionService.class).detectAttempt(source.attemptId());
+        assertEquals(TaskStatus.PENDING, repository(TaskRepository.class).findById(source.taskId()).orElseThrow().getStatus());
+        byte[] bytes = png();
+        String hash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        var request = new ResultCandidateRequest(source.inputFingerprint(), source.executionRound(), "PNG", bytes.length, hash);
+        ResultCandidateService candidates = repository(ResultCandidateService.class);
+        candidates.confirmStopped(source.attemptId(), source.recoverySecret());
+        candidates.upload(source.attemptId(), source.recoverySecret(), request, new ByteArrayInputStream(bytes));
+        return new CandidateFixture(job, source, request);
+    }
+
+    @Test void candidateAndUserCancellationRespectBothCommittedOrders() throws Exception {
+        for (boolean cancellationFirst : List.of(true, false)) {
+            clearFixtures();
+            CandidateFixture fixture = expiredCandidate();
+            ResultCandidateService candidates = repository(ResultCandidateService.class);
+            TaskCancellationService cancellation = repository(TaskCancellationService.class);
+            if (cancellationFirst) {
+                cancellation.cancel(fixture.job().getId());
+                assertEquals("CANCELLED", candidates.adopt(fixture.source().attemptId(), fixture.source().recoverySecret(), fixture.request()).status());
+                assertEquals(0, repository(RenderOutputRepository.class).count());
+                assertEquals(JobStatus.CANCELLED, repository(JobRepository.class).findById(fixture.job().getId()).orElseThrow().getStatus());
+            } else {
+                assertEquals("ACCEPTED", candidates.adopt(fixture.source().attemptId(), fixture.source().recoverySecret(), fixture.request()).status());
+                var refusal = assertThrows(BusinessException.class, () -> cancellation.cancel(fixture.job().getId()));
+                assertEquals("JOB_CANCEL_NOT_ALLOWED", refusal.getErrorCode().getCode());
+                assertEquals(1, repository(RenderOutputRepository.class).count());
+                assertEquals(JobStatus.COMPLETED, repository(JobRepository.class).findById(fixture.job().getId()).orElseThrow().getStatus());
+            }
+        }
+    }
+
+    @Test void candidateCommitFailureRollsBackStateAndKeepsPrivateFileForRetry() throws Exception {
+        CandidateFixture fixture = expiredCandidate();
+        ResultCandidateService candidates = repository(ResultCandidateService.class);
+        Path stored = repository(OutputStorage.class).file(fixture.source().attemptId());
+        byte[] original = Files.readAllBytes(stored);
+        Task before = repository(TaskRepository.class).findById(fixture.source().taskId()).orElseThrow();
+        IllegalStateException commitFailure = new IllegalStateException("후보 채택 커밋 실패 주입");
+        assertSame(commitFailure, assertThrows(IllegalStateException.class, () -> transaction(em -> {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void beforeCommit(boolean readOnly) { throw commitFailure; }
+            });
+            try { candidates.adopt(fixture.source().attemptId(), fixture.source().recoverySecret(), fixture.request()); }
+            catch (IOException failure) { throw new UncheckedIOException(failure); }
+            return null;
+        })));
+        Task after = repository(TaskRepository.class).findById(fixture.source().taskId()).orElseThrow();
+        assertEquals(TaskStatus.PENDING, after.getStatus());
+        assertEquals(before.getRetryCount(), after.getRetryCount());
+        assertEquals(before.getRetryAvailableAt(), after.getRetryAvailableAt());
+        assertEquals(0, repository(RenderOutputRepository.class).count());
+        assertArrayEquals(original, Files.readAllBytes(stored));
+        assertEquals("ACCEPTED", candidates.adopt(fixture.source().attemptId(), fixture.source().recoverySecret(), fixture.request()).status());
+        assertEquals(1, repository(RenderOutputRepository.class).count());
+    }
+
+    @Test void lostStopResponseRemainsIdempotentUntilDeletionThenIdentifiesOnlyRemovedPastTarget() throws Exception {
+        CandidateFixture fixture = expiredCandidate();
+        ResultCandidateService candidates = repository(ResultCandidateService.class);
+        long attemptId = fixture.source().attemptId();
+        long taskId = fixture.source().taskId();
+        Instant observed = repository(TaskAttemptRepository.class).findById(attemptId).orElseThrow().getExecutionStoppedAt();
+        // 앞선 성공 응답을 잃었다고 가정하고 동일 종료 보고를 다시 보낸다.
+        candidates.confirmStopped(attemptId, fixture.source().recoverySecret(), taskId);
+        assertEquals(observed, repository(TaskAttemptRepository.class).findById(attemptId).orElseThrow().getExecutionStoppedAt());
+        candidates.adopt(attemptId, fixture.source().recoverySecret(), fixture.request());
+        repository(JobDeletionService.class).delete(fixture.job().getId());
+        var removed = assertThrows(BusinessException.class, () -> candidates.confirmStopped(attemptId, fixture.source().recoverySecret(), taskId));
+        assertEquals("RESULT_RECOVERY_TARGET_REMOVED", removed.getErrorCode().getCode());
+        assertFalse(repository(TaskAttemptRepository.class).existsById(attemptId));
+        assertFalse(repository(TaskRepository.class).existsById(taskId));
+    }
+
     @Test void candidateAndReplacementCompletionRaceKeepsOneOutputAndTracksStopUntilConfirmation() throws Exception {
         Job job = pendingJob(1);
         long oldWorkerId = readyWorker();

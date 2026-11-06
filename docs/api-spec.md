@@ -654,4 +654,10 @@ claim 응답에 `recoverySecret`, `inputFingerprint`, `executionRound`가 추가
 
 `/candidate/stopped`는 실제 종료 보고이며 중단 요청이 먼저 없어도 기록한다. 나중에 중단 요청이 생겨도 이 증거를 사용할 수 있다. 현재 실행 권한이나 Lease를 갱신하지 않는다. 채택으로 불필요해진 실행은 Task가 COMPLETED여도 Heartbeat의 기존 `cancelAttemptIds`에 반복 포함된다. 기존 `/cancelled`는 해당 Worker의 채택 후 중단 요청도 멱등 확인한다.
 
+`/cancelled`의 성공 상태와 본문은 기존 204·빈 본문을 유지한다. `X-Result-Disposition` 응답 헤더로 사용자 취소는 `CANCELLED`, 이전 결과 채택으로 불필요해진 실행은 `ALREADY_COMPLETED`를 반환한다. Worker는 이 명시적 최종 처분을 받은 경우에만 해당 전용 로컬 기록을 정리한다. 헤더가 없는 이전 서버의 성공 응답을 임의의 파일 삭제 허가로 해석하지 않는다. 실제 프로세스 종료 미확인 상태에서는 이 확인 요청을 보내지 않는다.
+
+`/candidate/stopped`에는 원래 할당의 Task ID를 선택 헤더 `X-Recovery-Task-Id`로 전달할 수 있다. 내부 인증을 통과하고, 지정 Attempt와 Task가 모두 삭제된 경우에만 404 `RESULT_RECOVERY_TARGET_REMOVED`를 반환한다. Task가 남았거나 식별자가 불일치하거나 복구 자격이 잘못된 기존 대상은 409 계약을 유지한다. 이 응답은 삭제된 비밀값을 검증했다는 뜻이 아니며 실행 권한이나 파일 삭제 허가도 아니다. 과거 대상을 더 이상 확인할 수 없다는 명시적 응답이다.
+
+Worker는 로컬 실행 단계와 PID·시작 시각으로 실제 종료를 먼저 확인한 뒤, 위 전용 종료 보고의 Task/Attempt 식별 및 정확한 오류 코드·상태를 검증해야 별도 보류로 전환한다. 보류 기록은 파일을 보존하고 용량 압력에 포함하지만 그 기록만으로 새 claim을 막지는 않는다. 일반 404, 인증 실패, timeout·연결 실패·5xx, 실제 종료 미확인은 이 처분이 아니다. 응답 유실은 동일 종료 보고로 멱등 확인하며 대상 삭제 전에는 최초 종료 보고 시각을 유지한다.
+
 Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `executionStoppedAt`이 추가된다. 복구 비밀값과 해시는 공개하지 않는다. 완료 Job도 실제 중단 미확인이 남으면 DELETE는 409 `JOB_EXECUTION_STOP_PENDING`과 한국어 사유를 반환한다. 확인 후에는 기존 삭제 계약을 따른다.

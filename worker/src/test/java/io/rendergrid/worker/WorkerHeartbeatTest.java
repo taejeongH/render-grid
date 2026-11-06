@@ -2,6 +2,7 @@ package io.rendergrid.worker;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.*;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -48,6 +49,50 @@ class WorkerHeartbeatTest {
 
     WorkerConfiguration configuration(String name) {
         return new WorkerConfiguration(name, serverUrl, directory.resolve(name), "blender", "test-token", Duration.ofMillis(30));
+    }
+
+    @Test void startupRecoveryReportsZeroThenPublishesLatestSlotAndReconnectsOnlyOnTransition() throws Exception {
+        try (var client = new WorkerApiClient(configuration("recovery")); var slot = new WorkerExecutionSlot()) {
+            slot.recoveryPending(true);
+            try (var heartbeat = new WorkerHeartbeat(client, slot, 1, Duration.ofDays(1))) {
+                assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":0"));
+                // 서버 수신과 클라이언트 응답 처리는 별개이므로 직렬 보고 완료 뒤 세대를 읽는다.
+                heartbeat.reportBeforeClaim();
+                assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":0"));
+                long generation = heartbeat.connectionGeneration();
+                slot.recoveryPending(false);
+                heartbeat.reportBeforeClaim();
+                assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":1"));
+                assertEquals(generation, heartbeat.connectionGeneration());
+                nextStatus.set(503);
+                assertThrows(IOException.class, heartbeat::reportBeforeClaim);
+                assertNotNull(bodies.poll(5, TimeUnit.SECONDS));
+                heartbeat.reportBeforeClaim();
+                assertNotNull(bodies.poll(5, TimeUnit.SECONDS));
+                assertEquals(generation + 1, heartbeat.connectionGeneration());
+            }
+        }
+    }
+
+    @Test void explicitSlotReportPropagatesFailureAndReportsReleasedSlot() throws Exception {
+        try (var client = new WorkerApiClient(configuration("slot")); var slot = new WorkerExecutionSlot();
+             var heartbeat = new WorkerHeartbeat(client, slot, 1, Duration.ofDays(1))) {
+            assertNotNull(bodies.poll(5, TimeUnit.SECONDS));
+            nextStatus.set(503);
+            assertThrows(IOException.class, heartbeat::reportBeforeClaim);
+            assertNotNull(bodies.poll(5, TimeUnit.SECONDS));
+            var release = new CountDownLatch(1);
+            var completed = slot.submit(101, new WorkerExecutionSlot.Execution() {
+                public void run() throws Exception { release.await(); }
+                public void cancel() { release.countDown(); }
+            }).toCompletableFuture();
+            heartbeat.reportBeforeClaim();
+            assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":0"));
+            release.countDown();
+            completed.get(5, TimeUnit.SECONDS);
+            heartbeat.reportBeforeClaim();
+            assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":1"));
+        }
     }
 
     @Test void registersIndependentIdsAndReportsIdleSlotWithoutLeakingToken() throws Exception {

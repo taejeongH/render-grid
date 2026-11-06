@@ -68,6 +68,14 @@ Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs
 7. 서버가 소유권과 결과물을 검증한 후 Task 상태를 확정한다.
 8. 모든 Task의 상태를 바탕으로 Job 상태를 갱신한다.
 
+### Worker의 claim 대기와 슬롯 보고
+
+claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한다. 기본값은 기존과 같은 10000ms이며 Heartbeat와 Lease 기본값은 유지한다. 실행 종료 알림은 대기 중에도 기억되므로 완료와 대기 시작이 경합해도 다음 주기 전체를 기다리지 않는다. claim은 메인 루프 하나에서 직렬 실행한다.
+
+최초 claim 및 실행 반환 후 다음 claim 전에는 빈 슬롯 Heartbeat 성공을 확인한다. 주기 Heartbeat와 이 보고를 직렬화하여 이전 점유 보고가 새 유휴 보고를 덮어쓰지 않게 한다. 보고 실패 시 claim도 다음 주기까지 대기한다. 서버 API나 Job→Worker 잠금 순서는 변경하지 않는다. 서버가 현재 활성 Attempt와 신선도를 다시 검사하므로 로컬 종료만으로 서버 소유권이 해제되지는 않는다.
+
+실행 반환은 준비, 렌더, 제출 및 프로세스 정리가 끝났다는 계약이다. #93의 제출 재시도 대기와 실제 중단 미확인 실행도 이 계약 안에서 슬롯을 유지해야 한다. #93 병합 시 `WorkerApplication`의 완료 알림과 `WorkerExecutionSlot`의 반환 경계를 함께 회귀 검증한다.
+
 ## 4. 핵심 설계 원칙
 
 - **중앙 스케줄링:** Task 할당과 작업 상태의 최종 결정은 Scheduler가 담당한다.
@@ -229,4 +237,8 @@ SLF4J key-value 기록의 `event`는 `worker_detection`, `attempt_detection`, `d
 - 후보 채택은 같은 Task·실행 회차의 다른 활성/만료 Attempt에도 중단 요청을 남긴다. `WorkerService`는 관련 Job을 먼저 잠그고 Worker를 잠근다. 완료 Task의 미확인 중단도 Heartbeat에 포함한다. `TaskCancellationService`는 기존 사용자 취소와 별도로 채택 후 중단 확인을 처리한다. 새 Worker ID는 원래 복구 자격을 가진 별도 API로 실제 종료만 보고할 수 있다.
 - `JobDeletionService`는 Job 잠금 아래 미확인 중단을 확인하고 DB 삭제 및 파일 정리를 보류한다. 범용 명령 테이블, MQ, 무제한 Lease 갱신, 재할당 유예, 자동 강제 삭제는 추가하지 않는다.
 
-#94는 `WorkerApplication`, `WorkerExecutionSlot`, `WorkerHeartbeat`, `WorkerService`, `TaskAssignmentService`와 겹친다. #94의 주기 분리 및 후속 claim 개선을 먼저 통합한 뒤 #93의 보관 제출 차단, 스냅샷과 실제 중단 확인 계약을 보존하고 통합 회귀를 실행한다. #95의 수집기와 제품 변경을 한 비교에서 섞지 않으며 제품 SHA와 수집 도구 SHA를 별도로 고정한다. 실제 실험 계획과 검증 한계는 [#93 검증 기록](verification/result-recovery-93.md)을 따른다.
+#94의 주기 분리와 후속 claim 변경은 PR #96의 main 병합을 반영했다. 완료 알림 Semaphore를 유지하고 첫 보고부터 기동 복구가 끝날 때까지 슬롯 0을 보고한다. 복구 뒤에는 직렬화된 `reportBeforeClaim()`에서 최신 스냅샷을 인정받은 다음 claim한다. 슬롯은 기동 복구, 진행 중 제출, 보관 압력의 차단 상태를 구분한다. 명시적 최종 처분을 받은 중단 확인은 로컬 기록을 정리하며 진행 중 복구의 차단 상태를 해제하지 않는다.
+
+`ResultCandidateService`의 과거 종료 재보고는 원래 Task ID와 Attempt ID가 모두 사라진 경우에만 별도 오류를 반환한다. 기존 대상의 잘못된 자격과 범용 404는 구분한다. `SubmissionRecovery`는 실제 종료를 확인한 경우에만 그 응답을 검증해 파일을 별도 보류한다. 보류 파일은 작업 공간에 남으며 재기동에서도 다시 전송하거나 자동 삭제하지 않는다. 보류만 남으면 신규 작업을 허용하지만 `retainedBytes()`의 압력 판단에는 계속 포함한다. 별도 처분 영수증 저장소는 추가하지 않는다.
+
+#95의 수집기와 제품 변경을 한 성능 비교에서 섞지 않으며 제품 SHA와 수집 도구 SHA를 별도로 고정한다. 실제 검증 결과와 남은 한계는 [#93 검증 기록](verification/result-recovery-93.md)을 따른다.

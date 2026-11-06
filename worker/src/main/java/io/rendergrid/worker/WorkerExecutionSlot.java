@@ -31,10 +31,20 @@ public final class WorkerExecutionSlot implements AutoCloseable {
     private boolean cancellationRequested;
     private boolean closed;
     private boolean recoveryPending;
+    private boolean retainedSubmission;
+    private boolean retentionPressure;
     public record Snapshot(List<Long> activeAttemptIds, int availableSlots) {}
 
-    synchronized void recoveryPending(boolean pending) { recoveryPending = pending; }
-    public synchronized int availableSlots() { return activeExecution == null && !recoveryPending ? 1 : 0; }
+    synchronized void recoveryPending(boolean pending) {
+        recoveryPending = pending;
+        if (!pending) retainedSubmission = false;
+    }
+    synchronized boolean retentionPressure(boolean pressure) {
+        boolean changed = retentionPressure != pressure;
+        retentionPressure = pressure;
+        return changed;
+    }
+    public synchronized int availableSlots() { return activeExecution == null && !recoveryPending && !retainedSubmission && !retentionPressure ? 1 : 0; }
     public synchronized Snapshot snapshot() { return new Snapshot(activeAttemptIds(), availableSlots()); }
 
     /**
@@ -42,7 +52,7 @@ public final class WorkerExecutionSlot implements AutoCloseable {
      * 실행의 정리와 보고가 반환된 뒤 슬롯을 비우고 호출자에게 완료 또는 실패를 전달한다.
      */
     public synchronized CompletionStage<Void> submit(long attemptId, Execution execution) {
-        if (closed || activeExecution != null || recoveryPending) { throw new IllegalStateException("Worker 실행 슬롯을 사용할 수 없습니다."); }
+        if (closed || activeExecution != null || recoveryPending || retainedSubmission || retentionPressure) { throw new IllegalStateException("Worker 실행 슬롯을 사용할 수 없습니다."); }
         if (attemptId < 1 || execution == null) { throw new IllegalArgumentException("유효한 Attempt와 실행 작업이 필요합니다."); }
         activeExecution = new ActiveExecution(attemptId, execution);
         cancellationRequested = false;
@@ -55,7 +65,7 @@ public final class WorkerExecutionSlot implements AutoCloseable {
                 executionFailure = failure;
             } finally {
                 synchronized (this) {
-                    recoveryPending = recoveryPending || execution.hasPendingSubmission();
+                    retainedSubmission = retainedSubmission || execution.hasPendingSubmission();
                     if (execution.isStopped()) { lastExecution = activeExecution; activeExecution = null; }
                 }
             }
@@ -113,6 +123,7 @@ public final class WorkerExecutionSlot implements AutoCloseable {
                 target.execution().confirmCancellation();
                 synchronized (this) {
                     if (activeExecution == target) { lastExecution = target; activeExecution = null; }
+                    if (!target.execution().hasPendingSubmission()) retainedSubmission = false;
                 }
             }
             catch (Exception failure) {

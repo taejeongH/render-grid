@@ -4,6 +4,7 @@ import io.rendergrid.server.common.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public enum OutputErrorCode implements ErrorCode {
+    RESULT_RECOVERY_TARGET_REMOVED(HttpStatus.NOT_FOUND, "과거 실행과 Task가 삭제되어 결과 처분을 확인할 수 없습니다."),
     RESULT_INPUT_MISMATCH(HttpStatus.CONFLICT, "보관 결과의 입력 정보가 현재 실행 입력과 일치하지 않습니다."),
     OUTPUT_NOT_FOUND(HttpStatus.NOT_FOUND, "확정된 결과물이 없습니다."),
     OUTPUT_PREVIEW_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "EXR 미리보기를 생성하지 못했습니다. 원본 다운로드를 이용해 주세요."),

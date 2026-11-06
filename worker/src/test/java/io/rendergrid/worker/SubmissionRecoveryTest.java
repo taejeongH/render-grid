@@ -26,6 +26,7 @@ class SubmissionRecoveryTest {
     boolean candidateMode;
     String checkDecision;
     int stopRejection;
+    String stopErrorCode;
 
     HttpServer server() throws IOException {
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -38,8 +39,12 @@ class SubmissionRecoveryTest {
                 String body = null;
                 if (path.contains("/candidate/")) assertEquals("s".repeat(43), exchange.getRequestHeaders().getFirst("X-Recovery-Secret"));
                 if (path.endsWith("/stopped")) {
+                    assertEquals("1", exchange.getRequestHeaders().getFirst("X-Recovery-Task-Id"));
                     if (stopRejection != 0) status = stopRejection;
                     else if (stoppedFailures.getAndUpdate(value -> Math.max(0, value - 1)) > 0) status = 503;
+                    if (stopErrorCode != null) body = "{\"code\":\"" + stopErrorCode + "\"}";
+                } else if (path.endsWith("/cancelled")) {
+                    exchange.getResponseHeaders().add("X-Result-Disposition", "ALREADY_COMPLETED");
                 } else if (path.endsWith("/check")) {
                     assertEquals(1, JsonMapper.builder().build().readTree(input).get("executionRound").intValue());
                     body = "{\"status\":\"" + (checkDecision != null ? checkDecision : completed.get() ? "ACCEPTED" : candidateMode ? "UPLOAD" : "NORMAL") + "\"}";
@@ -176,6 +181,20 @@ class SubmissionRecoveryTest {
         } finally { server.stop(0); }
     }
 
+    @Test void explicitStopDispositionRemovesLocalRecordBeforeDeletedJobCanBlockRestart() throws Exception {
+        HttpServer server = server();
+        try (WorkerApiClient client = client(server)) {
+            SubmissionRecovery recovery = recovery(client);
+            var entry = ready(recovery);
+            recovery.confirmCancellation(entry, client.cancelled(1, 7));
+            assertTrue(recovery.journal().entries().isEmpty());
+            stopRejection = 401;
+            assertTrue(recovery(client).recover());
+            assertEquals(1, paths.size());
+            assertTrue(paths.getFirst().endsWith("/cancelled"));
+        } finally { server.stop(0); }
+    }
+
     @Test void successfulDiagnosticCanRestoreManifestAfterCrashBeforeReadyPublication() throws Exception {
         HttpServer server = server();
         candidateMode = true;
@@ -190,6 +209,58 @@ class SubmissionRecoveryTest {
             assertTrue(recovery(client).recover());
             assertTrue(completed.get());
             assertTrue(recovery.journal().entries().isEmpty());
+        } finally { server.stop(0); }
+    }
+
+    @Test void identifiedRemovedPastTargetIsHeldAcrossRestartAndStillCountsTowardPressure() throws Exception {
+        HttpServer server = server();
+        stopRejection = 404;
+        stopErrorCode = "RESULT_RECOVERY_TARGET_REMOVED";
+        try (WorkerApiClient client = client(server)) {
+            SubmissionRecovery recovery = recovery(client);
+            var entry = ready(recovery);
+            SubmissionHeldException held = assertThrows(SubmissionHeldException.class, () -> recovery.submit(entry, () -> false));
+            assertInstanceOf(WorkerApiException.class, held.getCause());
+            assertEquals("HELD_TARGET_REMOVED", recovery.journal().entries().getFirst().phase());
+            assertTrue(Files.exists(recovery.journal().output(entry)));
+            assertTrue(recovery(client).recover());
+            assertEquals(1, paths.size());
+            Files.write(recovery.journal().directory(entry).resolve("retained-data"), new byte[2048]);
+            assertTrue(recovery.underPressure());
+        } finally { server.stop(0); }
+    }
+
+    @Test void genericNotFoundAndServerOutageAreNotRemovedTargetDispositions() throws Exception {
+        HttpServer server = server();
+        try (WorkerApiClient client = client(server)) {
+            SubmissionRecovery recovery = recovery(client);
+            var entry = ready(recovery);
+            stopRejection = 404;
+            stopErrorCode = "NOT_FOUND";
+            assertFalse(recovery.recover());
+            assertEquals("PENDING", recovery.journal().entries().getFirst().phase());
+            paths.clear();
+            stopRejection = 503;
+            stopErrorCode = "RESULT_RECOVERY_TARGET_REMOVED";
+            assertFalse(recovery.recover());
+            assertEquals(10, paths.size());
+            assertEquals("PENDING", recovery.journal().entries().getFirst().phase());
+            assertTrue(Files.exists(recovery.journal().output(entry)));
+        } finally { server.stop(0); }
+    }
+
+    @Test void removedServerTargetCannotBypassUncertainPhysicalTermination() throws Exception {
+        HttpServer server = server();
+        stopRejection = 404;
+        stopErrorCode = "RESULT_RECOVERY_TARGET_REMOVED";
+        try (WorkerApiClient client = client(server)) {
+            SubmissionRecovery recovery = recovery(client);
+            var task = new AssignedTask(1, 1, 1, "scene.blend", "Scene", 1, "CYCLES", "CPU", "s".repeat(43), "f".repeat(64), 1);
+            var entry = recovery.journal().prepare(task, 7, recovery.journal().createDirectory(1));
+            recovery.journal().launch(entry, null);
+            assertFalse(recovery.recover());
+            assertEquals("RENDERING", recovery.journal().entries().getFirst().phase());
+            assertTrue(paths.isEmpty());
         } finally { server.stop(0); }
     }
 }
