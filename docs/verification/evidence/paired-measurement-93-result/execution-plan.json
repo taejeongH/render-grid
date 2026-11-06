@@ -1,0 +1,246 @@
+{
+  "source_sha": "c042c432164dd9118217c62ce0ce03ac9f737277",
+  "profile": {
+    "schema_version": 1,
+    "approval": "https://github.com/taejeongH/render-grid/issues/93#issuecomment-6680157320",
+    "resources": {
+      "worker-1": {
+        "cpus": 3,
+        "memory_gib": 6
+      },
+      "worker-2": {
+        "cpus": 3,
+        "memory_gib": 6
+      },
+      "server": {
+        "cpus": 2,
+        "memory_gib": 4
+      },
+      "postgres": {
+        "cpus": 1,
+        "memory_gib": 2
+      },
+      "gateway": {
+        "cpus": 0.5,
+        "memory_gib": 0.5
+      }
+    },
+    "input": {
+      "scene": "선택 Scene",
+      "blend_file": "measurement.blend",
+      "frames": 2,
+      "resolution": 128,
+      "samples": 2048,
+      "threads": 3,
+      "seed": 0
+    },
+    "limits": {
+      "job_seconds": 600,
+      "session_seconds": 3600,
+      "injection_seconds": 120,
+      "recovery_seconds": 120,
+      "raw_bytes": 5368709120,
+      "min_free_bytes": 21474836480
+    },
+    "sampling": {
+      "resource_seconds": 2,
+      "state_seconds": 1,
+      "max_gap_seconds": 6
+    },
+    "schedule": [],
+    "network_seconds": 75,
+    "server_down_seconds": 5,
+    "render_delay_seconds": 2,
+    "idle_seconds": 120,
+    "retention_review_days": 30,
+    "ports": {
+      "api": 18085,
+      "control": 18086
+    },
+    "pause_projects": [
+      "rendergrid-issue17",
+      "rendergrid-issue54",
+      "rendergrid-issue55"
+    ]
+  },
+  "products": {
+    "before": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+    "after": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa"
+  },
+  "images": [
+    {
+      "variant": "before",
+      "target": "server",
+      "image": "rendergrid-paired93-20261106-before-server",
+      "id": "sha256:a2063035de84ba36efa3884ff5a33c8e8bd27fcf020bc987141cc587976fc9c3",
+      "revision": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+      "runtimeBaseImage": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+      "runtimeLayersPreserved": true
+    },
+    {
+      "variant": "before",
+      "target": "worker",
+      "image": "rendergrid-paired93-20261106-before-worker",
+      "id": "sha256:1083afcd7a0aeb2e3b52de9394d66c5f2364c1a677a4310e4089bc8c5e704d64",
+      "revision": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+      "runtimeBaseImage": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+      "runtimeLayersPreserved": true
+    },
+    {
+      "variant": "after",
+      "target": "server",
+      "image": "rendergrid-paired93-20261106-after-server",
+      "id": "sha256:65f861f0fcf59b4b10cf388b40d2507a819e3a2cf4a74660bd27c6632659e5c0",
+      "revision": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa",
+      "runtimeBaseImage": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+      "runtimeLayersPreserved": true
+    },
+    {
+      "variant": "after",
+      "target": "worker",
+      "image": "rendergrid-paired93-20261106-after-worker",
+      "id": "sha256:9d323f15b6502d18c429f3dfd04ef0ae9dc5ab91436440f45dbedc0a12860897",
+      "revision": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa",
+      "runtimeBaseImage": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+      "runtimeLayersPreserved": true
+    }
+  ],
+  "image_prefixes": {
+    "before": "rendergrid-paired93-20261106-before",
+    "after": "rendergrid-paired93-20261106-after"
+  },
+  "input_sha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+  "transition": "pause",
+  "original_plan_sha256": "4ee09f2acb703ccc63153bbcff27af0448497da4d209c78ae94db066e5c977a3",
+  "transition_approval": "https://github.com/taejeongH/render-grid/issues/93#issuecomment-6681683056",
+  "transition_checks": {
+    "before_pause": [
+      "idle_slots",
+      "no_active_attempts",
+      "no_unconfirmed_stops",
+      "no_blender_process",
+      "no_pending_journal",
+      "drained_gateway"
+    ],
+    "after_unpause": [
+      "server_up",
+      "heartbeat_after_db_fence",
+      "idle_slots",
+      "idle_guard"
+    ],
+    "order": "Worker pause → 요청 drain → gateway/server/DB pause; DB/server/gateway unpause → Worker unpause → 최신 Heartbeat"
+  },
+  "session_rounds": [
+    [
+      1,
+      2
+    ],
+    [
+      3,
+      4
+    ],
+    [
+      5,
+      6
+    ],
+    [
+      7,
+      8
+    ],
+    [
+      9,
+      10
+    ]
+  ],
+  "idle_seconds_per_variant_session": 120,
+  "warmups_per_variant_session": 1,
+  "maximum_main_jobs": 80,
+  "maximum_warmup_jobs": 10,
+  "pair_order": "홀수 회차 before→after, 짝수 회차 after→before",
+  "condition_orders": {
+    "1": [
+      "normal",
+      "worker_kill",
+      "network",
+      "server_restart"
+    ],
+    "2": [
+      "worker_kill",
+      "network",
+      "server_restart",
+      "normal"
+    ],
+    "3": [
+      "network",
+      "server_restart",
+      "normal",
+      "worker_kill"
+    ],
+    "4": [
+      "server_restart",
+      "normal",
+      "worker_kill",
+      "network"
+    ],
+    "5": [
+      "normal",
+      "worker_kill",
+      "network",
+      "server_restart"
+    ],
+    "6": [
+      "worker_kill",
+      "network",
+      "server_restart",
+      "normal"
+    ],
+    "7": [
+      "network",
+      "server_restart",
+      "normal",
+      "worker_kill"
+    ],
+    "8": [
+      "server_restart",
+      "normal",
+      "worker_kill",
+      "network"
+    ],
+    "9": [
+      "normal",
+      "worker_kill",
+      "network",
+      "server_restart"
+    ],
+    "10": [
+      "worker_kill",
+      "network",
+      "server_restart",
+      "normal"
+    ]
+  },
+  "collector_files": {
+    "measure_paired93.py": "a6658d0ae275e590f2294f2e3a07a66d4808dbb96255befc9d5b31f3bad7a309",
+    "measure_local.py": "a3bd12515e794e9df5bf950756949a1fb42cc8f3b34a17160f081f1d7cdceb79",
+    "measure_adaptive.py": "a2b8eaaeb6a040c2e9943822df4236e62d40b2db02aa3ee137094789ecc913fe",
+    "measure_small_preflight.py": "22754985c6121391c7be6cdd28ea8f91976754bfed0fb7783c766d6cbde736d7",
+    "measure_ci.py": "501cc7bce619d64bc381508e113d62b25acebaedf44dbd7b4b6259c2f9c7bfac",
+    "analyze_measurement.py": "45cce72f54a6480fd344e567c5c2110d947a46841ec4282285b101633cfb6041",
+    "measurement_gateway.mjs": "0860c50ee6926195020103a49b8900a2916db3d03c1c70e93271c161097224f3",
+    "compose.measurement.yaml": "fbde61dd5fc3c1915b95c09483fd4435eb06de189846e52263cb3d22dbd9ec63",
+    "measurement54_adaptive.json": "37d7f9dd2873071dbc879eaa03614c1be89591bf1556ecea1dafc453f63c8d62",
+    "measurement54_small.json": "2206270245c85e698dadb7357be435878abec96ee2f562938cf73d63a898c72e",
+    "measurement85.json": "87a4b4654290610ff8a2c3edff060e6155ef8f8605e913255ed2572b126b51e0"
+  },
+  "runtime_images": {
+    "postgres": {
+      "tag": "postgres:18.6",
+      "id": "sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81"
+    },
+    "gateway": {
+      "tag": "node:22.19.0-bookworm-slim",
+      "id": "sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90"
+    }
+  },
+  "created_at": "2026-11-06T09:40:39.815499+00:00"
+}

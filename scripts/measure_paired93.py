@@ -96,7 +96,9 @@ def journal_metadata(payload):
 
 def idle_state(database, workers, gateway, fence=None):
     latest = database['workers']
-    fresh_after = common.timestamp(fence) if fence else common.timestamp(database['now']) - 20
+    fresh_after = common.timestamp(database['now']) - 20
+    if fence:
+        fresh_after = max(fresh_after, common.timestamp(fence))
     return (database['active_attempts'] == 0 and database['unconfirmed_stops'] == 0
             and {row['name'] for row in latest} == {'measurement-worker-1', 'measurement-worker-2'}
             and len(latest) == 2 and all(row['status'] == 'IDLE' and row['available_slots'] == 1
@@ -105,6 +107,15 @@ def idle_state(database, workers, gateway, fence=None):
             and all(row['blender'] == 'none' and all(entry['phase'] == 'STOP_CONFIRMED' and entry['process_id'] is None
                 for entry in row['journals']) for row in workers.values())
             and len(workers) == 2 and gateway.get('active_requests') == [] and gateway['blocked_workers'] == [])
+
+
+def wait_idle(pilot, seconds):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        pilot.check_budget()
+        remaining = end - time.monotonic()
+        if remaining > 0:
+            time.sleep(min(1, remaining))
 
 
 class PairedPilot(small.SmallPilot):
@@ -301,10 +312,7 @@ def run_session(root, plan, index, bounds):
             observer = threading.Thread(target=pilot.collect, args=(directory, stop), daemon=True)
             observer.start()
             try:
-                end = time.monotonic() + 120
-                while time.monotonic() < end:
-                    pilot.check_budget()
-                    time.sleep(min(1, end - time.monotonic()))
+                wait_idle(pilot, 120)
             finally:
                 stop.set()
                 observer.join(45)

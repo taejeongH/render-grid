@@ -1,0 +1,118 @@
+{
+  "checked_at": "2026-11-06T10:30:44.0029260Z",
+  "running_containers": [],
+  "resources": [
+    {
+      "session": "session-01",
+      "variant": "before",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-01",
+      "variant": "after",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-02",
+      "variant": "before",
+      "containers": [
+        {
+          "id": "9ff143605eaa8b9a5fab19ff82ee93559f15df2e73020e6ae8f38546705673ad",
+          "name": "/rendergrid-paired93-20261106101539-af9c-worker-2-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        },
+        {
+          "id": "5b864d1b4668160647becf05baa30bab95bca95f5ac9418482b4650784d70688",
+          "name": "/rendergrid-paired93-20261106101539-af9c-worker-1-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        },
+        {
+          "id": "309f7a820cb0cc968b72b7c4dc07c13c03524f1282b65647dfc243ce57b259e4",
+          "name": "/rendergrid-paired93-20261106101539-af9c-server-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        },
+        {
+          "id": "85558a56e8523989b6d597d204e3c8f99969f2a5c0b7af030cc8f02a940a3d84",
+          "name": "/rendergrid-paired93-20261106101539-af9c-postgres-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 0
+        },
+        {
+          "id": "6f5b8d2ded82251883878c9dfe41346b9e20073f2281e3d7cf34bba563a646cb",
+          "name": "/rendergrid-paired93-20261106101539-af9c-gateway-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        }
+      ],
+      "volumes": [
+        "rendergrid-paired93-20261106101539-af9c_postgres",
+        "rendergrid-paired93-20261106101539-af9c_server",
+        "rendergrid-paired93-20261106101539-af9c_worker1",
+        "rendergrid-paired93-20261106101539-af9c_worker2"
+      ],
+      "retained": true
+    },
+    {
+      "session": "session-02",
+      "variant": "after",
+      "containers": [
+        {
+          "id": "7b4599a3829f420f8b8e69b7a58b00c3c1284f3eab9c054cae631dcd5097bcb6",
+          "name": "/rendergrid-paired93-20261106101848-475a-worker-1-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        },
+        {
+          "id": "d5ead638f58c41fd68176240eefa9bde4d7b1558fdfb134afa3e34cb2936ba62",
+          "name": "/rendergrid-paired93-20261106101848-475a-worker-2-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        },
+        {
+          "id": "066b4c147b170f8b8be6649d867709b915755a3b9fc32b13dbeee5d201b38ee0",
+          "name": "/rendergrid-paired93-20261106101848-475a-server-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        },
+        {
+          "id": "59ca79ed635eec7a1cef667f8c96196bdae9ff53ea49ede594649a2f63dad7ef",
+          "name": "/rendergrid-paired93-20261106101848-475a-postgres-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 0
+        },
+        {
+          "id": "deaf076c7fb5ecaff1d58c25ad05bfbdc4d0e925397b0a3ad2d151f36c4f5748",
+          "name": "/rendergrid-paired93-20261106101848-475a-gateway-1",
+          "running": false,
+          "paused": false,
+          "exit_code": 143
+        }
+      ],
+      "volumes": [
+        "rendergrid-paired93-20261106101848-475a_postgres",
+        "rendergrid-paired93-20261106101848-475a_server",
+        "rendergrid-paired93-20261106101848-475a_worker1",
+        "rendergrid-paired93-20261106101848-475a_worker2"
+      ],
+      "retained": true
+    }
+  ],
+  "c_free_bytes": 29355921408,
+  "e_free_bytes": 111111593984
+}

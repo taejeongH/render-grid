@@ -5,6 +5,7 @@ import copy
 import sys
 from pathlib import Path
 import unittest
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measure_local as common
@@ -36,6 +37,20 @@ class PairDecisionTest(unittest.TestCase):
 
 
 class CompatibilityTest(unittest.TestCase):
+    @patch.object(paired.time, 'sleep')
+    @patch.object(paired.time, 'monotonic', side_effect=[0, 119.99, 120.01, 120.02])
+    def test_idle_budget_check_crossing_end_never_sleeps_negative(self, monotonic, sleep):
+        pilot = Mock()
+        paired.wait_idle(pilot, 120)
+        pilot.check_budget.assert_called_once()
+        sleep.assert_not_called()
+
+    @patch.object(paired.time, 'sleep')
+    @patch.object(paired.time, 'monotonic', side_effect=[0, 0, 0.25, 1.25])
+    def test_idle_wait_sleeps_only_positive_remaining_duration(self, monotonic, sleep):
+        paired.wait_idle(Mock(), 1)
+        sleep.assert_called_once_with(0.75)
+
     def test_unapproved_transition_is_rejected(self):
         with self.assertRaises(ValueError):
             paired.transition(None, 'restart', True)
@@ -48,6 +63,9 @@ class CompatibilityTest(unittest.TestCase):
         gateway = {'active_requests': [], 'blocked_workers': []}
         self.assertTrue(paired.idle_state(database, workers, gateway))
         self.assertFalse(paired.idle_state(database, workers, gateway, '2026-11-06T00:00:29+00:00'))
+        old = copy.deepcopy(database)
+        old['now'] = '2026-11-06T00:01:00+00:00'
+        self.assertFalse(paired.idle_state(old, workers, gateway, '2026-11-06T00:00:10+00:00'))
         for field in ('active_attempts', 'unconfirmed_stops'):
             changed = copy.deepcopy(database)
             changed[field] = 1
