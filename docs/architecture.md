@@ -68,6 +68,14 @@ Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs
 7. 서버가 소유권과 결과물을 검증한 후 Task 상태를 확정한다.
 8. 모든 Task의 상태를 바탕으로 Job 상태를 갱신한다.
 
+### Worker의 claim 대기와 슬롯 보고
+
+claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한다. 기본값은 기존과 같은 10000ms이며 Heartbeat와 Lease 기본값은 유지한다. 실행 종료 알림은 대기 중에도 기억되므로 완료와 대기 시작이 경합해도 다음 주기 전체를 기다리지 않는다. claim은 메인 루프 하나에서 직렬 실행한다.
+
+최초 claim 및 실행 반환 후 다음 claim 전에는 빈 슬롯 Heartbeat 성공을 확인한다. 주기 Heartbeat와 이 보고를 직렬화하여 이전 점유 보고가 새 유휴 보고를 덮어쓰지 않게 한다. 보고 실패 시 claim도 다음 주기까지 대기한다. 서버 API나 Job→Worker 잠금 순서는 변경하지 않는다. 서버가 현재 활성 Attempt와 신선도를 다시 검사하므로 로컬 종료만으로 서버 소유권이 해제되지는 않는다.
+
+실행 반환은 준비, 렌더, 제출 및 프로세스 정리가 끝났다는 계약이다. #93의 제출 재시도 대기와 실제 중단 미확인 실행도 이 계약 안에서 슬롯을 유지해야 한다. #93 병합 시 `WorkerApplication`의 완료 알림과 `WorkerExecutionSlot`의 반환 경계를 함께 회귀 검증한다.
+
 ## 4. 핵심 설계 원칙
 
 - **중앙 스케줄링:** Task 할당과 작업 상태의 최종 결정은 Scheduler가 담당한다.
