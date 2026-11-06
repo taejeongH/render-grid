@@ -1,0 +1,1025 @@
+{
+  "plan": {
+    "before": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+    "after": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa",
+    "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+    "collectorSha256": "0250940b3dc23db6f70cce20bcb187080328b24e718e1dd481938536248995a6",
+    "gatewaySha256": "de6b4a9e75af62bf448f667dc5df2fe79631d507cfe51614307d5950cdcabb6e",
+    "order": [
+      "before:warmup",
+      "before:normal",
+      "before:down20",
+      "before:down80",
+      "after:warmup",
+      "after:normal",
+      "after:down20",
+      "after:down80"
+    ],
+    "preparedAt": "2026-11-06T05:44:13+00:00",
+    "deadline": "2026-11-06T06:04:13+00:00",
+    "lease": "60s",
+    "heartbeatSeconds": 2,
+    "claimMillis": 10000,
+    "detectionDelay": "500ms",
+    "resource": "동일 호스트의 네이티브 JVM, Blender 입력 FIXED CPU 3 threads, Worker 2개"
+  },
+  "products": {
+    "before": {
+      "jobs": [
+        {
+          "scenario": "warmup",
+          "jobId": 1,
+          "elapsedSeconds": 22.21900000000096,
+          "attempts": 2,
+          "firstAttempts": 2,
+          "rerenderAttempts": 0,
+          "attemptStates": {
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 2,
+          "outputPutBodyBytes": 27124,
+          "submissionHttpRequests": 10,
+          "submissionRequestBodyBytes": 28342,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 6,
+            "201": 2,
+            "200": 2
+          },
+          "outputPutOutcomes": {
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 2,
+            "PUT /api/v1/internal/attempts/{id}/log": 2,
+            "POST /api/v1/internal/attempts/{id}/execution": 2,
+            "PUT /api/v1/internal/attempts/{id}/output": 2,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 1,
+              "attemptId": 1,
+              "original": {
+                "path": "before/originals/worker-1/attempt-1-18340636456493788753/result.png",
+                "sha256": "d45e998864cbf623fdfc3406a5fc2687aada80a9ba2baf0edd12408235ea88cf"
+              },
+              "finalSha256": "d45e998864cbf623fdfc3406a5fc2687aada80a9ba2baf0edd12408235ea88cf",
+              "putSha256": "d45e998864cbf623fdfc3406a5fc2687aada80a9ba2baf0edd12408235ea88cf",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 1
+            },
+            {
+              "taskId": 2,
+              "attemptId": 2,
+              "original": {
+                "path": "before/originals/worker-2/attempt-2-14923415779727352981/result.png",
+                "sha256": "839c2e9808705520f9101adf07b434c58f72d0007c909732b0b646de5e8a5a3e"
+              },
+              "finalSha256": "839c2e9808705520f9101adf07b434c58f72d0007c909732b0b646de5e8a5a3e",
+              "putSha256": "839c2e9808705520f9101adf07b434c58f72d0007c909732b0b646de5e8a5a3e",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 2
+            }
+          ],
+          "timeline": [],
+          "attemptTimeline": [
+            {
+              "id": 1,
+              "task_id": 1,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:46:06.295334+00:00",
+              "started_at": "2026-11-06T05:46:06.506435+00:00",
+              "finished_at": "2026-11-06T05:46:16.768815+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:47:14.711999+00:00",
+              "execution_duration_millis": 9950
+            },
+            {
+              "id": 2,
+              "task_id": 2,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:46:06.365652+00:00",
+              "started_at": "2026-11-06T05:46:06.627223+00:00",
+              "finished_at": "2026-11-06T05:46:17.00015+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:47:16.932011+00:00",
+              "execution_duration_millis": 9950
+            }
+          ],
+          "workerFileCountAtCompletion": 18,
+          "workerResultPngCountAtCompletion": 2,
+          "workerJournalCountAtCompletion": 0
+        },
+        {
+          "scenario": "normal",
+          "jobId": 2,
+          "elapsedSeconds": 19.375,
+          "attempts": 2,
+          "firstAttempts": 2,
+          "rerenderAttempts": 0,
+          "attemptStates": {
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 2,
+          "outputPutBodyBytes": 27121,
+          "submissionHttpRequests": 10,
+          "submissionRequestBodyBytes": 28333,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 6,
+            "201": 2,
+            "200": 2
+          },
+          "outputPutOutcomes": {
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 2,
+            "PUT /api/v1/internal/attempts/{id}/log": 2,
+            "POST /api/v1/internal/attempts/{id}/execution": 2,
+            "PUT /api/v1/internal/attempts/{id}/output": 2,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 3,
+              "attemptId": 3,
+              "original": {
+                "path": "before/originals/worker-1/attempt-3-46090350867484460/result.png",
+                "sha256": "e957b6764cff2d26051a46fd06110bc6aa84d1276dc29cc3a5787d43c29a6455"
+              },
+              "finalSha256": "e957b6764cff2d26051a46fd06110bc6aa84d1276dc29cc3a5787d43c29a6455",
+              "putSha256": "e957b6764cff2d26051a46fd06110bc6aa84d1276dc29cc3a5787d43c29a6455",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 1
+            },
+            {
+              "taskId": 4,
+              "attemptId": 4,
+              "original": {
+                "path": "before/originals/worker-2/attempt-4-13312788816919450729/result.png",
+                "sha256": "7e2c2533c9ad8dbf3016bcbc3cda934f2410b4d7779342a93152caebe3a616d3"
+              },
+              "finalSha256": "7e2c2533c9ad8dbf3016bcbc3cda934f2410b4d7779342a93152caebe3a616d3",
+              "putSha256": "7e2c2533c9ad8dbf3016bcbc3cda934f2410b4d7779342a93152caebe3a616d3",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 2
+            }
+          ],
+          "timeline": [],
+          "attemptTimeline": [
+            {
+              "id": 3,
+              "task_id": 3,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:46:27.052936+00:00",
+              "started_at": "2026-11-06T05:46:27.14126+00:00",
+              "finished_at": "2026-11-06T05:46:37.162564+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:47:35.498213+00:00",
+              "execution_duration_millis": 9659
+            },
+            {
+              "id": 4,
+              "task_id": 4,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:46:27.189152+00:00",
+              "started_at": "2026-11-06T05:46:27.311544+00:00",
+              "finished_at": "2026-11-06T05:46:37.30382+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:47:35.615754+00:00",
+              "execution_duration_millis": 9650
+            }
+          ],
+          "workerFileCountAtCompletion": 34,
+          "workerResultPngCountAtCompletion": 4,
+          "workerJournalCountAtCompletion": 0
+        },
+        {
+          "scenario": "down20",
+          "jobId": 3,
+          "elapsedSeconds": 98.95300000000134,
+          "attempts": 4,
+          "firstAttempts": 2,
+          "rerenderAttempts": 2,
+          "attemptStates": {
+            "EXPIRED": 2,
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 4,
+          "outputPutBodyBytes": 54246,
+          "submissionHttpRequests": 18,
+          "submissionRequestBodyBytes": 56638,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 8,
+            "ConnectionRefusedError": 6,
+            "201": 2,
+            "200": 2
+          },
+          "outputPutOutcomes": {
+            "ConnectionRefusedError": 2,
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 4,
+            "PUT /api/v1/internal/attempts/{id}/log": 4,
+            "POST /api/v1/internal/attempts/{id}/execution": 4,
+            "PUT /api/v1/internal/attempts/{id}/output": 4,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 5,
+              "attemptId": 7,
+              "original": {
+                "path": "before/originals/worker-1/attempt-7-17621817001483410497/result.png",
+                "sha256": "3322d3a7947a2c61bc2d12170b0293f3565d4f9a0ee6ff0cacfaf61655005fde"
+              },
+              "finalSha256": "3322d3a7947a2c61bc2d12170b0293f3565d4f9a0ee6ff0cacfaf61655005fde",
+              "putSha256": "3322d3a7947a2c61bc2d12170b0293f3565d4f9a0ee6ff0cacfaf61655005fde",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 1
+            },
+            {
+              "taskId": 6,
+              "attemptId": 8,
+              "original": {
+                "path": "before/originals/worker-2/attempt-8-16306234583946659163/result.png",
+                "sha256": "814c536ffb9cd4bab7d186145db8df01faac5d33d8a6c9f594ac7497754af37a"
+              },
+              "finalSha256": "814c536ffb9cd4bab7d186145db8df01faac5d33d8a6c9f594ac7497754af37a",
+              "putSha256": "814c536ffb9cd4bab7d186145db8df01faac5d33d8a6c9f594ac7497754af37a",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 2
+            }
+          ],
+          "timeline": [
+            {
+              "event": "render_entry_confirmed",
+              "at": "2026-11-06T05:46:49.890739+00:00",
+              "job": 3,
+              "log": "worker-1\\attempt-5-4109740160773295522\\blender.log"
+            },
+            {
+              "event": "process_killed",
+              "at": "2026-11-06T05:46:49.936063+00:00",
+              "name": "server",
+              "pid": 24344
+            },
+            {
+              "event": "outage_started",
+              "at": "2026-11-06T05:46:49.937429+00:00",
+              "job": 3,
+              "requestedSeconds": 20
+            },
+            {
+              "event": "server_restart_requested",
+              "at": "2026-11-06T05:47:09.988615+00:00",
+              "job": 3,
+              "actualDownSeconds": 20.04699999999866
+            },
+            {
+              "event": "process_started",
+              "at": "2026-11-06T05:47:10.141636+00:00",
+              "name": "server",
+              "generation": 2,
+              "pid": 7908
+            },
+            {
+              "event": "server_ready",
+              "at": "2026-11-06T05:47:15.631884+00:00"
+            }
+          ],
+          "attemptTimeline": [
+            {
+              "id": 5,
+              "task_id": 5,
+              "worker_id": 1,
+              "status": "EXPIRED",
+              "assigned_at": "2026-11-06T05:46:47.398593+00:00",
+              "started_at": "2026-11-06T05:46:47.486951+00:00",
+              "finished_at": "2026-11-06T05:47:48.185791+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:47:47.939227+00:00",
+              "execution_duration_millis": null
+            },
+            {
+              "id": 6,
+              "task_id": 6,
+              "worker_id": 2,
+              "status": "EXPIRED",
+              "assigned_at": "2026-11-06T05:46:47.540728+00:00",
+              "started_at": "2026-11-06T05:46:47.615399+00:00",
+              "finished_at": "2026-11-06T05:47:48.239976+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:47:48.000712+00:00",
+              "execution_duration_millis": null
+            },
+            {
+              "id": 7,
+              "task_id": 5,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:48:06.540995+00:00",
+              "started_at": "2026-11-06T05:48:06.674805+00:00",
+              "finished_at": "2026-11-06T05:48:16.989688+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:49:15.584167+00:00",
+              "execution_duration_millis": 9844
+            },
+            {
+              "id": 8,
+              "task_id": 6,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:48:06.600551+00:00",
+              "started_at": "2026-11-06T05:48:06.743189+00:00",
+              "finished_at": "2026-11-06T05:48:16.856055+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:49:15.631871+00:00",
+              "execution_duration_millis": 9763
+            }
+          ],
+          "workerFileCountAtCompletion": 66,
+          "workerResultPngCountAtCompletion": 8,
+          "workerJournalCountAtCompletion": 0
+        },
+        {
+          "scenario": "down80",
+          "jobId": 4,
+          "elapsedSeconds": 120.06299999999828,
+          "attempts": 4,
+          "firstAttempts": 2,
+          "rerenderAttempts": 2,
+          "attemptStates": {
+            "EXPIRED": 2,
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 4,
+          "outputPutBodyBytes": 54249,
+          "submissionHttpRequests": 18,
+          "submissionRequestBodyBytes": 56649,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 8,
+            "ConnectionRefusedError": 6,
+            "201": 2,
+            "200": 2
+          },
+          "outputPutOutcomes": {
+            "ConnectionRefusedError": 2,
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 4,
+            "PUT /api/v1/internal/attempts/{id}/log": 4,
+            "POST /api/v1/internal/attempts/{id}/execution": 4,
+            "PUT /api/v1/internal/attempts/{id}/output": 4,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 7,
+              "attemptId": 11,
+              "original": {
+                "path": "before/originals/worker-1/attempt-11-11629821169330620402/result.png",
+                "sha256": "ea813841a8a4672859317a78bb825fb369fa8bec12dd87329da24bd889019eab"
+              },
+              "finalSha256": "ea813841a8a4672859317a78bb825fb369fa8bec12dd87329da24bd889019eab",
+              "putSha256": "ea813841a8a4672859317a78bb825fb369fa8bec12dd87329da24bd889019eab",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 1
+            },
+            {
+              "taskId": 8,
+              "attemptId": 12,
+              "original": {
+                "path": "before/originals/worker-2/attempt-12-9758157823189921080/result.png",
+                "sha256": "a055ff6eed150d6e45e8eebc5a63ec80d6b8f37819ee773d7f76435af4763482"
+              },
+              "finalSha256": "a055ff6eed150d6e45e8eebc5a63ec80d6b8f37819ee773d7f76435af4763482",
+              "putSha256": "a055ff6eed150d6e45e8eebc5a63ec80d6b8f37819ee773d7f76435af4763482",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": null,
+              "frame": 2
+            }
+          ],
+          "timeline": [
+            {
+              "event": "render_entry_confirmed",
+              "at": "2026-11-06T05:48:29.710105+00:00",
+              "job": 4,
+              "log": "worker-1\\attempt-10-7812166604661882851\\blender.log"
+            },
+            {
+              "event": "process_killed",
+              "at": "2026-11-06T05:48:29.742281+00:00",
+              "name": "server",
+              "pid": 7908
+            },
+            {
+              "event": "outage_started",
+              "at": "2026-11-06T05:48:29.743281+00:00",
+              "job": 4,
+              "requestedSeconds": 80
+            },
+            {
+              "event": "server_restart_requested",
+              "at": "2026-11-06T05:49:49.823644+00:00",
+              "job": 4,
+              "actualDownSeconds": 80.07900000000154
+            },
+            {
+              "event": "process_started",
+              "at": "2026-11-06T05:49:49.973828+00:00",
+              "name": "server",
+              "generation": 3,
+              "pid": 30356
+            },
+            {
+              "event": "server_ready",
+              "at": "2026-11-06T05:49:55.408689+00:00"
+            }
+          ],
+          "attemptTimeline": [
+            {
+              "id": 9,
+              "task_id": 7,
+              "worker_id": 2,
+              "status": "EXPIRED",
+              "assigned_at": "2026-11-06T05:48:27.087073+00:00",
+              "started_at": "2026-11-06T05:48:27.177273+00:00",
+              "finished_at": "2026-11-06T05:49:55.224924+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:49:27.982331+00:00",
+              "execution_duration_millis": null
+            },
+            {
+              "id": 10,
+              "task_id": 8,
+              "worker_id": 1,
+              "status": "EXPIRED",
+              "assigned_at": "2026-11-06T05:48:27.227563+00:00",
+              "started_at": "2026-11-06T05:48:27.311088+00:00",
+              "finished_at": "2026-11-06T05:49:55.278822+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:49:27.931651+00:00",
+              "execution_duration_millis": null
+            },
+            {
+              "id": 11,
+              "task_id": 7,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:50:06.924023+00:00",
+              "started_at": "2026-11-06T05:50:07.046987+00:00",
+              "finished_at": "2026-11-06T05:50:18.044343+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:51:15.940589+00:00",
+              "execution_duration_millis": 10464
+            },
+            {
+              "id": 12,
+              "task_id": 8,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:50:06.983209+00:00",
+              "started_at": "2026-11-06T05:50:07.109364+00:00",
+              "finished_at": "2026-11-06T05:50:17.919244+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:51:15.840145+00:00",
+              "execution_duration_millis": 10395
+            }
+          ],
+          "workerFileCountAtCompletion": 98,
+          "workerResultPngCountAtCompletion": 12,
+          "workerJournalCountAtCompletion": 0
+        }
+      ],
+      "minimumCFreeGiB": 26.928871154785156,
+      "capturedOriginals": 12
+    },
+    "after": {
+      "jobs": [
+        {
+          "scenario": "warmup",
+          "jobId": 1,
+          "elapsedSeconds": 24.42199999999866,
+          "attempts": 2,
+          "firstAttempts": 2,
+          "rerenderAttempts": 0,
+          "attemptStates": {
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 2,
+          "outputPutBodyBytes": 27137,
+          "submissionHttpRequests": 14,
+          "submissionRequestBodyBytes": 28819,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 8,
+            "200": 4,
+            "201": 2
+          },
+          "outputPutOutcomes": {
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 2,
+            "PUT /api/v1/internal/attempts/{id}/log": 2,
+            "POST /api/v1/internal/attempts/{id}/execution": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/stopped": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/check": 2,
+            "PUT /api/v1/internal/attempts/{id}/output": 2,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 1,
+              "attemptId": 1,
+              "original": {
+                "path": "after/originals/worker-1/1-4750607170278208752/result.png",
+                "sha256": "455e0d993ac80088cb445929546900531cda87fceb2b08b235f8e8d7cf4e4a92"
+              },
+              "finalSha256": "455e0d993ac80088cb445929546900531cda87fceb2b08b235f8e8d7cf4e4a92",
+              "putSha256": "455e0d993ac80088cb445929546900531cda87fceb2b08b235f8e8d7cf4e4a92",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "66f4e7b961437079c0ec6610821dced68abcd79408b36cb56eab1d4a22790442",
+              "frame": 1
+            },
+            {
+              "taskId": 2,
+              "attemptId": 2,
+              "original": {
+                "path": "after/originals/worker-2/2-12155615926487542753/result.png",
+                "sha256": "53811ae4a3ba0238049b10c5edf204b75086085a08a7540b855e5aa446afb3c1"
+              },
+              "finalSha256": "53811ae4a3ba0238049b10c5edf204b75086085a08a7540b855e5aa446afb3c1",
+              "putSha256": "53811ae4a3ba0238049b10c5edf204b75086085a08a7540b855e5aa446afb3c1",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "9ca093189e181e61f48d2aabd8a3d538ff9a23f05b12174ec18219b4347678d6",
+              "frame": 2
+            }
+          ],
+          "timeline": [],
+          "attemptTimeline": [
+            {
+              "id": 1,
+              "task_id": 1,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:50:38.568191+00:00",
+              "started_at": "2026-11-06T05:50:38.880031+00:00",
+              "finished_at": "2026-11-06T05:50:51.31777+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:51:49.258587+00:00",
+              "execution_duration_millis": 12055
+            },
+            {
+              "id": 2,
+              "task_id": 2,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:50:38.683608+00:00",
+              "started_at": "2026-11-06T05:50:39.009844+00:00",
+              "finished_at": "2026-11-06T05:50:51.542955+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:51:51.474575+00:00",
+              "execution_duration_millis": 12040
+            }
+          ],
+          "workerFileCountAtCompletion": 2,
+          "workerResultPngCountAtCompletion": 0,
+          "workerJournalCountAtCompletion": 0
+        },
+        {
+          "scenario": "normal",
+          "jobId": 2,
+          "elapsedSeconds": 21.07800000000134,
+          "attempts": 2,
+          "firstAttempts": 2,
+          "rerenderAttempts": 0,
+          "attemptStates": {
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 2,
+          "outputPutBodyBytes": 27135,
+          "submissionHttpRequests": 14,
+          "submissionRequestBodyBytes": 28813,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 8,
+            "200": 4,
+            "201": 2
+          },
+          "outputPutOutcomes": {
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 2,
+            "PUT /api/v1/internal/attempts/{id}/log": 2,
+            "POST /api/v1/internal/attempts/{id}/execution": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/stopped": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/check": 2,
+            "PUT /api/v1/internal/attempts/{id}/output": 2,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 3,
+              "attemptId": 3,
+              "original": {
+                "path": "after/originals/worker-1/3-464588469064387997/result.png",
+                "sha256": "1ba33ec36d5423002f276ba31fab326ac16163cd8bcef0c8a8c9c91239c81afb"
+              },
+              "finalSha256": "1ba33ec36d5423002f276ba31fab326ac16163cd8bcef0c8a8c9c91239c81afb",
+              "putSha256": "1ba33ec36d5423002f276ba31fab326ac16163cd8bcef0c8a8c9c91239c81afb",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "4fd515f3b94c6d5b1631dc17f1c1f2dd9e2e93a151a891a1d840b4c8df0f28d5",
+              "frame": 1
+            },
+            {
+              "taskId": 4,
+              "attemptId": 4,
+              "original": {
+                "path": "after/originals/worker-2/4-5900235223039102844/result.png",
+                "sha256": "12d49929fe4c877f0693943e3efc17f897a8c5aa5dfa72b842a3bd7f7686be22"
+              },
+              "finalSha256": "12d49929fe4c877f0693943e3efc17f897a8c5aa5dfa72b842a3bd7f7686be22",
+              "putSha256": "12d49929fe4c877f0693943e3efc17f897a8c5aa5dfa72b842a3bd7f7686be22",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "3b1334daaf081d72a0cb2f2d34212b56ae114af49bf8480990d572f6939fc39a",
+              "frame": 2
+            }
+          ],
+          "timeline": [],
+          "attemptTimeline": [
+            {
+              "id": 3,
+              "task_id": 3,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:51:01.659365+00:00",
+              "started_at": "2026-11-06T05:51:01.858738+00:00",
+              "finished_at": "2026-11-06T05:51:13.083888+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:52:12.111907+00:00",
+              "execution_duration_millis": 10602
+            },
+            {
+              "id": 4,
+              "task_id": 4,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:51:01.80315+00:00",
+              "started_at": "2026-11-06T05:51:01.971566+00:00",
+              "finished_at": "2026-11-06T05:51:13.125764+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:52:12.313701+00:00",
+              "execution_duration_millis": 10512
+            }
+          ],
+          "workerFileCountAtCompletion": 2,
+          "workerResultPngCountAtCompletion": 0,
+          "workerJournalCountAtCompletion": 0
+        },
+        {
+          "scenario": "down20",
+          "jobId": 3,
+          "elapsedSeconds": 38.67199999999866,
+          "attempts": 2,
+          "firstAttempts": 2,
+          "rerenderAttempts": 0,
+          "attemptStates": {
+            "COMPLETED": 2
+          },
+          "adoptedOutputs": 0,
+          "outputPutRequests": 2,
+          "outputPutBodyBytes": 27136,
+          "submissionHttpRequests": 20,
+          "submissionRequestBodyBytes": 28816,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 4,
+            "ConnectionRefusedError": 10,
+            "200": 4,
+            "201": 2
+          },
+          "outputPutOutcomes": {
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 2,
+            "PUT /api/v1/internal/attempts/{id}/log": 2,
+            "POST /api/v1/internal/attempts/{id}/execution": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/stopped": 8,
+            "POST /api/v1/internal/attempts/{id}/candidate/check": 2,
+            "PUT /api/v1/internal/attempts/{id}/output": 2,
+            "POST /api/v1/internal/attempts/{id}/complete": 2
+          },
+          "outputs": [
+            {
+              "taskId": 5,
+              "attemptId": 5,
+              "original": {
+                "path": "after/originals/worker-1/5-5685987566035499832/result.png",
+                "sha256": "1110852bd0d4345821f9a1ca76d0981db5d43b981e4fee5f90315271b9bfaa72"
+              },
+              "finalSha256": "1110852bd0d4345821f9a1ca76d0981db5d43b981e4fee5f90315271b9bfaa72",
+              "putSha256": "1110852bd0d4345821f9a1ca76d0981db5d43b981e4fee5f90315271b9bfaa72",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "0e923723b8bdc2b72d937d7356ce362e27e636ab4e3f6827a193b5479942db49",
+              "frame": 1
+            },
+            {
+              "taskId": 6,
+              "attemptId": 6,
+              "original": {
+                "path": "after/originals/worker-2/6-2424483090311593873/result.png",
+                "sha256": "d8b5831c97c45c6b5412ca1687c1f6cea731c725f01354d936b6218311687e4f"
+              },
+              "finalSha256": "d8b5831c97c45c6b5412ca1687c1f6cea731c725f01354d936b6218311687e4f",
+              "putSha256": "d8b5831c97c45c6b5412ca1687c1f6cea731c725f01354d936b6218311687e4f",
+              "dbSha256": null,
+              "adoptedAt": null,
+              "sourceAttemptStatus": "COMPLETED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "b779e67b88bf4381788db693382b7b1e05ff5e01705f51c30cf1019706c33b22",
+              "frame": 2
+            }
+          ],
+          "timeline": [
+            {
+              "event": "render_entry_confirmed",
+              "at": "2026-11-06T05:51:26.120965+00:00",
+              "job": 3,
+              "log": "worker-1\\result-recovery\\5-5685987566035499832\\blender.log"
+            },
+            {
+              "event": "process_killed",
+              "at": "2026-11-06T05:51:26.173602+00:00",
+              "name": "server",
+              "pid": 33696
+            },
+            {
+              "event": "outage_started",
+              "at": "2026-11-06T05:51:26.174607+00:00",
+              "job": 3,
+              "requestedSeconds": 20
+            },
+            {
+              "event": "server_restart_requested",
+              "at": "2026-11-06T05:51:46.278381+00:00",
+              "job": 3,
+              "actualDownSeconds": 20.110000000000582
+            },
+            {
+              "event": "process_started",
+              "at": "2026-11-06T05:51:46.436716+00:00",
+              "name": "server",
+              "generation": 2,
+              "pid": 17436
+            },
+            {
+              "event": "server_ready",
+              "at": "2026-11-06T05:51:51.980785+00:00"
+            }
+          ],
+          "attemptTimeline": [
+            {
+              "id": 5,
+              "task_id": 5,
+              "worker_id": 1,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:51:23.29035+00:00",
+              "started_at": "2026-11-06T05:51:23.513472+00:00",
+              "finished_at": "2026-11-06T05:51:52.382504+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:52:51.866796+00:00",
+              "execution_duration_millis": null
+            },
+            {
+              "id": 6,
+              "task_id": 6,
+              "worker_id": 2,
+              "status": "COMPLETED",
+              "assigned_at": "2026-11-06T05:51:23.343549+00:00",
+              "started_at": "2026-11-06T05:51:23.646735+00:00",
+              "finished_at": "2026-11-06T05:51:52.509007+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:52:51.78641+00:00",
+              "execution_duration_millis": null
+            }
+          ],
+          "workerFileCountAtCompletion": 2,
+          "workerResultPngCountAtCompletion": 0,
+          "workerJournalCountAtCompletion": 0
+        },
+        {
+          "scenario": "down80",
+          "jobId": 4,
+          "elapsedSeconds": 98.34299999999712,
+          "attempts": 2,
+          "firstAttempts": 2,
+          "rerenderAttempts": 0,
+          "attemptStates": {
+            "EXPIRED": 2
+          },
+          "adoptedOutputs": 2,
+          "outputPutRequests": 2,
+          "outputPutBodyBytes": 27138,
+          "submissionHttpRequests": 26,
+          "submissionRequestBodyBytes": 29218,
+          "sameAttemptRepeatedPutBytes": 0,
+          "submissionOutcomes": {
+            "204": 4,
+            "ConnectionRefusedError": 16,
+            "200": 4,
+            "201": 2
+          },
+          "outputPutOutcomes": {
+            "201": 2
+          },
+          "submissionRoutes": {
+            "POST /api/v1/internal/attempts/{id}/start": 2,
+            "PUT /api/v1/internal/attempts/{id}/log": 2,
+            "POST /api/v1/internal/attempts/{id}/execution": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/stopped": 14,
+            "POST /api/v1/internal/attempts/{id}/candidate/check": 2,
+            "PUT /api/v1/internal/attempts/{id}/candidate/output": 2,
+            "POST /api/v1/internal/attempts/{id}/candidate/adopt": 2
+          },
+          "outputs": [
+            {
+              "taskId": 7,
+              "attemptId": 7,
+              "original": {
+                "path": "after/originals/worker-1/7-16165981751626972689/result.png",
+                "sha256": "1473e27b736957042dc0afeb6d418657a0caacc552a798fbec5a52afe0b06864"
+              },
+              "finalSha256": "1473e27b736957042dc0afeb6d418657a0caacc552a798fbec5a52afe0b06864",
+              "putSha256": "1473e27b736957042dc0afeb6d418657a0caacc552a798fbec5a52afe0b06864",
+              "dbSha256": "1473e27b736957042dc0afeb6d418657a0caacc552a798fbec5a52afe0b06864",
+              "adoptedAt": "2026-11-06T05:53:31.914889+00:00",
+              "sourceAttemptStatus": "EXPIRED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "e8609831bd4bdf9ae96407e361109f030b269010b6e16f59cbba0ef509ebb106",
+              "frame": 1
+            },
+            {
+              "taskId": 8,
+              "attemptId": 8,
+              "original": {
+                "path": "after/originals/worker-2/8-14124187464213509413/result.png",
+                "sha256": "080485c37db0a10b1a2212f6f93c24da3e314aa022c20cd7250db01cfd670774"
+              },
+              "finalSha256": "080485c37db0a10b1a2212f6f93c24da3e314aa022c20cd7250db01cfd670774",
+              "putSha256": "080485c37db0a10b1a2212f6f93c24da3e314aa022c20cd7250db01cfd670774",
+              "dbSha256": "080485c37db0a10b1a2212f6f93c24da3e314aa022c20cd7250db01cfd670774",
+              "adoptedAt": "2026-11-06T05:53:31.785843+00:00",
+              "sourceAttemptStatus": "EXPIRED",
+              "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+              "inputFingerprint": "8036b4f11decc616e96c1a3dc76f5dbe92b573f670f226e31843df60e6097452",
+              "frame": 2
+            }
+          ],
+          "timeline": [
+            {
+              "event": "render_entry_confirmed",
+              "at": "2026-11-06T05:52:05.489752+00:00",
+              "job": 4,
+              "log": "worker-1\\result-recovery\\7-16165981751626972689\\blender.log"
+            },
+            {
+              "event": "process_killed",
+              "at": "2026-11-06T05:52:05.520896+00:00",
+              "name": "server",
+              "pid": 17436
+            },
+            {
+              "event": "outage_started",
+              "at": "2026-11-06T05:52:05.521901+00:00",
+              "job": 4,
+              "requestedSeconds": 80
+            },
+            {
+              "event": "server_restart_requested",
+              "at": "2026-11-06T05:53:25.567692+00:00",
+              "job": 4,
+              "actualDownSeconds": 80.03099999999904
+            },
+            {
+              "event": "process_started",
+              "at": "2026-11-06T05:53:25.720532+00:00",
+              "name": "server",
+              "generation": 3,
+              "pid": 8000
+            },
+            {
+              "event": "server_ready",
+              "at": "2026-11-06T05:53:31.809949+00:00"
+            }
+          ],
+          "attemptTimeline": [
+            {
+              "id": 7,
+              "task_id": 7,
+              "worker_id": 1,
+              "status": "EXPIRED",
+              "assigned_at": "2026-11-06T05:52:02.692492+00:00",
+              "started_at": "2026-11-06T05:52:02.843746+00:00",
+              "finished_at": "2026-11-06T05:53:31.289602+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:53:04.339621+00:00",
+              "execution_duration_millis": null
+            },
+            {
+              "id": 8,
+              "task_id": 8,
+              "worker_id": 2,
+              "status": "EXPIRED",
+              "assigned_at": "2026-11-06T05:52:02.765633+00:00",
+              "started_at": "2026-11-06T05:52:03.052134+00:00",
+              "finished_at": "2026-11-06T05:53:31.420252+00:00",
+              "execution_round": 1,
+              "lease_expires_at": "2026-11-06T05:53:04.2265+00:00",
+              "execution_duration_millis": null
+            }
+          ],
+          "workerFileCountAtCompletion": 2,
+          "workerResultPngCountAtCompletion": 0,
+          "workerJournalCountAtCompletion": 0
+        }
+      ],
+      "minimumCFreeGiB": 26.926387786865234,
+      "capturedOriginals": 8
+    }
+  },
+  "rawFiles": {
+    "before/runtime-summary.json": "2ed37b98a49dc5d135554e23b60fcbf6e0dbe761c84c0f2a10c4c1a61cb839a3",
+    "before/runtime-events.json": "8fd39e7a0d4db3cded1409b128a004d406ef9307b313d87bbb6954f8396ce04a",
+    "before/gateway-events.json": "fed15063d8ab8ea974a69bb8aa6fee8a3f778301f01146075ef7bbdb6717aa73",
+    "after/runtime-summary.json": "6de4491a5577793e74b1eca15d3c875039911ed0238f1374787bcb5dc13ba4c3",
+    "after/runtime-events.json": "9f1d96130a61b5339f208c6110775c81544901bd1252f91aa22d5e8f9bfcb95e",
+    "after/gateway-events.json": "f2aa86f3f1a4d85b50b202a913414572dae9f799b1289a78fc4270bb289927bb"
+  },
+  "analyzerSha256": "83b5151936125ed43ccf1ab76f6497222952e8e959027f9a79ccb971fcb810d7"
+}

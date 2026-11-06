@@ -1,0 +1,97 @@
+[
+  {
+    "path": "collector-as-run.py",
+    "bytes": 10069,
+    "sha256": "0250940b3dc23db6f70cce20bcb187080328b24e718e1dd481938536248995a6"
+  },
+  {
+    "path": "gateway-as-run.py",
+    "bytes": 25481,
+    "sha256": "de6b4a9e75af62bf448f667dc5df2fe79631d507cfe51614307d5950cdcabb6e"
+  },
+  {
+    "path": "analyzer-as-run.py",
+    "bytes": 9213,
+    "sha256": "83b5151936125ed43ccf1ab76f6497222952e8e959027f9a79ccb971fcb810d7"
+  },
+  {
+    "path": "input.zip",
+    "bytes": 90721,
+    "sha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b"
+  },
+  {
+    "path": "plan.json",
+    "bytes": 865,
+    "sha256": "4d6e2849b849f31a7ca111eea6249638547768633b1b9b7f111a0656ad66fe99"
+  },
+  {
+    "path": "preparation.json",
+    "bytes": 485,
+    "sha256": "b205a9681ca0823005bd345a6daa9311689efb7fcb11940e8e5d9c60bb3ccc72"
+  },
+  {
+    "path": "artifacts.json",
+    "bytes": 669,
+    "sha256": "329827bd76dfa74374b422c1255c76b570443559bed26de5ae707590773c6dfd"
+  },
+  {
+    "path": "metadata-before.json",
+    "bytes": 2586,
+    "sha256": "392a736cd6cfee3b7038b2aa1a7a12a8dd854bbc46b227fdb1d45275e6b2f2cc"
+  },
+  {
+    "path": "metadata-after.json",
+    "bytes": 2419,
+    "sha256": "3f77b9db7c682a9caeaca8274f9327a449105710ffe8add1f5fa01bdc237a501"
+  },
+  {
+    "path": "before/runtime-summary.json",
+    "bytes": 26262,
+    "sha256": "2ed37b98a49dc5d135554e23b60fcbf6e0dbe761c84c0f2a10c4c1a61cb839a3"
+  },
+  {
+    "path": "before/runtime-events.json",
+    "bytes": 7084,
+    "sha256": "8fd39e7a0d4db3cded1409b128a004d406ef9307b313d87bbb6954f8396ce04a"
+  },
+  {
+    "path": "before/gateway-events.json",
+    "bytes": 90025,
+    "sha256": "fed15063d8ab8ea974a69bb8aa6fee8a3f778301f01146075ef7bbdb6717aa73"
+  },
+  {
+    "path": "after/runtime-summary.json",
+    "bytes": 10631,
+    "sha256": "6de4491a5577793e74b1eca15d3c875039911ed0238f1374787bcb5dc13ba4c3"
+  },
+  {
+    "path": "after/runtime-events.json",
+    "bytes": 6091,
+    "sha256": "9f1d96130a61b5339f208c6110775c81544901bd1252f91aa22d5e8f9bfcb95e"
+  },
+  {
+    "path": "after/gateway-events.json",
+    "bytes": 66365,
+    "sha256": "f2aa86f3f1a4d85b50b202a913414572dae9f799b1289a78fc4270bb289927bb"
+  },
+  {
+    "path": "outcome.json",
+    "bytes": 19,
+    "sha256": "900c4956a8aa002f7d1794fa83e7272a3b749e56bd7c3ed31b2e9a804409848b"
+  },
+  {
+    "path": "final-check.json",
+    "bytes": 305,
+    "sha256": "e2afc838110c344183a2a93ae9f43a1508d2eb22a3bfa32aad6ad49b9b7d1698"
+  },
+  {
+    "path": "summary.json",
+    "bytes": 41846,
+    "sha256": "d11ef4f54cd07b2a98a4fea37584fcbb5508293a26175d19d4560891ed4c2735"
+  },
+  {
+    "path": "postgres.log",
+    "bytes": 5940,
+    "sha256": "b9cd8742fd4c415026218d801c1409459760a232b7ea117a8399107dda9f4f6c"
+  }
+]
