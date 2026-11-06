@@ -37,12 +37,14 @@
   {
     "path": "metadata-before.json",
     "bytes": 2586,
-    "sha256": "392a736cd6cfee3b7038b2aa1a7a12a8dd854bbc46b227fdb1d45275e6b2f2cc"
+    "sha256": "392a736cd6cfee3b7038b2aa1a7a12a8dd854bbc46b227fdb1d45275e6b2f2cc",
+    "exportSha256": "6c3d4e7d5844ba5fb10a182371f265c8bff70bce4cd3ab3d08116320cdd046a9"
   },
   {
     "path": "metadata-after.json",
     "bytes": 2419,
-    "sha256": "3f77b9db7c682a9caeaca8274f9327a449105710ffe8add1f5fa01bdc237a501"
+    "sha256": "3f77b9db7c682a9caeaca8274f9327a449105710ffe8add1f5fa01bdc237a501",
+    "exportSha256": "1a9c56eb14096fefd66c41b16d432c9bda6bac17961a7072486cb627f7692299"
   },
   {
     "path": "before/runtime-summary.json",

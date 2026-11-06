@@ -80,4 +80,4 @@ Attempt 관련 HTTP 수에는 start, log, execution과 복구 제어 요청도 �
 
 확인된 범위는 이 입력과 같은 호스트에서의 각 조건 1회다. 고정 순서에 따른 캐시와 호스트 부하 영향, 네이티브 자원 제한 부재를 배제할 수 없다. 정상 조건의 1.703초 차이도 회귀로 확정할 수 없다. 중단 후 일부 `execution_duration_millis`는 NULL이므로 렌더 CPU 시간의 개선을 주장하지 않는다. p95/p99, 최적 Heartbeat·Lease 설정, 동시 작업 규모 확대는 검증하지 않았다. 더 일반적인 성능 판단에는 별도 승인을 받은 반복 비교가 필요하다.
 
-원자료는 로컬 `data/result-recovery-compare-retry-20261106t054413`에 보존했다. 비밀 정보가 있는 context, DB 환경 파일과 Worker 저널 내용은 Git에 포함하지 않았다. 작은 [검증 요약](evidence/result-recovery-93-comparison-retry/summary.json)에는 각 최종 파일의 원본 연결, 해시, 채택 상태, 요청 통계와 타임라인이 있다. [자료 해시 목록](evidence/result-recovery-93-comparison-retry/manifest.json)으로 로컬 원본을 대조할 수 있다. PR #99는 병합하지 않는다.
+원자료는 로컬 `data/result-recovery-compare-retry-20261106t054413`에 보존했다. 비밀 정보가 있는 context, DB 환경 파일과 Worker 저널 내용은 Git에 포함하지 않았다. 작은 [검증 요약](evidence/result-recovery-93-comparison-retry/summary.json)에는 각 최종 파일의 원본 연결, 해시, 채택 상태, 요청 통계와 타임라인이 있다. [자료 해시 목록](evidence/result-recovery-93-comparison-retry/manifest.json)으로 로컬 원본을 대조할 수 있다. SQL 메타데이터 공개본은 JSON 서식만 정리했으며, 원본 해시와 구분해 `exportSha256`도 기록했다. PR #99는 병합하지 않는다.
