@@ -12,11 +12,11 @@
       "passed": 216
     },
     "worker": {
-      "tests": 42,
+      "tests": 43,
       "failures": 0,
       "errors": 0,
       "skipped": 0,
-      "passed": 42
+      "passed": 43
     },
     "postgres": {
       "tests": 109,
@@ -205,5 +205,7 @@
     "pythonPassed": 3,
     "nodePassed": 8,
     "failures": 0
-  }
+  },
+  "finalWorkerJarSha256": "c845bb1dcc6ffd77106812b75ab6ac9b16875a2ccd36fb0da4d751f7c614fbc4",
+  "finalWorkerNote": "held-08 이후 결과 없는 종료 보고의 제한 재시도를 동일 HTTP 회귀로 보완했으며 Blender 시나리오는 반복하지 않았다."
 }

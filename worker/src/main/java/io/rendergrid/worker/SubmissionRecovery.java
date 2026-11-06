@@ -132,7 +132,7 @@ final class SubmissionRecovery {
                     }
                     if ("STOP_CONFIRMED".equals(entry.phase())) continue;
                     // 결과가 없는 실행도 실제 중단을 먼저 기록해 나중에 오는 중단 요청을 확인할 수 있다.
-                    workerApiClient.stopped(entry);
+                    submissionRetry.run(() -> workerApiClient.stopped(entry), () -> false);
                     resultJournal.confirmedStop(entry);
                 }
             } catch (SubmissionHeldException held) {

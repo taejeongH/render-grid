@@ -230,6 +230,21 @@ class SubmissionRecoveryTest {
         } finally { server.stop(0); }
     }
 
+    @Test void stopReportWithoutOutputRetriesLostResponseWithinTheSameBoundedRound() throws Exception {
+        HttpServer server = server();
+        stoppedFailures.set(1);
+        try (WorkerApiClient client = client(server)) {
+            SubmissionRecovery recovery = recovery(client);
+            var task = new AssignedTask(1, 1, 1, "scene.blend", "Scene", 1, "CYCLES", "CPU", "s".repeat(43), "f".repeat(64), 1);
+            var entry = recovery.journal().prepare(task, 7, recovery.journal().createDirectory(1));
+            recovery.journal().stopped(entry);
+            assertTrue(recovery.recover());
+            assertEquals(2, paths.size());
+            assertTrue(paths.stream().allMatch(path -> path.endsWith("/candidate/stopped")));
+            assertEquals("STOP_CONFIRMED", recovery.journal().entries().getFirst().phase());
+        } finally { server.stop(0); }
+    }
+
     @Test void genericNotFoundAndServerOutageAreNotRemovedTargetDispositions() throws Exception {
         HttpServer server = server();
         try (WorkerApiClient client = client(server)) {
