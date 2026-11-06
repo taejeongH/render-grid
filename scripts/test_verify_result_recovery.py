@@ -1,6 +1,7 @@
 """실제 프로세스 실행 전에 #93 검증 게이트의 전달과 자격 비노출을 확인한다."""
 
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import hashlib
 import json
 import os
 import threading
@@ -43,6 +44,8 @@ class GatewayTest(unittest.TestCase):
             def log_message(self, *args):
                 return
 
+            do_PUT = do_POST
+
         upstream = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
         thread = threading.Thread(target=upstream.serve_forever, daemon=True)
         thread.start()
@@ -54,6 +57,13 @@ class GatewayTest(unittest.TestCase):
             self.assertEqual(['private-test-secret'], received)
             self.assertNotIn('private-test-secret', json.dumps(gateway.events))
             self.assertEqual(200, gateway.events[0]['status'])
+            self.assertEqual(len(json.dumps({'fileSize': 3}).encode()), gateway.events[0]['requestBytes'])
+            payload = b'PNG-result-test'
+            http(f'http://127.0.0.1:{gateway.server.server_port}', '/attempts/1/candidate/output',
+                 payload, method='PUT')
+            self.assertEqual(len(payload), gateway.events[1]['requestBytes'])
+            self.assertEqual(hashlib.sha256(payload).hexdigest(), gateway.events[1]['requestSha256'])
+            self.assertEqual(len(b'{"status":"UPLOAD"}'), gateway.events[1]['responseBytes'])
         finally:
             gateway.close()
             upstream.shutdown()
