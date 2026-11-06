@@ -1,11 +1,10 @@
 """#93 측정 호환 계층과 전후 동시 종료 규칙을 검증한다."""
 
 import json
+import copy
 import sys
 from pathlib import Path
 import unittest
-from types import SimpleNamespace
-from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import measure_local as common
@@ -37,13 +36,39 @@ class PairDecisionTest(unittest.TestCase):
 
 
 class CompatibilityTest(unittest.TestCase):
-    def test_gateway_cursor_resets_only_when_its_process_is_restarted(self):
-        for mode, expected in (('restart', 0), ('pause', 99)):
-            pilot = SimpleNamespace(project='test-owned', cursor=99, wait=Mock(), base='http://localhost',
-                                    request=Mock(), ready_workers=Mock())
-            with self.subTest(mode=mode), patch.object(common, 'command'):
-                paired.transition(pilot, mode, True)
-            self.assertEqual(expected, pilot.cursor)
+    def test_unapproved_transition_is_rejected(self):
+        with self.assertRaises(ValueError):
+            paired.transition(None, 'restart', True)
+
+    def test_idle_guard_checks_all_pending_work_and_fresh_heartbeat(self):
+        database = {'now': '2026-11-06T00:00:30+00:00', 'active_attempts': 0, 'unconfirmed_stops': 0,
+            'workers': [{'name': 'measurement-worker-' + str(index), 'status': 'IDLE', 'available_slots': 1,
+                         'last_heartbeat_at': '2026-11-06T00:00:25+00:00'} for index in (1, 2)]}
+        workers = {name: {'blender': 'none', 'journals': []} for name in ('worker-1', 'worker-2')}
+        gateway = {'active_requests': [], 'blocked_workers': []}
+        self.assertTrue(paired.idle_state(database, workers, gateway))
+        self.assertFalse(paired.idle_state(database, workers, gateway, '2026-11-06T00:00:29+00:00'))
+        for field in ('active_attempts', 'unconfirmed_stops'):
+            changed = copy.deepcopy(database)
+            changed[field] = 1
+            self.assertFalse(paired.idle_state(changed, workers, gateway))
+        for field, value in (('status', 'RUNNING'), ('available_slots', 0), ('last_heartbeat_at', '2026-11-06T00:00:00+00:00')):
+            changed = copy.deepcopy(database)
+            changed['workers'][0][field] = value
+            self.assertFalse(paired.idle_state(changed, workers, gateway))
+        changed = copy.deepcopy(workers)
+        changed['worker-1']['blender'] = 'active'
+        self.assertFalse(paired.idle_state(database, changed, gateway))
+        changed['worker-1'] = {'blender': 'none', 'journals': [{'phase': 'PENDING', 'process_id': None}]}
+        self.assertFalse(paired.idle_state(database, changed, gateway))
+        self.assertFalse(paired.idle_state(database, workers, {**gateway, 'active_requests': [{'path': '/output'}]}))
+
+    def test_journal_evidence_keeps_only_safe_metadata(self):
+        payload = json.dumps({'phase': 'STOP_CONFIRMED', 'processId': None,
+                              'task': {'attemptId': 7, 'recoverySecret': 'private-secret'}}) + '\0'
+        metadata = paired.journal_metadata(payload)
+        self.assertEqual([{'attempt_id': 7, 'phase': 'STOP_CONFIRMED', 'process_id': None}], metadata)
+        self.assertNotIn('private-secret', json.dumps(metadata))
 
     def test_adoption_stop_is_not_reported_as_negative_lease_recovery_time(self):
         attempt = {'id': 1, 'task_id': 1, 'status': 'EXPIRED', 'execution_round': 1, 'attempt_number': 1,

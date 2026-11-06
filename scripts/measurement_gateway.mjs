@@ -57,7 +57,7 @@ export function createGateway({ host = 'server', port = 8080, capacity = 10000, 
       });
       result.pipe(response);
     });
-    const connection = { worker: () => workerId, close: () => {
+    const connection = { worker: () => workerId, path, method: request.method, close: () => {
       end('disconnected', {}); upstream.destroy(); request.destroy(); response.destroy();
     } };
     active.add(connection);
@@ -112,6 +112,8 @@ export function createGateway({ host = 'server', port = 8080, capacity = 10000, 
         const after = Number(new URL(request.url, 'http://localhost').searchParams.get('after') || 0);
         response.setHeader('Content-Type', 'application/json');
         response.end(JSON.stringify({ blocked_workers: [...blocked], cursor: sequence,
+          active_requests: [...active].map(connection => ({ path: connection.path,
+            method: connection.method, worker_id: connection.worker() })),
           lost: Math.max(0, (events[0]?.seq || 1) - after - 1), events: events.filter(row => row.seq > after) }));
       } catch { response.writeHead(400).end('제어 요청이 유효하지 않습니다.'); }
     });

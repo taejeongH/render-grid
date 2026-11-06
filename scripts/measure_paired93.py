@@ -20,6 +20,7 @@ VARIANTS = ('before', 'after')
 PRODUCTS = {'before': '45e63638593734de7276f0be8dfb2d9e1c0506d7',
             'after': 'b3151bae66de5f3e7f283ba6401ccff80bd1baaa'}
 APPROVAL = 'https://github.com/taejeongH/render-grid/issues/93#issuecomment-6680157320'
+TRANSITION_APPROVAL = 'https://github.com/taejeongH/render-grid/issues/93#issuecomment-6681683056'
 SESSION_ROUNDS = ((1, 2), (3, 4), (5, 6), (7, 8), (9, 10))
 COLLECTOR_FILES = ('measure_paired93.py', 'measure_local.py', 'measure_adaptive.py', 'measure_small_preflight.py',
                    'measure_ci.py', 'analyze_measurement.py', 'measurement_gateway.mjs', 'compose.measurement.yaml',
@@ -82,6 +83,30 @@ def audit_stable_snapshot(original, current):
     common.audit_snapshot(current)
 
 
+def journal_metadata(payload):
+    result = []
+    for text in payload.split('\0'):
+        if not text.strip():
+            continue
+        entry = json.loads(text)
+        result.append({'attempt_id': entry['task']['attemptId'], 'phase': entry['phase'],
+                       'process_id': entry.get('processId')})
+    return result
+
+
+def idle_state(database, workers, gateway, fence=None):
+    latest = database['workers']
+    fresh_after = common.timestamp(fence) if fence else common.timestamp(database['now']) - 20
+    return (database['active_attempts'] == 0 and database['unconfirmed_stops'] == 0
+            and {row['name'] for row in latest} == {'measurement-worker-1', 'measurement-worker-2'}
+            and len(latest) == 2 and all(row['status'] == 'IDLE' and row['available_slots'] == 1
+                and row['last_heartbeat_at'] is not None and common.timestamp(row['last_heartbeat_at']) >= fresh_after
+                for row in latest)
+            and all(row['blender'] == 'none' and all(entry['phase'] == 'STOP_CONFIRMED' and entry['process_id'] is None
+                for entry in row['journals']) for row in workers.values())
+            and len(workers) == 2 and gateway.get('active_requests') == [] and gateway['blocked_workers'] == [])
+
+
 class PairedPilot(small.SmallPilot):
     def __init__(self, directory, plan, variant, deadline):
         selected = copy.deepcopy(plan['profile'])
@@ -95,6 +120,7 @@ class PairedPilot(small.SmallPilot):
         self.aggregate_root = Path(plan['root'])
         self.deadline = self.job_deadline = deadline
         self.original_containers = plan['preserved_before']
+        self.variant = variant
         override = compose_override(selected, plan['image_prefixes'][variant])
         override['services']['gateway']['environment'] = {'MEASUREMENT_RESOLVE_ATTEMPT_WORKERS': 'true'}
         common.write(directory / 'compose-override.json', override)
@@ -113,6 +139,66 @@ class PairedPilot(small.SmallPilot):
         paths = f'/data/work/attempt-{attempt_id}-*/blender.log /data/work/result-recovery/{attempt_id}-*/blender.log'
         return self.invoke('docker', 'exec', self.container('worker-1'), 'sh', '-c',
                            f'for f in {paths}; do if [ -f "$f" ]; then cat "$f"; fi; done')
+
+    def idle_database(self):
+        stops = "(SELECT count(*) FROM task_attempt WHERE stop_requested_at IS NOT NULL AND stop_confirmed_at IS NULL)" if self.variant == 'after' else '0'
+        sql = f'''SELECT json_build_object('now',now(),'active_attempts',
+            (SELECT count(*) FROM task_attempt WHERE status IN ('ASSIGNED','RUNNING')),
+            'unconfirmed_stops',{stops},'workers',(SELECT coalesce(json_agg(w),'[]') FROM
+            (SELECT DISTINCT ON (name) id,name,status,available_slots,last_heartbeat_at FROM worker
+            WHERE name IN ('measurement-worker-1','measurement-worker-2') ORDER BY name,id DESC) w));'''
+        return json.loads(self.invoke('docker', 'exec', '-i', self.container('postgres'), 'psql', '-XqAt',
+            '-v', 'ON_ERROR_STOP=1', '-U', 'rendergrid', '-d', 'rendergrid', input=sql))
+
+    def idle_workers(self):
+        workers = {}
+        for service in ('worker-1', 'worker-2'):
+            name = self.container(service)
+            blender = self.invoke('docker', 'exec', name, 'sh', '-c',
+                'if pgrep -x blender >/dev/null; then echo active; else code=$?; if [ "$code" -eq 1 ]; then echo none; else exit "$code"; fi; fi')
+            payload = self.invoke('docker', 'exec', name, 'sh', '-c',
+                'for f in /data/work/result-recovery/*/submission.json; do if [ -f "$f" ]; then cat "$f"; printf "\\0"; fi; done')
+            workers[service] = {'blender': blender, 'journals': journal_metadata(payload)}
+        return workers
+
+    def idle_guard(self, fence=None):
+        database = self.idle_database()
+        workers = self.idle_workers()
+        reply = self.request(self.gate, f'/?after={self.cursor}')
+        gateway = {key: reply.get(key) for key in ('active_requests', 'blocked_workers')}
+        safe = idle_state(database, workers, gateway, fence)
+        self.append(self.root / 'transitions.jsonl', {'event': 'idle_guard', 'at': common.now(),
+            'fence': fence, 'database': database, 'workers': workers, 'gateway': gateway, 'safe': safe})
+        return safe
+
+    def pause_safely(self):
+        self.wait(self.idle_guard, self.profile['limits']['recovery_seconds'])
+        # Worker를 먼저 멈춘 뒤 이미 보낸 요청이 모두 끝나게 해 전환 중 새 요청을 막는다.
+        self.invoke('docker', 'pause', self.container('worker-1'), self.container('worker-2'), maximum=60)
+
+        def drained():
+            reply = self.request(self.gate, f'/?after={self.cursor}')
+            database = self.idle_database()
+            return (reply.get('active_requests') == [] and reply['blocked_workers'] == []
+                    and database['active_attempts'] == 0 and database['unconfirmed_stops'] == 0)
+        self.wait(drained, self.profile['limits']['recovery_seconds'])
+        self.invoke('docker', 'pause', *(self.container(service) for service in ('gateway', 'server', 'postgres')), maximum=60)
+        names = [self.container(service) for service in common.SERVICES]
+        states = {service: json.loads(self.invoke('docker', 'inspect', '--format',
+            '{"paused":{{.State.Paused}},"pid":{{.State.Pid}},"restarts":{{.RestartCount}}}', self.container(service)))
+            for service in common.SERVICES}
+        common.require(all(state['paused'] for state in states.values()), '전용 환경의 Pause 상태가 일치하지 않습니다.')
+        memory = self.invoke('docker', 'stats', '--no-stream', '--format', '{{json .}}', *names, maximum=15)
+        self.append(self.root / 'transitions.jsonl', {'event': 'inactive_memory', 'at': common.now(),
+            'states': states, 'containers': [json.loads(line) for line in memory.splitlines() if line], 'host': common.host_sample()})
+
+    def resume_safely(self):
+        self.invoke('docker', 'unpause', *(self.container(service) for service in ('postgres', 'server', 'gateway')), maximum=60)
+        self.wait(lambda: self.request(self.base, '/actuator/health')['status'] == 'UP')
+        fence = self.idle_database()['now']
+        self.invoke('docker', 'unpause', self.container('worker-1'), self.container('worker-2'), maximum=60)
+        # Pause 전 Heartbeat를 준비 완료로 재사용하지 않는다.
+        self.wait(lambda: self.idle_guard(fence), self.profile['limits']['recovery_seconds'])
 
     def audit_all(self):
         files = []
@@ -133,28 +219,16 @@ class PairedPilot(small.SmallPilot):
 
 
 def transition(pilot, mode, active):
-    if not active:
-        active_attempts = pilot.invoke('docker', 'exec', '-i', pilot.container('postgres'), 'psql', '-XqAt',
-            '-v', 'ON_ERROR_STOP=1', '-U', 'rendergrid', '-d', 'rendergrid',
-            input="SELECT count(*) FROM task_attempt WHERE status IN ('ASSIGNED','RUNNING');")
-        common.require(active_attempts == '0', '활성 Attempt가 있는 환경을 비활성화할 수 없습니다.')
-        if mode == 'restart':
-            directory = pilot.root / 'transition-events'
-            directory.mkdir(exist_ok=True)
-            pilot.gate_events(directory)
-    action = ('unpause' if active else 'pause') if mode == 'pause' else ('start' if active else 'stop')
-    arguments = ['docker', action, *(f'{pilot.project}-{service}-1' for service in common.SERVICES)]
-    common.command(*arguments, timeout=60)
-    if active:
-        if mode == 'restart':
-            pilot.cursor = 0
-        pilot.wait(lambda: pilot.request(pilot.base, '/actuator/health')['status'] == 'UP')
-        pilot.wait(pilot.ready_workers)
+    common.require(mode == 'pause', '이번 승인은 Pause 전환만 허용합니다.')
+    started, monotonic = common.now(), time.monotonic()
+    pilot.resume_safely() if active else pilot.pause_safely()
+    pilot.append(pilot.root / 'transitions.jsonl', {'event': 'unpause' if active else 'pause',
+        'started_at': started, 'ended_at': common.now(), 'elapsed_seconds': time.monotonic() - monotonic})
 
 
 def initialize(args):
-    common.require(args.transition_approval, '버전 전환 방식에 대한 사용자 확인 기록이 필요합니다.')
-    common.require(args.transition in ('pause', 'restart'), '확인한 버전 전환 방식을 지정해야 합니다.')
+    common.require(args.transition_approval == TRANSITION_APPROVAL, 'Pause 전환의 확정 승인 기록이 필요합니다.')
+    common.require(args.transition == 'pause', '이번 승인은 Pause 전환만 허용합니다.')
     common.require(not (args.root / 'plan.json').exists(), '기존 실행 계획을 덮어쓰지 않습니다.')
     common.require(common.command('git', '-C', str(args.root.parent), 'check-ignore', str(args.root / 'plan.json')),
                    '원자료는 Git에서 제외된 새 경로에 보관해야 합니다.')
@@ -183,6 +257,10 @@ def initialize(args):
             'input_sha256': original['input_sha256'], 'transition': args.transition,
             'original_plan_sha256': common.digest(args.root / 'original-plan.json'),
             'transition_approval': args.transition_approval, 'session_rounds': SESSION_ROUNDS,
+            'transition_checks': {'before_pause': ['idle_slots', 'no_active_attempts', 'no_unconfirmed_stops',
+                'no_blender_process', 'no_pending_journal', 'drained_gateway'],
+                'after_unpause': ['server_up', 'heartbeat_after_db_fence', 'idle_slots', 'idle_guard'],
+                'order': 'Worker pause → 요청 drain → gateway/server/DB pause; DB/server/gateway unpause → Worker unpause → 최신 Heartbeat'},
             'idle_seconds_per_variant_session': 120, 'warmups_per_variant_session': 1,
             'maximum_main_jobs': 80, 'maximum_warmup_jobs': 10,
             'pair_order': '홀수 회차 before→after, 짝수 회차 after→before',
@@ -196,6 +274,7 @@ def initialize(args):
 
 
 def run_session(root, plan, index, bounds):
+    common.require(not common.command('docker', 'ps', '-q'), '다른 컨테이너가 실행 중이어서 새 세션을 시작할 수 없습니다.')
     validate_images(plan)
     common.require(all(common.digest(Path(__file__).with_name(name)) == expected
                        for name, expected in plan['collector_files'].items()), '고정한 Metrics Collector 파일이 변경됐습니다.')
@@ -245,6 +324,9 @@ def run_session(root, plan, index, bounds):
                 for variant in VARIANTS if round_number % 2 else tuple(reversed(VARIANTS)):
                     pilot = pilots[variant]
                     pilot.check_budget()
+                    allowed = {f'{item.project}-{service}-1' for item in pilots.values() for service in common.SERVICES}
+                    common.require(set(common.command('docker', 'ps', '--format', '{{.Names}}').splitlines()) <= allowed,
+                                   '측정 중 다른 컨테이너가 실행됐습니다.')
                     transition(pilot, plan['transition'], True)
                     inactive[variant] = False
                     run_indices[variant] += 1
@@ -310,7 +392,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('initialize', 'run'))
     parser.add_argument('--root', type=Path, required=True)
-    parser.add_argument('--transition', choices=('pause', 'restart'))
+    parser.add_argument('--transition', choices=('pause',))
     parser.add_argument('--transition-approval')
     args = parser.parse_args()
     args.root = args.root.resolve()

@@ -126,6 +126,8 @@ test('응답이 끝나기 전에 첫 바이트를 전달해 전체 파일 버퍼
     release = () => response.end('last');
   });
   const response = await fetch(endpoints.api + '/api/v1/internal/projects/1/archive');
+  const pending = await (await fetch(endpoints.control)).json();
+  assert.deepEqual(pending.active_requests, [{ path: '/api/v1/internal/projects/1/archive', method: 'GET', worker_id: null }]);
   const reader = response.body.getReader();
   const first = await reader.read();
   assert.equal(Buffer.from(first.value).toString(), 'first');
