@@ -1175,6 +1175,33 @@
       "max": 3.5469999999986612
     }
   },
+  "timing_validation": {
+    "validated_faults": 12,
+    "render_observation_to_fault_seconds": {
+      "n": 12,
+      "min": 3.2339999999967404,
+      "median": 3.3509999999987485,
+      "max": 3.5469999999986612
+    },
+    "network_block_to_restore_seconds": {
+      "n": 4,
+      "min": 75.43800000000192,
+      "median": 75.82849999999598,
+      "max": 76.25
+    },
+    "server_kill_to_http_ready_seconds": {
+      "n": 4,
+      "min": 12.718999999997322,
+      "median": 12.86699999999837,
+      "max": 12.984000000004016
+    },
+    "clock_valid_samples": 740,
+    "clock_errors": 20,
+    "clock_offset_outer_bounds_seconds": [
+      -0.12190008163452148,
+      0.40128207206726074
+    ]
+  },
   "minimum_free_bytes": 29355921408,
   "cleanup": {
     "running_containers": 0,
@@ -1183,5 +1210,5 @@
   "main_job_seconds_sum": 1067.35616,
   "warmup_job_seconds_sum": 30.556327,
   "run_record_seconds_sum": 1488.7373373508453,
-  "raw_bytes_at_analysis": 19725601
+  "raw_bytes_at_analysis": 19774618
 }

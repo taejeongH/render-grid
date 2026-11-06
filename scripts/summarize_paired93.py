@@ -27,6 +27,7 @@ def summarize(root):
                   for row in pairs for variant in paired.VARIANTS}
     resource_intervals, state_intervals, coverage, memory, host_memory, heartbeat_ages = [], [], [], [], [], []
     resource_errors, memory_events = 0, 0
+    clock_offsets, clock_errors, injection_delays, network_durations, restart_to_ready = [], 0, [], [], []
     transition_seconds = {'pause': [], 'unpause': []}
     files = main = warmups = 0
     for session in sorted(root.glob('session-*')):
@@ -66,6 +67,29 @@ def summarize(root):
                     warmups += 1
                 snapshot = common.read(path.parent / 'database.json')
                 common.audit_snapshot(snapshot)
+                for clock in run['clock_before'] + run['clock_after']:
+                    if 'utc' in clock:
+                        clock_offsets.append((common.timestamp(clock['utc']) - common.timestamp(clock['after']),
+                                              common.timestamp(clock['utc']) - common.timestamp(clock['before'])))
+                    else:
+                        clock_errors += 1
+                if not warmup and run['condition'] != 'normal':
+                    events = common.read(path.parent / 'events.json')
+                    rendered = next(event for event in events if event['event'] == 'render_observed')
+                    common.require(rendered['attempt_id'] == run['fault']['attempt_id']
+                        and b'RenderGrid: CYCLES CPU' in (path.parent / 'render-entry.log').read_bytes(), '대상 Attempt의 렌더 진입 증거가 다릅니다.')
+                    delay = run['fault']['monotonic_before'] - rendered['monotonic_seconds']
+                    common.require(delay >= 2, '렌더 진입 후 2초 이전에 장애가 주입됐습니다.')
+                    injection_delays.append(delay)
+                    if run['condition'] == 'network':
+                        restored = next(event for event in events if event['event'] == 'network_restored')
+                        duration = restored['monotonic_seconds'] - run['fault']['monotonic_after']
+                        common.require(duration >= 75, '75초 이전에 통신 단절을 해제했습니다.')
+                        network_durations.append(duration)
+                    elif run['condition'] == 'server_restart':
+                        killed = next(event for event in events if event['event'] == 'kill_confirmed')
+                        ready = next(event for event in events if event['event'] == 'server_ready')
+                        restart_to_ready.append(ready['monotonic_seconds'] - killed['monotonic_seconds'])
                 for row in run['files']:
                     task = next(task for task in snapshot['task'] if task['id'] == row['task_id'])
                     png = path.parent / f'frame-{task["frame_number"]}.png'
@@ -105,6 +129,12 @@ def summarize(root):
                                 'host_available_bytes': interval_summary(host_memory)},
                   fresh_heartbeat_age_seconds=interval_summary(heartbeat_ages),
                   transition_seconds={kind: interval_summary(values) for kind, values in transition_seconds.items()})
+    output['timing_validation'] = {'validated_faults': len(injection_delays),
+        'render_observation_to_fault_seconds': interval_summary(injection_delays),
+        'network_block_to_restore_seconds': interval_summary(network_durations),
+        'server_kill_to_http_ready_seconds': interval_summary(restart_to_ready),
+        'clock_valid_samples': len(clock_offsets), 'clock_errors': clock_errors,
+        'clock_offset_outer_bounds_seconds': [min(row[0] for row in clock_offsets), max(row[1] for row in clock_offsets)]}
     output['minimum_free_bytes'] = min(check['free_bytes'] for session in root.glob('session-*')
         for variant in paired.VARIANTS for row in common.lines(session / variant / 'capacity.jsonl') for check in row['checks'])
     final = common.read(root / 'final-resource-check.json')
