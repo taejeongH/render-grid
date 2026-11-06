@@ -130,7 +130,9 @@ def run(args):
                 actual = common.command('docker', 'image', 'inspect', image + '-' + target, '--format', '{{.Id}}')
                 common.require(actual == expected, '빌드 후 이미지 태그가 변경되었습니다.')
             pilot = CiPilot(directory, storage, profile, image, root / 'shared-input')
-            common.write(directory / 'session.json', {**entry, 'profile': profile, 'project': pilot.project})
+            pilot.collector_mode = getattr(args, 'collector_mode', 'legacy')
+            common.write(directory / 'session.json', {**entry, 'profile': profile, 'project': pilot.project,
+                         'collector_mode': pilot.collector_mode, 'collector_schema_version': 2})
             try:
                 pilot.setup()
                 pilot.fixture()
@@ -252,6 +254,7 @@ def main():
     parser.add_argument('--base-path', type=Path)
     parser.add_argument('--candidate-path', type=Path)
     parser.add_argument('--cost-checked', action='store_true')
+    parser.add_argument('--collector-mode', choices=common.MODES, default='legacy')
     args = parser.parse_args()
     if args.action == 'plan':
         print(json.dumps(plan(args.base_sha, args.candidate_sha)))
