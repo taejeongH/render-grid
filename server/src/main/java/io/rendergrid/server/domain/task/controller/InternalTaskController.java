@@ -78,7 +78,9 @@ public class InternalTaskController {
     public ResponseEntity<Void> confirm(@PathVariable long attemptId, @RequestHeader("X-Worker-Id") String workerId) {
         if (attemptId < 1) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         long parsedWorkerId = WorkerIdParser.parse(workerId);
-        taskCancellationService.confirm(attemptId, parsedWorkerId);
-        return ResponseEntity.noContent().build();
+        String disposition = taskCancellationService.confirm(attemptId, parsedWorkerId);
+        return ResponseEntity.noContent().headers(headers -> {
+            if (disposition != null) headers.add("X-Result-Disposition", disposition);
+        }).build();
     }
 }

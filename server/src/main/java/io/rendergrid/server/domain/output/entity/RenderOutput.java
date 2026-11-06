@@ -11,6 +11,15 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "render_output")
 public class RenderOutput {
+    @Column(name = "adopted_at")
+    private Instant adoptedAt;
+    @Column(name = "sha256")
+    private String sha256;
+
+    public void recordAdoption(String hash, Instant now) {
+        sha256 = hash;
+        adoptedAt = now;
+    }
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;

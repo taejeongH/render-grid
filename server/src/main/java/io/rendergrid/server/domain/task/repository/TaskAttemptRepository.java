@@ -11,6 +11,15 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface TaskAttemptRepository extends JpaRepository<TaskAttempt, Long> {
+    List<TaskAttempt> findByTaskIdAndExecutionRound(long taskId, int executionRound);
+    @Query("""
+            select attempt from TaskAttempt attempt
+            where attempt.workerId = :workerId
+                and attempt.stopRequestedAt is not null
+                and attempt.stopConfirmedAt is null
+            order by attempt.id
+            """)
+    List<TaskAttempt> findPendingStopsByWorkerId(@Param("workerId") long workerId);
     @Query("""
             select attempt.id
             from TaskAttempt attempt, Task task, Job job

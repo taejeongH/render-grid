@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import static io.rendergrid.server.domain.job.exception.JobErrorCode.JOB_DELETE_NOT_ALLOWED;
+import static io.rendergrid.server.domain.job.exception.JobErrorCode.JOB_EXECUTION_STOP_PENDING;
 
 @Service
 public class JobDeletionService {
@@ -76,6 +77,7 @@ public class JobDeletionService {
                 JobStatus.FAILED.name(), JobStatus.CANCELLED.name()).contains(status)) {
             throw new BusinessException(JOB_DELETE_NOT_ALLOWED);
         }
+        if (jobDeletionRepository.hasPendingStops(jobId)) throw new BusinessException(JOB_EXECUTION_STOP_PENDING);
         List<Long> attemptIds = jobDeletionRepository.attemptIds(jobId);
         for (long attemptId : attemptIds) {
             try {

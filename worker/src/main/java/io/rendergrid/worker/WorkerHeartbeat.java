@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.time.Duration;
 import java.util.List;
+import java.util.Set;
+import java.util.HashSet;
 import java.util.concurrent.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -15,6 +17,11 @@ public final class WorkerHeartbeat implements AutoCloseable {
     private final WorkerApiClient workerApiClient;
     private final WorkerExecutionSlot workerExecutionSlot;
     private final long workerId;
+    private boolean connected;
+    private Set<Long> lastRejected = Set.of();
+    private volatile long connectionGeneration;
+
+    long connectionGeneration() { return connectionGeneration; }
     private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().name("worker-heartbeat").factory());
 
     public WorkerHeartbeat(WorkerApiClient workerApiClient, WorkerExecutionSlot workerExecutionSlot, long workerId, Duration interval) {
@@ -50,8 +57,12 @@ public final class WorkerHeartbeat implements AutoCloseable {
                 long available = os.getFreeMemorySize();
                 if (available >= 0) { memoryAvailableBytes = available; }
             }
-            List<Long> reportedIds = workerExecutionSlot.activeAttemptIds();
-            JsonNode response = workerApiClient.heartbeat(workerId, reportedIds, cpuUsagePercent, memoryAvailableBytes);
+            WorkerExecutionSlot.Snapshot snapshot = workerExecutionSlot.snapshot();
+            List<Long> reportedIds = snapshot.activeAttemptIds();
+            JsonNode response = workerApiClient.heartbeat(workerId, reportedIds, cpuUsagePercent, memoryAvailableBytes,
+                    snapshot.availableSlots());
+            if (!connected) { connected = true; connectionGeneration++; }
+            Set<Long> rejectedNow = new HashSet<>();
             for (String field : List.of("rejectedAttemptIds", "cancelAttemptIds")) {
                 JsonNode ids = response.get(field);
                 if (ids == null || !ids.isArray()) { throw new IOException("Heartbeat 응답의 Attempt 목록이 유효하지 않습니다."); }
@@ -60,13 +71,21 @@ public final class WorkerHeartbeat implements AutoCloseable {
                         throw new IOException("Heartbeat 응답의 Attempt 식별자가 유효하지 않습니다.");
                     }
                     if (field.equals("cancelAttemptIds")) workerExecutionSlot.cancelAndConfirm(id.longValue());
-                    else if (reportedIds.contains(id.longValue())) workerExecutionSlot.cancel(id.longValue());
+                    else if (reportedIds.contains(id.longValue())) {
+                        rejectedNow.add(id.longValue());
+                        if (!lastRejected.contains(id.longValue())) connectionGeneration++;
+                        workerExecutionSlot.cancel(id.longValue());
+                    }
                 }
             }
+            lastRejected = Set.copyOf(rejectedNow);
         } catch (InterruptedException failure) {
+            connected = false;
             Thread.currentThread().interrupt();
             throw new IOException("Heartbeat 전송이 중단되었습니다.", failure);
         } catch (IOException | RuntimeException failure) {
+            connected = false;
+            if (failure instanceof IOException ioFailure) throw ioFailure;
             throw new IOException("Heartbeat 처리에 실패했습니다.", failure);
         }
     }

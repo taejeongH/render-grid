@@ -37,7 +37,10 @@ public final class WorkerApiClient implements AutoCloseable {
         return new AssignedTask(response.get("taskId").longValue(), response.get("attemptId").longValue(),
                 response.get("projectId").longValue(), response.get("blendFile").stringValue(),
                 response.get("sceneName").stringValue(), response.get("frameNumber").intValue(),
-                response.get("renderEngine").stringValue(), response.get("device").stringValue());
+                response.get("renderEngine").stringValue(), response.get("device").stringValue(),
+                response.hasNonNull("recoverySecret") ? response.get("recoverySecret").stringValue() : null,
+                response.hasNonNull("inputFingerprint") ? response.get("inputFingerprint").stringValue() : null,
+                response.hasNonNull("executionRound") ? response.get("executionRound").intValue() : 1);
     }
 
     /**
@@ -46,7 +49,7 @@ public final class WorkerApiClient implements AutoCloseable {
      */
     public InputStream openProject(long projectId) throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/projects/" + projectId + "/archive").GET().build();
-        HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
+        HttpResponse<InputStream> response = send(request, HttpResponse.BodyHandlers.ofInputStream());
         try {
             checkStatus(response.statusCode(), 200);
             return response.body();
@@ -67,8 +70,16 @@ public final class WorkerApiClient implements AutoCloseable {
     /**
      * 로컬 실행 중단을 확인한 뒤 서버에 취소 확인을 보낸다.
      */
-    public void cancelled(long attemptId, long workerId) throws IOException, InterruptedException {
-        sendAttempt(attemptId, workerId, "cancelled", "POST", HttpRequest.BodyPublishers.noBody(), "application/json");
+    public String cancelled(long attemptId, long workerId) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/cancelled")
+                .header("X-Worker-Id", Long.toString(workerId)).POST(HttpRequest.BodyPublishers.noBody()).build();
+        HttpResponse<Void> response = send(request, HttpResponse.BodyHandlers.discarding());
+        checkStatus(response.statusCode(), 204);
+        String disposition = response.headers().firstValue("X-Result-Disposition").orElse(null);
+        if (disposition != null && !List.of("CANCELLED", "ALREADY_COMPLETED").contains(disposition)) {
+            throw new IOException("중단 확인 응답의 결과 처분이 유효하지 않습니다.");
+        }
+        return disposition;
     }
 
     /**
@@ -102,7 +113,7 @@ public final class WorkerApiClient implements AutoCloseable {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/output")
                 .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", "application/octet-stream")
                 .PUT(HttpRequest.BodyPublishers.ofFile(output)).build();
-        checkStatus(httpClient.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 201);
+        checkStatus(send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 201);
     }
 
     /**
@@ -112,7 +123,7 @@ public final class WorkerApiClient implements AutoCloseable {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/complete")
                 .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(Map.of("fileFormat", format)))).build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
         checkStatus(response.statusCode(), 200);
         JsonNode result = jsonMapper.readTree(response.body());
         if (result.get("status") == null || !"COMPLETED".equals(result.get("status").stringValue())) {
@@ -127,7 +138,7 @@ public final class WorkerApiClient implements AutoCloseable {
             throws IOException, InterruptedException {
         HttpRequest request = request("/api/v1/internal/attempts/" + attemptId + "/" + action)
                 .header("X-Worker-Id", Long.toString(workerId)).header("Content-Type", contentType).method(method, body).build();
-        checkStatus(httpClient.send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 204);
+        checkStatus(send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 204);
     }
 
     /**
@@ -138,11 +149,58 @@ public final class WorkerApiClient implements AutoCloseable {
                 .header("Authorization", "Bearer " + workerConfiguration.apiToken());
     }
 
+    String candidate(ResultJournal.Entry entry, String action) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + entry.task().attemptId() + "/candidate/" + action)
+                .header("X-Recovery-Secret", entry.task().recoverySecret()).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(candidateBody(entry)))).build();
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
+        checkStatus(response.statusCode(), 200);
+        JsonNode status = jsonMapper.readTree(response.body()).get("status");
+        if (status == null || !status.isString() || !List.of("NORMAL", "UPLOAD", "ACCEPTED", "CANCELLED",
+                "ROUND_CHANGED", "ALREADY_COMPLETED").contains(status.stringValue())) throw new IOException("결과 후보 판정 응답이 유효하지 않습니다.");
+        return status.stringValue();
+    }
+
+    void uploadCandidate(ResultJournal.Entry entry, Path output) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + entry.task().attemptId() + "/candidate/output")
+                .header("X-Recovery-Secret", entry.task().recoverySecret())
+                .header("X-Input-Fingerprint", entry.task().inputFingerprint())
+                .header("X-Execution-Round", Integer.toString(entry.task().executionRound()))
+                .header("X-Output-Format", entry.fileFormat()).header("X-Output-Size", Long.toString(entry.fileSize()))
+                .header("X-Output-Sha256", entry.sha256()).header("Content-Type", "application/octet-stream")
+                .PUT(HttpRequest.BodyPublishers.ofFile(output)).build();
+        checkStatus(send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 201);
+    }
+
+    void stopped(ResultJournal.Entry entry) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + entry.task().attemptId() + "/candidate/stopped")
+                .header("X-Recovery-Secret", entry.task().recoverySecret())
+                .header("X-Recovery-Task-Id", Long.toString(entry.task().taskId()))
+                .POST(HttpRequest.BodyPublishers.noBody()).build();
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() == 404) {
+            try {
+                JsonNode error = jsonMapper.readTree(response.body());
+                JsonNode code = error == null ? null : error.get("code");
+                if (code != null && code.isString() && "RESULT_RECOVERY_TARGET_REMOVED".equals(code.stringValue())) {
+                    throw new WorkerApiException(404, code.stringValue());
+                }
+            } catch (WorkerApiException failure) { throw failure; }
+            catch (RuntimeException failure) { throw new IOException("종료 보고의 오류 응답이 유효하지 않습니다.", failure); }
+        }
+        checkStatus(response.statusCode(), 204);
+    }
+
+    private Map<String, Object> candidateBody(ResultJournal.Entry entry) {
+        return Map.of("inputFingerprint", entry.task().inputFingerprint(), "executionRound", entry.task().executionRound(),
+                "fileFormat", entry.fileFormat(), "fileSize", entry.fileSize(), "sha256", entry.sha256());
+    }
+
     /**
      * 예상 HTTP 상태가 아닌 응답을 전송 실패로 호출자에게 전달한다.
      */
     private void checkStatus(int actual, int expected) throws IOException {
-        if (actual != expected) throw new IOException("Worker 내부 API 요청이 실패했습니다. HTTP 상태: " + actual);
+        if (actual != expected) throw new WorkerApiException(actual);
     }
 
     /**
@@ -166,8 +224,13 @@ public final class WorkerApiClient implements AutoCloseable {
      */
     public JsonNode heartbeat(long workerId, List<Long> activeAttemptIds, Double cpuUsagePercent, Long memoryAvailableBytes)
             throws IOException, InterruptedException {
+        return heartbeat(workerId, activeAttemptIds, cpuUsagePercent, memoryAvailableBytes, activeAttemptIds.isEmpty() ? 1 : 0);
+    }
+
+    JsonNode heartbeat(long workerId, List<Long> activeAttemptIds, Double cpuUsagePercent, Long memoryAvailableBytes, int availableSlots)
+            throws IOException, InterruptedException {
         var request = new HashMap<String, Object>();
-        request.put("availableSlots", activeAttemptIds.isEmpty() ? 1 : 0);
+        request.put("availableSlots", availableSlots);
         request.put("activeAttemptIds", activeAttemptIds);
         request.put("cpuUsagePercent", cpuUsagePercent);
         request.put("memoryAvailableBytes", memoryAvailableBytes);
@@ -181,12 +244,18 @@ public final class WorkerApiClient implements AutoCloseable {
         HttpRequest request = HttpRequest.newBuilder(workerConfiguration.serverUrl().resolve(path))
                 .timeout(Duration.ofSeconds(5)).header("Authorization", "Bearer " + workerConfiguration.apiToken())
                 .header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> response = send(request, HttpResponse.BodyHandlers.ofString());
         if (path.equals("/api/v1/internal/tasks/claim") && response.statusCode() == 204) return null;
         if (response.statusCode() != expectedStatus) {
-            throw new IOException("Worker 내부 API 요청이 실패했습니다. HTTP 상태: " + response.statusCode());
+            throw new WorkerApiException(response.statusCode());
         }
         return jsonMapper.readTree(response.body());
+    }
+
+    private <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler)
+            throws IOException, InterruptedException {
+        try { return httpClient.send(request, handler); }
+        catch (IOException failure) { throw new WorkerTransportException(failure); }
     }
 
     @Override public void close() { httpClient.close(); }

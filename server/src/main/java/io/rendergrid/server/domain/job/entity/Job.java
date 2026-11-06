@@ -97,4 +97,14 @@ public class Job {
         };
         status = nextStatus;
     }
+
+    /** 같은 실행 회차의 후보 채택에 한해 다시 집계하며 일반 상태 전이의 허용 범위는 유지한다. */
+    public void prepareResultAdoption(Instant now) {
+        if (status == JobStatus.CANCELLING || status == JobStatus.CANCELLED || status == JobStatus.COMPLETED) {
+            throw new IllegalStateException("결과 후보를 채택할 수 없는 Job 상태입니다.");
+        }
+        status = JobStatus.RUNNING;
+        if (startedAt == null) startedAt = now;
+        finishedAt = null;
+    }
 }

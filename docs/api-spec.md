@@ -613,3 +613,51 @@ Attempt 조회 오류 코드는 `404 TASK_NOT_FOUND`(해당 Job의 Task 없음),
 - 신뢰하는 Worker 환경을 넘어서는 개별 Worker 인증 및 자격 증명 수명주기
 - Heartbeat 주기와 Lease 유효기간 운영 기준: #27에서 측정 후 재검토
 - 복구 검사 설정·측정 책임과 순서는 [아키텍처](architecture.md#설정-초기값과-측정-책임)를 따르며 합격 기준·실험 규모는 측정 설계 시 사용자와 결정
+
+## 6. 결과 후보 복구 API (#93)
+
+기존 `/output`과 `/complete`의 Worker·현재 Attempt·상태·Lease 검사는 유지한다. 아래 경로도 공통 내부 Bearer 인증을 요구한다. 추가 `X-Recovery-Secret` 헤더는 최초 claim에서 받은 43자 복구 비밀값이다. 이전 Worker ID로 실행 권한을 복원하는 API가 아니다.
+
+claim 응답에 `recoverySecret`, `inputFingerprint`, `executionRound`가 추가된다. 비밀값은 인증된 최초 할당 응답에만 포함하고 공개 조회·로그·예외·측정 자료에는 넣지 않는다. 서버는 해시만 저장하며 재발급하지 않는다. 응답 유실 후 중복 claim은 기존 활성 실행 때문에 204이고 해당 실행은 기존 Lease 만료 복구를 따른다. 이전 제품으로 생성한 Attempt에는 이 자격을 소급 발급하지 않는다.
+
+| Method | Endpoint | 요청 / 성공 응답 |
+|---|---|---|
+| POST | `/internal/attempts/{attemptId}/candidate/stopped` | 본문 없음. 실제 프로세스 종료를 확인한 뒤 전송. 204, 최초 서버 수신 시각 유지 |
+| POST | `/internal/attempts/{attemptId}/candidate/check` | 아래 JSON. 200 `{"status":"NORMAL"}` 등 |
+| PUT | `/internal/attempts/{attemptId}/candidate/output` | `application/octet-stream`, 아래 메타데이터 헤더. 201. 비공개 파일 보관이며 채택 완료가 아님 |
+| POST | `/internal/attempts/{attemptId}/candidate/adopt` | 아래 JSON. 파일 재검증 후 200 확정 판정 |
+
+심사·채택 JSON 예시:
+
+```json
+{
+  "inputFingerprint": "<64자리 소문자 SHA-256>",
+  "executionRound": 1,
+  "fileFormat": "PNG",
+  "fileSize": 1234,
+  "sha256": "<64자리 소문자 SHA-256>"
+}
+```
+
+파일 형식은 PNG/EXR, 크기는 양수이다. PUT은 같은 값을 `X-Input-Fingerprint`, `X-Execution-Round`, `X-Output-Format`, `X-Output-Size`, `X-Output-Sha256` 헤더로 전달한다. 서버는 크기·해시·형식을 모두 대조한다. 기존 파일과 같은 바이트는 업로드 재시도 성공이고 다른 바이트는 409 `OUTPUT_CONFLICT`이다. 부분 업로드는 최종 경로에 게시하지 않는다.
+
+판정의 의미:
+
+- `NORMAL`: 아직 현재 실행 권한이 유효하므로 기존 정상 업로드/완료 경로를 사용한다. 기존 API가 경합으로 거부하면 다시 후보 심사를 받는다.
+- `UPLOAD`: 후보 업로드 후 채택 요청이 필요하다. 예약이나 완료 보장은 아니다.
+- `ACCEPTED`: 같은 원본 결과가 이미 확정됐거나 이번에 채택됐다. 중복 채택은 최초 상태와 시각을 유지한다.
+- `ALREADY_COMPLETED`: 다른 결과가 먼저 확정됐다. 기존 결과를 덮어쓰지 않는다.
+- `CANCELLED`: 사용자 취소가 먼저 확정됐다.
+- `ROUND_CHANGED`: 수동 재실행 등으로 실행 회차가 달라졌다.
+
+마지막 네 판정만 로컬 원본 정리 근거가 된다. 심사 후 상태가 바뀐 업로드는 409 `OUTPUT_CONFLICT`를 반환할 수 있으므로 다시 심사한다. 입력 식별값 불일치는 409 `RESULT_INPUT_MISMATCH`이며 파일을 보존한다. 잘못된 복구 자격·없는 대상·실제 시작 및 중단 보고 없는 후보는 409 `TASK_OWNERSHIP_INVALID`이다. 공통 인증 실패는 기존 401, 잘못된 본문·헤더·ID는 기존 400, 파일 형식 오류는 기존 422, 인프라 장애는 기존 500이다. 인증 실패와 대상 누락을 정리 허가로 해석하지 않는다.
+
+`/candidate/stopped`는 실제 종료 보고이며 중단 요청이 먼저 없어도 기록한다. 나중에 중단 요청이 생겨도 이 증거를 사용할 수 있다. 현재 실행 권한이나 Lease를 갱신하지 않는다. 채택으로 불필요해진 실행은 Task가 COMPLETED여도 Heartbeat의 기존 `cancelAttemptIds`에 반복 포함된다. 기존 `/cancelled`는 해당 Worker의 채택 후 중단 요청도 멱등 확인한다.
+
+`/cancelled`의 성공 상태와 본문은 기존 204·빈 본문을 유지한다. `X-Result-Disposition` 응답 헤더로 사용자 취소는 `CANCELLED`, 이전 결과 채택으로 불필요해진 실행은 `ALREADY_COMPLETED`를 반환한다. Worker는 이 명시적 최종 처분을 받은 경우에만 해당 전용 로컬 기록을 정리한다. 헤더가 없는 이전 서버의 성공 응답을 임의의 파일 삭제 허가로 해석하지 않는다. 실제 프로세스 종료 미확인 상태에서는 이 확인 요청을 보내지 않는다.
+
+`/candidate/stopped`에는 원래 할당의 Task ID를 선택 헤더 `X-Recovery-Task-Id`로 전달할 수 있다. 내부 인증을 통과하고, 지정 Attempt와 Task가 모두 삭제된 경우에만 404 `RESULT_RECOVERY_TARGET_REMOVED`를 반환한다. Task가 남았거나 식별자가 불일치하거나 복구 자격이 잘못된 기존 대상은 409 계약을 유지한다. 이 응답은 삭제된 비밀값을 검증했다는 뜻이 아니며 실행 권한이나 파일 삭제 허가도 아니다. 과거 대상을 더 이상 확인할 수 없다는 명시적 응답이다.
+
+Worker는 로컬 실행 단계와 PID·시작 시각으로 실제 종료를 먼저 확인한 뒤, 위 전용 종료 보고의 Task/Attempt 식별 및 정확한 오류 코드·상태를 검증해야 별도 보류로 전환한다. 보류 기록은 파일을 보존하고 용량 압력에 포함하지만 그 기록만으로 새 claim을 막지는 않는다. 일반 404, 인증 실패, timeout·연결 실패·5xx, 실제 종료 미확인은 이 처분이 아니다. 응답 유실은 동일 종료 보고로 멱등 확인하며 대상 삭제 전에는 최초 종료 보고 시각을 유지한다.
+
+Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `executionStoppedAt`이 추가된다. 복구 비밀값과 해시는 공개하지 않는다. 완료 Job도 실제 중단 미확인이 남으면 DELETE는 409 `JOB_EXECUTION_STOP_PENDING`과 한국어 사유를 반환한다. 확인 후에는 기존 삭제 계약을 따른다.

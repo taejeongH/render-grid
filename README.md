@@ -329,3 +329,23 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 결과 업로드·완료 처리 구현은 Windows, JDK 21, Docker PostgreSQL 18.6, Blender 5.2.3 LTS에서 `build :worker:installDist :server:integrationTest :server:blenderTest :worker:blenderTest --offline`를 실행해 서버 단위·HTTP 테스트 100개, Worker 테스트 11개, PostgreSQL 통합 테스트 41개, 서버 Blender 테스트 6개와 Worker Blender 테스트 3개를 통과했다. Worker 단위 테스트 11개는 해당 전체 빌드에서 최신 결과로 판정됐으며 앞선 실행에서 통과했다. 마지막 파일 누락 방어와 다중 청크 검증 보강 후에는 관련 PostgreSQL·Blender 테스트를 다시 실행해 통과했다.
 
 빈 파일·잘린 파일·PNG CRC 손상, EXR 청크 위치 오류, 중복·충돌 업로드와 완료 요청, Lease 만료·다른 Worker·소유권 교체·전송 중 취소, 커밋 실패 후 DB 롤백 및 파일 재사용, 서버 재시작 후 결과 보존을 검증했다. 실제 Blender가 생성한 PNG 및 9개 압축 방식의 단일·다중 레이어 EXR 총 19개 파일을 검사하고 원본 해시 보존을 확인했다. Worker 테스트는 HTTP 서버 대역으로 원본 전송·완료 요청과 실패·중단 시 미전송을 검증했다. 실제 서버·DB·독립 Worker를 모두 연결한 전체 흐름, 픽셀 전체 디코딩, 다른 OS·대용량 파일 전송은 이번 검증에 포함하지 않았다.
+
+### 결과 제출 복구 설정 (#93)
+
+아래는 설정 가능한 초기 정책이며 실측 최적값이 아니다. 단위 테스트와 실제 통합 실험의 구분은 [#93 검증 기록](docs/verification/result-recovery-93.md)을 참고한다.
+
+| Worker 환경 변수 | 기본값 | 의미 |
+|---|---|---|
+| `WORKER_SUBMISSION_MAX_ATTEMPTS` | `10` | 최초 요청을 포함한 한 복구 라운드의 전체 HTTP 요청 수 상한. 심사·중단 보고·업로드·완료를 합산 |
+| `WORKER_SUBMISSION_MAX_SECONDS` | `300` | 한 라운드에서 추가 요청을 시작할 수 있는 경과 시간 상한. 진행 중 요청은 기존 HTTP 제한 시간 5초까지 끝날 수 있음 |
+| `WORKER_SUBMISSION_INITIAL_DELAY_MILLIS` | `1000` | 일시 오류 후 최초 대기. 이후 2배 증가 |
+| `WORKER_SUBMISSION_MAX_DELAY_MILLIS` | `30000` | jitter를 포함한 실제 대기 상한 |
+| `WORKER_RESULT_PRESSURE_BYTES` | `10737418240` | 전용 복구 작업 영역의 보관 압력 기준 10GiB |
+
+대기는 1→2→4→8→16→30초를 기준으로 0~20% jitter를 더하고 실제 간격을 30초 이하로 자른다. 모든 수치 설정은 양수이며 기간은 최대 365일, 최초 대기는 최대 대기 이하여야 한다. HTTP 전송 실패 또는 408/429/5xx만 재시도한다. 인증 거부·로컬 파일 오류·손상된 응답은 반복하지 않는다. 렌더 자동 재시도 예산은 바꾸지 않는다.
+
+결과와 복구 기록은 `WORKER_WORK_DIRECTORY/result-recovery`에 저장한다. 이 전용 영역에는 렌더 준비 파일도 포함된다. 미확정 원본을 날짜나 용량 때문에 자동 삭제하지 않는다. 보관 압력에 도달하거나 복구 상태를 확인하지 못하면 로그를 남기고 신규 claim을 보류한다. 이미 진행 중인 파일이 기준을 초과할 수 있으므로 10GiB의 엄격한 quota 보장은 아니다. 디스크 I/O 실패는 원인을 남기고 기존 파일을 지워 우회하지 않는다.
+
+소진된 제출은 매 Heartbeat마다 새 라운드를 시작하지 않는다. 프로세스 기동, 통신 실패 후 첫 Heartbeat 성공 또는 처음 확인한 실행 권한 거부에서 보관 결과를 다시 심사한다. 복구 비밀값이 담긴 로컬 기록을 공개하거나 측정 artifact에 포함하지 않는다. 프로세스 생성 직후 식별 기록을 쓰기 전에 강제 종료돼 실제 종료를 확인할 수 없으면 신규 작업을 보류한다. 영구 미복귀 실행의 강제 정리 정책은 아직 없다.
+
+실제 종료가 확인되고 서버가 지정한 과거 Task·Attempt의 삭제를 명시적으로 응답하면 `HELD_TARGET_REMOVED`로 별도 보관한다. 해당 기록은 진행 중 제출 슬롯을 점유하지 않지만 10GiB 압력에 계속 포함된다. 압력 기준에 도달하면 슬롯 0을 보고하고 신규 claim을 중단한다. 파일은 자동 삭제하지 않는다. 일반 404나 서버 전체 장애만으로 이 상태로 전환하지 않는다. [추가 확정 정책](docs/state-model.md#결과-제출-복구와-이전-결과-채택-93)을 따른다.

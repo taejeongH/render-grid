@@ -113,6 +113,21 @@ V4 마이그레이션은 `TASK.retry_available_at`을 추가한다. 기존 데�
 
 ## 3. 참조 관계 및 주의사항
 
+V8은 #93의 결과 복구를 위해 다음 nullable 컬럼을 추가한다. 기존 Attempt에는 복구 자격을 소급 발급하지 않으며 기존 결과와 실행 이력은 변경하지 않는다.
+
+| 테이블 / 컬럼 | 의미 |
+|---|---|
+| `task_attempt.recovery_secret_hash VARCHAR(64)` | 최초 할당에서 발급한 복구 비밀값의 SHA-256. 공개 조회 대상이 아님 |
+| `task_attempt.input_fingerprint VARCHAR(64)` | 불변 입력과 실행 회차 및 렌더 계약의 식별값 |
+| `task_attempt.execution_stopped_at TIMESTAMPTZ` | 인증된 Worker가 실제 실행 중단을 보고한 최초 서버 수신 시각 |
+| `task_attempt.stop_requested_at TIMESTAMPTZ` | 채택으로 불필요해진 실행의 최초 중단 요청 시각 |
+| `task_attempt.stop_confirmed_at TIMESTAMPTZ` | 요청한 실행의 실제 중단 확인 시각. 요청 없는 확인은 DB CHECK로 금지 |
+| `task_attempt.stop_reason VARCHAR(40)` | 이번 중단 사유 `RESULT_SUPERSEDED` |
+| `render_output.adopted_at TIMESTAMPTZ` | 별도 후보 채택 확정 시각. 정상 완료 결과는 null |
+| `render_output.sha256 VARCHAR(64)` | 채택 파일의 SHA-256. 기존·정상 완료 결과는 null |
+
+`RenderOutput.attempt_id`는 실제 결과 생성 Attempt를 가리킨다. 후보 채택 후에는 `Task.current_attempt_id`와 달라도 된다. 두 복합 FK와 Task당 결과 하나의 UNIQUE 제약은 유지한다. 후보 채택이 이전 Attempt의 status 또는 Lease를 복원하지는 않는다. 중단 확인과 삭제 정책은 [상태 모델](state-model.md#결과-제출-복구와-이전-결과-채택-93)을 따른다.
+
 V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬럼은 `job_id BIGINT`, `storage_kind VARCHAR`(`PROJECT` 또는 `OUTPUT`), `relative_path VARCHAR`이며 모두 NOT NULL이고 세 컬럼이 복합 PK이다. 삭제된 Job의 정리 목록이므로 Job FK는 두지 않는다. 정리 완료 후 행을 삭제하며, 실행 상태 엔티티나 삭제 이력을 영구 보관하는 테이블은 아니다. 처리 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
 
 - `PROJECT`는 업로드한 ZIP 단위로 관리한다. 선택한 `.blend` 경로는 `JOB.blend_file_path`에 저장하므로 동일 프로젝트로 서로 다른 파일과 Scene의 Job을 생성할 수 있다.

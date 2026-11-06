@@ -63,18 +63,23 @@ public class TaskCancellationService {
      * 교체된 Attempt나 취소 문맥이 아닌 요청은 거부한다.
      */
     @Transactional
-    public void confirm(long attemptId, long workerId) {
+    public String confirm(long attemptId, long workerId) {
         List<Long> jobIds = taskAttemptRepository.findJobIds(List.of(attemptId));
         if (jobIds.isEmpty()) throw invalidOwnership();
         Job job = jobRepository.findByIdForUpdate(jobIds.getFirst()).orElseThrow(this::invalidOwnership);
         TaskAttempt attempt = taskAttemptRepository.findById(attemptId).orElseThrow(this::invalidOwnership);
         Task task = taskRepository.findById(attempt.getTaskId()).orElseThrow(this::invalidOwnership);
-        if (!attempt.getWorkerId().equals(workerId) || !Long.valueOf(attemptId).equals(task.getCurrentAttemptId())) {
+        if (!attempt.getWorkerId().equals(workerId)) throw invalidOwnership();
+        if (attempt.getStopRequestedAt() != null) {
+            attempt.confirmStop(clock.instant());
+            return "ALREADY_COMPLETED";
+        }
+        if (!Long.valueOf(attemptId).equals(task.getCurrentAttemptId())) {
             throw invalidOwnership();
         }
         if ((attempt.getStatus() == AttemptStatus.CANCELLED || attempt.getStatus() == AttemptStatus.EXPIRED)
                 && task.getStatus() == TaskStatus.CANCELLED
-                && (job.getStatus() == JobStatus.CANCELLING || job.getStatus() == JobStatus.CANCELLED)) return;
+                && (job.getStatus() == JobStatus.CANCELLING || job.getStatus() == JobStatus.CANCELLED)) return "CANCELLED";
         if (job.getStatus() != JobStatus.CANCELLING || task.getStatus() != TaskStatus.RUNNING || !attempt.isActive()) {
             throw invalidOwnership();
         }
@@ -83,6 +88,7 @@ public class TaskCancellationService {
         attempt.cancel(now);
         task.cancel(now);
         jobService.aggregateJobStatus(job.getId());
+        return "CANCELLED";
     }
 
     private BusinessException invalidOwnership() {

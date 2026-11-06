@@ -1,0 +1,211 @@
+{
+  "scope": "integration-correctness-only",
+  "integratedMain": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+  "date": "2026-11-06",
+  "performanceComparisonRun": false,
+  "tests": {
+    "server": {
+      "tests": 219,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 3,
+      "passed": 216
+    },
+    "worker": {
+      "tests": 43,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 43
+    },
+    "postgres": {
+      "tests": 109,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "passed": 109
+    }
+  },
+  "runs": [
+    {
+      "rawDirectory": "runtime-03",
+      "jobs": [
+        {
+          "scenario": "normal-next-claim",
+          "jobId": 1,
+          "frames": 2
+        },
+        {
+          "scenario": "server-restart-submission",
+          "jobId": 2,
+          "frames": 1
+        },
+        {
+          "scenario": "adoption-stop-restart",
+          "jobId": 3,
+          "frames": 1
+        }
+      ],
+      "passed": [
+        "normal-next-claim",
+        "server-restart-submission"
+      ],
+      "minimumCFreeGiB": 23.08633041381836,
+      "inputSha256": "f0c58690b514f190cacb913d20b7e546545e4dd069a858ea63cb4de01eed85c8"
+    },
+    {
+      "rawDirectory": "runtime-04",
+      "jobs": [
+        {
+          "scenario": "adoption-stop-restart",
+          "jobId": 1,
+          "frames": 1
+        }
+      ],
+      "passed": [
+        "adoption-stop-restart"
+      ],
+      "minimumCFreeGiB": 23.096630096435547,
+      "inputSha256": "7c4503a49f8f40d298c743e088bfb0a5c89a536196d308a864aa970c366b6d98"
+    },
+    {
+      "rawDirectory": "runtime-05",
+      "jobs": [
+        {
+          "scenario": "user-cancellation",
+          "jobId": 1,
+          "frames": 1
+        },
+        {
+          "scenario": "worker-restart-rendering",
+          "jobId": 2,
+          "frames": 1
+        }
+      ],
+      "passed": [
+        "user-cancellation",
+        "worker-restart-rendering"
+      ],
+      "durationSeconds": 76.84300000000076,
+      "minimumCFreeGiB": 23.12014389038086,
+      "inputSha256": "4456a36377d9a5bb2c7e8f16532807a94ce5f2f3983ec673d116901bcd4ffed9",
+      "verificationToolSha256": "490dbf7d82515ae97d6c9ea1c7fc2a64671d58768ff75b24b0f655f9038596ce"
+    },
+    {
+      "rawDirectory": "runtime-06",
+      "jobs": [
+        {
+          "scenario": "adoption-stop-restart",
+          "jobId": 1,
+          "frames": 1
+        },
+        {
+          "scenario": "post-delete-worker-restart",
+          "jobId": 2,
+          "frames": 1
+        },
+        {
+          "scenario": "user-cancellation",
+          "jobId": 3,
+          "frames": 1
+        }
+      ],
+      "passed": [
+        "adoption-stop-restart",
+        "post-delete-worker-restart",
+        "user-cancellation"
+      ],
+      "durationSeconds": 91.20300000000134,
+      "minimumCFreeGiB": 23.09866714477539,
+      "inputSha256": "4dcf432ff3236f26bc3c8be87c93da551ee253419f6eec6652b0c70e5a708ad4",
+      "serverJarSha256": "add4552be8bb8b6fa2a0c0f77cd07449122e4b6c236a67958a5e5e1eab31f934",
+      "workerJarSha256": "1b383367d792cbd6bda0791b5b64d927129ceee160f156cef2f646398bdd129b",
+      "verificationToolSha256": "24e73cdbada5489838fde9e44faf4f4fd0f77ee8940d8faf6f002615093c32d9"
+    },
+    {
+      "rawDirectory": "held-08",
+      "jobs": [
+        {
+          "scenario": "held-record-allows-next-claim",
+          "jobId": 2,
+          "frames": 1
+        }
+      ],
+      "passed": [
+        "server-unavailable-is-not-deletion",
+        "identified-deletion-held-after-worker-restart",
+        "held-record-allows-next-claim",
+        "held-files-count-toward-pressure",
+        "uncertain-termination-still-blocks"
+      ],
+      "durationSeconds": 23.843000000000757,
+      "minimumCFreeGiB": 27.71908187866211,
+      "inputSha256": "7c4503a49f8f40d298c743e088bfb0a5c89a536196d308a864aa970c366b6d98",
+      "serverJarSha256": "6d9a2866718c7fbee40ebb1971f5a79b6d59e8a3c7b1c3296a181fdef8132402",
+      "workerJarSha256": "f31d796b9a37ad810a85508052a1c153dca39965a252b788cedb4b27f1636a5c",
+      "verificationToolSha256": "4b0a675d17182e6eea138749ab9ea14973e468a0dfd18adbde99e22fcb22661a",
+      "probeToolSha256": "c4eb9d0a78f8f8a7bc94a5b3a5ab15c5ceea838a6720649edd18f262b171b2dd",
+      "blenderRenderInvocations": 0
+    }
+  ],
+  "runtimeEnvironment": {
+    "jdk": "Temurin 21.0.11+10",
+    "blender": "5.2.3 LTS",
+    "postgres": "18.6",
+    "workerClaimMillis": 10000,
+    "heartbeatSeconds": 2,
+    "leaseSeconds": 60,
+    "detectionDelayMillis": 500
+  },
+  "boundedHeldProbeSettings": {
+    "claimMillis": 500,
+    "heartbeatSeconds": 1,
+    "submissionRequests": 4,
+    "submissionMaxSeconds": 10,
+    "pressureProbeBytes": 1,
+    "pressureProductionDefaultBytes": 10737418240
+  },
+  "executionAccounting": {
+    "apiJobsCreatedIncludingToolFailures": 11,
+    "jobsEnteringRendering": 9,
+    "jobsStoppedBeforeRendering": 2,
+    "renderAttemptsFromObservedNativeScenarios": 14,
+    "blenderRendersInHeldProbe": 0
+  },
+  "toolFailuresPreserved": [
+    {
+      "rawDirectory": ".",
+      "reason": "readiness-503-before-any-job"
+    },
+    {
+      "rawDirectory": "runtime-02",
+      "reason": "gateway-name-collision-before-worker-registration"
+    },
+    {
+      "rawDirectory": "runtime-03",
+      "reason": "missing-process-query-treated-as-command-failure"
+    },
+    {
+      "rawDirectory": "runtime-04",
+      "reason": "next-project-reference-after-last-job-deletion"
+    },
+    {
+      "rawDirectory": "held-07",
+      "reason": "native-log-encoding-wait"
+    }
+  ],
+  "limits": [
+    "no-long-running-benchmark",
+    "no-policy-performance-ranking",
+    "no-other-os-or-large-input-claim",
+    "held-files-not-auto-deleted",
+    "manual-permanent-hold-cleanup-undecided"
+  ],
+  "toolTests": {
+    "pythonPassed": 3,
+    "nodePassed": 8,
+    "failures": 0
+  },
+  "finalWorkerJarSha256": "c845bb1dcc6ffd77106812b75ab6ac9b16875a2ccd36fb0da4d751f7c614fbc4",
+  "finalWorkerNote": "held-08 이후 결과 없는 종료 보고의 제한 재시도를 동일 HTTP 회귀로 보완했으며 Blender 시나리오는 반복하지 않았다."
+}
