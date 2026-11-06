@@ -1,8 +1,77 @@
 # #93 결과 제출 복구 검증 기록
 
-기준 main은 `12918f581d03ce5ed40216656a6ae68d36f91951`이다. [이슈](https://github.com/taejeongH/render-grid/issues/93), [확정 정책 댓글](https://github.com/taejeongH/render-grid/issues/93#issuecomment-6673991822), [설계 결정 기록](../proposals/93-result-recovery.md)을 따른다. 아래는 2026-11-06의 코드 검증이며 실제 성능 개선을 측정한 결과가 아니다.
+초기 제출의 기준 main은 `12918f581d03ce5ed40216656a6ae68d36f91951`이다. [이슈](https://github.com/taejeongH/render-grid/issues/93), [확정 정책 댓글](https://github.com/taejeongH/render-grid/issues/93#issuecomment-6673991822), [설계 결정 기록](../proposals/93-result-recovery.md)을 따른다. 아래는 2026-11-06의 코드 검증이며 실제 성능 개선을 측정한 결과가 아니다.
 
-## 실행한 검증
+## main 통합 후 정확성 검증 — 2026-11-06
+
+PR #96이 병합된 main `45e63638593734de7276f0be8dfb2d9e1c0506d7`을 기존 PR #98 브랜치에 통합했다. [실행 지시](https://github.com/taejeongH/render-grid/issues/93#issuecomment-6676540491)와 [추가 보류 정책 결정](https://github.com/taejeongH/render-grid/issues/93#issuecomment-6677016863)을 반영했다. 아래가 최신 결과이며 이후의 초기 제출 기록은 당시 한계의 이력이다.
+
+### 변경과 판단 근거
+
+완료 알림 Semaphore와 독립 `claimInterval`을 유지했다. `reportBeforeClaim()`은 주기 Heartbeat와 직렬화하며 목록·슬롯을 같은 스냅샷으로 전송한다. 첫 Heartbeat부터 기동 복구가 끝날 때까지 슬롯 0을 유지한다. 복구 성공 뒤 최신 슬롯을 다시 인정받은 다음 claim한다. 실행 반환 시 보관 제출 여부는 슬롯 잠금 아래에서 먼저 확정하므로 완료 알림이 다음 claim을 깨워도 제출 대기를 건너뛰지 않는다.
+
+중단 확인 응답에 최종 처분 헤더를 추가했다. 서버 확인은 끝났지만 로컬 기록이 남은 상태에서 Job 삭제와 Worker 재시작이 겹치는 문제를 막기 위한 것이다. 파일 삭제는 여전히 서버의 명시적 최종 처분을 받은 경우에만 한다.
+
+모든 확인 응답이 유실되고 과거 대상까지 삭제된 경우는 추가 사용자 결정에 따라 처리한다. 실제 종료를 확인하고 원래 Task·Attempt의 부재를 전용 오류 코드로 확인하면 로컬 기록을 별도 보류한다. 신규 작업을 허용하되 파일은 보존하고 용량 압력에 포함한다. 범용 404와 서버 전체 장애, 실제 종료 불명확 상태는 이 경로로 전환하지 않는다. 영수증 저장소나 자동 정리는 추가하지 않았다. 상세 정책과 HTTP 필드는 상태 모델 및 API 명세를 따른다.
+
+### 최종 회귀 결과
+
+| 검증 | 결과 |
+|---|---|
+| 서버 단위 및 실제 로컬 HTTP | 219개 발견, 216개 성공, 기존 비활성 3개 제외. 실패·오류 0 |
+| Worker 단위 및 실제 로컬 HTTP | 42개 성공 |
+| 전용 PostgreSQL 통합 | 109개 성공 |
+| Python 검증 도구 | 3개 성공 |
+| Node 게이트 및 자격 비노출 | 8개 성공 |
+| 서버 bootJar / Worker installDist | 생성 성공 |
+
+실제 PostgreSQL에서 V1~V8 적용과 JPA 검증을 확인했다. 후보 채택과 정상 완료의 경합, 취소와 채택의 양쪽 선행 순서, 채택 커밋 실패 롤백 및 비공개 파일 재사용을 검증했다. 같은 종료 보고는 최초 시각을 유지했고, Job 삭제 후에는 지정한 과거 대상의 부재만 구분했다. 잘못된 자격과 Task가 남아 있는 요청을 삭제로 분류하지 않았다.
+
+### 실제 Java·Blender 확인
+
+전용 PostgreSQL 18.6과 네이티브 Temurin 21.0.11+10, Blender 5.2.3 LTS를 사용했다. JDK 경로는 실제 java/javac 확인 후 실행 프로세스에만 적용했다. 전역 PATH/JAVA_HOME 변경이나 새 JDK 설치는 하지 않았다. 기존 컨테이너가 없는지 확인한 후 별도 라벨과 새 bind 경로의 PostgreSQL을 사용했다.
+
+| 시나리오 | 관측·검증한 결과 | 원본 묶음 |
+|---|---|---|
+| 정상 2프레임 후속 할당 | 같은 Worker의 두 Attempt가 완료됐고, 첫 완료 후 다음 할당은 0.177초였다. 10초 poll을 기다리지 않는 기능 확인이며 성능 통계가 아님 | runtime-03 |
+| 제출 중 서버 재시작 | 같은 결과로 완료하고 Attempt가 1개여서 새 렌더를 만들지 않음 | runtime-03 |
+| 만료 결과 채택과 대체 Blender 중단 | 원래 파일 SHA-256 유지, 대체 프로세스 실제 종료, 논리 종료와 확인 시각 분리 | runtime-04, 수정 후 runtime-06 |
+| 중단 미확인 중 서버 재시작 | 재기동 후에도 중단 요청 유지, 슬롯 0, 추가 claim 204 및 삭제 409. 실제 확인 뒤 삭제 204 | runtime-04, runtime-06 |
+| 삭제 후 Worker 재시작 | 명시적 처분으로 로컬 기록을 정리한 Worker가 새 ID로 등록해 후속 Job 완료 | runtime-06 |
+| 사용자 취소 | Blender 실제 종료 후에도 확인 응답을 보류하면 CANCELLING 유지, 확인 뒤 CANCELLED | runtime-05, runtime-06 |
+| 렌더 중 Worker 강제 종료 | 남은 Blender 생존을 관찰하고, 새 Worker가 PID·시작 시각으로 중단한 뒤 새 Attempt로 완료 | runtime-05 |
+
+Lease 만료 대상은 전용 DB의 해당 Attempt 만료 시각만 과거로 이동시켜 결정적으로 만들었다. 이를 운영 기본 Lease 값의 적정성 실험으로 해석하지 않는다. 중단 확인은 해당 대체 실행의 `/candidate/stopped`와 `/cancelled`를 함께 보류했다. 두 경로 중 하나가 실제 확인을 먼저 반영하면 삭제가 허용되는 정상 계약과 혼동하지 않기 위해서다.
+
+### 삭제·응답 유실 경계의 비렌더 집중 검증
+
+실제로 종료되고 삭제된 기록의 **복사본**을 별도 작업 경로에서 사용했다. 원본은 수정하지 않았다. 서버를 실제로 중단했을 때 원본 기록과 슬롯 차단이 유지됐다. 서버·Worker 재기동 후 원래 Task·Attempt의 명시적 부재를 확인하자 `HELD_TARGET_REMOVED`로 보존했고 새 claim이 성공했다. 이 Job의 start 요청을 보류한 상태에서 Worker를 종료했으므로 Blender 렌더는 시작하지 않았다.
+
+같은 보류 파일에 테스트용 압력 기준 1바이트를 적용해 슬롯 0과 신규 claim 차단을 확인했다. 실제 10GiB 파일을 만들거나 운영 기본값을 낮추지 않았다. PID·시작 시각이 없는 생성 의도 기록은 서버 대상이 없어도 종료 보고·claim 전에 차단했다. 보류 전후의 기존 파일 바이트 해시를 대조해 자동 삭제나 변경이 없음을 확인했다. 원본 묶음은 held-08이다.
+
+이 집중 검증만 claim 500ms, Heartbeat 1초, 전송 4회/10초와 짧은 대기를 사용해 실패 경계를 빠르게 검사했다. 앞의 Blender 시나리오는 claim 10초, Heartbeat 2초, Lease 60초와 검사 500ms였다. 서로 다른 설정의 완료시간을 비교하지 않는다.
+
+### 실행 규모와 원본 보존
+
+처음 고지한 5개 시나리오 외에 도구 오류 재확인과 삭제 후 재시작 집중 회귀를 수행했다. API Job은 총 11개였다. 그중 9개 Job이 렌더에 진입했고, 2개는 시작 전에 중단했다. 렌더 Attempt는 관측한 시나리오를 합해 14개였다. 검증 도구 오류와 추가 실행을 숨기지 않으며 표본 확대나 본 측정으로 사용하지 않는다.
+
+기동 준비 중 health 503 처리, 프록시 이름 충돌, 종료된 PID 조회의 exit code, 마지막 Job 삭제 후 프로젝트 재사용, Windows 콘솔 로그 인코딩 차이 때문에 도구를 수정했다. 각 실패의 요약·로그를 별도 묶음에 보존했다. 통과한 Blender 시나리오는 추가 보류 정책 검사에서 반복하지 않았다.
+
+원본은 ignored 전용 디렉터리 `issue93-integration-643fc50ac5`에 남겼다. context, 로그, 테스트 XML, 입력, 원본 PNG, DB 및 실행 당시 도구 사본을 보존한다. 복구 비밀값이 있는 context/Worker 저널을 Git에 복사하지 않았다. 저장소에는 [작은 요약](evidence/result-recovery-93-integration.json)만 추가한다. 산출물과 도구 해시는 확보된 실행별로 기록하며, 서로 다른 제품 버전의 성능 비교는 하지 않았다.
+
+모든 실제 실행 전·중 C: 여유를 검사했고 기록된 최솟값은 약 23.08GiB로 20GiB 조건을 충족했다. 다른 컨테이너나 성능 실험과 겹치지 않았다. 기존 개발 DB·볼륨·자료를 사용하거나 정리하지 않았다.
+
+검증 종료 후 이번에 만든 `issue93` 라벨의 PostgreSQL 컨테이너만 중지했다. 새 bind 경로의 DB와 원본은 보존했다. 이번 검증의 Java·Blender 프로세스가 종료됐음을 확인했으며, 종료 시점 C: 여유는 약 27.71GiB였다.
+
+### 재현과 남은 한계
+
+`verify_result_recovery.py --root <전용경로>`는 5개 기본 시나리오를 수행한다. `--post-delete-restart`는 채택·삭제 후 재시작·취소의 3 Job 집중 회귀다. `verify_result_recovery_held.py --root <별도경로> --source <실제종료기록의복사원본> --archive <입력ZIP>`는 추가 렌더 없는 보류 검증이다. 각 경로의 비공개 context.json에는 root, container, port, db, username, password, java, blender를 설정한다. 기존 실행 파일과 전용 DB만 사용한다. 컨테이너의 `rendergrid.verification=issue93` 라벨을 검사하고, 렌더 검증은 기존 Job이 있는 DB에서 시작하지 않는다. 보류 검증도 기존 미완료 Job이 있으면 시작하지 않는다.
+
+Windows와 작은 PNG 입력의 정확성 검증이다. 다른 OS, 대형 프로젝트, EXR의 전체 신규 복구 흐름, 장기 보관, 대규모 동시 Worker 성능을 검증한 결과는 아니다. 기존 단위 회귀는 PNG/EXR 검증기를 유지하지만 이를 새 EXR 종단 실험으로 주장하지 않는다. #95 수집기 대조와 #94 주기 후보 비교 및 장시간 본 측정은 실행하지 않았다. 영구 보류 파일의 수동 정리와 강제 삭제, 운영 최적값은 여전히 후속 정책이다. 성능 비교 완료 조건이 남아 있으므로 PR #98은 Draft를 유지하고 병합하지 않는다.
+
+## 초기 제출 당시 기록
+
+### 초기 코드 검증
 
 ```powershell
 .\gradlew.bat :server:test :worker:test :server:bootJar :worker:installDist --no-daemon --offline
@@ -38,7 +107,7 @@ Worker 테스트는 다음을 확인했다.
 - 렌더 성공 진단은 있지만 제출 저널 게시 전 중단된 경우를 복구했다. 실제 종료 미확인 실행은 실패 반환 뒤에도 슬롯을 유지했다. 보관 제출 상태도 유휴 슬롯으로 보고하지 않았다.
 - 기존 검증용 claim 증거에 새 복구 비밀값이 섞이지 않도록 필드 허용 목록을 검사했다. 측정 전용 게이트는 기존 식별 정보만 수집하는 계약을 유지한다.
 
-## 아직 실행하지 못한 검증
+### 초기 제출 당시 미실행 검증
 
 작업 중 C: 여유 공간은 19.78GiB였고 재확인에서는 19.77GiB였다. 사용자 조건인 최소 20GiB에 미달한다. 기준을 낮추거나 기존 자료를 정리하지 않았다. Docker 컨테이너를 기동하지 않았다. `TEST_DB_URL` 등 전용 PostgreSQL 테스트 설정도 현재 실행 환경에 주입돼 있지 않았다.
 
@@ -46,7 +115,7 @@ PostgreSQL 통합 테스트에는 이전 후보 채택과 대체 실행 정상 �
 
 서버/Worker 전체 프로세스 재시작, 오프라인 복귀, 실제 Blender 중단과 입력 보존, 업로드 중간 강제 종료, DB 롤백·서버 재기동 경합의 통합 검증도 남아 있다. 현재 단위 테스트의 가짜 HTTP 서버와 메모리 엔티티만으로 해당 동작을 보장하지 않는다.
 
-## #94와 #95 연동 및 실제 실험 제안
+### 초기 #94/#95 연동과 미실행 성능 비교 제안
 
 #94는 별도 브랜치에서 claim 주기를 분리한다. 본 브랜치는 main의 기존 10초 설정을 유지하며 주기를 바꾸지 않았다. 겹치는 파일은 WorkerApplication, WorkerExecutionSlot, WorkerHeartbeat, WorkerService, TaskAssignmentService, compose.yaml 및 설정 문서다. #94를 먼저 통합한 뒤 본 변경에서 다음 계약을 보존하고 회귀를 다시 실행한다.
 
