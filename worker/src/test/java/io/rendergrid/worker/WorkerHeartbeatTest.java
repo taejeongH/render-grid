@@ -2,6 +2,7 @@ package io.rendergrid.worker;
 
 import com.sun.net.httpserver.HttpServer;
 import java.net.*;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -48,6 +49,27 @@ class WorkerHeartbeatTest {
 
     WorkerConfiguration configuration(String name) {
         return new WorkerConfiguration(name, serverUrl, directory.resolve(name), "blender", "test-token", Duration.ofMillis(30));
+    }
+
+    @Test void explicitSlotReportPropagatesFailureAndReportsReleasedSlot() throws Exception {
+        try (var client = new WorkerApiClient(configuration("slot")); var slot = new WorkerExecutionSlot();
+             var heartbeat = new WorkerHeartbeat(client, slot, 1, Duration.ofDays(1))) {
+            assertNotNull(bodies.poll(5, TimeUnit.SECONDS));
+            nextStatus.set(503);
+            assertThrows(IOException.class, heartbeat::reportBeforeClaim);
+            assertNotNull(bodies.poll(5, TimeUnit.SECONDS));
+            var release = new CountDownLatch(1);
+            var completed = slot.submit(101, new WorkerExecutionSlot.Execution() {
+                public void run() throws Exception { release.await(); }
+                public void cancel() { release.countDown(); }
+            }).toCompletableFuture();
+            heartbeat.reportBeforeClaim();
+            assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":0"));
+            release.countDown();
+            completed.get(5, TimeUnit.SECONDS);
+            heartbeat.reportBeforeClaim();
+            assertTrue(bodies.poll(5, TimeUnit.SECONDS).contains("\"availableSlots\":1"));
+        }
     }
 
     @Test void registersIndependentIdsAndReportsIdleSlotWithoutLeakingToken() throws Exception {

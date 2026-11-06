@@ -11,6 +11,23 @@ class WorkerConfigurationTest {
     @TempDir Path directory;
 
     @Test
+    void claimIntervalIsIndependentAndSupportsSubsecondCandidates() {
+        var env = new HashMap<>(Map.of("WORKER_NAME", "one", "WORKER_WORK_DIRECTORY", directory.toString(),
+                "INTERNAL_API_TOKEN", "test-token", "WORKER_HEARTBEAT_INTERVAL_SECONDS", "20"));
+        assertEquals(10000, WorkerConfiguration.fromEnvironment(env).claimInterval().toMillis());
+        for (String value : new String[]{"10000", "2000", "1000", "500"}) {
+            env.put("WORKER_CLAIM_INTERVAL_MILLIS", value);
+            var configuration = WorkerConfiguration.fromEnvironment(env);
+            assertEquals(Long.parseLong(value), configuration.claimInterval().toMillis());
+            assertEquals(20, configuration.heartbeatInterval().toSeconds());
+        }
+        for (String value : new String[]{"0", "-1", "1.5", "31536000001", "9223372036854775808"}) {
+            env.put("WORKER_CLAIM_INTERVAL_MILLIS", value);
+            assertThrows(IllegalArgumentException.class, () -> WorkerConfiguration.fromEnvironment(env));
+        }
+    }
+
+    @Test
     void requiresExplicitWorkerIdentityAndWorkspace() {
         assertThrows(IllegalArgumentException.class, () -> WorkerConfiguration.fromEnvironment(Map.of()));
         assertThrows(IllegalArgumentException.class,
