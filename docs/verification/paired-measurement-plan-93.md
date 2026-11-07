@@ -2,7 +2,7 @@
 
 ## 현재 상태
 
-이 계획으로 한 번 실행한 결과, 본 Job 16개와 예열 3개 뒤 유휴 대기 도구 오류로 중단했다. 상세 검증과 남은 범위는 [부분 결과 및 중단 기록](paired-measurement-result-93.md)을 따른다. 아래는 실행 전에 고정한 계획이다.
+첫 실행은 본 Job 16개와 예열 3개 뒤 유휴 대기 도구 오류로 중단했다. 당시 표본과 오류는 [부분 결과 및 중단 기록](paired-measurement-result-93.md)에 남겼다. 도구를 수정한 뒤 1회차부터 새로 측정해 본 Job 40개와 예열 6개를 완료했다. 이번 표본과 판정은 [재측정 결과](paired-measurement-restart-result-93.md)에 기록했다. 아래는 실행 전에 고정한 계획이다.
 
 [승인 계획](https://github.com/taejeongH/render-grid/issues/93#issuecomment-6680157320)의 제품과 원래 #54 환경을 복원했다. 제품 Docker 빌드와 테스트를 완료했다. 사용자가 [Pause 전환을 승인](https://github.com/taejeongH/render-grid/issues/93#issuecomment-6681683056)했으며 아래 조건을 실행 전에 고정한다. 이전 [20초/80초 소규모 비교](result-recovery-comparison-retry-93.md)와 기존 #54의 27회 결과를 새 표본으로 재사용하지 않는다. PR #99는 병합하지 않는다. 실제 진행과 결과는 별도 실행 기록에 남긴다.
 
