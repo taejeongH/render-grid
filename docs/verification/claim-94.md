@@ -1,5 +1,7 @@
 # #94 Worker 2개의 claim 주기 비교
 
+Worker 2·5·10개에서 다시 비교한 결과는 [확대 실측](claim-scale-94.md)에 있다.
+
 Worker는 `WORKER_CLAIM_INTERVAL_MILLIS`로 작업 요청 간격을 설정한다. 실행이 반환되면 다음 주기까지 기다리던 루프를 깨우고, 슬롯 Heartbeat가 성공한 뒤 claim한다. 이 비교는 이 동작이 적용된 동일 제품에서 10초, 2초, 1초, 0.5초를 시험한다. 비교 목적과 상한은 [실행 승인 댓글](https://github.com/taejeongH/render-grid/issues/94#issuecomment-6704394323)을 따른다.
 
 ## 비교 조건
