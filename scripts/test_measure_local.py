@@ -270,7 +270,7 @@ class MeasurementTest(unittest.TestCase):
     def test_pilot_schedule_is_exactly_seven_jobs_without_retries(self):
         profile = copy.deepcopy(self.profile)
         profile['idle_seconds'] = 0
-        with patch.object(sys, 'argv', ['tool', 'pilot', '--root', str(self.root)]), \
+        with patch.object(sys, 'argv', ['tool', 'pilot', '--root', str(self.root), '--collector-mode', 'off']), \
                 patch.object(measurement, 'load_profile', return_value=profile), \
                 patch.object(measurement, 'discover_storage', return_value=[self.storage]), \
                 patch.object(measurement, 'capacity_report', return_value={'ok': True}), \
@@ -281,6 +281,7 @@ class MeasurementTest(unittest.TestCase):
                 patch.object(measurement.Pilot, 'run_one') as run:
             measurement.main()
         self.assertEqual(list(enumerate(self.profile['schedule'], 1)), [call.args for call in run.call_args_list])
+        self.assertEqual('off', measurement.read(self.root / 'session.json')['collector_mode'])
 
     def test_idle_report_wait_does_not_reuse_stale_idle_across_assignments(self):
         events = [

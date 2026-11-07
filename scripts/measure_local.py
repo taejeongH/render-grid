@@ -22,6 +22,7 @@ import urllib.request
 import zipfile
 
 from analyze_measurement import analyze
+from resource_collector import MODES, collect_resources
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -212,16 +213,36 @@ def memory_bytes(value):
 
 def resource_summary(records, start, end, profile):
     groups, errors = {}, []
+    version = 2 if any(row.get('collector_schema_version') == 2 for row in records) else 1
+    missing_observations, stages = [], {}
     for record in records:
+        if record.get('collector_schema_version') == 2:
+            key = record['kind'] + (':' + record['service'] if 'service' in record else '')
+            stage = stages.setdefault(key, {'cost_seconds': [], 'after': [], 'errors': 0, 'skipped_deadlines': 0})
+            stage['cost_seconds'].append(record['elapsed_seconds'])
+            stage['after'].append(record['monotonic_seconds'] + record['elapsed_seconds'])
+            stage['errors'] += int('collector_error' in record)
+            stage['skipped_deadlines'] += record.get('skipped_deadlines', 0)
         if 'collector_error' in record:
-            errors.append({'kind': record['kind'], 'at': record['at'], 'type': record['collector_error']})
-        if record.get('kind') != 'containers' or 'raw' not in record:
+            errors.append({'kind': record['kind'], 'service': record.get('service'),
+                           'at': record['at'], 'type': record['collector_error']})
+        if record.get('kind') != 'containers':
             continue
-        for raw in record['raw']:
+        present = set()
+        for raw in record.get('raw', []):
             service = next((name for name in SERVICES if raw['Name'].endswith('-' + name + '-1')), None)
-            if service:
+            # 중지된 컨테이너의 Docker 0 표시는 유효한 CPU/메모리 표본으로 세지 않는다.
+            if service and not (version == 2 and str(raw.get('PIDs')) == '0'):
+                present.add(service)
                 groups.setdefault(service, []).append((timestamp(record['after']),
                     float(raw['CPUPerc'].strip('%')), memory_bytes(raw['MemUsage'].split('/')[0])))
+        if version == 2:
+            missing = sorted(set(SERVICES) - present)
+            if missing:
+                at = record['after']
+                missing_observations.append({'at': at, 'services': missing})
+                for service in missing:
+                    groups.setdefault(service, []).append((timestamp(at), None, None))
     window_start, window_end = timestamp(start), timestamp(end)
     require(window_end >= window_start, '자원 관측 창이 역전되었습니다.')
     output = {}
@@ -234,17 +255,26 @@ def resource_summary(records, start, end, profile):
             if duration > profile['sampling']['max_gap_seconds']:
                 gaps.append(duration)
                 continue
+            if previous[1] is None or following[1] is None:
+                continue
             width = max(0, min(window_end, following[0]) - max(window_start, previous[0]))
             covered += width
             cpu_area += previous[1] * width
             memory_area += previous[2] * width
-        output[service] = {'samples': len(samples), 'covered_seconds': covered, 'long_gaps_seconds': gaps,
+        valid = [sample for sample in samples if sample[1] is not None]
+        output[service] = {'samples': len(valid), 'covered_seconds': covered, 'long_gaps_seconds': gaps,
             'window_seconds': window_end - window_start,
             'coverage': covered / (window_end - window_start) if window_end > window_start else None,
             'cpu_percent_one_logical_cpu': cpu_area / covered if covered else None,
             'cpu_percent_of_quota': cpu_area / covered / profile['resources'][service]['cpus'] if covered else None,
-            'memory_bytes': memory_area / covered if covered else None}
-    return {'services': output, 'errors': errors, 'host_aggregation': 'raw_only', 'missing_services': sorted(set(SERVICES) - groups.keys())}
+            'memory_bytes': memory_area / covered if covered else None,
+            'actual_interval_seconds': variation([right[0] - left[0] for left, right in zip(valid, valid[1:])])}
+    return {'analysis_schema_version': version, 'services': output, 'errors': errors,
+            'host_aggregation': 'raw_only', 'missing_observations': missing_observations,
+            'missing_services': sorted(name for name in SERVICES if not output.get(name, {}).get('samples')),
+            'stages': {key: {'cost_seconds': variation(value['cost_seconds']),
+                'actual_interval_seconds': variation([right - left for left, right in zip(value['after'], value['after'][1:])]),
+                'errors': value['errors'], 'skipped_deadlines': value['skipped_deadlines']} for key, value in stages.items()}}
 
 
 def lines(path):
@@ -356,6 +386,7 @@ class Pilot:
         self.mutated = False
         self.prebuilt = False
         self.shared_input = None
+        self.collector_mode = 'legacy'
 
     def remaining(self, maximum=30):
         seconds = min(self.deadline, self.job_deadline) - time.monotonic()
@@ -371,6 +402,7 @@ class Pilot:
         require(tree_bytes(self.root) < self.profile['limits']['raw_bytes'], '원시 자료 상한에 도달했습니다.')
         report = capacity_report(self.root, self.storage_paths, self.profile['limits']['min_free_bytes'])
         require(report['ok'], '결과 또는 Docker 저장소 여유가 프로필의 최소값보다 작습니다.')
+        return report
 
     def append(self, path, value):
         with self.lock:
@@ -544,20 +576,23 @@ class Pilot:
                 shared.mkdir(parents=True, exist_ok=False)
                 shutil.copytree(self.root / 'fixture', shared / 'fixture')
                 shutil.copyfile(self.root / 'input.zip', shared / 'input.zip')
-        actual = read(self.root / 'fixture/settings.json')
+        self.register_fixture(self.root)
+
+    def register_fixture(self, directory):
+        actual = read(directory / 'fixture/settings.json')
         expected = self.profile['input']
         require(actual['threads_mode'] == 'FIXED' and actual['threads'] == expected['threads']
                 and actual['samples'] == expected['samples'] and actual['frames'] == [1, expected['frames']]
                 and actual['resolution'] == [expected['resolution']] * 2
                 and not actual['adaptive'] and not actual['denoising'], '저장된 측정 입력 설정이 다릅니다.')
-        payload = (self.root / 'input.zip').read_bytes()
+        payload = (directory / 'input.zip').read_bytes()
         boundary = 'rendergrid-measure85'
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="measurement.zip"\r\n'
                 'Content-Type: application/zip\r\n\r\n').encode() + payload + f'\r\n--{boundary}--\r\n'.encode()
         self.project_id = self.request(self.base, '/api/v1/projects', body, expected=201,
             headers={'Content-Type': f'multipart/form-data; boundary={boundary}'})['id']
         self.request(self.base, f'/api/v1/projects/{self.project_id}/scenes?' + urllib.parse.urlencode({'blendFile': 'measurement.blend'}))
-        write(self.root / 'input.json', {'sha256': digest(self.root / 'input.zip'), 'settings': actual,
+        write(directory / 'input.json', {'sha256': digest(directory / 'input.zip'), 'settings': actual,
                                         'generator_sha256': digest(REPOSITORY / 'scripts/measurement_fixture.py')})
 
     def collect(self, directory, stop):
@@ -568,27 +603,7 @@ class Pilot:
             (directory / 'collector-error.txt').write_text(traceback.format_exc(), encoding='utf-8')
 
     def _collect(self, directory, stop):
-        while not stop.is_set():
-            started, mono = now(), time.monotonic()
-            for kind in ('host', 'containers', 'cgroup'):
-                try:
-                    if kind == 'host':
-                        value = host_sample()
-                    elif kind == 'containers':
-                        raw = self.invoke('docker', 'stats', '--no-stream', '--format', '{{json .}}',
-                                          *(f'{self.project}-{service}-1' for service in SERVICES), maximum=15)
-                        value = [json.loads(line) for line in raw.splitlines() if line]
-                    else:
-                        value = {}
-                        for service in SERVICES:
-                            value[service] = self.invoke('docker', 'exec', f'{self.project}-{service}-1', 'sh', '-c',
-                                'cat /sys/fs/cgroup/cpu.stat /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory.swap.current', maximum=5)
-                    self.append(directory / 'resources.jsonl', {'kind': kind, 'before': started, 'after': now(),
-                                'monotonic_seconds': mono, 'elapsed_seconds': time.monotonic() - mono, 'raw': value})
-                except Exception as error:
-                    self.append(directory / 'resources.jsonl', {'kind': kind, 'at': now(), 'collector_error': type(error).__name__,
-                                                               'message': str(error)})
-            stop.wait(max(0, self.profile['sampling']['resource_seconds'] - (time.monotonic() - mono)))
+        collect_resources(self, directory, stop, host_sample, SERVICES)
 
     def gate_events(self, directory):
         data = self.request(self.gate, f'/?after={self.cursor}')
@@ -620,6 +635,7 @@ class Pilot:
         stop = threading.Event()
         collector = threading.Thread(target=self.collect, args=(directory, stop), daemon=True)
         result = {'condition': condition, 'index': index, 'outcome': 'incomplete', 'started_at': now(), 'fault': None,
+                  'collector_mode': self.collector_mode,
                   'pure_render_seconds': None, 'resource_shortage_queue_seconds': None}
         network_until = restart_at = target = render_seen = None
         try:
@@ -683,6 +699,7 @@ class Pilot:
                     break
                 time.sleep(min(self.profile['sampling']['state_seconds'], self.remaining()))
             result['observation_end'] = now()
+            stop.set()
             self.job_deadline = self.deadline
             write(directory / 'database.json', snapshot)
             result['analysis'] = analyze(snapshot, self.current_job)
@@ -783,6 +800,8 @@ def summarize(root, profile=None):
         directory = path.parent
         if run.get('observation_end'):
             run['resources'] = resource_summary(lines(directory / 'resources.jsonl'), run['observation_start'], run['observation_end'], profile)
+            run['resources']['collector_mode'] = run.get('collector_mode', 'legacy')
+            run['resources']['collection_disabled'] = run.get('collector_mode') == 'off'
         events = [event for page in lines(directory / 'gateway.jsonl') for event in page['events']]
         run['requests'] = request_summary(events)
         run['idle_slot_observations'] = slot_wait_observations(events, lines(directory / 'database-samples.jsonl'))
@@ -792,6 +811,7 @@ def summarize(root, profile=None):
     normal = [run['analysis']['job_created_to_finished_seconds'] for run in runs
               if run['condition'] == 'normal' and run['outcome'] == 'completed' and 'analysis' in run]
     summary = {'schema_version': 1, 'runs': [{'index': run['index'], 'condition': run['condition'],
+                'collector_mode': run.get('collector_mode', 'legacy'),
                 'outcome': run['outcome'], 'error_type': run.get('error_type'), 'error': run.get('error'),
                 'job_id': run.get('job_id'), 'pure_render_seconds': None,
                 'job_seconds': run.get('analysis', {}).get('job_created_to_finished_seconds'),
@@ -824,6 +844,7 @@ def main():
     parser.add_argument('--root', type=Path, required=True, help='새 세션의 비공개 원시 자료 경로')
     parser.add_argument('--docker-storage-path', action='append', help='확인한 Docker VHDX 또는 Linux 데이터 경로. 생략 시 탐색')
     parser.add_argument('--profile', type=Path, default=PROFILE)
+    parser.add_argument('--collector-mode', choices=MODES, default='legacy', help='자원 수집 방식. off도 Job/DB/게이트 관측은 유지')
     args = parser.parse_args()
     profile = load_profile(args.profile)
     root = args.root.resolve()
@@ -853,7 +874,9 @@ def main():
         marker.write(now())
     require(not (root / 'session.json').exists(), '기존 세션을 덮어쓰지 않습니다.')
     pilot = Pilot(root, storage, profile)
+    pilot.collector_mode = args.collector_mode
     write(root / 'session.json', {'schema_version': 1, 'profile': profile, 'project': pilot.project,
+          'collector_mode': pilot.collector_mode, 'collector_schema_version': 2,
           'source_sha': command('git', '-C', str(REPOSITORY), 'rev-parse', 'HEAD'),
           'tool_sha256': digest(Path(__file__)), 'started_at': now(), 'status': 'started'})
     try:

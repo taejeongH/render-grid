@@ -1,0 +1,1220 @@
+{
+  "schema_version": 1,
+  "registration": "https://github.com/taejeongH/render-grid/issues/95#issuecomment-6703421481",
+  "product_sha": "12918f581d03ce5ed40216656a6ae68d36f91951",
+  "image_source_sha": "79290b5615fa45c71738d858edee1c414877ca7a",
+  "images": {
+    "server": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+    "postgres": "sha256:3a4264520e121176619f54ff867d12774bc81e95e7b84db58d63bccdb6144b81",
+    "gateway": "sha256:4a4884e8a44826194dff92ba316264f392056cbe243dcc9fd3551e71cea02b90",
+    "worker-1": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+    "worker-2": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f"
+  },
+  "tools": {
+    "measure_collector_comparison.py": "73fe3a1fe63daa60114026d6f373576b1bc13ce79200f4baea99a2bc692828c6",
+    "measure_local.py": "f44b48b6256a1fbb46a98398dbd6da931cf7a674fe59bc1b4e44de650f30e818",
+    "resource_collector.py": "8fd496a24bbb840bf34c9f4648822919e65e03b0a1d01192c59599cd731fe5b5"
+  },
+  "input_sha256": {
+    "short": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+    "long": "356d856b4824096c8053e2f2edd745cbd0a5b23500119a3497188a246f9c0698"
+  },
+  "resources": {
+    "worker-1": {
+      "cpus": 3,
+      "memory_gib": 6
+    },
+    "worker-2": {
+      "cpus": 3,
+      "memory_gib": 6
+    },
+    "server": {
+      "cpus": 2,
+      "memory_gib": 4
+    },
+    "postgres": {
+      "cpus": 1,
+      "memory_gib": 2
+    },
+    "gateway": {
+      "cpus": 0.5,
+      "memory_gib": 0.5
+    }
+  },
+  "limits": {
+    "job_seconds": 600,
+    "session_seconds": 2700,
+    "injection_seconds": 120,
+    "recovery_seconds": 120,
+    "raw_bytes": 5368709120,
+    "min_free_bytes": 21474836480
+  },
+  "started_at": "2026-11-07T06:34:07.713928+00:00",
+  "finished_at": "2026-11-07T07:02:32.700327+00:00",
+  "minimum_free_bytes": {
+    "results": 111079665664,
+    "docker": 24531095552
+  },
+  "elapsed_seconds": 1706.1409999999996,
+  "archive": {
+    "sha256": "086e42114c7ab8412cc1d91af2df02af7e3212d2359c3fe84a173640365f2f2d",
+    "bytes": 3434562,
+    "manifest_count": 239
+  },
+  "cleanup": {
+    "removed": true,
+    "archive_verified": true
+  },
+  "pooled_stage_costs": {
+    "legacy": {
+      "host": {
+        "n": 89,
+        "median_seconds": 1.1090000000003783,
+        "max_seconds": 1.7340000000003783
+      },
+      "containers": {
+        "n": 88,
+        "median_seconds": 2.2030000000013388,
+        "max_seconds": 2.25
+      },
+      "cgroup_service:server": {
+        "n": 86,
+        "median_seconds": 0.25,
+        "max_seconds": 0.375
+      },
+      "cgroup_service:postgres": {
+        "n": 86,
+        "median_seconds": 0.25,
+        "max_seconds": 0.31300000000192085
+      },
+      "cgroup_service:gateway": {
+        "n": 86,
+        "median_seconds": 0.25,
+        "max_seconds": 0.2970000000022992
+      },
+      "cgroup_service:worker-1": {
+        "n": 86,
+        "median_seconds": 0.25,
+        "max_seconds": 0.3280000000013388
+      },
+      "cgroup_service:worker-2": {
+        "n": 86,
+        "median_seconds": 0.25,
+        "max_seconds": 0.2820000000028813
+      },
+      "cgroup": {
+        "n": 86,
+        "median_seconds": 1.3439999999973224,
+        "max_seconds": 1.5159999999996217
+      }
+    },
+    "bounded": {
+      "cgroup_service:server": {
+        "n": 42,
+        "median_seconds": 0.2735000000011496,
+        "max_seconds": 0.4530000000013388
+      },
+      "cgroup_service:postgres": {
+        "n": 42,
+        "median_seconds": 0.2654999999995198,
+        "max_seconds": 0.3899999999994179
+      },
+      "cgroup_service:gateway": {
+        "n": 42,
+        "median_seconds": 0.26600000000144064,
+        "max_seconds": 0.4690000000009604
+      },
+      "cgroup_service:worker-1": {
+        "n": 42,
+        "median_seconds": 0.2809999999990396,
+        "max_seconds": 0.5780000000013388
+      },
+      "host": {
+        "n": 207,
+        "median_seconds": 1.1410000000032596,
+        "max_seconds": 1.8280000000013388
+      },
+      "cgroup_service:worker-2": {
+        "n": 42,
+        "median_seconds": 0.25749999999970896,
+        "max_seconds": 0.3280000000013388
+      },
+      "cgroup": {
+        "n": 42,
+        "median_seconds": 1.4615000000012515,
+        "max_seconds": 1.9840000000003783
+      },
+      "containers": {
+        "n": 183,
+        "median_seconds": 1.625,
+        "max_seconds": 2.2659999999996217
+      }
+    }
+  },
+  "runs": [
+    {
+      "index": 1,
+      "input": "short",
+      "condition": "warmup",
+      "collector_mode": "off",
+      "job_id": 1,
+      "outcome": "completed",
+      "job_seconds": 10.030007,
+      "observation_start": "2026-11-07T06:34:46.512107+00:00",
+      "observation_end": "2026-11-07T06:34:57.615356+00:00",
+      "host_cpu_percent": 46.78403755868545,
+      "host_window_seconds": 11.093999999997322,
+      "python_process_cpu_seconds": 0.359375,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": null,
+      "stats_interval_max": null,
+      "stages": {},
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [
+        "gateway",
+        "postgres",
+        "server",
+        "worker-1",
+        "worker-2"
+      ],
+      "services": {}
+    },
+    {
+      "index": 2,
+      "input": "short",
+      "condition": "normal",
+      "collector_mode": "off",
+      "job_id": 2,
+      "outcome": "completed",
+      "job_seconds": 16.917097,
+      "observation_start": "2026-11-07T06:35:18.864106+00:00",
+      "observation_end": "2026-11-07T06:35:37.371460+00:00",
+      "host_cpu_percent": 36.364276658684325,
+      "host_window_seconds": 18.5,
+      "python_process_cpu_seconds": 0.6875,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": null,
+      "stats_interval_max": null,
+      "stages": {},
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [
+        "gateway",
+        "postgres",
+        "server",
+        "worker-1",
+        "worker-2"
+      ],
+      "services": {}
+    },
+    {
+      "index": 3,
+      "input": "short",
+      "condition": "normal",
+      "collector_mode": "legacy",
+      "job_id": 3,
+      "outcome": "completed",
+      "job_seconds": 16.970067,
+      "observation_start": "2026-11-07T06:35:58.862446+00:00",
+      "observation_end": "2026-11-07T06:36:17.505667+00:00",
+      "host_cpu_percent": 37.85219883940432,
+      "host_window_seconds": 18.625,
+      "python_process_cpu_seconds": 1.4375,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": 4.375,
+      "stats_interval_max": 4.640999999999622,
+      "stages": {
+        "host": {
+          "samples": 5,
+          "cost_median_seconds": 1.0629999999982829,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.19550000000163
+        },
+        "containers": {
+          "samples": 5,
+          "cost_median_seconds": 2.187000000001717,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.375
+        },
+        "cgroup_service:server": {
+          "samples": 4,
+          "cost_median_seconds": 0.24199999999837019,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.35899999999674
+        },
+        "cgroup_service:postgres": {
+          "samples": 4,
+          "cost_median_seconds": 0.24250000000029104,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.375
+        },
+        "cgroup_service:gateway": {
+          "samples": 4,
+          "cost_median_seconds": 0.2345000000004802,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.360000000000582
+        },
+        "cgroup_service:worker-1": {
+          "samples": 4,
+          "cost_median_seconds": 0.24200000000018917,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.389999999999418
+        },
+        "cgroup_service:worker-2": {
+          "samples": 4,
+          "cost_median_seconds": 0.2345000000004802,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.390999999999622
+        },
+        "cgroup": {
+          "samples": 4,
+          "cost_median_seconds": 1.2029999999995198,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.390999999999622
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 5,
+          "coverage": 0.8088240198878358,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 5,
+          "coverage": 0.8088240198878358,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 5,
+          "coverage": 0.8088240198878358,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 5,
+          "coverage": 0.8088240198878358,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 5,
+          "coverage": 0.8088240198878358,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 4,
+      "input": "short",
+      "condition": "normal",
+      "collector_mode": "bounded",
+      "job_id": 4,
+      "outcome": "completed",
+      "job_seconds": 17.037448,
+      "observation_start": "2026-11-07T06:36:39.137643+00:00",
+      "observation_end": "2026-11-07T06:36:57.957899+00:00",
+      "host_cpu_percent": 43.62704350235522,
+      "host_window_seconds": 18.79699999999866,
+      "python_process_cpu_seconds": 1.53125,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": 2.0159999999996217,
+      "stats_interval_max": 2.0319999999992433,
+      "stages": {
+        "cgroup_service:server": {
+          "samples": 2,
+          "cost_median_seconds": 0.2579999999998108,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.984000000000378
+        },
+        "cgroup_service:postgres": {
+          "samples": 2,
+          "cost_median_seconds": 0.2654999999995198,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.984000000000378
+        },
+        "cgroup_service:gateway": {
+          "samples": 2,
+          "cost_median_seconds": 0.2579999999998108,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.015999999999622
+        },
+        "cgroup_service:worker-1": {
+          "samples": 2,
+          "cost_median_seconds": 0.22700000000077125,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.046999999998661
+        },
+        "host": {
+          "samples": 10,
+          "cost_median_seconds": 1.0544999999983702,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 2.0
+        },
+        "cgroup_service:worker-2": {
+          "samples": 2,
+          "cost_median_seconds": 0.2654999999995198,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.062999999998283
+        },
+        "cgroup": {
+          "samples": 2,
+          "cost_median_seconds": 1.312499999998181,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.062999999998283
+        },
+        "containers": {
+          "samples": 10,
+          "cost_median_seconds": 1.4139999999988504,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 2.0159999999996217
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 10,
+          "coverage": 0.929431999531277,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 10,
+          "coverage": 0.929431999531277,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 10,
+          "coverage": 0.929431999531277,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 10,
+          "coverage": 0.929431999531277,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 10,
+          "coverage": 0.929431999531277,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 5,
+      "input": "short",
+      "condition": "normal",
+      "collector_mode": "bounded",
+      "job_id": 5,
+      "outcome": "completed",
+      "job_seconds": 17.030412,
+      "observation_start": "2026-11-07T06:37:19.367528+00:00",
+      "observation_end": "2026-11-07T06:37:38.500176+00:00",
+      "host_cpu_percent": 42.80147662018047,
+      "host_window_seconds": 19.0470000000023,
+      "python_process_cpu_seconds": 1.578125,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": 4.031000000000859,
+      "stats_interval_max": 4.09400000000096,
+      "stages": {
+        "cgroup_service:server": {
+          "samples": 2,
+          "cost_median_seconds": 0.2815000000027794,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.03099999999904
+        },
+        "cgroup_service:postgres": {
+          "samples": 2,
+          "cost_median_seconds": 0.2889999999988504,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.10899999999674
+        },
+        "cgroup_service:gateway": {
+          "samples": 2,
+          "cost_median_seconds": 0.3279999999995198,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.18699999999808
+        },
+        "cgroup_service:worker-1": {
+          "samples": 2,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.21900000000096
+        },
+        "host": {
+          "samples": 10,
+          "cost_median_seconds": 1.0859999999975116,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 1.9690000000009604
+        },
+        "cgroup_service:worker-2": {
+          "samples": 2,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.25
+        },
+        "cgroup": {
+          "samples": 2,
+          "cost_median_seconds": 1.4460000000017317,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.265999999999622
+        },
+        "containers": {
+          "samples": 5,
+          "cost_median_seconds": 2.202999999997701,
+          "errors": 0,
+          "skipped_deadlines": 5,
+          "interval_median_seconds": 4.031000000000859
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 5,
+          "coverage": 0.8420255761186346,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 5,
+          "coverage": 0.8420255761186346,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 5,
+          "coverage": 0.8420255761186346,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 5,
+          "coverage": 0.8420255761186346,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 5,
+          "coverage": 0.8420255761186346,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 6,
+      "input": "short",
+      "condition": "normal",
+      "collector_mode": "legacy",
+      "job_id": 6,
+      "outcome": "completed",
+      "job_seconds": 16.798258,
+      "observation_start": "2026-11-07T06:37:59.799143+00:00",
+      "observation_end": "2026-11-07T06:38:17.392410+00:00",
+      "host_cpu_percent": 47.96941124062663,
+      "host_window_seconds": 17.531999999999243,
+      "python_process_cpu_seconds": 1.65625,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": 4.609000000000378,
+      "stats_interval_max": 4.75,
+      "stages": {
+        "host": {
+          "samples": 4,
+          "cost_median_seconds": 1.0785000000014406,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.59400000000096
+        },
+        "containers": {
+          "samples": 4,
+          "cost_median_seconds": 2.187499999998181,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.609000000000378
+        },
+        "cgroup_service:server": {
+          "samples": 4,
+          "cost_median_seconds": 0.24250000000029104,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.639999999999418
+        },
+        "cgroup_service:postgres": {
+          "samples": 4,
+          "cost_median_seconds": 0.24949999999989814,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.686999999998079
+        },
+        "cgroup_service:gateway": {
+          "samples": 4,
+          "cost_median_seconds": 0.25050000000010186,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.687000000001717
+        },
+        "cgroup_service:worker-1": {
+          "samples": 4,
+          "cost_median_seconds": 0.23500000000058208,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.6709999999984575
+        },
+        "cgroup_service:worker-2": {
+          "samples": 4,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.625
+        },
+        "cgroup": {
+          "samples": 4,
+          "cost_median_seconds": 1.2494999999980791,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.639999999999418
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 4,
+          "coverage": 0.7858540365958089,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 4,
+          "coverage": 0.7858540365958089,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 4,
+          "coverage": 0.7858540365958089,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 4,
+          "coverage": 0.7858540365958089,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 4,
+          "coverage": 0.7858540365958089,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 7,
+      "input": "short",
+      "condition": "normal",
+      "collector_mode": "off",
+      "job_id": 7,
+      "outcome": "completed",
+      "job_seconds": 16.699061,
+      "observation_start": "2026-11-07T06:38:39.176617+00:00",
+      "observation_end": "2026-11-07T06:38:56.563030+00:00",
+      "host_cpu_percent": 33.205705705705704,
+      "host_window_seconds": 17.360000000000582,
+      "python_process_cpu_seconds": 0.9375,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 2,
+      "stats_interval_median": null,
+      "stats_interval_max": null,
+      "stages": {},
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [
+        "gateway",
+        "postgres",
+        "server",
+        "worker-1",
+        "worker-2"
+      ],
+      "services": {}
+    },
+    {
+      "index": 8,
+      "input": "long",
+      "condition": "warmup",
+      "collector_mode": "off",
+      "job_id": 8,
+      "outcome": "completed",
+      "job_seconds": 159.852921,
+      "observation_start": "2026-11-07T06:39:18.556818+00:00",
+      "observation_end": "2026-11-07T06:41:59.454642+00:00",
+      "host_cpu_percent": 54.82030111704711,
+      "host_window_seconds": 160.85900000000038,
+      "python_process_cpu_seconds": 9.5,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": null,
+      "stats_interval_max": null,
+      "stages": {},
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [
+        "gateway",
+        "postgres",
+        "server",
+        "worker-1",
+        "worker-2"
+      ],
+      "services": {}
+    },
+    {
+      "index": 9,
+      "input": "long",
+      "condition": "normal",
+      "collector_mode": "off",
+      "job_id": 9,
+      "outcome": "completed",
+      "job_seconds": 174.970628,
+      "observation_start": "2026-11-07T06:42:23.708594+00:00",
+      "observation_end": "2026-11-07T06:45:20.620823+00:00",
+      "host_cpu_percent": 52.12253732661896,
+      "host_window_seconds": 176.875,
+      "python_process_cpu_seconds": 11.609375,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": null,
+      "stats_interval_max": null,
+      "stages": {},
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [
+        "gateway",
+        "postgres",
+        "server",
+        "worker-1",
+        "worker-2"
+      ],
+      "services": {}
+    },
+    {
+      "index": 10,
+      "input": "long",
+      "condition": "normal",
+      "collector_mode": "legacy",
+      "job_id": 10,
+      "outcome": "completed",
+      "job_seconds": 186.404527,
+      "observation_start": "2026-11-07T06:45:44.903679+00:00",
+      "observation_end": "2026-11-07T06:48:52.961014+00:00",
+      "host_cpu_percent": 57.24664782801418,
+      "host_window_seconds": 188.0,
+      "python_process_cpu_seconds": 23.21875,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": 4.64850000000115,
+      "stats_interval_max": 4.96900000000096,
+      "stages": {
+        "host": {
+          "samples": 42,
+          "cost_median_seconds": 1.125,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.625
+        },
+        "containers": {
+          "samples": 41,
+          "cost_median_seconds": 2.2030000000013388,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.64850000000115
+        },
+        "cgroup_service:server": {
+          "samples": 41,
+          "cost_median_seconds": 0.2649999999994179,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.585999999999331
+        },
+        "cgroup_service:postgres": {
+          "samples": 41,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.585999999999331
+        },
+        "cgroup_service:gateway": {
+          "samples": 41,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.578499999999622
+        },
+        "cgroup_service:worker-1": {
+          "samples": 41,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.601500000000669
+        },
+        "cgroup_service:worker-2": {
+          "samples": 41,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.609000000000378
+        },
+        "cgroup": {
+          "samples": 41,
+          "cost_median_seconds": 1.3590000000003783,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.60950000000048
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 41,
+          "coverage": 0.9696815597362126,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 41,
+          "coverage": 0.9696815597362126,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 41,
+          "coverage": 0.9696815597362126,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 41,
+          "coverage": 0.9696815597362126,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 41,
+          "coverage": 0.9696815597362126,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 11,
+      "input": "long",
+      "condition": "normal",
+      "collector_mode": "bounded",
+      "job_id": 11,
+      "outcome": "completed",
+      "job_seconds": 186.149436,
+      "observation_start": "2026-11-07T06:49:17.101283+00:00",
+      "observation_end": "2026-11-07T06:52:23.876191+00:00",
+      "host_cpu_percent": 59.748493471710745,
+      "host_window_seconds": 186.68700000000172,
+      "python_process_cpu_seconds": 24.5625,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": 2.0309999999990396,
+      "stats_interval_max": 4.186999999998079,
+      "stages": {
+        "cgroup_service:server": {
+          "samples": 19,
+          "cost_median_seconds": 0.28100000000267755,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.985000000000582
+        },
+        "cgroup_service:postgres": {
+          "samples": 19,
+          "cost_median_seconds": 0.26599999999962165,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.98450000000048
+        },
+        "cgroup_service:gateway": {
+          "samples": 19,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.977000000000771
+        },
+        "cgroup_service:worker-1": {
+          "samples": 19,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.98450000000048
+        },
+        "host": {
+          "samples": 94,
+          "cost_median_seconds": 1.1410000000032596,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 2.0
+        },
+        "cgroup_service:worker-2": {
+          "samples": 19,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.985000000000582
+        },
+        "cgroup": {
+          "samples": 19,
+          "cost_median_seconds": 1.4220000000022992,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.984499999998661
+        },
+        "containers": {
+          "samples": 81,
+          "cost_median_seconds": 1.6570000000028813,
+          "errors": 0,
+          "skipped_deadlines": 13,
+          "interval_median_seconds": 2.0309999999990396
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 81,
+          "coverage": 0.9881721157892212,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 81,
+          "coverage": 0.9881721157892212,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 81,
+          "coverage": 0.9881721157892212,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 81,
+          "coverage": 0.9881721157892212,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 81,
+          "coverage": 0.9881721157892212,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 12,
+      "input": "long",
+      "condition": "normal",
+      "collector_mode": "bounded",
+      "job_id": 12,
+      "outcome": "completed",
+      "job_seconds": 184.181349,
+      "observation_start": "2026-11-07T06:52:48.295578+00:00",
+      "observation_end": "2026-11-07T06:55:53.486710+00:00",
+      "host_cpu_percent": 61.32891627278865,
+      "host_window_seconds": 185.11000000000058,
+      "python_process_cpu_seconds": 27.359375,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": 2.0309999999990396,
+      "stats_interval_max": 4.235000000000582,
+      "stages": {
+        "cgroup_service:server": {
+          "samples": 19,
+          "cost_median_seconds": 0.2809999999990396,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.0
+        },
+        "cgroup_service:postgres": {
+          "samples": 19,
+          "cost_median_seconds": 0.2649999999994179,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.992500000000291
+        },
+        "cgroup_service:gateway": {
+          "samples": 19,
+          "cost_median_seconds": 0.2809999999990396,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.97650000000067
+        },
+        "cgroup_service:worker-1": {
+          "samples": 19,
+          "cost_median_seconds": 0.3279999999977008,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 10.0
+        },
+        "host": {
+          "samples": 93,
+          "cost_median_seconds": 1.1569999999992433,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 1.992500000000291
+        },
+        "cgroup_service:worker-2": {
+          "samples": 19,
+          "cost_median_seconds": 0.2649999999994179,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.98399999999856
+        },
+        "cgroup": {
+          "samples": 19,
+          "cost_median_seconds": 1.5619999999980791,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 9.984000000000378
+        },
+        "containers": {
+          "samples": 87,
+          "cost_median_seconds": 1.625,
+          "errors": 0,
+          "skipped_deadlines": 6,
+          "interval_median_seconds": 2.0309999999990396
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 87,
+          "coverage": 0.9878680587006308,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 87,
+          "coverage": 0.9878680587006308,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 87,
+          "coverage": 0.9878680587006308,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 87,
+          "coverage": 0.9878680587006308,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 87,
+          "coverage": 0.9878680587006308,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 13,
+      "input": "long",
+      "condition": "normal",
+      "collector_mode": "legacy",
+      "job_id": 13,
+      "outcome": "completed",
+      "job_seconds": 171.480354,
+      "observation_start": "2026-11-07T06:56:17.778018+00:00",
+      "observation_end": "2026-11-07T06:59:10.099114+00:00",
+      "host_cpu_percent": 51.56023222060958,
+      "host_window_seconds": 172.23400000000038,
+      "python_process_cpu_seconds": 24.34375,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": 4.671999999998661,
+      "stats_interval_max": 4.9689999999973224,
+      "stages": {
+        "host": {
+          "samples": 38,
+          "cost_median_seconds": 1.0854999999992287,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.656999999999243
+        },
+        "containers": {
+          "samples": 38,
+          "cost_median_seconds": 2.2030000000013388,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.671999999998661
+        },
+        "cgroup_service:server": {
+          "samples": 37,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.664499999998952
+        },
+        "cgroup_service:postgres": {
+          "samples": 37,
+          "cost_median_seconds": 0.23500000000058208,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.671999999998661
+        },
+        "cgroup_service:gateway": {
+          "samples": 37,
+          "cost_median_seconds": 0.23500000000058208,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.679500000000189
+        },
+        "cgroup_service:worker-1": {
+          "samples": 37,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.672500000000582
+        },
+        "cgroup_service:worker-2": {
+          "samples": 37,
+          "cost_median_seconds": 0.25,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.66399999999885
+        },
+        "cgroup": {
+          "samples": 37,
+          "cost_median_seconds": 1.3429999999971187,
+          "errors": 0,
+          "skipped_deadlines": 0,
+          "interval_median_seconds": 4.664499999998952
+        }
+      },
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [],
+      "services": {
+        "server": {
+          "samples": 38,
+          "coverage": 0.9812094217984715,
+          "long_gaps_seconds": []
+        },
+        "postgres": {
+          "samples": 38,
+          "coverage": 0.9812094217984715,
+          "long_gaps_seconds": []
+        },
+        "gateway": {
+          "samples": 38,
+          "coverage": 0.9812094217984715,
+          "long_gaps_seconds": []
+        },
+        "worker-1": {
+          "samples": 38,
+          "coverage": 0.9812094217984715,
+          "long_gaps_seconds": []
+        },
+        "worker-2": {
+          "samples": 38,
+          "coverage": 0.9812094217984715,
+          "long_gaps_seconds": []
+        }
+      }
+    },
+    {
+      "index": 14,
+      "input": "long",
+      "condition": "normal",
+      "collector_mode": "off",
+      "job_id": 14,
+      "outcome": "completed",
+      "job_seconds": 155.972315,
+      "observation_start": "2026-11-07T06:59:33.459223+00:00",
+      "observation_end": "2026-11-07T07:02:11.013037+00:00",
+      "host_cpu_percent": 49.78087583515248,
+      "host_window_seconds": 157.46900000000096,
+      "python_process_cpu_seconds": 13.53125,
+      "collector_joined": true,
+      "collector_failed": false,
+      "clock_count": 40,
+      "clock_errors": 0,
+      "outputs_verified": 8,
+      "stats_interval_median": null,
+      "stats_interval_max": null,
+      "stages": {},
+      "resource_errors": 0,
+      "missing_observations": 0,
+      "missing_services": [
+        "gateway",
+        "postgres",
+        "server",
+        "worker-1",
+        "worker-2"
+      ],
+      "services": {}
+    }
+  ]
+}
