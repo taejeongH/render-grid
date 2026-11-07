@@ -5,11 +5,11 @@ import http from 'node:http';
 import { once } from 'node:events';
 import { createGateway } from './measurement_gateway.mjs';
 
-async function setup(t, handler, capacity) {
+async function setup(t, handler, capacity, resolveAttemptWorkers = false) {
   const server = http.createServer(handler);
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const gateway = createGateway({ host: '127.0.0.1', port: server.address().port, capacity });
+  const gateway = createGateway({ host: '127.0.0.1', port: server.address().port, capacity, resolveAttemptWorkers });
   for (const listener of [gateway.proxy, gateway.control]) {
     listener.listen(0, '127.0.0.1');
     await once(listener, 'listening');
@@ -34,6 +34,32 @@ test('파일 스트리밍은 원본을 보존하고 인증/본문을 기록하�
   assert.equal(events.events[0].worker_id, 3);
   assert(!JSON.stringify(events).includes('PRIVATE_TOKEN'));
   assert(!JSON.stringify(events).includes('AAAAAA'));
+});
+
+test('복구 API도 claim에서 확인한 Worker 차단을 따르고 복구 비밀값을 기록하지 않는다', async t => {
+  let recovered = 0;
+  const endpoints = await setup(t, (request, response) => {
+    request.resume();
+    request.on('end', () => {
+      if (request.url.endsWith('/tasks/claim')) {
+        response.end(JSON.stringify({ attemptId: 11, taskId: 1, frameNumber: 1, recoverySecret: 'private-recovery-test' }));
+      } else {
+        recovered++;
+        response.writeHead(204).end();
+      }
+    });
+  }, 100, true);
+  await fetch(endpoints.api + '/api/v1/internal/tasks/claim', { method: 'POST', body: JSON.stringify({ workerId: 9 }) });
+  await fetch(endpoints.control, { method: 'POST', body: JSON.stringify({ blocked_workers: [9] }) });
+  await assert.rejects(fetch(endpoints.api + '/api/v1/internal/attempts/11/candidate/stopped', { method: 'POST',
+    headers: { 'X-Recovery-Secret': 'private-recovery-test' } }));
+  assert.equal(recovered, 0);
+  await fetch(endpoints.control, { method: 'POST', body: JSON.stringify({ blocked_workers: [] }) });
+  assert.equal((await fetch(endpoints.api + '/api/v1/internal/attempts/11/candidate/stopped', { method: 'POST' })).status, 204);
+  const data = await (await fetch(endpoints.control)).json();
+  assert.equal(data.events.find(row => row.event === 'disconnected').worker_id, 9);
+  assert.equal(JSON.stringify(data).includes('private-recovery-test'), false);
+  assert.equal(recovered, 1);
 });
 
 test('claim의 Worker 차단과 해제는 실제 upstream 호출에 적용된다', async t => {
@@ -100,6 +126,8 @@ test('응답이 끝나기 전에 첫 바이트를 전달해 전체 파일 버퍼
     release = () => response.end('last');
   });
   const response = await fetch(endpoints.api + '/api/v1/internal/projects/1/archive');
+  const pending = await (await fetch(endpoints.control)).json();
+  assert.deepEqual(pending.active_requests, [{ path: '/api/v1/internal/projects/1/archive', method: 'GET', worker_id: null }]);
   const reader = response.body.getReader();
   const first = await reader.read();
   assert.equal(Buffer.from(first.value).toString(), 'first');

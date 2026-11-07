@@ -1,0 +1,50 @@
+{
+  "resources": [
+    {
+      "session": "session-01",
+      "variant": "before",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-01",
+      "variant": "after",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-02",
+      "variant": "before",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-02",
+      "variant": "after",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-03",
+      "variant": "before",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    },
+    {
+      "session": "session-03",
+      "variant": "after",
+      "containers": [],
+      "volumes": [],
+      "retained": false
+    }
+  ],
+  "running_containers": [],
+  "c_free_bytes": 26674552832,
+  "checked_at": "2026-11-07T02:37:35.1545585Z",
+  "e_free_bytes": 111091412992
+}

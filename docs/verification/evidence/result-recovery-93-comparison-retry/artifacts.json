@@ -1,0 +1,26 @@
+[
+  {
+    "product": "before",
+    "module": "server",
+    "sha256": "dd8ce9ae1e293d51a40eb76de1676a165630405a3674e82870e1008b7d2d6c80",
+    "bytes": 57443259
+  },
+  {
+    "product": "before",
+    "module": "worker",
+    "sha256": "bc6211ffadd0c04b6034ee8f9f78a261d178187affe3915eb8fdf88a4fe47ffd",
+    "bytes": 40654
+  },
+  {
+    "product": "after",
+    "module": "server",
+    "sha256": "6d9a2866718c7fbee40ebb1971f5a79b6d59e8a3c7b1c3296a181fdef8132402",
+    "bytes": 57460965
+  },
+  {
+    "product": "after",
+    "module": "worker",
+    "sha256": "c845bb1dcc6ffd77106812b75ab6ac9b16875a2ccd36fb0da4d751f7c614fbc4",
+    "bytes": 72866
+  }
+]

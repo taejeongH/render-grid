@@ -81,7 +81,10 @@ class Gateway:
                     self.send_error(413)
                     return
                 body = self.rfile.read(size)
-                event = {'method': self.command, 'path': path, 'startedAt': datetime.now(timezone.utc).isoformat()}
+                event = {'method': self.command, 'path': path, 'startedAt': datetime.now(timezone.utc).isoformat(),
+                         'requestBytes': size}
+                if self.command == 'PUT' and path.endswith('/output'):
+                    event['requestSha256'] = hashlib.sha256(body).hexdigest()
                 gateway.events.append(event)
                 hold = next((flag for suffix, flag in list(gateway.holds.items()) if path.endswith(suffix)), None)
                 if hold is not None:
@@ -96,6 +99,7 @@ class Gateway:
                     response = connection.getresponse()
                     payload = response.read()
                     event['status'] = response.status
+                    event['responseBytes'] = len(payload)
                     self.send_response(response.status)
                     for key, value in response.getheaders():
                         if key.lower() not in ('connection', 'transfer-encoding', 'content-length'):

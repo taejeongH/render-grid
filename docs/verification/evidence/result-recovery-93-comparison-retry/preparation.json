@@ -1,0 +1,10 @@
+{
+  "resource": "네이티브 JVM, Blender 입력 FIXED CPU 3 threads",
+  "cFreeGiB": 26.960132598876953,
+  "workerCount": 2,
+  "cpuQuota": false,
+  "toolHead": "da9ed73efb10a9baccc87288d7aef6cf002a8770",
+  "previousData": "result-recovery-compare-d8bb25df 보존",
+  "ready": "PostgreSQL TCP pg_isready 및 Spring actuator health UP",
+  "injection": "해당 Job 생성 뒤 새 Blender 로그의 RenderGrid: CYCLES CPU 확인 및 RUNNING Attempt 확인 직후 서버 kill"
+}

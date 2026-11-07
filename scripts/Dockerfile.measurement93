@@ -1,0 +1,24 @@
+# 원래 #54 이미지의 JDK와 런타임 계층을 그대로 재사용하고 제품 배포물만 교체한다.
+ARG BUILD_IMAGE
+ARG SERVER_IMAGE
+ARG WORKER_IMAGE
+FROM ${BUILD_IMAGE} AS build
+WORKDIR /comparison-source
+COPY gradlew settings.gradle.kts build.gradle.kts ./
+COPY gradle ./gradle
+COPY server ./server
+COPY worker ./worker
+RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
+RUN --mount=type=cache,target=/root/.gradle ./gradlew --no-daemon :server:test :worker:test :server:bootJar :worker:installDist
+
+FROM ${SERVER_IMAGE} AS server
+ARG PRODUCT_SHA
+LABEL org.opencontainers.image.revision=${PRODUCT_SHA}
+COPY --from=build /comparison-source/server/build/libs/*-SNAPSHOT.jar /app/server.jar
+
+FROM ${WORKER_IMAGE} AS worker
+ARG PRODUCT_SHA
+LABEL org.opencontainers.image.revision=${PRODUCT_SHA}
+# 기존 제품의 라이브러리가 섞이지 않도록 이 이미지의 배포물 디렉터리만 비운다.
+RUN rm -rf /app/lib
+COPY --from=build /comparison-source/worker/build/install/worker/lib /app/lib

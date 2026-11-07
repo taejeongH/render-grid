@@ -1,0 +1,7 @@
+{
+  "rawBytes": 142491001.0,
+  "finishedAt": "2026-11-06T05:54:35.1217090Z",
+  "readOnlyVerificationStartedAt": "2026-11-06T05:54:30.8920490Z",
+  "purpose": "측정 완료 후 제품 프로세스 없이 입력 지문과 Job 상태를 읽기 전용 SQL로 확인",
+  "cFreeGiB": 26.95431137084961
+}

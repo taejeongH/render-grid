@@ -1,0 +1,38 @@
+[
+  {
+    "variant": "before",
+    "target": "server",
+    "image": "rendergrid-paired93-20261106-before-server",
+    "id": "sha256:a2063035de84ba36efa3884ff5a33c8e8bd27fcf020bc987141cc587976fc9c3",
+    "revision": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+    "runtimeBaseImage": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+    "runtimeLayersPreserved": true
+  },
+  {
+    "variant": "before",
+    "target": "worker",
+    "image": "rendergrid-paired93-20261106-before-worker",
+    "id": "sha256:1083afcd7a0aeb2e3b52de9394d66c5f2364c1a677a4310e4089bc8c5e704d64",
+    "revision": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+    "runtimeBaseImage": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+    "runtimeLayersPreserved": true
+  },
+  {
+    "variant": "after",
+    "target": "server",
+    "image": "rendergrid-paired93-20261106-after-server",
+    "id": "sha256:65f861f0fcf59b4b10cf388b40d2507a819e3a2cf4a74660bd27c6632659e5c0",
+    "revision": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa",
+    "runtimeBaseImage": "sha256:74d86d8ba7d677053bb7cb5a2f7041e34052eac4c07699edbed68c99d80f933c",
+    "runtimeLayersPreserved": true
+  },
+  {
+    "variant": "after",
+    "target": "worker",
+    "image": "rendergrid-paired93-20261106-after-worker",
+    "id": "sha256:9d323f15b6502d18c429f3dfd04ef0ae9dc5ab91436440f45dbedc0a12860897",
+    "revision": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa",
+    "runtimeBaseImage": "sha256:3e61bc2b23adeaa9634742809d8205ddcdb87e1317b2a9290755c83ca6b1d32f",
+    "runtimeLayersPreserved": true
+  }
+]

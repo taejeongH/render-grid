@@ -1,0 +1,24 @@
+{
+  "before": "45e63638593734de7276f0be8dfb2d9e1c0506d7",
+  "after": "b3151bae66de5f3e7f283ba6401ccff80bd1baaa",
+  "inputSha256": "2a6f3cffdec40e7d9fcba61f7e1bcf18169a4ab674910a6549d903974eedd64b",
+  "collectorSha256": "0250940b3dc23db6f70cce20bcb187080328b24e718e1dd481938536248995a6",
+  "gatewaySha256": "de6b4a9e75af62bf448f667dc5df2fe79631d507cfe51614307d5950cdcabb6e",
+  "order": [
+    "before:warmup",
+    "before:normal",
+    "before:down20",
+    "before:down80",
+    "after:warmup",
+    "after:normal",
+    "after:down20",
+    "after:down80"
+  ],
+  "preparedAt": "2026-11-06T05:44:13+00:00",
+  "deadline": "2026-11-06T06:04:13+00:00",
+  "lease": "60s",
+  "heartbeatSeconds": 2,
+  "claimMillis": 10000,
+  "detectionDelay": "500ms",
+  "resource": "동일 호스트의 네이티브 JVM, Blender 입력 FIXED CPU 3 threads, Worker 2개"
+}
