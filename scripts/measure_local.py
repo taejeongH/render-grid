@@ -391,6 +391,7 @@ class Pilot:
         require(tree_bytes(self.root) < self.profile['limits']['raw_bytes'], '원시 자료 상한에 도달했습니다.')
         report = capacity_report(self.root, self.storage_paths, self.profile['limits']['min_free_bytes'])
         require(report['ok'], '결과 또는 Docker 저장소 여유가 프로필의 최소값보다 작습니다.')
+        return report
 
     def append(self, path, value):
         with self.lock:
@@ -561,20 +562,23 @@ class Pilot:
                 shared.mkdir(parents=True, exist_ok=False)
                 shutil.copytree(self.root / 'fixture', shared / 'fixture')
                 shutil.copyfile(self.root / 'input.zip', shared / 'input.zip')
-        actual = read(self.root / 'fixture/settings.json')
+        self.register_fixture(self.root)
+
+    def register_fixture(self, directory):
+        actual = read(directory / 'fixture/settings.json')
         expected = self.profile['input']
         require(actual['threads_mode'] == 'FIXED' and actual['threads'] == expected['threads']
                 and actual['samples'] == expected['samples'] and actual['frames'] == [1, expected['frames']]
                 and actual['resolution'] == [expected['resolution']] * 2
                 and not actual['adaptive'] and not actual['denoising'], '저장된 측정 입력 설정이 다릅니다.')
-        payload = (self.root / 'input.zip').read_bytes()
+        payload = (directory / 'input.zip').read_bytes()
         boundary = 'rendergrid-measure85'
         body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="measurement.zip"\r\n'
                 'Content-Type: application/zip\r\n\r\n').encode() + payload + f'\r\n--{boundary}--\r\n'.encode()
         self.project_id = self.request(self.base, '/api/v1/projects', body, expected=201,
             headers={'Content-Type': f'multipart/form-data; boundary={boundary}'})['id']
         self.request(self.base, f'/api/v1/projects/{self.project_id}/scenes?' + urllib.parse.urlencode({'blendFile': 'measurement.blend'}))
-        write(self.root / 'input.json', {'sha256': digest(self.root / 'input.zip'), 'settings': actual,
+        write(directory / 'input.json', {'sha256': digest(directory / 'input.zip'), 'settings': actual,
                                         'generator_sha256': digest(REPOSITORY / 'scripts/measurement_fixture.py')})
 
     def collect(self, directory, stop):
@@ -678,6 +682,7 @@ class Pilot:
                     break
                 time.sleep(min(self.profile['sampling']['state_seconds'], self.remaining()))
             result['observation_end'] = now()
+            stop.set()
             self.job_deadline = self.deadline
             write(directory / 'database.json', snapshot)
             result['analysis'] = analyze(snapshot, self.current_job)
