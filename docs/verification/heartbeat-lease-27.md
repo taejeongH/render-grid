@@ -42,3 +42,21 @@ python -X utf8 -B -u scripts/measure_lease27.py --root <새-결과-경로> `
   --prior-plan <#94-plan.json> --docker-storage-path <Docker-VHDX> `
   --registration-url <실행-계획-URL>
 ```
+
+## Worker 종료와 만료 경계 복귀 추가 비교
+
+첫 측정에서 75초 차단은 두 설정 모두 파일 재사용으로 끝났다. 이번에는 한 Worker가 같은 긴 프레임 하나를 렌더하고 다른 Worker는 비어 있는 상태로 시작한다. 두 설정에서 강제 종료와 통신 복귀를 두 번씩 실행한다. [추가 실행 계획](https://github.com/taejeongH/render-grid/issues/27#issuecomment-6720711815)
+
+- 강제 종료는 대상 Attempt의 렌더 진입 로그와 Blender 프로세스를 확인하고 결과 파일이 아직 없는 상태에서 수행한다. 만료와 회수, 새 Attempt 할당, 시작 보고와 실제 렌더 진입 관측을 분리한다.
+- 통신 차단은 성공한 Lease 갱신 직후 시작한다. 그 갱신 기준 47초에 연결을 열고, 대상 Worker의 첫 성공 Heartbeat 요청과 응답이 모두 45~60초 사이인지 확인한다. 연결을 여는 시점에 원래 Blender 프로세스가 살아 있고 결과 파일이 없는지 확인한다. 실제 Heartbeat가 기존 Attempt를 보고했는지와 서버의 갱신·거부 결과도 기록한다.
+- 기존 8프레임 입력의 복사본에서 프레임 범위를 1~1, 해상도를 512×512로 바꿨다. 씬의 보호 대상 상태와 텍스처 파일을 대조했다. 새 입력 ZIP의 SHA-256은 `51dd24ddf79af20abb8d29fa892ec5a0c32711a746b43e8d89828bb489c16c0e`다.
+- 환경은 사전 비교에서 확인한 이미지와 설정을 사용한다. 조건당 두 Job을 관측하며 실제 차단과 Heartbeat 시각이 기준을 벗어난 표본은 따로 표시한다.
+
+준비한 단일 프레임 ZIP과 해당 설정을 기록한 `fixture/settings.json`, 사전 측정의 `plan.json`을 지정한다. 첫 측정과 다른 결과 폴더에서 실행한다.
+
+```powershell
+python -X utf8 -B -u scripts/measure_lease_boundary27.py --root <새-결과-경로> `
+  --input <단일-프레임-입력-디렉터리> --input-sha256 <입력-SHA256> `
+  --prior-plan <사전-측정-plan.json> --docker-storage-path <Docker-VHDX> `
+  --registration-url <추가-실행-계획-URL>
+```
