@@ -49,7 +49,7 @@ CPU는 논리 CPU 하나를 100%로 보는 Docker 기준이다. 표는 각 회�
 
 ## 재현 방법
 
-입력 ZIP과 이미지 ID가 기록된 #93의 `product-images.json`을 준비한다. 실행은 새 ignored 결과 디렉터리를 사용한다. Docker가 사용하는 실제 VHDX 경로가 여러 개면 인자를 반복한다. 측정 도구와 게이트 및 Compose의 SHA-256은 실행 계획에 기록한다.
+기록된 제품과 도구를 재현하려면 별도 워크트리에서 기본값 변경 전의 커밋 `dfd5f1d075b61c4e87961f1af6a689aa06b4a9fe`를 사용한다. 실행기는 제품 파일이 기록된 이미지와 같은지 확인하며, 각 실험의 claim 주기는 명시적으로 설정한다. 입력 ZIP과 이미지 ID가 기록된 #93의 `product-images.json`을 준비한다. 실행은 새 ignored 결과 디렉터리를 사용한다. Docker가 사용하는 실제 VHDX 경로가 여러 개면 인자를 반복한다. 측정 도구와 게이트 및 Compose의 SHA-256은 실행 계획에 기록한다.
 
 ```powershell
 python -X utf8 -B scripts/measure_claim94.py --root <새-결과-경로> `
@@ -58,6 +58,6 @@ python -X utf8 -B scripts/measure_claim94.py --root <새-결과-경로> `
 python -X utf8 -B scripts/summarize_claim94.py <결과-경로> <요약-JSON>
 ```
 
-비교 결과로 확인할 수 있는 범위는 이 호스트의 Worker 두 개까지다. 운영 기본값과 허용 할당 대기 및 요청 예산은 별도 결정 사항이다. Worker 규모 확대, p99와 최대 수용량 판단, 오류 백오프와 지터 정책 검증은 추가 관측이 필요하다.
+이 비교에서 확인한 범위는 이 호스트의 Worker 두 개다. Worker를 늘린 비교와 운영 기본값 결정은 [확대 실측](claim-scale-94.md#운영-기본값-결정)에 기록했다. p99와 최대 수용량 판단, 오류 백오프와 지터 정책 검증은 추가 관측이 필요하다.
 
 후속 설계에서 Long polling은 유휴 요청량을 줄이는 대신 연결을 유지한다. Push 알림과 기존 claim을 결합하면 알림 연결과 재연결 처리가 필요하다. MQ 직접 분배는 전달 중복과 DB 소유권의 정합성을 함께 설계해야 한다.

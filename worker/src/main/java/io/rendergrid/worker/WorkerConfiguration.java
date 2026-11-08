@@ -7,9 +7,12 @@ import java.time.Duration;
 
 public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory,
                                   String blenderExecutable, String apiToken, Duration heartbeatInterval, Duration claimInterval) {
+    private static final long DEFAULT_CLAIM_INTERVAL_MILLIS = 2_000;
+
     public WorkerConfiguration(String name, URI serverUrl, Path workDirectory, String blenderExecutable,
                                String apiToken, Duration heartbeatInterval) {
-        this(name, serverUrl, workDirectory, blenderExecutable, apiToken, heartbeatInterval, Duration.ofSeconds(10));
+        this(name, serverUrl, workDirectory, blenderExecutable, apiToken, heartbeatInterval,
+                Duration.ofMillis(DEFAULT_CLAIM_INTERVAL_MILLIS));
     }
     public WorkerConfiguration {
         if (claimInterval == null || claimInterval.compareTo(Duration.ofMillis(1)) < 0
@@ -25,7 +28,10 @@ public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory
     }
 
     private static Duration claimInterval(Map<String, String> env) {
-        try { return Duration.ofMillis(Long.parseLong(env.getOrDefault("WORKER_CLAIM_INTERVAL_MILLIS", "10000"))); }
+        try {
+            String value = env.getOrDefault("WORKER_CLAIM_INTERVAL_MILLIS", Long.toString(DEFAULT_CLAIM_INTERVAL_MILLIS));
+            return Duration.ofMillis(Long.parseLong(value));
+        }
         catch (NumberFormatException failure) {
             throw new IllegalArgumentException("WORKER_CLAIM_INTERVAL_MILLIS는 정수여야 합니다.", failure);
         }
