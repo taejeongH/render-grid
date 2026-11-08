@@ -202,7 +202,7 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
 | Server / Worker | `INTERNAL_API_TOKEN` | 필수. 서버와 Worker에 동일한 공용 Bearer 토큰. 공백 없는 임의 비밀값을 설정하며 저장소·로그에 남기지 않음 |
 | Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간. 운영 기준은 [#27](https://github.com/taejeongH/render-grid/issues/27)에서 측정 후 재검토 |
-| Worker | `WORKER_CLAIM_INTERVAL_MILLIS` | `10000`, 빈 claim 또는 오류 후 다음 요청까지 대기(밀리초). 실행 정리와 보고가 끝나면 대기를 깨워 슬롯 Heartbeat 성공 후 claim. 운영 기본값은 비교 측정 전까지 유지 |
+| Worker | `WORKER_CLAIM_INTERVAL_MILLIS` | `2000` (2초), 빈 claim 또는 오류 후 다음 요청까지 대기. 명시한 설정값이 우선한다. 실행 정리와 보고가 끝나면 대기를 깨워 슬롯 Heartbeat 성공 후 claim |
 | Worker | `WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10`, Heartbeat 요청 처리 후 다음 전송까지의 대기 시간(정수 초). 렌더링 실행과 별도 스레드 사용 |
 | Server | `PROJECTS_DIRECTORY` | `./data/projects` |
 | Server | `PROJECT_MAX_ARCHIVE_SIZE` | `5GB` (5 GiB), ZIP 크기 제한 |

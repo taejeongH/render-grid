@@ -70,7 +70,9 @@ Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs
 
 ### Worker의 claim 대기와 슬롯 보고
 
-claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한다. 기본값은 기존과 같은 10000ms이며 Heartbeat와 Lease 기본값은 유지한다. 실행 종료 알림은 대기 중에도 기억되므로 완료와 대기 시작이 경합해도 다음 주기 전체를 기다리지 않는다. claim은 메인 루프 하나에서 직렬 실행한다.
+claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한다. 명시한 값이 없으면 2000ms를 사용한다. [Worker 2·5·10개 비교와 결정 근거](verification/claim-scale-94.md#운영-기본값-결정)
+
+실행 종료 알림은 대기 중에도 기억되므로 완료와 대기 시작이 경합해도 다음 주기 전체를 기다리지 않는다. claim은 메인 루프 하나에서 직렬 실행한다.
 
 최초 claim 및 실행 반환 후 다음 claim 전에는 빈 슬롯 Heartbeat 성공을 확인한다. 주기 Heartbeat와 이 보고를 직렬화하여 이전 점유 보고가 새 유휴 보고를 덮어쓰지 않게 한다. 보고 실패 시 claim도 다음 주기까지 대기한다. 서버 API나 Job→Worker 잠금 순서는 변경하지 않는다. 서버가 현재 활성 Attempt와 신선도를 다시 검사하므로 로컬 종료만으로 서버 소유권이 해제되지는 않는다.
 

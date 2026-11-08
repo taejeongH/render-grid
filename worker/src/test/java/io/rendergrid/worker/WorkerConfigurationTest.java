@@ -2,6 +2,7 @@ package io.rendergrid.worker;
 
 import static org.junit.jupiter.api.Assertions.*;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,13 @@ class WorkerConfigurationTest {
     void claimIntervalIsIndependentAndSupportsSubsecondCandidates() {
         var env = new HashMap<>(Map.of("WORKER_NAME", "one", "WORKER_WORK_DIRECTORY", directory.toString(),
                 "INTERNAL_API_TOKEN", "test-token", "WORKER_HEARTBEAT_INTERVAL_SECONDS", "20"));
-        assertEquals(10000, WorkerConfiguration.fromEnvironment(env).claimInterval().toMillis());
+        var defaultConfiguration = WorkerConfiguration.fromEnvironment(env);
+        assertEquals(Duration.ofSeconds(2), defaultConfiguration.claimInterval());
+        assertEquals(Duration.ofSeconds(20), defaultConfiguration.heartbeatInterval());
+        var directConfiguration = new WorkerConfiguration(defaultConfiguration.name(), defaultConfiguration.serverUrl(),
+                defaultConfiguration.workDirectory(), defaultConfiguration.blenderExecutable(), defaultConfiguration.apiToken(),
+                defaultConfiguration.heartbeatInterval());
+        assertEquals(Duration.ofSeconds(2), directConfiguration.claimInterval());
         for (String value : new String[]{"10000", "2000", "1000", "500"}) {
             env.put("WORKER_CLAIM_INTERVAL_MILLIS", value);
             var configuration = WorkerConfiguration.fromEnvironment(env);
