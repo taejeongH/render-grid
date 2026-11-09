@@ -122,6 +122,7 @@ SELECT json_build_object(
             request = Request(self.base + '/api/v1/jobs/1')
         while not stop.is_set():
             started = time.monotonic()
+            latency_start = time.perf_counter()
             status = None
             ok = False
             try:
@@ -137,7 +138,7 @@ SELECT json_build_object(
                 # 재기동 중 연결 실패와 예상 응답 불일치를 별도 실패 관측으로 남긴다.
                 pass
             row = {'kind': kind, 'started': started, 'at': common.now(), 'status': status, 'ok': ok,
-                   'milliseconds': (time.monotonic() - started) * 1000}
+                   'milliseconds': (time.perf_counter() - latency_start) * 1000}
             rows.append(row)
             self.append(self.root / 'probes.jsonl', row)
             stop.wait(max(0, REQUEST_INTERVAL - (time.monotonic() - started)))
@@ -225,6 +226,7 @@ def run(args):
     root.mkdir(parents=True, exist_ok=False)
     common.write(root / 'plan.json', {'source': SOURCE, 'images': images, 'cases': CASES, 'window_seconds': WINDOW,
                  'request_interval': REQUEST_INTERVAL, 'registration': args.registration_url, 'started_at': common.now(),
+                 'latency_clock': vars(time.get_clock_info('perf_counter')),
                  'tool_commit': common.command('git', '-C', str(common.REPOSITORY), 'rev-parse', 'HEAD')})
     results = []
     for repeat, cases in enumerate((CASES, tuple(reversed(CASES))), 1):
