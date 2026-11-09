@@ -9,9 +9,9 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 public record WorkerProperties(String apiToken, @DefaultValue("60s") Duration leaseDuration,
                                @DefaultValue("60s") Duration offlineThreshold,
                                @DefaultValue("5s") Duration detectionDelay,
-                               @DefaultValue("100") int detectionBatchSize) {
+                               @DefaultValue("200") int detectionBatchSize) {
     public WorkerProperties(String apiToken, Duration leaseDuration) {
-        this(apiToken, leaseDuration, Duration.ofSeconds(60), Duration.ofSeconds(5), 100);
+        this(apiToken, leaseDuration, Duration.ofSeconds(60), Duration.ofSeconds(5), 200);
     }
 
     @ConstructorBinding

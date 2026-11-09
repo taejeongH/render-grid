@@ -201,7 +201,9 @@ io.rendergrid.server
 
 ### #51 감지와 #52 복구 구현 경계
 
-`WorkerDetectionScheduler`는 `ApplicationReadyEvent`에서 최초로 `WorkerDetectionService.scan`을 호출한 뒤 fixed-delay로 같은 검사를 호출한다. 준비 이벤트 전의 주기 호출은 건너뛴다. API 서버가 열린 뒤 기동 검사를 수행하므로 복구 완료를 기다리는 API 수용 장벽은 없다. 기동 검사와 주기 검사가 겹치면 서비스의 동기화된 `scan`으로 순회 위치와 후보 처리를 직렬화하며 일반 API는 기존 Job 잠금으로 직렬화한다. `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60s), `detection-delay`(`WORKER_DETECTION_DELAY`, 5s), `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 100)를 사용한다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`는 기동 검사와 주기 검사를 함께 끄며 서비스의 수동 검사는 유지한다. 초기값 재검토는 #27·#57 책임이다.
+`WorkerDetectionScheduler`는 `ApplicationReadyEvent`에서 최초로 `WorkerDetectionService.scan`을 호출한 뒤 fixed-delay로 같은 검사를 호출한다. 준비 이벤트 전의 주기 호출은 건너뛴다. API 서버가 열린 뒤 기동 검사를 수행하므로 복구 완료를 기다리는 API 수용 장벽은 없다. 기동 검사와 주기 검사가 겹치면 서비스의 동기화된 `scan`으로 순회 위치와 후보 처리를 직렬화하며 일반 API는 기존 Job 잠금으로 직렬화한다.
+
+무응답 판정은 `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60초), 검사 종료 후 대기는 `detection-delay`(`WORKER_DETECTION_DELAY`, 기본 5초)를 사용한다. `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 기본 200)는 한 번의 검사에서 무응답 Worker 조회와 만료 Attempt 조회에 각각 적용하는 상한이다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`는 기동 검사와 주기 검사를 함께 끄며 서비스의 수동 검사는 유지한다. [배치 초기값 선정과 후속 검증](verification/recovery-backlog-57.md#초기값-선택)은 #57에서 추적한다.
 
 Worker와 Attempt별로 한 검사당 최대 배치 크기만큼 ID 오름차순으로 조회한다. 순회 위치는 다음 호출을 위한 메모리 최적화이며 끝에 도달하면 0부터 다시 조회한다. 재기동해도 DB 상태만으로 재판정하므로 영구 커서가 필요 없다. 실패한 후보도 다음 순회에서 다시 검사하며, 후보별 새 트랜잭션으로 롤백과 다른 후보 진행을 분리한다. Worker 감지는 Worker만 잠그며 Job 잠금을 추가로 얻지 않는다. Attempt 감지는 Job을 먼저 잠근 후 현재 참조·상태·Lease를 재검사한다.
 
