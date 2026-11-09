@@ -21,10 +21,20 @@ CASES = (('control', 0, 5, 100), ('default', 300, 5, 100),
          ('delay-2s', 300, 2, 100), ('batch-200', 300, 5, 200))
 WINDOW = 35
 REQUEST_INTERVAL = 0.2
+MATRIX_CASES = tuple((f'delay-{delay}-batch-{batch}', 1000, delay, batch)
+                     for delay in (5, 2, 1) for batch in (100, 200, 300))
+MATRIX_WINDOW = 65
+
+
+def case_order(matrix):
+    if not matrix:
+        return CASES, tuple(reversed(CASES))
+    # 설정마다 앞·중간·뒤 위치를 한 번씩 거치도록 시작 위치를 바꾼다.
+    return tuple(MATRIX_CASES[offset:] + MATRIX_CASES[:offset] for offset in (0, 3, 6))
 
 
 def seed_sql(backlog):
-    common.require(type(backlog) is int and 0 <= backlog <= 300, '허용한 시험용 후보 수를 벗어났습니다.')
+    common.require(type(backlog) is int and 0 <= backlog <= 1000, '허용한 시험용 후보 수를 벗어났습니다.')
     return f"""
 BEGIN;
 INSERT INTO project (id, name, archive_path, created_at)
@@ -46,8 +56,8 @@ COMMIT;
 """
 
 
-def summarize_requests(rows, ready):
-    window = [row for row in rows if ready <= row['started'] < ready + WINDOW]
+def summarize_requests(rows, ready, duration=WINDOW):
+    window = [row for row in rows if ready <= row['started'] < ready + duration]
     results = {}
     for kind in ('job', 'heartbeat'):
         observed = [row for row in window if row['kind'] == kind]
@@ -60,12 +70,13 @@ def summarize_requests(rows, ready):
 
 
 class RecoveryPilot(common.Pilot):
-    def __init__(self, root, storage, profile, deadline, images, delay, batch):
+    def __init__(self, root, storage, profile, deadline, images, delay, batch, window=WINDOW):
         super().__init__(root, storage, profile)
         self.project = self.project.replace('measure85-', 'backlog57-')
         self.compose[3] = self.project
         self.deadline = self.job_deadline = deadline
         self.images, self.delay, self.batch = images, delay, batch
+        self.window = window
         self.override = root / 'override.json'
         self.compose += ['-f', str(self.override)]
         self.token = secrets.token_hex(24)
@@ -175,7 +186,7 @@ SELECT json_build_object(
                 return next((row for row in rows if row['ok']), None)
             ready = self.wait(first_success, seconds=120)
             snapshots = []
-            while time.monotonic() < ready['started'] + WINDOW:
+            while time.monotonic() < ready['started'] + self.window:
                 self.check_budget()
                 snapshot = self.observe_db()
                 snapshots.append(snapshot)
@@ -189,12 +200,13 @@ SELECT json_build_object(
             common.require(not any(probe.is_alive() for probe in probes), '정상 요청 프로브가 종료되지 않았습니다.')
         common.require(after['remaining'] == 0 and after['recovered'] == backlog, '관측 창에서 적체를 모두 복구하지 못했습니다.')
         completed = self.verify_recovery(backlog)
-        responses = summarize_requests(rows, ready['started'])
+        responses = summarize_requests(rows, ready['started'], self.window)
         common.require(all(row['requests'] >= 20 for row in responses.values()), '정상 요청 관측이 부족합니다.')
         result = {'backlog': backlog, 'delay_seconds': self.delay, 'batch': self.batch, 'api_first_success': ready['at'],
                   'requests': responses, 'database_before': before, 'database_after': after,
                   'observed_lock_waiters_max': max((row['lock_waiters'] for row in snapshots), default=0),
                   'first_to_last_recovery_seconds': completed[-1] - completed[0] if completed else None,
+                  'api_ready_to_first_recovery_seconds': completed[0] - common.timestamp(ready['at']) if completed else None,
                   'api_ready_to_last_recovery_seconds': completed[-1] - common.timestamp(ready['at']) if completed else None}
         common.write(self.root / 'summary.json', result)
         return result
@@ -213,7 +225,9 @@ SELECT json_build_object(
 
 
 def run(args):
-    deadline = time.monotonic() + 30 * 60
+    deadline = time.monotonic() + (60 if args.matrix else 30) * 60
+    window = MATRIX_WINDOW if args.matrix else WINDOW
+    order = case_order(args.matrix)
     root = args.root.resolve()
     storage = common.discover_storage(args.docker_storage_path)
     profile = common.read(common.PROFILE)
@@ -224,16 +238,16 @@ def run(args):
     common.require(prior['main_sha'] == SOURCE, '기준 이미지의 검증 기록이 일치하지 않습니다.')
     images = {service: prior['images'][service] for service in ('server', 'postgres')}
     root.mkdir(parents=True, exist_ok=False)
-    common.write(root / 'plan.json', {'source': SOURCE, 'images': images, 'cases': CASES, 'window_seconds': WINDOW,
+    common.write(root / 'plan.json', {'source': SOURCE, 'images': images, 'case_order': order, 'window_seconds': window,
                  'request_interval': REQUEST_INTERVAL, 'registration': args.registration_url, 'started_at': common.now(),
                  'latency_clock': vars(time.get_clock_info('perf_counter')),
                  'tool_commit': common.command('git', '-C', str(common.REPOSITORY), 'rev-parse', 'HEAD')})
     results = []
-    for repeat, cases in enumerate((CASES, tuple(reversed(CASES))), 1):
+    for repeat, cases in enumerate(order, 1):
         for name, backlog, delay, batch in cases:
             directory = root / f'{repeat}-{name}'
             directory.mkdir()
-            pilot = RecoveryPilot(directory, storage, profile, deadline, images, delay, batch)
+            pilot = RecoveryPilot(directory, storage, profile, deadline, images, delay, batch, window)
             done = False
             try:
                 print(f'{directory.name}: 시작', flush=True)
@@ -255,4 +269,5 @@ if __name__ == '__main__':
     parser.add_argument('--prior-plan', type=Path, required=True)
     parser.add_argument('--docker-storage-path', action='append', required=True)
     parser.add_argument('--registration-url', required=True)
+    parser.add_argument('--matrix', action='store_true', help='만료 후보 1,000개에서 9개 설정을 세 번씩 비교합니다.')
     run(parser.parse_args())

@@ -1,6 +1,6 @@
 import unittest
 
-from measure_recovery57 import seed_sql, summarize_requests
+from measure_recovery57 import case_order, seed_sql, summarize_requests
 
 
 class RecoveryBacklogReportTest(unittest.TestCase):
@@ -16,4 +16,12 @@ class RecoveryBacklogReportTest(unittest.TestCase):
 
     def test_fixture_refuses_unplanned_candidate_count(self):
         with self.assertRaises(ValueError):
-            seed_sql(301)
+            seed_sql(1001)
+
+    def test_matrix_repeats_all_nine_pairs_and_rotates_start(self):
+        rounds = case_order(True)
+        self.assertEqual(3, len(rounds))
+        self.assertEqual(3, len({round_[0] for round_ in rounds}))
+        for round_ in rounds:
+            self.assertEqual({(1000, delay, batch) for delay in (1, 2, 5) for batch in (100, 200, 300)},
+                             {case[1:] for case in round_})
