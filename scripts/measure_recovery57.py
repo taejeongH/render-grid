@@ -56,10 +56,10 @@ COMMIT;
 """
 
 
-def summarize_requests(rows, ready, duration=WINDOW):
+def summarize_requests(rows, ready, duration=WINDOW, kinds=('job', 'heartbeat')):
     window = [row for row in rows if ready <= row['started'] < ready + duration]
     results = {}
-    for kind in ('job', 'heartbeat'):
+    for kind in kinds:
         observed = [row for row in window if row['kind'] == kind]
         successes = sorted(row['milliseconds'] for row in observed if row['ok'])
         results[kind] = {'requests': len(observed), 'failures': len(observed) - len(successes),
@@ -70,6 +70,9 @@ def summarize_requests(rows, ready, duration=WINDOW):
 
 
 class RecoveryPilot(common.Pilot):
+    probe_kinds = ('job', 'heartbeat')
+    probe_timeout = 3
+
     def __init__(self, root, storage, profile, deadline, images, delay, batch, window=WINDOW):
         super().__init__(root, storage, profile)
         self.project = self.project.replace('measure85-', 'backlog57-')
@@ -93,12 +96,15 @@ class RecoveryPilot(common.Pilot):
         return self.invoke('docker', 'exec', '-i', self.container('postgres'), 'psql',
                            '-XqAt', '-v', 'ON_ERROR_STOP=1', '-U', 'rendergrid', '-d', 'rendergrid', input=statement)
 
+    def seed(self, backlog):
+        self.sql(seed_sql(backlog))
+
     def observe_db(self):
         return json.loads(self.sql("""
 SELECT json_build_object(
     'at', clock_timestamp(),
-    'remaining', (SELECT count(*) FROM task_attempt WHERE id>1 AND status='RUNNING'),
-    'recovered', (SELECT count(*) FROM task_attempt WHERE id>1 AND status='EXPIRED'),
+    'remaining', (SELECT count(*) FROM task_attempt WHERE id BETWEEN 2 AND 1001 AND status='RUNNING'),
+    'recovered', (SELECT count(*) FROM task_attempt WHERE id BETWEEN 2 AND 1001 AND status='EXPIRED'),
     'lock_waiters', (SELECT count(*) FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock'),
     'xact_commit', xact_commit, 'xact_rollback', xact_rollback)
 FROM pg_stat_database WHERE datname=current_database();
@@ -124,35 +130,49 @@ SELECT json_build_object(
         common.write(self.root / 'recovery.json', data)
         return sorted(common.timestamp(row['finished_at']) for row in data['rows'])
 
-    def send_probes(self, kind, stop, rows):
+    def probe_request(self, kind, index):
         if kind == 'heartbeat':
-            request = Request(self.base + '/api/v1/internal/workers/1/heartbeat',
-                              b'{"availableSlots":0,"activeAttemptIds":[1]}',
-                              {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'})
-        else:
-            request = Request(self.base + '/api/v1/jobs/1')
+            return Request(self.base + '/api/v1/internal/workers/1/heartbeat',
+                           b'{"availableSlots":0,"activeAttemptIds":[1]}',
+                           {'Authorization': 'Bearer ' + self.token, 'Content-Type': 'application/json'})
+        return Request(self.base + '/api/v1/jobs/1')
+
+    def probe_ok(self, kind, status, payload):
+        if status != 200:
+            return False
+        if kind == 'heartbeat':
+            return any(lease['attemptId'] == 1 for lease in payload['renewedLeases'])
+        return payload['id'] == 1
+
+    def probe_interval(self, kind):
+        return REQUEST_INTERVAL
+
+    def send_probes(self, kind, stop, rows):
+        index = 0
         while not stop.is_set():
             started = time.monotonic()
             latency_start = time.perf_counter()
+            started_at = common.now()
             status = None
             ok = False
             try:
-                with urlopen(request, timeout=3) as response:
+                with urlopen(self.probe_request(kind, index), timeout=self.probe_timeout) as response:
                     status = response.status
-                    payload = json.load(response)
-                    ok = (status == 200 and (any(lease['attemptId'] == 1 for lease in payload['renewedLeases'])
-                                             if kind == 'heartbeat' else payload['id'] == 1))
+                    payload = {} if status == 204 else json.load(response)
+                    ok = self.probe_ok(kind, status, payload)
             except HTTPError as error:
                 status = error.code
                 error.close()
             except (URLError, OSError, ValueError, KeyError):
                 # 재기동 중 연결 실패와 예상 응답 불일치를 별도 실패 관측으로 남긴다.
                 pass
-            row = {'kind': kind, 'started': started, 'at': common.now(), 'status': status, 'ok': ok,
+            row = {'kind': kind, 'started': started, 'started_at': started_at, 'at': common.now(), 'status': status, 'ok': ok,
                    'milliseconds': (time.perf_counter() - latency_start) * 1000}
             rows.append(row)
             self.append(self.root / 'probes.jsonl', row)
-            stop.wait(max(0, REQUEST_INTERVAL - (time.monotonic() - started)))
+            if status is not None:
+                index += 1
+            stop.wait(max(0, self.probe_interval(kind) - (time.monotonic() - started)))
 
     def measure(self, backlog):
         common.require(not self.invoke('docker', 'ps', '-q'), '다른 컨테이너가 실행 중입니다.')
@@ -169,7 +189,7 @@ SELECT json_build_object(
         for service in ('postgres', 'server'):
             actual = self.invoke('docker', 'inspect', '--format', '{{.Image}}', self.container(service))
             common.require(actual == self.images[service]['id'], '고정 이미지와 실제 이미지가 다릅니다.')
-        self.sql(seed_sql(backlog))
+        self.seed(backlog)
         before = self.observe_db()
         common.require(before['remaining'] == backlog and before['recovered'] == 0, '복구 시작 전 후보 수가 다릅니다.')
         self.invoke(*self.compose, 'stop', 'server', maximum=60)
@@ -177,7 +197,7 @@ SELECT json_build_object(
         stop = threading.Event()
         rows = []
         probes = [threading.Thread(target=self.send_probes, args=(kind, stop, rows), daemon=True)
-                  for kind in ('job', 'heartbeat')]
+                  for kind in self.probe_kinds]
         for probe in probes:
             probe.start()
         try:
@@ -196,11 +216,11 @@ SELECT json_build_object(
         finally:
             stop.set()
             for probe in probes:
-                probe.join(timeout=5)
+                probe.join(timeout=7)
             common.require(not any(probe.is_alive() for probe in probes), '정상 요청 프로브가 종료되지 않았습니다.')
         common.require(after['remaining'] == 0 and after['recovered'] == backlog, '관측 창에서 적체를 모두 복구하지 못했습니다.')
         completed = self.verify_recovery(backlog)
-        responses = summarize_requests(rows, ready['started'], self.window)
+        responses = summarize_requests(rows, ready['started'], self.window, self.probe_kinds)
         common.require(all(row['requests'] >= 20 for row in responses.values()), '정상 요청 관측이 부족합니다.')
         result = {'backlog': backlog, 'delay_seconds': self.delay, 'batch': self.batch, 'api_first_success': ready['at'],
                   'requests': responses, 'database_before': before, 'database_after': after,

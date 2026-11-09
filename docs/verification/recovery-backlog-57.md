@@ -43,3 +43,19 @@ API 성공 후 35초 창에서 Job 조회 1,372건과 Heartbeat 1,343건 모두 
 첫 실행과 정밀 실행의 압축본 16개에서 원본 144개의 해시를 검증했고 전용 Docker 자원을 정리했다. 결과는 E:의 `data/measurement57-recovery-backlog-20261109`와 `data/measurement57-recovery-backlog-qpc-20261109`에 각각 보관했다.
 
 다음 검증에서는 같은 Job에 만료된 Attempt와 계속 갱신하는 Attempt를 함께 두고, 먼저 잡힌 Job Lock 때문에 뒤 후보와 정상 Heartbeat가 얼마나 밀리는지 분리해 볼 수 있다. 이 첫 비교는 기본값을 바꾸는 결정에 사용하지 않는다.
+
+## 확대 비교
+
+[확대 실행 계획](https://github.com/taejeongH/render-grid/issues/57#issuecomment-6734853009)에 따라 단계별로 결과를 분리한다.
+
+1. `measure_recovery57.py --matrix`로 만료 Attempt 1,000개에서 검사 5·2·1초와 배치 100·200·300개를 각 세 번 실행한다. 65초 관측 창에서 첫 API 성공부터 첫·마지막 회수까지의 시간과 적체 변화를 기록한다.
+2. `measure_recovery_contention57.py`는 27개 결과가 모두 검증된 경우에만 실행한다. 현재 설정과 요청 실패 없이 모두 회수한 후보 중 마지막 회수가 빨랐던 두 설정을 선택한다. 적체 없음, 별도 Job 적체 300개, 같은 Job에 첫 30개가 몰린 적체 300개를 각각 두 번 비교한다. Job 상세·목록과 두 정상 Heartbeat를 각각 목표 초당 2회, 실제 claim을 초당 1회 보낸다. 실제 Blender 없이 정상 Worker와 대기 작업을 DB에 준비한다. claim이 만든 Attempt와 204 빈 응답을 구분하고, 기존 결과 메타데이터 보존과 재시도 한 번을 감사한다. SQL 카운터, 컨테이너 CPU, DB 커넥션 대기 표본과 회수 구간의 요청을 따로 남긴다.
+3. 현재 설정과 가장 빠른 후보로 두 가지 주입을 각각 한 번 실행한다. 첫 후보 회수 트랜잭션이 Job Lock을 얻은 뒤 테스트 전용 트리거로 3초간 대기시킨다. 별도의 실행에서는 첫 후보의 만료 갱신만 실패시키고, 나머지 299개가 처리된 것이 확인되면 실패를 해제한다. 실패 후보가 뒤에 회수되며 재시도 예약이나 기존 출력이 중복 변경되지 않는지 확인한다.
+
+1단계의 `--root`는 첫 비교와 다른 경로로 지정한다. 후속 단계는 1단계가 끝난 다음 별도 결과 경로에서 실행한다.
+
+```powershell
+python -X utf8 -B -u scripts/measure_recovery_contention57.py --root <후속-결과-경로> `
+  --matrix-root <1단계-결과-경로> --docker-storage-path <Docker-VHDX> `
+  --registration-url <확대-계획-URL>
+```
