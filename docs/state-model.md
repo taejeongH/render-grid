@@ -104,6 +104,8 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - 작업 할당과 상태 변경은 DB 트랜잭션으로 처리한다.
 - 시작 보고는 현재 소유권과 Lease가 유효하고 Job이 `PENDING` 또는 `RUNNING`일 때만 수락한다. 유효한 `RUNNING` Attempt의 시작 재보고는 최초 시작 시각을 유지하며 성공 처리한다. 시작 보고로 Lease를 갱신하지 않는다.
 
+[Job 사이의 프레임 배정 검증](verification/job-claim-fairness-104.md)에 기존 방식과의 비교 결과를 기록했다.
+
 ### 실패 및 재시도
 
 - 일시적인 오류는 최초 실행 이후 최대 3회 자동 재시도한다. (최대 4회 실행)
