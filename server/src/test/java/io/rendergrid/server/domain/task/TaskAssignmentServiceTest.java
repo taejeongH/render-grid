@@ -19,6 +19,8 @@ import io.rendergrid.server.domain.worker.repository.WorkerRepository;
 import java.time.*;
 import java.util.*;
 import org.junit.jupiter.api.*;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.transaction.PlatformTransactionManager;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -30,7 +32,18 @@ class TaskAssignmentServiceTest {
     WorkerRepository workerRepository = mock(WorkerRepository.class);
     JobService jobService = mock(JobService.class);
     TaskAssignmentService taskAssignmentService = new TaskAssignmentService(jobRepository, taskRepository, taskAttemptRepository,
-            workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC));
+            workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC),
+            mock(PlatformTransactionManager.class));
+
+    @Test void repeatedCandidateChangesYieldToNextClaim() {
+        when(jobRepository.findClaimableJobIds(NOW, PageRequest.of(0, 1))).thenReturn(List.of(10L));
+        when(jobRepository.findByIdForUpdate(10L)).thenReturn(Optional.empty());
+        when(workerRepository.existsById(1L)).thenReturn(true);
+
+        assertTrue(taskAssignmentService.claim(1L).isEmpty());
+        verify(jobRepository, times(4)).findByIdForUpdate(10L);
+        verifyNoInteractions(taskAttemptRepository);
+    }
 
     @Test void startRejectsExactLeaseBoundaryAndAcceptsOnlyStrictlyFutureLease() {
         Job job = new Job(1L, "scene.blend", "Scene", 1, 1, JobStatus.RUNNING, NOW, NOW, null);

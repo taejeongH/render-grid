@@ -26,6 +26,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.env.MapPropertySource;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -567,12 +568,16 @@ class TaskAssignmentIntegrationTest {
     }
 
     private static Job pendingJob(int... frames) {
+        return pendingJobAt(NOW, frames);
+    }
+
+    private static Job pendingJobAt(Instant createdAt, int... frames) {
         return transaction(em -> {
             Project project = repository(ProjectRepository.class).save(new Project("sample", "sample/archive.zip", NOW));
             Job job = repository(JobRepository.class).save(new Job(project.getId(), "scene.blend", "Scene", -10, 100,
-                    JobStatus.PENDING, NOW, null, null));
+                    JobStatus.PENDING, createdAt, null, null));
             for (int frame : frames) {
-                repository(TaskRepository.class).save(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, NOW, NOW));
+                repository(TaskRepository.class).save(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, createdAt, createdAt));
             }
             return job;
         });
@@ -860,9 +865,9 @@ class TaskAssignmentIntegrationTest {
     }
 
     @Test
-    void claimsInJobAndFrameOrderAndStartsIdempotentlyWithoutRenewingLease() {
+    void claimsByWaitingJobAndFrameOrderAndStartsIdempotentlyWithoutRenewingLease() {
         Job first = pendingJob(10, -2);
-        pendingJob(-10);
+        Job second = pendingJob(-10);
         long workerId = readyWorker();
         TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
         ClaimTaskResponse claimed = taskAssignmentService.claim(workerId).orElseThrow();
@@ -880,8 +885,10 @@ class TaskAssignmentIntegrationTest {
         assertEquals(1, assigned.getExecutionRound());
         assertEquals(assigned.getAssignedAt().plusSeconds(60), assigned.getLeaseExpiresAt());
         assertEquals(JobStatus.RUNNING, repository(JobRepository.class).findById(first.getId()).orElseThrow().getStatus());
+        assertEquals(assigned.getAssignedAt(), repository(JobRepository.class).findById(first.getId()).orElseThrow().getLastAssignedAt());
         assertEquals(WorkerStatus.BUSY, repository(WorkerService.class).getWorker(workerId).status());
         assertTrue(taskAssignmentService.claim(workerId).isEmpty());
+        assertNull(repository(JobRepository.class).findById(second.getId()).orElseThrow().getLastAssignedAt());
         taskAssignmentService.start(claimed.attemptId(), workerId);
         TaskAttempt started = repository(TaskAttemptRepository.class).findById(claimed.attemptId()).orElseThrow();
         taskAssignmentService.start(claimed.attemptId(), workerId);
@@ -890,18 +897,42 @@ class TaskAssignmentIntegrationTest {
         assertNotNull(repeated.getStartedAt());
         assertEquals(started.getStartedAt(), repeated.getStartedAt());
         assertEquals(assigned.getLeaseExpiresAt(), repeated.getLeaseExpiresAt());
-        assertEquals(10, taskAssignmentService.claim(readyWorker()).orElseThrow().frameNumber());
         assertEquals(-10, taskAssignmentService.claim(readyWorker()).orElseThrow().frameNumber());
+        assertEquals(10, taskAssignmentService.claim(readyWorker()).orElseThrow().frameNumber());
         assertTrue(taskAssignmentService.claim(readyWorker()).isEmpty());
     }
 
-    private static List<Optional<ClaimTaskResponse>> concurrentClaims(long firstWorkerId, long secondWorkerId) throws Exception {
+    @Test
+    void neverAssignedJobsUseRegistrationTimeBeforeJobId() {
+        pendingJobAt(NOW.plusSeconds(1), 1);
+        Job older = pendingJob(2);
+        ClaimTaskResponse claim = repository(TaskAssignmentService.class).claim(readyWorker()).orElseThrow();
+        assertEquals(older.getProjectId(), claim.projectId());
+    }
+
+    @Test
+    void skipsRetryWaitAndCancelledJobsToAssignAnotherJob() {
+        Job retry = pendingJob(1);
+        Job cancelled = pendingJob(2);
+        Job ready = pendingJob(3);
+        JdbcTemplate sql = context.getBean(JdbcTemplate.class);
+        sql.update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE job_id = ?", retry.getId());
+        repository(TaskCancellationService.class).cancel(cancelled.getId());
+        TaskAssignmentService assignment = repository(TaskAssignmentService.class);
+        assertEquals(ready.getProjectId(), assignment.claim(readyWorker()).orElseThrow().projectId());
+        assertNull(repository(JobRepository.class).findById(retry.getId()).orElseThrow().getLastAssignedAt());
+        assertNull(repository(JobRepository.class).findById(cancelled.getId()).orElseThrow().getLastAssignedAt());
+        sql.update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE job_id = ?", retry.getId());
+        assertEquals(retry.getProjectId(), assignment.claim(readyWorker()).orElseThrow().projectId());
+    }
+
+    private static List<Optional<ClaimTaskResponse>> concurrentClaims(long... workerIds) throws Exception {
         TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
-        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch ready = new CountDownLatch(workerIds.length);
         CountDownLatch go = new CountDownLatch(1);
-        try (var executor = Executors.newFixedThreadPool(2)) {
+        try (var executor = Executors.newFixedThreadPool(workerIds.length)) {
             List<Future<Optional<ClaimTaskResponse>>> results = new ArrayList<>();
-            for (long workerId : new long[]{firstWorkerId, secondWorkerId}) {
+            for (long workerId : workerIds) {
                 results.add(executor.submit(() -> {
                     ready.countDown();
                     assertTrue(go.await(5, TimeUnit.SECONDS));
@@ -910,7 +941,9 @@ class TaskAssignmentIntegrationTest {
             }
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             go.countDown();
-            return List.of(results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS));
+            List<Optional<ClaimTaskResponse>> claims = new ArrayList<>();
+            for (var result : results) claims.add(result.get(10, TimeUnit.SECONDS));
+            return claims;
         }
     }
 
@@ -940,6 +973,17 @@ class TaskAssignmentIntegrationTest {
         assertEquals(2, claims.stream().filter(Optional::isPresent).count());
         assertEquals(2, claims.stream().flatMap(Optional::stream).map(ClaimTaskResponse::taskId).distinct().count());
         assertEquals(2, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void concurrentClaimsUseDifferentJobsWhenFirstJobStillHasFrames() throws Exception {
+        Job first = pendingJob(1, 2);
+        Job second = pendingJob(3, 4);
+        var claims = concurrentClaims(readyWorker(), readyWorker(), readyWorker()).stream().map(Optional::orElseThrow).toList();
+        assertEquals(List.of(first.getProjectId(), second.getProjectId()),
+                claims.stream().map(ClaimTaskResponse::projectId).distinct().sorted().toList());
+        assertEquals(3, claims.stream().map(ClaimTaskResponse::taskId).distinct().count());
+        assertEquals(3, repository(TaskAttemptRepository.class).count());
     }
 
     @Test
@@ -1037,13 +1081,18 @@ class TaskAssignmentIntegrationTest {
         repository(TaskAttemptRepository.class).saveAndFlush(new TaskAttempt(task.getId(), workerId, 1, 4, AttemptStatus.FAILED,
                 NOW, NOW, null, NOW, "RENDER_ERROR", "렌더링 실패"));
         context.getBean(JdbcTemplate.class).update("UPDATE task SET execution_round = 2 WHERE id = ?", task.getId());
-        assertThrows(IllegalStateException.class, () -> transaction(em -> {
-            repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
-            throw new IllegalStateException("테스트용 트랜잭션 롤백");
-        }));
+        JdbcTemplate sql = context.getBean(JdbcTemplate.class);
+        // 배정 시각을 저장하지 못하면 함께 생성한 Attempt와 슬롯 점유도 롤백되어야 한다.
+        sql.execute("ALTER TABLE job ADD CONSTRAINT reject_assignment_for_test CHECK (last_assigned_at IS NULL)");
+        try {
+            assertThrows(DataIntegrityViolationException.class, () -> repository(TaskAssignmentService.class).claim(workerId));
+        } finally {
+            sql.execute("ALTER TABLE job DROP CONSTRAINT reject_assignment_for_test");
+        }
         assertEquals(TaskStatus.PENDING, repository(TaskRepository.class).findById(task.getId()).orElseThrow().getStatus());
         assertNull(repository(TaskRepository.class).findById(task.getId()).orElseThrow().getCurrentAttemptId());
         assertEquals(JobStatus.PENDING, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertNull(repository(JobRepository.class).findById(job.getId()).orElseThrow().getLastAssignedAt());
         assertEquals(1, repository(WorkerRepository.class).findById(workerId).orElseThrow().getAvailableSlots());
         assertEquals(1, repository(TaskAttemptRepository.class).count());
         repository(TaskAssignmentService.class).claim(workerId).orElseThrow();

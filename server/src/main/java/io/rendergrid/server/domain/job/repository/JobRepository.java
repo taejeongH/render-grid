@@ -1,26 +1,32 @@
 package io.rendergrid.server.domain.job.repository;
 
 import io.rendergrid.server.domain.job.entity.Job;
-import org.springframework.data.jpa.repository.JpaRepository;
 import jakarta.persistence.LockModeType;
-import java.util.Optional;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
     @Query("""
-            select distinct job.id
-            from Job job, Task task
-            where task.jobId = job.id
-                and job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING,
+            select job.id
+            from Job job
+            where job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING,
                     io.rendergrid.server.domain.job.entity.JobStatus.RUNNING)
-                and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING
-            order by job.id
+                and exists (
+                    select 1 from Task task
+                    where task.jobId = job.id
+                        and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING
+                        and (task.retryAvailableAt is null or task.retryAvailableAt <= :now)
+                )
+            order by coalesce(job.lastAssignedAt, job.createdAt), job.id
             """)
-    // 재시도 예약 시각은 포함하지 않은 후보 목록이다. 잠금 후 준비된 Task가 실제로 있는지 다시 확인한다.
-    List<Long> findClaimableJobIds();
+    // 실행할 수 있는 프레임이 있는 Job 중 배정 기회를 가장 오래 기다린 순서로 읽는다.
+    List<Long> findClaimableJobIds(@Param("now") Instant now, Pageable pageable);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select job from Job job where job.id = :jobId")

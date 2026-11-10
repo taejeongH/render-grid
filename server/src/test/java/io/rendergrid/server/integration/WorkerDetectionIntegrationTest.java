@@ -507,7 +507,7 @@ class WorkerDetectionIntegrationTest {
         upload(claim, workerId);
         if (action.equals("confirm")) repository(TaskCancellationService.class).cancel(job.getId());
         // 다른 트랜잭션이 Job 잠금을 기다리는 동안 선행 API를 확정한 뒤 재검증을 확인한다.
-        try (var executor = Executors.newSingleThreadExecutor()) {
+        try (var executor = Executors.newFixedThreadPool(2)) {
             Future<?>[] waiting = new Future<?>[1];
             long ready = readyWorker();
             transaction(em -> {
@@ -522,7 +522,9 @@ class WorkerDetectionIntegrationTest {
                     case "fail" -> repository(TaskFailureService.class).fail(claim.attemptId(), workerId, new FailAttemptRequest("RENDER_ERROR", null));
                     case "cancel" -> repository(TaskCancellationService.class).cancel(job.getId());
                     case "confirm" -> repository(TaskCancellationService.class).confirm(claim.attemptId(), workerId);
-                    case "claim" -> assertTrue(assignments.claim(ready).isEmpty());
+                    // 지금 배정할 프레임이 없으면 다른 요청의 Job Lock을 기다릴 필요가 없다.
+                    case "claim" -> assertTrue(assertDoesNotThrow(() -> executor.submit(() -> assignments.claim(ready))
+                            .get(5, TimeUnit.SECONDS)).isEmpty());
                     default -> throw new IllegalStateException("알 수 없는 테스트 동작입니다.");
                 }
                 return null;
@@ -541,7 +543,9 @@ class WorkerDetectionIntegrationTest {
         long workerId = readyWorker();
         var assignments = repository(TaskAssignmentService.class);
         var claim = assignments.claim(workerId).orElseThrow();
-        repository(JdbcTemplate.class).update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE job_id = ? AND frame_number = 2", job.getId());
+        if (!action.equals("claim")) {
+            repository(JdbcTemplate.class).update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE job_id = ? AND frame_number = 2", job.getId());
+        }
         assignments.start(claim.attemptId(), workerId);
         upload(claim, workerId);
         if (action.equals("confirm")) repository(TaskCancellationService.class).cancel(job.getId());
@@ -551,6 +555,10 @@ class WorkerDetectionIntegrationTest {
         JobService original = repository(JobService.class);
         JobService gated = mock(JobService.class);
         doAnswer(invocation -> {
+            if (action.equals("claim")) {
+                // 다른 claim은 커밋 전의 2번 프레임을 후보로 고르더라도 Job Lock을 얻은 뒤 새 상태를 읽어야 한다.
+                repository(JdbcTemplate.class).update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP + INTERVAL '1 hour' WHERE job_id = ? AND frame_number = 2", job.getId());
+            }
             aggregating.countDown();
             assertTrue(release.await(10, TimeUnit.SECONDS));
             original.aggregateJobStatus(job.getId());

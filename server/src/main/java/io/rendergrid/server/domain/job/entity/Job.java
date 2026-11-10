@@ -37,6 +37,9 @@ public class Job {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "last_assigned_at")
+    private Instant lastAssignedAt;
+
     @Column(name = "started_at", nullable = true)
     private Instant startedAt;
 
@@ -62,6 +65,11 @@ public class Job {
         this.createdAt = createdAt;
         this.startedAt = startedAt;
         this.finishedAt = finishedAt;
+    }
+
+    /** 다음 claim의 순서에 반영하도록 성공한 프레임 배정 시각을 기록한다. */
+    public void recordAssignment(Instant assignedAt) {
+        lastAssignedAt = assignedAt;
     }
 
     /**

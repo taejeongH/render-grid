@@ -27,6 +27,7 @@ erDiagram
         INT end_frame "종료 프레임"
         VARCHAR status "Job 상태"
         TIMESTAMPTZ created_at "생성 일시"
+        TIMESTAMPTZ last_assigned_at "마지막 프레임 배정 일시"
         TIMESTAMPTZ started_at "시작 일시"
         TIMESTAMPTZ finished_at "종료 일시"
     }
@@ -105,7 +106,9 @@ erDiagram
 
 V6 마이그레이션은 Worker 상태 제약에 `OFFLINE`을 추가한다. V7 마이그레이션은 TaskAttempt 상태 제약에 `EXPIRED`를 추가한다. 기존 Attempt 이력과 현재 참조는 변경하지 않는다. Worker 무응답과 Attempt 권한 만료의 판정은 [상태 모델](state-model.md#worker-장애-복구-2차)을 따른다.
 
-NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `TASK.current_attempt_id`와 `TASK.retry_available_at`, Attempt 오류 정보(`failure_reason`, `error_message`)와 실행 관측 정보(`execution_duration_millis`, `process_exit_code`, `execution_reported_at`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
+NULL 허용 컬럼은 시작·종료 전 시각(`started_at`, `finished_at`), `JOB.last_assigned_at`, `TASK.current_attempt_id`와 `TASK.retry_available_at`, Attempt 오류 정보(`failure_reason`, `error_message`)와 실행 관측 정보(`execution_duration_millis`, `process_exit_code`, `execution_reported_at`), Worker의 미수집 정보(`cpu_cores`, `memory_bytes`, `available_slots`, `cpu_usage_percent`, `memory_available_bytes`, `last_heartbeat_at`)이다. 나머지 컬럼은 NOT NULL이다.
+
+V9 마이그레이션은 `JOB.last_assigned_at`을 추가한다. 기존 Job은 Attempt 이력에서 마지막 배정 시각을 가져오며 한 번도 배정되지 않은 Job은 null을 유지한다. 선택 기준은 [상태 모델](state-model.md#작업-할당)을 따른다.
 
 V3 마이그레이션은 Attempt 실행 관측 정보를 추가하며 기존 데이터는 null을 유지한다. 프로세스 시작 실패 시 종료 코드는 null이며 오류는 기존 오류 정보에 기록한다. 실행 보고 수신 시각은 상태 전이에 따른 `finished_at`과 구분한다. 로그 파일은 Attempt ID로 보관하고 별도 DB 경로 컬럼은 두지 않는다.
 
