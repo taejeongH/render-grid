@@ -12,6 +12,19 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkerRepository extends JpaRepository<Worker, Long> {
+    interface LiveWorker {
+        long getWorkerId();
+        Integer getCpuCores();
+    }
+
+    @Query("""
+            select worker.id as workerId, worker.cpuCores as cpuCores
+            from Worker worker
+            where worker.status <> io.rendergrid.server.domain.worker.entity.WorkerStatus.OFFLINE
+                and worker.lastHeartbeatAt > :cutoff
+            """)
+    List<LiveWorker> findLiveWorkers(@Param("cutoff") Instant cutoff);
+
     @Query("""
             select worker.id
             from Worker worker

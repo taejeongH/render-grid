@@ -22,6 +22,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,10 +36,15 @@ public class TaskAssignmentService {
     private final JobService jobService;
     private final WorkerProperties workerProperties;
     private final Clock clock;
+    private final RenderTimeClaimPolicy renderTimeClaimPolicy;
+    private final boolean experimentalRenderTimeClaim;
 
     public TaskAssignmentService(JobRepository jobRepository, TaskRepository taskRepository,
                                  TaskAttemptRepository taskAttemptRepository, WorkerRepository workerRepository,
-                                 JobService jobService, WorkerProperties workerProperties, Clock clock) {
+                                 JobService jobService, WorkerProperties workerProperties, Clock clock,
+                                 RenderTimeClaimPolicy renderTimeClaimPolicy,
+                                 @Value("${rendergrid.scheduler.experimental-render-time-claim:false}")
+                                 boolean experimentalRenderTimeClaim) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
@@ -46,6 +52,8 @@ public class TaskAssignmentService {
         this.jobService = jobService;
         this.workerProperties = workerProperties;
         this.clock = clock;
+        this.renderTimeClaimPolicy = renderTimeClaimPolicy;
+        this.experimentalRenderTimeClaim = experimentalRenderTimeClaim;
     }
 
     /**
@@ -56,10 +64,13 @@ public class TaskAssignmentService {
      */
     @Transactional
     public Optional<ClaimTaskResponse> claim(long workerId) {
-        // 후보 식별자만 먼저 조회하고 Job ID 오름차순으로 잠근 뒤 상태를 다시 확인한다.
+        // 실험 정책은 후보 하나만 고른다. 상태와 준비 프레임은 기존 잠금 아래 다시 검사한다.
+        List<Long> candidateJobIds = experimentalRenderTimeClaim
+                ? Optional.ofNullable(renderTimeClaimPolicy.selectJob(workerId, clock.instant())).stream().toList()
+                : jobRepository.findClaimableJobIds();
         Job selectedJob = null;
         Task selectedTask = null;
-        for (Long jobId : jobRepository.findClaimableJobIds()) {
+        for (Long jobId : candidateJobIds) {
             Job job = jobRepository.findByIdForUpdate(jobId).orElse(null);
             if (job == null || !isExecutable(job)) continue;
             Task task = taskRepository.findReadyTasks(jobId, TaskStatus.PENDING, clock.instant(), PageRequest.of(0, 1))

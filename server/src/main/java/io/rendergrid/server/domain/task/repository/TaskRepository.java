@@ -26,6 +26,24 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findReadyTasks(@Param("jobId") long jobId, @Param("status") TaskStatus status,
                              @Param("now") Instant now, Pageable pageable);
 
+    interface ReadyJob {
+        long getJobId();
+        long getFrameCount();
+    }
+
+    @Query("""
+            select job.id as jobId, count(task) as frameCount
+            from Job job, Task task
+            where task.jobId = job.id
+                and job.status in (io.rendergrid.server.domain.job.entity.JobStatus.PENDING,
+                    io.rendergrid.server.domain.job.entity.JobStatus.RUNNING)
+                and task.status = io.rendergrid.server.domain.task.entity.TaskStatus.PENDING
+                and (task.retryAvailableAt is null or task.retryAvailableAt <= :now)
+            group by job.id
+            order by job.id
+            """)
+    List<ReadyJob> findReadyJobs(@Param("now") Instant now);
+
     List<Task> findByJobIdAndStatus(long jobId, TaskStatus status);
     Optional<Task> findFirstByJobIdAndStatusOrderByFrameNumberAsc(long jobId, TaskStatus status);
 

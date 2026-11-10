@@ -39,6 +39,8 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
+import io.rendergrid.server.domain.task.service.RenderTimeClaimPolicy;
+import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
@@ -579,8 +581,12 @@ class TaskAssignmentIntegrationTest {
     }
 
     private static long readyWorker() {
+        return readyWorker(4);
+    }
+
+    private static long readyWorker(int cpuCores) {
         WorkerService workerService = repository(WorkerService.class);
-        long workerId = workerService.register(new RegisterWorkerRequest("worker", 4, 1000L));
+        long workerId = workerService.register(new RegisterWorkerRequest("worker", cpuCores, 1000L));
         workerService.heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
         return workerId;
     }
@@ -896,7 +902,11 @@ class TaskAssignmentIntegrationTest {
     }
 
     private static List<Optional<ClaimTaskResponse>> concurrentClaims(long firstWorkerId, long secondWorkerId) throws Exception {
-        TaskAssignmentService taskAssignmentService = repository(TaskAssignmentService.class);
+        return concurrentClaims(firstWorkerId, secondWorkerId, repository(TaskAssignmentService.class)::claim);
+    }
+
+    private static List<Optional<ClaimTaskResponse>> concurrentClaims(long firstWorkerId, long secondWorkerId,
+            Function<Long, Optional<ClaimTaskResponse>> claim) throws Exception {
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch go = new CountDownLatch(1);
         try (var executor = Executors.newFixedThreadPool(2)) {
@@ -905,13 +915,98 @@ class TaskAssignmentIntegrationTest {
                 results.add(executor.submit(() -> {
                     ready.countDown();
                     assertTrue(go.await(5, TimeUnit.SECONDS));
-                    return taskAssignmentService.claim(workerId);
+                    return claim.apply(workerId);
                 }));
             }
             assertTrue(ready.await(5, TimeUnit.SECONDS));
             go.countDown();
             return List.of(results.get(0).get(10, TimeUnit.SECONDS), results.get(1).get(10, TimeUnit.SECONDS));
         }
+    }
+
+    @Test
+    void experimentalClaimStartsObservationsAndUpdatesPriorityAfterSuccess() throws Exception {
+        Job light = pendingJob(1, 2, 3);
+        Job heavy = pendingJob(11, 12, 13);
+        long firstWorker = readyWorker();
+        long secondWorker = readyWorker();
+        var policy = repository(RenderTimeClaimPolicy.class);
+        var clock = repository(Clock.class);
+        assertEquals(light.getId(), policy.selectJob(firstWorker, clock.instant()));
+
+        var first = experimentalClaim(firstWorker).orElseThrow();
+        assertEquals(1, first.frameNumber());
+        repository(TaskAssignmentService.class).start(first.attemptId(), firstWorker);
+        repository(AttemptExecutionService.class).report(first.attemptId(), firstWorker, new ExecutionReportRequest(1L, 0, null, null));
+        assertTrue(repository(TaskAttemptRepository.class).findSuccessfulSlotTimes(List.of(light.getId())).isEmpty());
+        var second = experimentalClaim(secondWorker).orElseThrow();
+        assertEquals(11, second.frameNumber());
+        finishMeasuredClaim(first, firstWorker, 2);
+        finishMeasuredClaim(second, secondWorker, 6);
+        assertEquals(heavy.getId(), policy.selectJob(firstWorker, clock.instant()));
+
+        // 기준 배정으로 가벼웠던 Job의 다음 프레임을 완료해 새 평균이 선택을 바꾸는지 확인한다.
+        var third = repository(TaskAssignmentService.class).claim(firstWorker).orElseThrow();
+        assertEquals(2, third.frameNumber());
+        finishMeasuredClaim(third, firstWorker, 20);
+        assertEquals(3, experimentalClaim(firstWorker).orElseThrow().frameNumber());
+    }
+
+    @Test
+    void experimentalConcurrentClaimsKeepTaskAndWorkerOwnership() throws Exception {
+        pendingJob(1);
+        long firstWorker = readyWorker();
+        long secondWorker = readyWorker();
+        var claims = concurrentClaims(firstWorker, secondWorker, TaskAssignmentIntegrationTest::experimentalClaim);
+        assertEquals(1, claims.stream().filter(Optional::isPresent).count());
+        int ownerIndex = claims.getFirst().isPresent() ? 0 : 1;
+        var claim = claims.get(ownerIndex).orElseThrow();
+        long owner = ownerIndex == 0 ? firstWorker : secondWorker;
+        long otherWorker = ownerIndex == 0 ? secondWorker : firstWorker;
+        assertEquals(claim.attemptId(), repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getCurrentAttemptId());
+        assertThrows(BusinessException.class, () -> repository(TaskAssignmentService.class).start(claim.attemptId(), otherWorker));
+
+        pendingJob(2);
+        pendingJob(3);
+        assertTrue(experimentalClaim(owner).isEmpty());
+        assertEquals(1, concurrentClaims(otherWorker, otherWorker, TaskAssignmentIntegrationTest::experimentalClaim)
+                .stream().filter(Optional::isPresent).count());
+        assertEquals(2, repository(TaskAttemptRepository.class).count());
+    }
+
+    @Test
+    void experimentalMixedClaimDefersOnlyWhileFasterSlotCanFinishFinalReadyFrameSooner() throws Exception {
+        pendingJob(1, 2, 3, 4);
+        long slowWorker = readyWorker(1);
+        long fastWorker = readyWorker(3);
+        finishMeasuredClaim(experimentalClaim(slowWorker).orElseThrow(), slowWorker, 20);
+        finishMeasuredClaim(experimentalClaim(fastWorker).orElseThrow(), fastWorker, 4);
+
+        var active = experimentalClaim(fastWorker).orElseThrow();
+        assertEquals(3, active.frameNumber());
+        assertTrue(experimentalClaim(slowWorker).isEmpty());
+
+        context.getBean(JdbcTemplate.class).update("UPDATE task_attempt SET assigned_at = ? WHERE id = ?",
+                Timestamp.from(repository(Clock.class).instant().minusSeconds(10)), active.attemptId());
+        assertEquals(4, experimentalClaim(slowWorker).orElseThrow().frameNumber());
+    }
+
+    private static Optional<ClaimTaskResponse> experimentalClaim(long workerId) {
+        var service = new TaskAssignmentService(repository(JobRepository.class), repository(TaskRepository.class),
+                repository(TaskAttemptRepository.class), repository(WorkerRepository.class), repository(JobService.class),
+                repository(WorkerProperties.class), repository(Clock.class), repository(RenderTimeClaimPolicy.class), true);
+        return transaction(em -> service.claim(workerId));
+    }
+
+    private static void finishMeasuredClaim(ClaimTaskResponse claim, long workerId, int assignedSecondsAgo) throws IOException {
+        repository(TaskAssignmentService.class).start(claim.attemptId(), workerId);
+        repository(AttemptExecutionService.class).report(claim.attemptId(), workerId, new ExecutionReportRequest(1L, 0, null, null));
+        context.getBean(JdbcTemplate.class).update("UPDATE task_attempt SET assigned_at = ? WHERE id = ?",
+                Timestamp.from(repository(Clock.class).instant().minusSeconds(assignedSecondsAgo)), claim.attemptId());
+        var outputService = repository(OutputService.class);
+        outputService.upload(claim.attemptId(), workerId, new ByteArrayInputStream(png()));
+        outputService.complete(claim.attemptId(), workerId, new CompleteOutputRequest("PNG"));
+        repository(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
     }
 
     @Test

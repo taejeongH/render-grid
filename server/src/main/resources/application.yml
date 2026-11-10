@@ -26,6 +26,8 @@ management:
     health:
       show-details: never
 rendergrid:
+  scheduler:
+    experimental-render-time-claim: ${EXPERIMENTAL_RENDER_TIME_CLAIM:false}
   worker:
     api-token: ${INTERNAL_API_TOKEN:}
     lease-duration: ${WORKER_LEASE_DURATION:60s}

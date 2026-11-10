@@ -30,7 +30,8 @@ class TaskAssignmentServiceTest {
     WorkerRepository workerRepository = mock(WorkerRepository.class);
     JobService jobService = mock(JobService.class);
     TaskAssignmentService taskAssignmentService = new TaskAssignmentService(jobRepository, taskRepository, taskAttemptRepository,
-            workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC));
+            workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)),
+            Clock.fixed(NOW, ZoneOffset.UTC), null, false);
 
     @Test void startRejectsExactLeaseBoundaryAndAcceptsOnlyStrictlyFutureLease() {
         Job job = new Job(1L, "scene.blend", "Scene", 1, 1, JobStatus.RUNNING, NOW, NOW, null);
