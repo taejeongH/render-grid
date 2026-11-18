@@ -88,9 +88,11 @@ claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한�
 
 현재 TEST 전달은 서버 내부 호출자가 `deliver(workerId, requestId, response)`로 정확한 요청에 입력을 전달하는 경로다. 이 서비스는 Task를 선택하거나 Attempt를 생성하지 않는다. 등록 이전·timeout 이후·다른 요청 세대의 전달은 false를 반환하고 데이터를 보관하거나 성공으로 간주하지 않는다. #111의 배정 결정 및 #112의 영속 재전달이 이 실패를 처리하도록 연결할 예정이다. 외부에서 임의 배정을 게시하는 API는 제공하지 않는다.
 
-timeout은 204, 중복 대기는 409다. 취소·오류·응답 완료는 자기 등록만 제거한다. 연결 단절은 서블릿이 즉시 감지하지 못할 수 있어 해당 요청 UUID의 DELETE 해제와 timeout으로 보완한다. 서버 종료 시 등록을 해제하고 응답을 종료한다. 같은 Worker의 기존 요청을 새 요청으로 교체하지 않는다.
+timeout은 204, 중복 대기는 409다. 준비 조회 전에 요청 세대를 등록하고 조회 성공 후에만 deliver를 허용한다. DELETE가 조회 중 요청을 종료해도 조회 재개 후 재등록하지 않는다. 취소·오류·timeout·전달·응답 완료는 자기 등록만 제거한다. 연결 단절은 서블릿이 즉시 감지하지 못할 수 있어 해당 UUID의 DELETE 해제와 timeout으로 보완한다. DELETE는 실제 종료 CANCELLED와 등록 없음 NOT_FOUND를 구분한다. 서버 종료 시 등록을 해제하고 응답을 종료한다. 미등록 UUID별 취소 캐시나 무기한 이력을 추가하지 않는다.
 
-Worker의 `WorkerTaskReceiver`는 별도 TEST 클라이언트이며 35초 응답 제한을 사용한다. `ReceivedTask`는 비밀값을 포함하지 않고 실행 가능한 `AssignedTask`로 자동 변환하지 않는다. 기존 `WorkerHeartbeat` 및 렌더 루프와 연결하지 않았으며 별도 클라이언트에서 Heartbeat는 계속 실행할 수 있다. 204 뒤에는 호출자가 즉시 다음 receive를 호출한다. 일시 오류는 Exponential Backoff와 Full Jitter로 재시도하고 인증·모드·중복 거부는 호출자에게 반환한다. 이전 요청 해제 실패 시 세대를 기억하고 정리 전 새 수신 요청을 보내지 않는다. 종료는 HTTP 대기와 Backoff를 깨우고 정확한 UUID를 해제한다.
+Worker는 직전 해제 UUID 하나를 기억한다. 이 요청이 뒤늦게 도착해 DUPLICATE가 발생했다면, 해당 UUID DELETE의 CANCELLED 확인에 성공한 경우에만 receive 호출당 한 번 재연결한다. NOT_FOUND와 다른 중복 원인 또는 두 번째 충돌은 호출자에게 반환한다. 모든 409를 재시도하거나 다른 요청을 강제로 교체하지 않는다. NOT_FOUND는 미래 POST 등록을 막았다는 보장이 아니다.
+
+Worker의 `WorkerTaskReceiver`는 별도 TEST 클라이언트이며 35초 응답 제한을 사용한다. `ReceivedTask`는 비밀값을 포함하지 않고 실행 가능한 `AssignedTask`로 자동 변환하지 않는다. 기존 `WorkerHeartbeat` 및 렌더 루프와 연결하지 않았으며 별도 클라이언트에서 Heartbeat는 계속 실행할 수 있다. 204 뒤에는 호출자가 즉시 다음 receive를 호출한다. 일시 오류는 Exponential Backoff와 Full Jitter로 재시도하고 인증·모드 거부와 제한적 복구 조건을 만족하지 못한 중복 거부는 호출자에게 반환한다. 이전 요청 해제 실패 시 세대를 기억하고 정리 전 새 수신 요청을 보내지 않는다. 종료는 HTTP 대기와 Backoff를 깨우고 정확한 UUID를 해제한다.
 
 검증용 재연결 초기 범위는 base 500ms, max 30초다. `WorkerTaskReceiver`의 생성자에서 두 값을 지정할 수 있다. 이 값은 실패 중 재접속 폭주를 제한하는 초기값이며 실측 최적값이 아니다. 유효한 Retry-After가 있으면 최소 대기 시간으로 존중한다. 다른 API의 기존 5초 제한과 claim 대기 설정은 바꾸지 않는다.
 

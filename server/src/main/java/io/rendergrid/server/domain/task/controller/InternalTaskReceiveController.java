@@ -25,7 +25,7 @@ public class InternalTaskReceiveController {
 
     @DeleteMapping("/{requestId}")
     public ResponseEntity<Void> cancel(@RequestHeader("X-Worker-Id") String workerId, @PathVariable String requestId) {
-        taskReceiveService.cancel(WorkerIdParser.parse(workerId), ReceiveTaskRequest.parseId(requestId));
-        return ResponseEntity.noContent().build();
+        boolean cancelled = taskReceiveService.cancel(WorkerIdParser.parse(workerId), ReceiveTaskRequest.parseId(requestId));
+        return ResponseEntity.noContent().header("X-Receive-Disposition", cancelled ? "CANCELLED" : "NOT_FOUND").build();
     }
 }

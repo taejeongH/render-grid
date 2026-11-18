@@ -17,7 +17,16 @@ import org.springframework.web.context.request.async.DeferredResult;
 @Service
 public class TaskReceiveService implements DisposableBean {
     private static final Logger log = LoggerFactory.getLogger(TaskReceiveService.class);
-    private record Waiting(UUID requestId, DeferredResult<ResponseEntity<ReceiveTaskResponse>> result) {}
+    private static final class Waiting {
+        private final UUID requestId;
+        private final DeferredResult<ResponseEntity<ReceiveTaskResponse>> result;
+        private boolean ready;
+
+        private Waiting(UUID requestId, DeferredResult<ResponseEntity<ReceiveTaskResponse>> result) {
+            this.requestId = requestId;
+            this.result = result;
+        }
+    }
 
     private final ConcurrentHashMap<Long, Waiting> waitingRequests = new ConcurrentHashMap<>();
     private final TaskReceiveEligibilityService taskReceiveEligibilityService;
@@ -37,12 +46,12 @@ public class TaskReceiveService implements DisposableBean {
     }
 
     /**
-     * 준비 상태 조회 트랜잭션이 끝난 뒤 비동기 응답만 보관한다.
+     * 준비 상태 조회보다 먼저 요청을 등록해 조회 중 도착한 해제도 같은 세대를 종료하게 한다.
+     * 조회 이후에는 다시 등록하지 않으며 비동기 대기에는 트랜잭션을 유지하지 않는다.
      * 기존 요청은 교체하지 않아 재연결 경합에서 이전 요청과 새 요청이 동시에 작업을 받지 않게 한다.
      */
     public DeferredResult<ResponseEntity<ReceiveTaskResponse>> receive(long workerId, UUID requestId) {
         requireEnabled();
-        taskReceiveEligibilityService.requireReady(workerId);
         var result = new DeferredResult<ResponseEntity<ReceiveTaskResponse>>(timeoutMillis);
         Waiting waiting = new Waiting(requestId, result);
         synchronized (this) {
@@ -57,6 +66,16 @@ public class TaskReceiveService implements DisposableBean {
             log.debug("Worker 수신 연결 오류. workerId={}, requestId={}", workerId, requestId, failure);
         });
         result.onCompletion(() -> waitingRequests.remove(workerId, waiting));
+        try {
+            taskReceiveEligibilityService.requireReady(workerId);
+            synchronized (waiting) {
+                if (waitingRequests.get(workerId) == waiting) waiting.ready = true;
+            }
+        } catch (RuntimeException failure) {
+            // 이미 새 요청이 등록됐더라도 실패한 이전 조회의 등록만 정리한다.
+            waitingRequests.remove(workerId, waiting);
+            throw failure;
+        }
         return result;
     }
 
@@ -66,23 +85,27 @@ public class TaskReceiveService implements DisposableBean {
      */
     public boolean deliver(long workerId, UUID requestId, ReceiveTaskResponse response) {
         Waiting waiting = waitingRequests.get(workerId);
-        return waiting != null && waiting.requestId().equals(requestId)
-                && finish(workerId, waiting, ResponseEntity.ok(response));
+        if (waiting == null) return false;
+        synchronized (waiting) {
+            return waiting.ready && waiting.requestId.equals(requestId)
+                    && finish(workerId, waiting, ResponseEntity.ok(response));
+        }
     }
 
     /** 연결을 닫는 Worker가 정확한 요청 세대만 해제한다. 이미 종료된 요청은 멱등 성공한다. */
-    public void cancel(long workerId, UUID requestId) {
+    public boolean cancel(long workerId, UUID requestId) {
         requireEnabled();
         Waiting waiting = waitingRequests.get(workerId);
-        if (waiting != null && waiting.requestId().equals(requestId)) {
-            finish(workerId, waiting, ResponseEntity.noContent().build());
+        if (waiting != null && waiting.requestId.equals(requestId)) {
+            return finish(workerId, waiting, ResponseEntity.noContent().build());
         }
+        return false;
     }
 
     private boolean finish(long workerId, Waiting waiting, ResponseEntity<ReceiveTaskResponse> response) {
         synchronized (waiting) {
             if (!waitingRequests.remove(workerId, waiting)) return false;
-            return waiting.result().setResult(response);
+            return waiting.result.setResult(response);
         }
     }
 

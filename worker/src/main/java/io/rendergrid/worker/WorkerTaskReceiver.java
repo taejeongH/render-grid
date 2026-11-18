@@ -32,6 +32,7 @@ public final class WorkerTaskReceiver implements AutoCloseable {
     private final Object lifecycle = new Object();
     private volatile boolean closed;
     private volatile UUID requestId;
+    private volatile UUID lastCancelledRequestId;
 
     public WorkerTaskReceiver(WorkerConfiguration workerConfiguration, long workerId) {
         this(workerConfiguration, workerId, Duration.ofMillis(500), Duration.ofSeconds(30));
@@ -55,6 +56,7 @@ public final class WorkerTaskReceiver implements AutoCloseable {
     public ReceivedTask receive() throws IOException, InterruptedException {
         if (!receiving.compareAndSet(false, true)) throw new IllegalStateException("수신 요청은 하나만 실행할 수 있습니다.");
         int failures = 0;
+        boolean duplicateRecovered = false;
         try {
             while (true) {
                 if (requestId != null) {
@@ -82,6 +84,14 @@ public final class WorkerTaskReceiver implements AutoCloseable {
                         return parse(response.body());
                     }
                     WorkerApiException failure = failure(response);
+                    if (failure.statusCode() == 409 && "TASK_RECEIVE_DUPLICATE".equals(failure.errorCode())
+                            && !duplicateRecovered && recoverPreviousRequest(currentRequestId)) {
+                        // 지연 도착한 직전 자기 요청을 실제 해제한 경우에만 한 번 새 수신을 허용한다.
+                        duplicateRecovered = true;
+                        cancelPending();
+                        awaitRetry(failures++, 0);
+                        continue;
+                    }
                     if (!failure.isRetryable()) throw failure;
                     retryAfter = retryAfterMillis(response);
                     logger.log(Level.WARNING, "수신 요청 일시 거부: HTTP {0}", response.statusCode());
@@ -175,13 +185,35 @@ public final class WorkerTaskReceiver implements AutoCloseable {
     private void cancelPending() {
         UUID id = requestId;
         if (id == null) return;
+        String disposition = cancelRequest(id);
+        if (disposition != null && id.equals(requestId)) {
+            lastCancelledRequestId = id;
+            requestId = null;
+        }
+    }
+
+    /** 다른 클라이언트의 중복 요청은 건드리지 않고 직전 자기 UUID의 실제 해제 성공만 인정한다. */
+    private boolean recoverPreviousRequest(UUID currentId) {
+        UUID previous = lastCancelledRequestId;
+        return previous != null && !previous.equals(currentId) && "CANCELLED".equals(cancelRequest(previous));
+    }
+
+    private String cancelRequest(UUID id) {
         try (var cancellationClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(2)).build()) {
             var response = cancellationClient.send(request("/api/v1/internal/tasks/receive/" + id, Duration.ofSeconds(5))
                     .DELETE().build(), HttpResponse.BodyHandlers.discarding());
             if (response.statusCode() != 204) logger.log(Level.WARNING, "수신 대기 해제 거부: HTTP {0}", response.statusCode());
-            else if (id.equals(requestId)) requestId = null;
+            else {
+                String disposition = response.headers().firstValue("X-Receive-Disposition").orElse("NOT_FOUND");
+                if (!disposition.equals("CANCELLED") && !disposition.equals("NOT_FOUND")) {
+                    logger.warning("수신 대기 해제 응답이 유효하지 않습니다.");
+                    return null;
+                }
+                return disposition;
+            }
         } catch (IOException failure) { logger.log(Level.WARNING, "수신 대기 해제 실패, 서버 timeout으로 정리됩니다.", failure); }
         catch (InterruptedException failure) { Thread.currentThread().interrupt(); }
+        return null;
     }
 
     /** 대기 중 HTTP 요청과 Backoff를 깨운다. 기존 렌더·Heartbeat 클라이언트에는 영향을 주지 않는다. */

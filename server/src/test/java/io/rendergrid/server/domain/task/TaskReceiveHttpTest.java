@@ -19,6 +19,7 @@ import java.util.UUID;
 import java.util.ArrayList;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.CountDownLatch;
 import org.junit.jupiter.api.*;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration;
@@ -110,12 +111,46 @@ class TaskReceiveHttpTest {
             assertEquals(204, waiting.get(3, TimeUnit.SECONDS).statusCode());
             UUID next = UUID.randomUUID();
             var reconnected = client.sendAsync(receive(2, next), HttpResponse.BodyHandlers.ofString());
-            assertEquals(204, cancel(client, 2, first).statusCode());
+            var staleCancellation = cancel(client, 2, first);
+            assertEquals(204, staleCancellation.statusCode());
+            assertEquals("NOT_FOUND", staleCancellation.headers().firstValue("X-Receive-Disposition").orElseThrow());
             awaitDelivery(2, next);
             var response = reconnected.get(3, TimeUnit.SECONDS);
             assertEquals(200, response.statusCode());
             assertFalse(response.body().contains("recoverySecret"));
             assertTrue(response.body().contains("inputFingerprint"));
+        }
+    }
+
+    @Test void deleteDuringEligibilityPreventsLateRegistrationAndAllowsNextRequest() throws Exception {
+        CountDownLatch checking = new CountDownLatch(1);
+        CountDownLatch resume = new CountDownLatch(1);
+        doAnswer(call -> {
+            checking.countDown();
+            if (!resume.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("준비 상태 조회 재개 실패");
+            return null;
+        }).doNothing().when(taskReceiveEligibilityService).requireReady(50);
+        UUID first = UUID.randomUUID();
+        UUID next = UUID.randomUUID();
+        try (var client = HttpClient.newHttpClient()) {
+            var oldRequest = client.sendAsync(receive(50, first), HttpResponse.BodyHandlers.ofString());
+            try {
+                assertTrue(checking.await(3, TimeUnit.SECONDS));
+                assertFalse(taskReceiveService.deliver(50, first, offer()));
+                var cancellation = cancel(client, 50, first);
+                assertEquals(204, cancellation.statusCode());
+                assertEquals("CANCELLED", cancellation.headers().firstValue("X-Receive-Disposition").orElseThrow());
+                var newRequest = client.sendAsync(receive(50, next), HttpResponse.BodyHandlers.ofString());
+                awaitDelivery(50, next);
+                assertEquals(200, newRequest.get(3, TimeUnit.SECONDS).statusCode());
+                resume.countDown();
+                assertEquals(204, oldRequest.get(2, TimeUnit.SECONDS).statusCode());
+                assertFalse(taskReceiveService.deliver(50, first, offer()));
+            } finally {
+                resume.countDown();
+                cancel(client, 50, first);
+                cancel(client, 50, next);
+            }
         }
     }
 

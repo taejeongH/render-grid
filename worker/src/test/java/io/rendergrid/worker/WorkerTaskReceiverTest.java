@@ -11,6 +11,7 @@ import java.time.Duration;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -120,6 +121,56 @@ class WorkerTaskReceiverTest {
             assertNull(receiver.receive());
             assertEquals(2, posts.get());
             assertEquals(3, cancellations.get());
+        }
+    }
+
+    @Test void recoversDuplicateOnlyWhenThePreviousOwnRequestWasActuallyCancelled() throws Exception {
+        AtomicInteger posts = new AtomicInteger();
+        AtomicInteger deletes = new AtomicInteger();
+        AtomicReference<String> firstId = new AtomicReference<>();
+        server.createContext("/api/v1/internal/tasks/receive", exchange -> {
+            if (exchange.getRequestMethod().equals("DELETE")) {
+                int count = deletes.incrementAndGet();
+                if (count == 2) assertTrue(exchange.getRequestURI().getPath().endsWith(firstId.get()));
+                exchange.getResponseHeaders().add("X-Receive-Disposition", count == 2 ? "CANCELLED" : "NOT_FOUND");
+                respond(exchange, 204, ""); return;
+            }
+            int count = posts.incrementAndGet();
+            if (count == 1) {
+                String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+                firstId.set(body.split("\"")[3]);
+                respond(exchange, 503, "");
+            } else if (count == 2) respond(exchange, 409, "{\"code\":\"TASK_RECEIVE_DUPLICATE\"}");
+            else respond(exchange, 204, "");
+        });
+        try (var receiver = receiver()) {
+            assertNull(receiver.receive());
+            assertEquals(3, posts.get());
+            assertEquals(3, deletes.get());
+        }
+    }
+
+    @Test void duplicateFromUnrelatedRequestOrRepeatedRaceIsNotRetriedForever() throws Exception {
+        AtomicInteger posts = new AtomicInteger();
+        AtomicInteger matchingDeletes = new AtomicInteger();
+        AtomicBoolean matching = new AtomicBoolean();
+        server.createContext("/api/v1/internal/tasks/receive", exchange -> {
+            if (exchange.getRequestMethod().equals("DELETE")) {
+                exchange.getResponseHeaders().add("X-Receive-Disposition", matchingDeletes.incrementAndGet() == 2 && matching.get() ? "CANCELLED" : "NOT_FOUND");
+                respond(exchange, 204, ""); return;
+            }
+            if (posts.incrementAndGet() == 1) respond(exchange, 503, "");
+            else respond(exchange, 409, "{\"code\":\"TASK_RECEIVE_DUPLICATE\"}");
+        });
+        for (boolean canRecover : new boolean[]{false, true}) {
+            posts.set(0);
+            matchingDeletes.set(0);
+            matching.set(canRecover);
+            try (var receiver = receiver()) {
+                var failure = assertThrows(WorkerApiException.class, receiver::receive);
+                assertEquals(409, failure.statusCode());
+                assertEquals(canRecover ? 3 : 2, posts.get());
+            }
         }
     }
 

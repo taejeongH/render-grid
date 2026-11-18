@@ -685,7 +685,11 @@ Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `execution
 
 `DELETE /api/v1/internal/tasks/receive/{requestId}`
 
-공통 Bearer 인증과 `X-Worker-Id`, 표준 UUID가 필요하다. 해당 Worker의 정확한 요청 세대만 종료하고 204를 반환한다. 이전·이미 종료된 UUID 또는 다른 Worker의 요청을 지정해도 현재 등록을 제거하지 않으며 204다. 이는 멱등 해제 응답이며 배정 취소·Attempt 종료·파일 정리 권한이 아니다.
+공통 Bearer 인증과 `X-Worker-Id`, 표준 UUID가 필요하다. 해당 Worker의 정확한 요청 세대만 종료하고 204를 반환한다. `X-Receive-Disposition: CANCELLED`는 이번 호출이 일치한 요청을 종료했다는 뜻이다. 일치한 등록이 없거나 이미 다른 종료 처리가 이겼다면 `NOT_FOUND`다. 이전·이미 종료된 UUID 또는 다른 Worker의 요청은 현재 등록을 제거하지 않는다. 배정 취소·Attempt 종료·파일 정리 권한은 아니다.
+
+POST는 준비 상태 조회 전에 자기 세대를 등록한다. 조회 중 DELETE가 CANCELLED를 확정하면 그 POST는 조회 재개 후에도 다시 등록되지 않는다. 준비 조회 성공 전에는 deliver를 허용하지 않으며 조회 실패도 자기 등록만 제거한다. timeout과 deliver는 같은 등록을 한 번만 제거하고 응답을 확정한다. 이전 완료 콜백은 새 세대에 영향을 주지 않는다.
+
+NOT_FOUND는 아직 서버 수신 메서드에 진입하지 않은 POST까지 취소했다고 보장하지 않는다. 서버는 미등록 UUID의 취소 이력을 무기한 보관하지 않는다. Worker는 직전 해제 UUID 하나를 기억한다. 이후 DUPLICATE일 때 그 UUID를 다시 DELETE하여 CANCELLED를 실제 확인한 경우에만 receive 호출당 한 번 재연결한다. NOT_FOUND, 다른 원인의 409, 재차 DUPLICATE는 자동 반복하지 않고 호출자에게 반환한다. 다른 요청 UUID는 강제 종료하지 않는다.
 
 연결 종료는 즉시 관측되지 않을 수 있다. 클라이언트는 이전 UUID 해제를 시도하고 오류 콜백 또는 서버 대기 만료가 정리를 보완한다. 응답 쓰기 성공은 영속 수신 확인이 아니다. 클라이언트 종료는 활성 HTTP 요청과 Backoff를 중단하고 대기 UUID 해제를 시도한다. 해제 실패는 로그에 남기며 서버 timeout을 기다린다.
 
