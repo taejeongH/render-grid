@@ -39,6 +39,8 @@ import java.util.UUID;
 import java.util.function.Function;
 
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
+import io.rendergrid.server.domain.task.service.TaskSelectionService;
+import org.springframework.transaction.IllegalTransactionStateException;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
@@ -87,6 +89,13 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
+    @Test void selectionRequiresTheAssignmentTransaction() {
+        pendingJob(1);
+        assertThrows(IllegalTransactionStateException.class,
+                () -> repository(TaskSelectionService.class).selectForAssignment());
+        assertEquals(0, repository(TaskAttemptRepository.class).count());
+    }
+
     private record CandidateFixture(Job job, ClaimTaskResponse source, ResultCandidateRequest request) {}
 
     private CandidateFixture expiredCandidate() throws Exception {
