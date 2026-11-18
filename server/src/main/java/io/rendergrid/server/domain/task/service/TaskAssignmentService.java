@@ -23,7 +23,6 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -35,10 +34,12 @@ public class TaskAssignmentService {
     private final JobService jobService;
     private final WorkerProperties workerProperties;
     private final Clock clock;
+    private final TaskSelectionService taskSelectionService;
 
     public TaskAssignmentService(JobRepository jobRepository, TaskRepository taskRepository,
                                  TaskAttemptRepository taskAttemptRepository, WorkerRepository workerRepository,
-                                 JobService jobService, WorkerProperties workerProperties, Clock clock) {
+                                 JobService jobService, WorkerProperties workerProperties, Clock clock,
+                                 TaskSelectionService taskSelectionService) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
@@ -46,6 +47,7 @@ public class TaskAssignmentService {
         this.jobService = jobService;
         this.workerProperties = workerProperties;
         this.clock = clock;
+        this.taskSelectionService = taskSelectionService;
     }
 
     /**
@@ -56,28 +58,24 @@ public class TaskAssignmentService {
      */
     @Transactional
     public Optional<ClaimTaskResponse> claim(long workerId) {
-        // 후보 식별자만 먼저 조회하고 Job ID 오름차순으로 잠근 뒤 상태를 다시 확인한다.
-        Job selectedJob = null;
-        Task selectedTask = null;
-        for (Long jobId : jobRepository.findClaimableJobIds()) {
-            Job job = jobRepository.findByIdForUpdate(jobId).orElse(null);
-            if (job == null || !isExecutable(job)) continue;
-            Task task = taskRepository.findReadyTasks(jobId, TaskStatus.PENDING, clock.instant(), PageRequest.of(0, 1))
-                    .stream().findFirst().orElse(null);
-            if (task != null) {
-                selectedJob = job;
-                selectedTask = task;
-                break;
-            }
-        }
+        Optional<TaskSelectionService.SelectedTask> selectedTask = taskSelectionService.selectForAssignment();
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
-        if (selectedTask == null || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
+        if (selectedTask.isEmpty() || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
                 || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()
                 || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty()) {
             return Optional.empty();
         }
-        Instant now = clock.instant();
+        return Optional.of(assign(selectedTask.get(), worker, workerId, clock.instant()));
+    }
+
+    /**
+     * 선택 중 유지한 Job Lock과 이후 획득한 Worker Lock 아래 실행 권한과 슬롯을 함께 확정한다.
+     * claim의 트랜잭션을 사용해 집계 실패 시 Attempt와 슬롯 변경도 롤백한다.
+     */
+    private ClaimTaskResponse assign(TaskSelectionService.SelectedTask selection, Worker worker, long workerId, Instant now) {
+        Job selectedJob = selection.job();
+        Task selectedTask = selection.task();
         TaskAttempt attempt = taskAttemptRepository.save(new TaskAttempt(selectedTask.getId(), workerId,
                 selectedTask.getExecutionRound(), taskAttemptRepository.findMaxAttemptNumber(selectedTask.getId()) + 1,
                 AttemptStatus.ASSIGNED, now.plus(workerProperties.leaseDuration()), now, null, null, null, null));
@@ -86,9 +84,9 @@ public class TaskAssignmentService {
         selectedTask.assign(attempt, now);
         worker.occupySlot();
         jobService.aggregateJobStatus(selectedJob.getId());
-        return Optional.of(new ClaimTaskResponse(selectedTask.getId(), attempt.getId(), attempt.getLeaseExpiresAt(),
+        return new ClaimTaskResponse(selectedTask.getId(), attempt.getId(), attempt.getLeaseExpiresAt(),
                 selectedJob.getProjectId(), selectedJob.getBlendFilePath(), selectedJob.getSceneName(),
-                selectedTask.getFrameNumber(), "CYCLES", "CPU", recoverySecret, attempt.getInputFingerprint(), selectedTask.getExecutionRound()));
+                selectedTask.getFrameNumber(), "CYCLES", "CPU", recoverySecret, attempt.getInputFingerprint(), selectedTask.getExecutionRound());
     }
 
     /**

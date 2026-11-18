@@ -70,6 +70,8 @@ Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs
 
 ### Worker의 claim 대기와 슬롯 보고
 
+`TaskAssignmentService.claim`이 배정 트랜잭션을 시작하고 `TaskSelectionService`가 그 트랜잭션에 필수로 참여해 FIFO Task를 선택한다. 선택 서비스는 Job ID 순서로 Lock을 건 뒤 실행 상태와 준비된 프레임을 확인한다. 선택 중 획득한 Job Lock은 claim이 Worker Lock을 획득하고 Attempt 생성, 현재 참조 연결, 슬롯 점유, Job 집계를 커밋할 때까지 유지된다. 선택 서비스만 별도 트랜잭션으로 실행하지 않는다. HTTP 응답과 기존 Pull·복구 자격 발급 정책은 유지한다.
+
 claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한다. 명시한 값이 없으면 2000ms를 사용한다. [Worker 2·5·10개 비교와 결정 근거](verification/claim-scale-94.md#운영-기본값-결정)
 
 실행 종료 알림은 대기 중에도 기억되므로 완료와 대기 시작이 경합해도 다음 주기 전체를 기다리지 않는다. claim은 메인 루프 하나에서 직렬 실행한다.
