@@ -40,6 +40,7 @@ import java.util.function.Function;
 
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
 import io.rendergrid.server.domain.task.service.TaskSelectionService;
+import io.rendergrid.server.domain.task.service.TaskReceiveEligibilityService;
 import org.springframework.transaction.IllegalTransactionStateException;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
@@ -89,6 +90,18 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
+    @Test void receiveReadinessCheckReturnsWithoutReservingSlotOrLeavingTransactionOpen() {
+        pendingJob(1);
+        long workerId = readyWorker();
+        var eligibility = repository(TaskReceiveEligibilityService.class);
+        eligibility.requireReady(workerId);
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+        assertEquals(1, repository(WorkerRepository.class).findById(workerId).orElseThrow().getAvailableSlots());
+        assertEquals(0, repository(TaskAttemptRepository.class).count());
+        repository(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        assertThrows(BusinessException.class, () -> eligibility.requireReady(workerId));
+    }
+
     @Test void selectionRequiresTheAssignmentTransaction() {
         pendingJob(1);
         assertThrows(IllegalTransactionStateException.class,
