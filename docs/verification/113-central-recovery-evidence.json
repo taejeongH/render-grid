@@ -1,0 +1,1351 @@
+{
+  "scope": "실제 프로세스·HTTP·PostgreSQL 검증, 성능 비교 아님",
+  "binaries": {
+    "serverJarSha256": "3e25bad509aa922d4346490895fb53cca9d9a5b1e548309eeec1d43a35e176f9",
+    "workerJarSha256": "a1814ec51c4c22c27facb3ee1a02666424af1aa643cae101bfc9fc6c481149c8"
+  },
+  "sources": [
+    {
+      "run": "issue113-runtime-d",
+      "toolSha256": "0c248d8eed34059b74b3d95fe58c32214b90c11f8b61e7fc4e8561f5c416df01",
+      "inputSha256": "3f0e43f9c8eecce3156d4af40e31b84be247458113fc9d9059fc6640daae2b7f",
+      "partial": true,
+      "unpassedTail": "AssertionError: "
+    },
+    {
+      "run": "issue113-runtime-f",
+      "toolSha256": "125f6dd5b7203685fd4732c4f2bc9077fc1e335bf05cb34fdc13bb12b8cfaa3f",
+      "inputSha256": "03275a130a697053d12487b78e85630cdc61b7271418e87de10b3cb2c5292ade",
+      "partial": true,
+      "unpassedTail": "IndexError: list index out of range"
+    },
+    {
+      "run": "issue113-runtime-g",
+      "toolSha256": "fddb4e3dd59b972982a90145ebdd806d76a99971f4607132f7240750cc569493",
+      "inputSha256": "6fda7728e8dee895ec648dbbaf7b53c9d9cec1574e9468e51a69d3e65dbcb2ff",
+      "partial": true,
+      "unpassedTail": "AssertionError: "
+    },
+    {
+      "run": "issue113-runtime-h",
+      "toolSha256": "3fd50a7cdaf27b1206abd7439b8e7db2faa3a51f275a84549f28a36794daeeb7",
+      "inputSha256": "2e57ac7e8696b026fb0a0f4c4339906bb13c5300c71df99e6014c804c956cda9",
+      "partial": false,
+      "unpassedTail": null
+    },
+    {
+      "run": "issue113-runtime-i",
+      "toolSha256": "84b63426e6c434da802dd6e27863f6902f47919ce5b4d2de5491cb519c34b7a7",
+      "inputSha256": "08b942ccd7ad339f45ddd8990c254c0d778e195a1e377e00601a128e3ea0b6bb",
+      "partial": false,
+      "unpassedTail": null
+    }
+  ],
+  "scenarioCount": 23,
+  "scenarios": [
+    {
+      "name": "assignment-before",
+      "jobId": 14,
+      "sameAttempt": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "f20e625a276cb5dee8a3a64f58617fc18d7a88a28466fc3c73ffe9e18e4a9f58",
+      "afterAttempts": [
+        {
+          "id": 18,
+          "worker_id": 16,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:33:38.510073+00:00",
+          "started_at": "2026-11-19T13:33:38.678754+00:00",
+          "finished_at": "2026-11-19T13:33:41.057869+00:00",
+          "lease_expires_at": "2026-11-19T13:34:38.395878+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:33:40.902764+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 14,
+          "current_attempt_id": 18,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "assignment-before-server-down": []
+      }
+    },
+    {
+      "name": "assignment-after",
+      "jobId": 15,
+      "sameAttempt": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "eeb638d07655fc586f95d275c35d47f6c9398bb4fadf256ef3da34650f87820c",
+      "afterAttempts": [
+        {
+          "id": 19,
+          "worker_id": 17,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:33:52.34726+00:00",
+          "started_at": "2026-11-19T13:33:52.477715+00:00",
+          "finished_at": "2026-11-19T13:33:54.813515+00:00",
+          "lease_expires_at": "2026-11-19T13:34:45.50683+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:33:54.644797+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 15,
+          "current_attempt_id": 19,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "assignment-after-fault": [
+          {
+            "id": 19,
+            "worker_id": 17,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:34:45.50683+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 15,
+            "current_attempt_id": 19,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ],
+        "assignment-after-server-down": [
+          {
+            "id": 19,
+            "worker_id": 17,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:34:45.50683+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 15,
+            "current_attempt_id": 19,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "received-before",
+      "jobId": 16,
+      "sameAttempt": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "8506c897cf108ff4f42844f539ffdade180dad2a2429de021d64c648b14d122d",
+      "afterAttempts": [
+        {
+          "id": 20,
+          "worker_id": 18,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:34:09.043505+00:00",
+          "started_at": "2026-11-19T13:34:09.197566+00:00",
+          "finished_at": "2026-11-19T13:34:11.470808+00:00",
+          "lease_expires_at": "2026-11-19T13:35:01.559516+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:34:11.328463+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 16,
+          "current_attempt_id": 20,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "received-before-fault": [
+          {
+            "id": 20,
+            "worker_id": 18,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:01.559516+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 16,
+            "current_attempt_id": 20,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ],
+        "received-before-server-down": [
+          {
+            "id": 20,
+            "worker_id": 18,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:01.559516+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 16,
+            "current_attempt_id": 20,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "received-after",
+      "jobId": 17,
+      "sameAttempt": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "8be0bf92b468b6986552e815bc6c68bfcc4ba91e279e12214e56d55494ccceba",
+      "afterAttempts": [
+        {
+          "id": 21,
+          "worker_id": 19,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:34:16.439574+00:00",
+          "started_at": "2026-11-19T13:34:23.004454+00:00",
+          "finished_at": "2026-11-19T13:34:25.375022+00:00",
+          "lease_expires_at": "2026-11-19T13:35:16.150402+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:34:25.215044+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 17,
+          "current_attempt_id": 21,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "received-after-fault": [
+          {
+            "id": 21,
+            "worker_id": 19,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:34:16.439574+00:00",
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:16.150402+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 17,
+            "current_attempt_id": 21,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ],
+        "received-after-server-down": [
+          {
+            "id": 21,
+            "worker_id": 19,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:34:16.439574+00:00",
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:16.150402+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 17,
+            "current_attempt_id": 21,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "new-id-does-not-inherit",
+      "jobId": 22,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "ba9d028131513c2dfd94c00112a7ab3ee04504243d4fa920a1a833b075ffc43f",
+      "afterAttempts": [
+        {
+          "id": 26,
+          "worker_id": 24,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:34:48.642866+00:00",
+          "started_at": "2026-11-19T13:34:48.792808+00:00",
+          "finished_at": "2026-11-19T13:34:50.960263+00:00",
+          "lease_expires_at": "2026-11-19T13:35:48.535252+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:34:50.838829+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 22,
+          "current_attempt_id": 26,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ]
+    },
+    {
+      "name": "worker-before-local",
+      "jobId": 18,
+      "naturalLeaseExpiry": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "94c0262bf8fffe47edf9193930b61db6dc19fb9ae5267003ba81882f80c0dc0e",
+      "afterAttempts": [
+        {
+          "id": 22,
+          "worker_id": 20,
+          "status": "EXPIRED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": null,
+          "started_at": null,
+          "finished_at": "2026-11-19T13:35:32.632033+00:00",
+          "lease_expires_at": "2026-11-19T13:35:29.833672+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": null,
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": false,
+          "task_id": 18,
+          "current_attempt_id": 27,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        },
+        {
+          "id": 27,
+          "worker_id": 26,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:35:44.092659+00:00",
+          "started_at": "2026-11-19T13:35:44.214686+00:00",
+          "finished_at": "2026-11-19T13:35:46.639359+00:00",
+          "lease_expires_at": "2026-11-19T13:36:45.046528+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:35:46.500536+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 18,
+          "current_attempt_id": 27,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "worker-before-local-fault": [
+          {
+            "id": 22,
+            "worker_id": 20,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:29.833672+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 18,
+            "current_attempt_id": 22,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "worker-after-local",
+      "jobId": 19,
+      "naturalLeaseExpiry": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "d7e5dd00633d0baabfdcb1939b3285d613b1623b42bf406f637363a1cb208fec",
+      "afterAttempts": [
+        {
+          "id": 23,
+          "worker_id": 21,
+          "status": "EXPIRED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": null,
+          "started_at": null,
+          "finished_at": "2026-11-19T13:35:37.66169+00:00",
+          "lease_expires_at": "2026-11-19T13:35:33.065958+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": null,
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": false,
+          "task_id": 19,
+          "current_attempt_id": 29,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        },
+        {
+          "id": 29,
+          "worker_id": 27,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:35:48.577369+00:00",
+          "started_at": "2026-11-19T13:35:48.817948+00:00",
+          "finished_at": "2026-11-19T13:35:51.059831+00:00",
+          "lease_expires_at": "2026-11-19T13:36:48.478975+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:35:50.955126+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 19,
+          "current_attempt_id": 29,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "worker-after-local-fault": [
+          {
+            "id": 23,
+            "worker_id": 21,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:33.065958+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 19,
+            "current_attempt_id": 23,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "worker-after-ack",
+      "jobId": 20,
+      "naturalLeaseExpiry": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "84c656edff0f52e1df9ef96a42d1b8c5bd5a233397577ce2a48e6df5ead17f0d",
+      "afterAttempts": [
+        {
+          "id": 24,
+          "worker_id": 22,
+          "status": "EXPIRED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:34:36.742848+00:00",
+          "started_at": null,
+          "finished_at": "2026-11-19T13:35:37.670873+00:00",
+          "lease_expires_at": "2026-11-19T13:35:36.64657+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": null,
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 20,
+          "current_attempt_id": 28,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        },
+        {
+          "id": 28,
+          "worker_id": 25,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:35:48.101099+00:00",
+          "started_at": "2026-11-19T13:35:48.252683+00:00",
+          "finished_at": "2026-11-19T13:35:50.514125+00:00",
+          "lease_expires_at": "2026-11-19T13:36:48.036093+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:35:50.391849+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 20,
+          "current_attempt_id": 28,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "worker-after-ack-fault": [
+          {
+            "id": 24,
+            "worker_id": 22,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:34:36.742848+00:00",
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:36.64657+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 20,
+            "current_attempt_id": 24,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "worker-rendering",
+      "jobId": 21,
+      "naturalLeaseExpiry": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "7ff66bcf85f2047f755aa9dfd15fc3def48e563add835cf59a9dc7f87dcbc5f2",
+      "afterAttempts": [
+        {
+          "id": 25,
+          "worker_id": 23,
+          "status": "EXPIRED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:34:40.17282+00:00",
+          "started_at": "2026-11-19T13:34:40.288405+00:00",
+          "finished_at": "2026-11-19T13:35:42.693703+00:00",
+          "lease_expires_at": "2026-11-19T13:35:40.091433+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:34:46.54893+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 21,
+          "current_attempt_id": 30,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        },
+        {
+          "id": 30,
+          "worker_id": 24,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:35:53.147621+00:00",
+          "started_at": "2026-11-19T13:35:53.266628+00:00",
+          "finished_at": "2026-11-19T13:36:07.174124+00:00",
+          "lease_expires_at": "2026-11-19T13:37:02.99828+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:36:07.065345+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 21,
+          "current_attempt_id": 30,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "worker-rendering-fault": [
+          {
+            "id": 25,
+            "worker_id": 23,
+            "status": "RUNNING",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:34:40.17282+00:00",
+            "started_at": "2026-11-19T13:34:40.288405+00:00",
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:35:40.091433+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 21,
+            "current_attempt_id": 25,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "cancel-before-assignment",
+      "jobId": 23,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "2175741215f0328b28e619141e279021a0f311800388c86d1bce31157f61140b",
+      "afterAttempts": []
+    },
+    {
+      "name": "cancel-after-assignment",
+      "jobId": 24,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "fafc8ac9eb904530aabfea2cca3177ce9b1101f60724d6c8742c23987cccea9b",
+      "afterAttempts": [
+        {
+          "id": 31,
+          "worker_id": 28,
+          "status": "CANCELLED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": null,
+          "started_at": null,
+          "finished_at": "2026-11-19T13:36:15.079534+00:00",
+          "lease_expires_at": "2026-11-19T13:37:14.891679+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": null,
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": false,
+          "task_id": 24,
+          "current_attempt_id": 31,
+          "task_round": 1,
+          "task_status": "CANCELLED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ]
+    },
+    {
+      "name": "manual-retry-race",
+      "jobId": 25,
+      "oldStartRejected": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "294f7e704c59449b9e93a90525d53b884530e65eb06b773b24a66fd16407da55",
+      "afterAttempts": [
+        {
+          "id": 32,
+          "worker_id": 28,
+          "status": "FAILED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:36:23.330353+00:00",
+          "started_at": null,
+          "finished_at": "2026-11-19T13:36:23.458602+00:00",
+          "lease_expires_at": "2026-11-19T13:37:23.24855+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:36:23.541375+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 25,
+          "current_attempt_id": 33,
+          "task_round": 2,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        },
+        {
+          "id": 33,
+          "worker_id": 28,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:36:23.798215+00:00",
+          "started_at": "2026-11-19T13:36:23.918984+00:00",
+          "finished_at": "2026-11-19T13:36:26.416405+00:00",
+          "lease_expires_at": "2026-11-19T13:37:23.69291+00:00",
+          "execution_round": 2,
+          "execution_stopped_at": "2026-11-19T13:36:26.32021+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 25,
+          "current_attempt_id": 33,
+          "task_round": 2,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ]
+    },
+    {
+      "name": "retention-pressure",
+      "jobId": 26,
+      "retainedRecords": 1,
+      "retainedBytes": 500,
+      "testOnlyPressureBytes": 1,
+      "preserved": true,
+      "sourceRun": "issue113-runtime-d",
+      "afterStateSha256": "2b3339186e26c6762bbb2a9ead5ec3ee72d97da49264458ec2f0575d2f398c35",
+      "afterAttempts": [
+        {
+          "id": 34,
+          "worker_id": 30,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:36:35.453099+00:00",
+          "started_at": "2026-11-19T13:36:35.576242+00:00",
+          "finished_at": "2026-11-19T13:36:37.681593+00:00",
+          "lease_expires_at": "2026-11-19T13:37:35.357351+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:36:37.568464+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 26,
+          "current_attempt_id": 34,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ]
+    },
+    {
+      "name": "received-response-loss",
+      "jobId": 31,
+      "sameAttempt": true,
+      "sourceRun": "issue113-runtime-f",
+      "afterStateSha256": "6c262bd79e18755c2a77290628fe41fd452c71d6a8e5b27a63886a69d8e32119",
+      "afterAttempts": [
+        {
+          "id": 41,
+          "worker_id": 35,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:43:30.291732+00:00",
+          "started_at": "2026-11-19T13:43:30.943291+00:00",
+          "finished_at": "2026-11-19T13:43:33.254762+00:00",
+          "lease_expires_at": "2026-11-19T13:44:30.177209+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:43:33.089917+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 31,
+          "current_attempt_id": 41,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "received-response-loss-fault": [
+          {
+            "id": 41,
+            "worker_id": 35,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:43:30.291732+00:00",
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:44:30.177209+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 31,
+            "current_attempt_id": 41,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "network-lease-late-result",
+      "jobId": 32,
+      "naturalLeaseExpiry": true,
+      "adoptedOriginalResult": true,
+      "staleStartRejected": true,
+      "slotProtectedUntilConfirmed": true,
+      "sourceRun": "issue113-runtime-f",
+      "afterStateSha256": "e4a0bc64af992cd3adef35c359fa9c47890df10a2351e65d20bc987e732fba1a",
+      "afterAttempts": [
+        {
+          "id": 42,
+          "worker_id": 35,
+          "status": "EXPIRED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:43:36.808577+00:00",
+          "started_at": "2026-11-19T13:43:36.943039+00:00",
+          "finished_at": "2026-11-19T13:44:50.205926+00:00",
+          "lease_expires_at": "2026-11-19T13:44:48.35881+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:45:27.950894+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 32,
+          "current_attempt_id": 43,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        },
+        {
+          "id": 43,
+          "worker_id": 36,
+          "status": "EXPIRED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:45:01.773064+00:00",
+          "started_at": "2026-11-19T13:45:01.911584+00:00",
+          "finished_at": "2026-11-19T13:45:28.251895+00:00",
+          "lease_expires_at": "2026-11-19T13:46:21.630854+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:45:32.036816+00:00",
+          "stop_requested_at": "2026-11-19T13:45:28.251895+00:00",
+          "stop_confirmed_at": "2026-11-19T13:45:32.036816+00:00",
+          "credential_bound": true,
+          "task_id": 32,
+          "current_attempt_id": 43,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 1,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "network-expired": [
+          {
+            "id": 42,
+            "worker_id": 35,
+            "status": "EXPIRED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:43:36.808577+00:00",
+            "started_at": "2026-11-19T13:43:36.943039+00:00",
+            "finished_at": "2026-11-19T13:44:50.205926+00:00",
+            "lease_expires_at": "2026-11-19T13:44:48.35881+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 32,
+            "current_attempt_id": 42,
+            "task_round": 1,
+            "task_status": "PENDING",
+            "retry_count": 1,
+            "retry_available_at": "2026-11-19T13:45:01.492926+00:00"
+          }
+        ],
+        "late-result-before-stop-confirmation": [
+          {
+            "id": 42,
+            "worker_id": 35,
+            "status": "EXPIRED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:43:36.808577+00:00",
+            "started_at": "2026-11-19T13:43:36.943039+00:00",
+            "finished_at": "2026-11-19T13:44:50.205926+00:00",
+            "lease_expires_at": "2026-11-19T13:44:48.35881+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": "2026-11-19T13:45:27.950894+00:00",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 32,
+            "current_attempt_id": 43,
+            "task_round": 1,
+            "task_status": "COMPLETED",
+            "retry_count": 1,
+            "retry_available_at": null
+          },
+          {
+            "id": 43,
+            "worker_id": 36,
+            "status": "EXPIRED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:45:01.773064+00:00",
+            "started_at": "2026-11-19T13:45:01.911584+00:00",
+            "finished_at": "2026-11-19T13:45:28.251895+00:00",
+            "lease_expires_at": "2026-11-19T13:46:21.630854+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": "2026-11-19T13:45:28.251895+00:00",
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 32,
+            "current_attempt_id": 43,
+            "task_round": 1,
+            "task_status": "COMPLETED",
+            "retry_count": 1,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "pull-to-central",
+      "jobId": 34,
+      "originalPullStartPreserved": true,
+      "sourceRun": "issue113-runtime-g",
+      "afterStateSha256": "5f1fd8fdf5a59f602aea75363bf4800995180fb9e1377f69ef2f546a503f34a2",
+      "afterAttempts": [
+        {
+          "id": 44,
+          "worker_id": 38,
+          "status": "COMPLETED",
+          "delivery_mode": "PULL",
+          "received_at": null,
+          "started_at": "2026-11-19T13:47:50.610651+00:00",
+          "finished_at": "2026-11-19T13:48:01.16966+00:00",
+          "lease_expires_at": "2026-11-19T13:48:58.952504+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:47:59.035343+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 34,
+          "current_attempt_id": 44,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "pull-before-transition": [
+          {
+            "id": 44,
+            "worker_id": 38,
+            "status": "RUNNING",
+            "delivery_mode": "PULL",
+            "received_at": null,
+            "started_at": "2026-11-19T13:47:50.610651+00:00",
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:48:50.444752+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 34,
+            "current_attempt_id": 44,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "central-to-pull",
+      "jobId": 35,
+      "receiptRequired": true,
+      "existingDeliveryRecovered": true,
+      "sourceRun": "issue113-runtime-g",
+      "afterStateSha256": "bb2e3fcc7ec50b6ce0c41ce0fe92a88aa51e8f509569e3bddc2c443a25e0ca29",
+      "afterAttempts": [
+        {
+          "id": 45,
+          "worker_id": 39,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:48:10.953684+00:00",
+          "started_at": "2026-11-19T13:48:11.12789+00:00",
+          "finished_at": "2026-11-19T13:48:13.407167+00:00",
+          "lease_expires_at": "2026-11-19T13:49:04.394301+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:48:13.244531+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 35,
+          "current_attempt_id": 45,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "central-before-rollback": [
+          {
+            "id": 45,
+            "worker_id": 39,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:49:04.394301+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 35,
+            "current_attempt_id": 45,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ],
+        "central-after-rollback": [
+          {
+            "id": 45,
+            "worker_id": 39,
+            "status": "COMPLETED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": "2026-11-19T13:48:10.953684+00:00",
+            "started_at": "2026-11-19T13:48:11.12789+00:00",
+            "finished_at": "2026-11-19T13:48:13.407167+00:00",
+            "lease_expires_at": "2026-11-19T13:49:04.394301+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": "2026-11-19T13:48:13.244531+00:00",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": true,
+            "task_id": 35,
+            "current_attempt_id": 45,
+            "task_round": 1,
+            "task_status": "COMPLETED",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "rollback-new-pull",
+      "jobId": 36,
+      "sourceRun": "issue113-runtime-g",
+      "afterStateSha256": "6d968af095390e79d25efd24cd4bfd23dc9393e0614f2eb925e9990f1d641554",
+      "afterAttempts": [
+        {
+          "id": 46,
+          "worker_id": 40,
+          "status": "COMPLETED",
+          "delivery_mode": "PULL",
+          "received_at": null,
+          "started_at": "2026-11-19T13:48:18.866838+00:00",
+          "finished_at": "2026-11-19T13:48:21.125844+00:00",
+          "lease_expires_at": "2026-11-19T13:49:18.698023+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:48:21.000078+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 36,
+          "current_attempt_id": 46,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ]
+    },
+    {
+      "name": "connection-lifecycle",
+      "jobId": null,
+      "cycles": 100,
+      "actualTimeouts": 3,
+      "timeoutSeconds": 30,
+      "before": {
+        "waiting": 0,
+        "deferred": 0,
+        "deferredHelpers": 0,
+        "heapBytes": 38409728
+      },
+      "after": {
+        "waiting": 0,
+        "deferred": 0,
+        "deferredHelpers": 1,
+        "heapBytes": 38839000
+      },
+      "socketsBefore": {
+        "Bound": 10,
+        "Established": 10,
+        "Listen": 1
+      },
+      "socketsAfter": {
+        "Bound": 10,
+        "Established": 10,
+        "Listen": 1
+      },
+      "sourceRun": "issue113-runtime-h",
+      "afterStateSha256": "2787c5ea1d4998d9031aebaeeb1e8cbd3b7cc4e6fe3105d28909ffecca53a4c9"
+    },
+    {
+      "name": "worker-reconnections",
+      "jobId": null,
+      "workerId": 49,
+      "connectionFailures": 6,
+      "selectorThreadsBefore": 2,
+      "selectorThreadsAfter": 2,
+      "sameProcess": true,
+      "sourceRun": "issue113-runtime-h",
+      "afterStateSha256": "bd047b939016c056b01576ca44c2b819115c1d198efe2d44325290f9e2783c0c"
+    },
+    {
+      "name": "completed-frame-preserved",
+      "jobId": 37,
+      "originalOutputPreserved": true,
+      "sourceRun": "issue113-runtime-h",
+      "afterStateSha256": "2ccfd97c0106b88786fede5f30e0463e26434d387414262be61a381f9a216e78",
+      "afterAttempts": [
+        {
+          "id": 47,
+          "worker_id": 50,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:51:50.729121+00:00",
+          "started_at": "2026-11-19T13:51:50.874566+00:00",
+          "finished_at": "2026-11-19T13:52:08.144502+00:00",
+          "lease_expires_at": "2026-11-19T13:52:59.913986+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:52:07.971791+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 37,
+          "current_attempt_id": 47,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        },
+        {
+          "id": 48,
+          "worker_id": 50,
+          "status": "CANCELLED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:52:08.297446+00:00",
+          "started_at": "2026-11-19T13:52:08.400732+00:00",
+          "finished_at": "2026-11-19T13:52:10.235158+00:00",
+          "lease_expires_at": "2026-11-19T13:53:09.959318+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:52:10.138059+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 38,
+          "current_attempt_id": 48,
+          "task_round": 1,
+          "task_status": "CANCELLED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ]
+    },
+    {
+      "name": "stale-round-result",
+      "jobId": null,
+      "sourceAttemptId": 32,
+      "resultDisposition": "ROUND_CHANGED",
+      "metadataOnly": true,
+      "currentOutputPreserved": true,
+      "sourceRun": "issue113-runtime-h",
+      "afterStateSha256": "f4185f7809208085cb743d904eaeb6bbd8ca61865717e0d356e234509f7656c8"
+    },
+    {
+      "name": "unreceived-empty-heartbeat",
+      "jobId": 38,
+      "reportedSlots": 1,
+      "reportedActiveAttempts": 0,
+      "serverSlots": 0,
+      "leaseNotExtended": true,
+      "sameAttempt": true,
+      "sourceRun": "issue113-runtime-i",
+      "afterStateSha256": "ef2a4d302bdbd36fe92e8ec2791f27a7afaabbbd380df311407e7fec385504cb",
+      "afterAttempts": [
+        {
+          "id": 49,
+          "worker_id": 51,
+          "status": "COMPLETED",
+          "delivery_mode": "CENTRAL_LONG_POLL",
+          "received_at": "2026-11-19T13:55:39.942423+00:00",
+          "started_at": "2026-11-19T13:55:40.083168+00:00",
+          "finished_at": "2026-11-19T13:55:42.306945+00:00",
+          "lease_expires_at": "2026-11-19T13:56:29.69305+00:00",
+          "execution_round": 1,
+          "execution_stopped_at": "2026-11-19T13:55:42.18557+00:00",
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "credential_bound": true,
+          "task_id": 39,
+          "current_attempt_id": 49,
+          "task_round": 1,
+          "task_status": "COMPLETED",
+          "retry_count": 0,
+          "retry_available_at": null
+        }
+      ],
+      "faultStates": {
+        "unreceived-empty-heartbeat-fault": [
+          {
+            "id": 49,
+            "worker_id": 51,
+            "status": "ASSIGNED",
+            "delivery_mode": "CENTRAL_LONG_POLL",
+            "received_at": null,
+            "started_at": null,
+            "finished_at": null,
+            "lease_expires_at": "2026-11-19T13:56:29.69305+00:00",
+            "execution_round": 1,
+            "execution_stopped_at": null,
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "credential_bound": false,
+            "task_id": 39,
+            "current_attempt_id": 49,
+            "task_round": 1,
+            "task_status": "RUNNING",
+            "retry_count": 0,
+            "retry_available_at": null
+          }
+        ]
+      }
+    }
+  ],
+  "observedBlenderPids": {
+    "18": [
+      33376
+    ],
+    "19": [
+      25144
+    ],
+    "20": [
+      6136
+    ],
+    "21": [
+      15444
+    ],
+    "25": [
+      32920
+    ],
+    "26": [
+      33000
+    ],
+    "27": [
+      33092
+    ],
+    "28": [
+      32928
+    ],
+    "29": [
+      32868
+    ],
+    "30": [
+      12692
+    ],
+    "33": [
+      32040
+    ],
+    "34": [
+      32188
+    ],
+    "35": [
+      27316
+    ],
+    "36": [
+      32280
+    ],
+    "37": [
+      31480
+    ],
+    "41": [
+      27200
+    ],
+    "42": [
+      33384
+    ],
+    "43": [
+      30608
+    ],
+    "44": [
+      27344
+    ],
+    "45": [
+      33396
+    ],
+    "46": [
+      25892
+    ],
+    "47": [
+      33772
+    ],
+    "48": [
+      21992
+    ],
+    "49": [
+      30464
+    ]
+  },
+  "finalOutputAudit": {
+    "filesChecked": 22,
+    "sizesMatched": true,
+    "pngSignaturesMatched": true,
+    "persistedHashesChecked": 3,
+    "persistedHashesMatched": true
+  }
+}
