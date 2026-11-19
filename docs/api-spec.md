@@ -661,3 +661,50 @@ claim 응답에 `recoverySecret`, `inputFingerprint`, `executionRound`가 추가
 Worker는 로컬 실행 단계와 PID·시작 시각으로 실제 종료를 먼저 확인한 뒤, 위 전용 종료 보고의 Task/Attempt 식별 및 정확한 오류 코드·상태를 검증해야 별도 보류로 전환한다. 보류 기록은 파일을 보존하고 용량 압력에 포함하지만 그 기록만으로 새 claim을 막지는 않는다. 일반 404, 인증 실패, timeout·연결 실패·5xx, 실제 종료 미확인은 이 처분이 아니다. 응답 유실은 동일 종료 보고로 멱등 확인하며 대상 삭제 전에는 최초 종료 보고 시각을 유지한다.
 
 Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `executionStoppedAt`이 추가된다. 복구 비밀값과 해시는 공개하지 않는다. 완료 Job도 실제 중단 미확인이 남으면 DELETE는 409 `JOB_EXECUTION_STOP_PENDING`과 한국어 사유를 반환한다. 확인 후에는 기존 삭제 계약을 따른다.
+
+
+## 7. TEST Long Polling 수신 연결 (#110)
+
+기본값은 비활성이다. `rendergrid.worker.test-long-poll-enabled=true`인 검증 서버에서만 사용한다. 기존 claim 및 FIFO 배정과 Worker의 기본 Pull 실행은 유지한다. 이 단계는 전달 연결만 지원하며 중앙 배정(#111), 동일 Attempt 영속 재전달·received·비밀값 바인딩·실제 렌더 실행 연결(#112)은 아직 지원하지 않는다.
+
+### 수신 대기
+
+`POST /api/v1/internal/tasks/receive`
+
+- 공통 내부 Bearer 인증과 양수 `X-Worker-Id` 헤더가 필요하다.
+- 본문: `{"requestId":"12345678-1234-1234-1234-123456789abc"}`. 표준 UUID 문자열을 사용한다. 숫자·축약 UUID·누락은 400이다.
+- 등록 전 Worker 존재, Heartbeat 신선도, 가용 슬롯 1, 현재 활성 Attempt와 미확인 중단 없음 여부를 짧은 읽기 트랜잭션으로 확인한다.
+- Worker당 대기 요청 하나만 허용한다. 같은 requestId도 이미 열려 있다면 409다. 기존 요청을 교체하지 않는다.
+- 서버 대기는 초기 30초이며 `rendergrid.worker.receive-timeout`으로 1ms~5분 범위에서 검증용 변경이 가능하다. Worker 클라이언트는 해당 요청에 35초 응답 제한을 사용한다. 서버 대기를 변경하면 클라이언트 제한보다 충분히 짧게 유지해야 한다.
+- 정상 대기 만료: 204, 본문 없음. Worker는 실패 Backoff 없이 다음 receive를 호출할 수 있다.
+- 내부 TEST 전달 성공: 200. `taskId`, `attemptId`, `leaseExpiresAt`, `projectId`, `blendFile`, `sceneName`, `frameNumber`, `renderEngine`, `device`, `inputFingerprint`, `executionRound`를 반환하며 **recoverySecret은 포함하지 않는다**.
+- 현재 입력 공급은 서버 내부 `TaskReceiveService.deliver(workerId, requestId, response)` TEST 호출이다. 외부 작업 게시 API는 없다. 등록 전·종료 후·다른 세대 전달은 false이며 큐잉·재전달 성공을 뜻하지 않는다. 이 메서드는 DB 배정을 만들거나 소유권을 검증하지 않으며 호출자는 검증된 TEST 데이터만 전달한다.
+- 이 응답은 기존 AssignedTask에 바로 넣어 렌더를 시작할 수 없다. WorkerTaskReceiver는 별도 ReceivedTask를 반환한다. 기존 claim의 복구 비밀값 발급 계약은 바뀌지 않는다.
+
+### 수신 대기 해제
+
+`DELETE /api/v1/internal/tasks/receive/{requestId}`
+
+공통 Bearer 인증과 `X-Worker-Id`, 표준 UUID가 필요하다. 해당 Worker의 정확한 요청 세대만 종료하고 204를 반환한다. `X-Receive-Disposition: CANCELLED`는 이번 호출이 일치한 요청을 종료했다는 뜻이다. 일치한 등록이 없거나 이미 다른 종료 처리가 이겼다면 `NOT_FOUND`다. 이전·이미 종료된 UUID 또는 다른 Worker의 요청은 현재 등록을 제거하지 않는다. 배정 취소·Attempt 종료·파일 정리 권한은 아니다.
+
+POST는 준비 상태 조회 전에 자기 세대를 등록한다. 조회 중 DELETE가 CANCELLED를 확정하면 그 POST는 조회 재개 후에도 다시 등록되지 않는다. 준비 조회 성공 전에는 deliver를 허용하지 않으며 조회 실패도 자기 등록만 제거한다. timeout과 deliver는 같은 등록을 한 번만 제거하고 응답을 확정한다. 이전 완료 콜백은 새 세대에 영향을 주지 않는다.
+
+NOT_FOUND는 아직 서버 수신 메서드에 진입하지 않은 POST까지 취소했다고 보장하지 않는다. 서버는 미등록 UUID의 취소 이력을 무기한 보관하지 않는다. Worker는 직전 해제 UUID 하나를 기억한다. 이후 DUPLICATE일 때 그 UUID를 다시 DELETE하여 CANCELLED를 실제 확인한 경우에만 receive 호출당 한 번 재연결한다. NOT_FOUND, 다른 원인의 409, 재차 DUPLICATE는 자동 반복하지 않고 호출자에게 반환한다. 다른 요청 UUID는 강제 종료하지 않는다.
+
+연결 종료는 즉시 관측되지 않을 수 있다. 클라이언트는 이전 UUID 해제를 시도하고 오류 콜백 또는 서버 대기 만료가 정리를 보완한다. 응답 쓰기 성공은 영속 수신 확인이 아니다. 클라이언트 종료는 활성 HTTP 요청과 Backoff를 중단하고 대기 UUID 해제를 시도한다. 해제 실패는 로그에 남기며 서버 timeout을 기다린다.
+
+### 응답과 재연결
+
+| 상태/코드 | 의미 및 클라이언트 처리 |
+|---|---|
+| 400 INVALID_REQUEST | 본문·헤더 형식 오류. 자동 반복하지 않음 |
+| 401 INTERNAL_API_UNAUTHORIZED | 기존 인증 실패. 자동 반복하지 않음 |
+| 404 WORKER_NOT_FOUND | 등록 Worker가 없음. 기존 등록/복구 절차에서 처리 |
+| 409 TASK_RECEIVE_DISABLED | TEST 경로 비활성. 기본 Pull을 자동 전환하지 않음 |
+| 409 TASK_RECEIVE_DUPLICATE | 이미 열린 요청. 로컬 연결 상태를 정리하며 무한 반복하지 않음 |
+| 409 TASK_RECEIVE_NOT_READY | 슬롯·신선도·활성 실행·미확인 중단 때문에 신규 대기 불가 |
+| 503 TASK_RECEIVE_CLOSED | 서버 종료 중 신규 등록 거부 |
+
+WorkerTaskReceiver는 연결 오류·408·429·5xx에 Exponential Backoff와 Full Jitter를 적용한다. 기본 base 500ms, max 30초이며 생성자 인자로 조정할 수 있는 검증용 초기값이다. 숫자 초 또는 HTTP 날짜 Retry-After를 최소 대기 시간으로 적용한다. 200/204 후 새 호출은 실패 횟수 0에서 시작한다. 이전 요청 해제가 실패하면 그 UUID를 보존하고 해제 전 새 receive를 발행하지 않는다.
+
+수신 대기와 재접속은 Heartbeat를 호출하거나 차단하지 않는다. 렌더 실행 루프는 이번 단계에서 기존 Pull을 유지한다. 서버·Worker 기본 설정, Lease 갱신, 취소, 재시도 예산은 변경하지 않는다.
