@@ -5,6 +5,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import jakarta.persistence.LockModeType;
 import java.util.Optional;
 import java.util.List;
+import java.util.Collection;
 import java.time.Instant;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Lock;
@@ -12,6 +13,24 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkerRepository extends JpaRepository<Worker, Long> {
+    interface ReadyWorker {
+        long getWorkerId();
+        Instant getIdleSince();
+    }
+
+    @Query("""
+            select worker.id as workerId, worker.idleSince as idleSince
+            from Worker worker
+            where worker.id in :workerIds
+                and worker.status = io.rendergrid.server.domain.worker.entity.WorkerStatus.IDLE
+                and worker.availableSlots = 1
+                and worker.lastHeartbeatAt > :cutoff
+                and worker.idleSince is not null
+            order by case when worker.cpuCores is null then 1 else 0 end,
+                worker.cpuCores desc, worker.idleSince, worker.id
+            """)
+    List<ReadyWorker> findReadyWorkers(@Param("workerIds") Collection<Long> workerIds, @Param("cutoff") Instant cutoff);
+
     @Query("""
             select worker.id
             from Worker worker

@@ -1,6 +1,9 @@
 package io.rendergrid.server.domain.task.service;
 
 import io.rendergrid.server.common.config.WorkerProperties;
+import io.rendergrid.server.common.config.SchedulingProperties;
+import io.rendergrid.server.common.config.SchedulingProperties.Mode;
+import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
@@ -22,6 +25,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,11 +39,14 @@ public class TaskAssignmentService {
     private final WorkerProperties workerProperties;
     private final Clock clock;
     private final TaskSelectionService taskSelectionService;
+    private final SchedulingProperties schedulingProperties;
+    private final TaskReceiveService taskReceiveService;
 
     public TaskAssignmentService(JobRepository jobRepository, TaskRepository taskRepository,
                                  TaskAttemptRepository taskAttemptRepository, WorkerRepository workerRepository,
                                  JobService jobService, WorkerProperties workerProperties, Clock clock,
-                                 TaskSelectionService taskSelectionService) {
+                                 TaskSelectionService taskSelectionService, SchedulingProperties schedulingProperties,
+                                 TaskReceiveService taskReceiveService) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
@@ -48,6 +55,8 @@ public class TaskAssignmentService {
         this.workerProperties = workerProperties;
         this.clock = clock;
         this.taskSelectionService = taskSelectionService;
+        this.schedulingProperties = schedulingProperties;
+        this.taskReceiveService = taskReceiveService;
     }
 
     /**
@@ -58,6 +67,7 @@ public class TaskAssignmentService {
      */
     @Transactional
     public Optional<ClaimTaskResponse> claim(long workerId) {
+        requireMode(Mode.PULL);
         Optional<TaskSelectionService.SelectedTask> selectedTask = taskSelectionService.selectForAssignment();
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
@@ -67,6 +77,44 @@ public class TaskAssignmentService {
             return Optional.empty();
         }
         return Optional.of(assign(selectedTask.get(), worker, workerId, clock.instant()));
+    }
+
+    public record AssignedDelivery(long workerId, UUID requestId, ReceiveTaskResponse response) {}
+
+    /**
+     * FIFO Task의 Job Lock을 먼저 확보한 뒤 현재 수신 준비된 Worker 중 Fastest를 선택한다.
+     * DB 후보와 요청 세대는 Worker Lock 아래 다시 검사하고 연결이 확정 전에 사라지면 롤백한다.
+     * 커밋 이후 전달은 호출자가 수행한다. 응답 전송 중에는 DB Lock을 유지하지 않는다.
+     */
+    @Transactional
+    public Optional<AssignedDelivery> assignNext() {
+        requireMode(Mode.CENTRAL_LONG_POLL);
+        var selectedTask = taskSelectionService.selectForAssignment();
+        if (selectedTask.isEmpty()) return Optional.empty();
+        var targets = taskReceiveService.readyRequests();
+        if (targets.isEmpty()) return Optional.empty();
+        for (var candidate : workerRepository.findReadyWorkers(targets.keySet(), clock.instant().minus(workerProperties.offlineThreshold()))) {
+            long workerId = candidate.getWorkerId();
+            Worker worker = workerRepository.findByIdForUpdate(workerId).orElse(null);
+            UUID requestId = targets.get(workerId);
+            if (worker == null || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
+                    || !candidate.getIdleSince().equals(worker.getIdleSince())
+                    || !taskReceiveService.isReady(workerId, requestId)
+                    || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()
+                    || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty()) continue;
+            ClaimTaskResponse response = assign(selectedTask.get(), worker, workerId, clock.instant());
+            if (!taskReceiveService.isReady(workerId, requestId)) {
+                throw new BusinessException(TaskErrorCode.TASK_RECEIVE_NOT_READY);
+            }
+            return Optional.of(new AssignedDelivery(workerId, requestId, ReceiveTaskResponse.from(response)));
+        }
+        return Optional.empty();
+    }
+
+    private void requireMode(Mode expected) {
+        if (schedulingProperties.assignmentMode() != expected) {
+            throw new BusinessException(TaskErrorCode.TASK_ASSIGNMENT_MODE_MISMATCH);
+        }
     }
 
     /**

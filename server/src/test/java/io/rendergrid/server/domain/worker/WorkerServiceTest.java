@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.worker;
 
+import org.springframework.context.ApplicationEventPublisher;
 import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.*;
@@ -25,7 +26,7 @@ class WorkerServiceTest {
     TaskAttemptRepository taskAttemptRepository = mock(TaskAttemptRepository.class);
     JobRepository jobRepository = mock(JobRepository.class);
     WorkerService workerService = new WorkerService(workerRepository, taskRepository, taskAttemptRepository,
-            jobRepository, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC));
+            jobRepository, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC), mock(ApplicationEventPublisher.class));
     Worker worker;
     Task task;
     TaskAttempt attempt;

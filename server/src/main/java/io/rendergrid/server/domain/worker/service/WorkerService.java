@@ -15,6 +15,8 @@ import io.rendergrid.server.domain.worker.entity.Worker;
 import io.rendergrid.server.domain.worker.entity.WorkerStatus;
 import io.rendergrid.server.domain.worker.exception.WorkerErrorCode;
 import io.rendergrid.server.domain.worker.repository.WorkerRepository;
+import io.rendergrid.server.domain.task.service.SchedulingRequested;
+import org.springframework.context.ApplicationEventPublisher;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.*;
@@ -31,16 +33,18 @@ public class WorkerService {
     private final JobRepository jobRepository;
     private final WorkerProperties workerProperties;
     private final Clock clock;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public WorkerService(WorkerRepository workerRepository, TaskRepository taskRepository,
                          TaskAttemptRepository taskAttemptRepository, JobRepository jobRepository,
-                         WorkerProperties workerProperties, Clock clock) {
+                         WorkerProperties workerProperties, Clock clock, ApplicationEventPublisher applicationEventPublisher) {
         this.workerRepository = workerRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
         this.jobRepository = jobRepository;
         this.workerProperties = workerProperties;
         this.clock = clock;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -73,6 +77,7 @@ public class WorkerService {
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
         Instant now = clock.instant();
+        boolean wasReady = worker.canClaim(now, workerProperties.offlineThreshold()) && worker.getIdleSince() != null;
         List<HeartbeatResponse.RenewedLease> renewed = new ArrayList<>();
         List<Long> rejected = new ArrayList<>();
         List<Long> cancelled = new ArrayList<>();
@@ -109,6 +114,9 @@ public class WorkerService {
         boolean hasCurrentAttempt = !currentAttempts.isEmpty() || !request.activeAttemptIds().isEmpty()
                 || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty();
         worker.recordHeartbeat(request.availableSlots(), request.cpuUsagePercent(), request.memoryAvailableBytes(), hasCurrentAttempt, now);
+        if (!wasReady && worker.canClaim(now, workerProperties.offlineThreshold())) {
+            applicationEventPublisher.publishEvent(new SchedulingRequested());
+        }
         return new HeartbeatResponse(renewed, rejected, cancelled);
     }
 

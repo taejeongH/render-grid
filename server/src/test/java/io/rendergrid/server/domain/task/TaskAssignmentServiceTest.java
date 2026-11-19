@@ -1,6 +1,9 @@
 package io.rendergrid.server.domain.task;
 
 import io.rendergrid.server.common.config.WorkerProperties;
+import io.rendergrid.server.common.config.SchedulingProperties;
+import io.rendergrid.server.common.config.SchedulingProperties.Mode;
+import io.rendergrid.server.domain.task.service.TaskReceiveService;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
@@ -32,7 +35,7 @@ class TaskAssignmentServiceTest {
     JobService jobService = mock(JobService.class);
     TaskSelectionService taskSelectionService = mock(TaskSelectionService.class);
     TaskAssignmentService taskAssignmentService = new TaskAssignmentService(jobRepository, taskRepository, taskAttemptRepository,
-            workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC), taskSelectionService);
+            workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC), taskSelectionService, new SchedulingProperties(Mode.PULL, Duration.ofSeconds(1), 64), mock(TaskReceiveService.class));
 
     @Test void missingTaskStillChecksWorkerAfterSelection() {
         when(taskSelectionService.selectForAssignment()).thenReturn(Optional.empty());
