@@ -78,6 +78,8 @@ public class CentralTaskScheduler implements DisposableBean {
             requested.set(false);
             int assigned = 0;
             while (!closed && assigned < schedulingProperties.assignmentBatchSize()) {
+                // 수신자가 없으면 트랜잭션 프록시 진입과 DB 연결 확보도 생략한다.
+                if (taskReceiveService.readyRequests().isEmpty()) break;
                 var assignment = taskAssignmentService.assignNext();
                 if (assignment.isEmpty()) break;
                 var delivery = assignment.get();

@@ -142,4 +142,4 @@ V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬
 - 인덱스는 실제 조회 쿼리와 실행 계획을 확인하면서 추가한다.
 
 
-V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 추정해 채우지 않으며 다음 유효한 슬롯 1 Heartbeat에서 초기화한다. 반복 보고는 유지하고 점유·슬롯 0·OFFLINE은 해제한다. TaskAttempt의 received_at/delivery_mode는 이번 #111에서 추가하지 않는다. 중앙 TEST 배정의 정렬과 상태 확인 책임은 아키텍처 문서를 따른다.
+V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 추정해 채우지 않으며 다음 유효한 슬롯 1 Heartbeat에서 초기화한다. 신선한 반복 보고는 유지하고 점유·슬롯 0·OFFLINE은 해제한다. 마지막 Heartbeat가 Worker 무응답 임계값에 도달한 경우에는 OFFLINE 감지 전이라도 새 슬롯 1 보고 시 수신 시각으로 다시 시작한다. TaskAttempt의 received_at/delivery_mode는 이번 #111에서 추가하지 않는다. 중앙 TEST 배정의 정렬과 상태 확인 책임은 아키텍처 문서를 따른다.

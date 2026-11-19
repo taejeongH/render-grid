@@ -89,6 +89,8 @@ public class TaskAssignmentService {
     @Transactional
     public Optional<AssignedDelivery> assignNext() {
         requireMode(Mode.CENTRAL_LONG_POLL);
+        // 메모리상의 빈 수신자 확인일 뿐이다. 실제 후보는 Job Lock 이후 다시 수집한다.
+        if (taskReceiveService.readyRequests().isEmpty()) return Optional.empty();
         var selectedTask = taskSelectionService.selectForAssignment();
         if (selectedTask.isEmpty()) return Optional.empty();
         var targets = taskReceiveService.readyRequests();

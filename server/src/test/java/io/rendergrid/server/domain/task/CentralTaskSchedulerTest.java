@@ -11,12 +11,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,6 +28,33 @@ class CentralTaskSchedulerTest {
     private final TaskAssignmentService taskAssignmentService = mock(TaskAssignmentService.class);
     private final TaskReceiveService taskReceiveService = mock(TaskReceiveService.class);
     private final SchedulingProperties properties = new SchedulingProperties(Mode.CENTRAL_LONG_POLL, Duration.ofSeconds(1), 64);
+
+    @BeforeEach void readyReceiver() {
+        when(taskReceiveService.readyRequests()).thenReturn(Map.of(1L, UUID.randomUUID()));
+    }
+
+    @Test void noReceiverDoesNotEnterAssignmentTransaction() throws Exception {
+        when(taskReceiveService.readyRequests()).thenReturn(Map.of());
+        var scheduler = new CentralTaskScheduler(taskAssignmentService, taskReceiveService, properties, true);
+        try { scheduler.requestExecution(); awaitIdle(scheduler); verifyNoInteractions(taskAssignmentService); }
+        finally { scheduler.destroy(); }
+    }
+
+    @Test void readinessEventDuringEmptyPrecheckStillGetsAnotherTurn() throws Exception {
+        CountDownLatch checking = new CountDownLatch(1), resume = new CountDownLatch(1);
+        when(taskReceiveService.readyRequests()).thenAnswer(call -> {
+            checking.countDown(); assertTrue(resume.await(3, TimeUnit.SECONDS)); return Map.of();
+        }).thenReturn(Map.of(1L, UUID.randomUUID()));
+        var scheduler = new CentralTaskScheduler(taskAssignmentService, taskReceiveService, properties, true);
+        try {
+            scheduler.requestExecution();
+            assertTrue(checking.await(3, TimeUnit.SECONDS));
+            scheduler.requestExecution();
+            resume.countDown();
+            verify(taskAssignmentService, timeout(3000)).assignNext();
+            awaitIdle(scheduler);
+        } finally { resume.countDown(); scheduler.destroy(); }
+    }
 
     @Test void batchLimitSchedulesContinuationWithoutAnotherEvent() throws Exception {
         AtomicInteger calls = new AtomicInteger();

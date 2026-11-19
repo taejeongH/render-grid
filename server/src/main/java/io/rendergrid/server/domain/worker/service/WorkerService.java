@@ -113,7 +113,8 @@ public class WorkerService {
         }
         boolean hasCurrentAttempt = !currentAttempts.isEmpty() || !request.activeAttemptIds().isEmpty()
                 || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty();
-        worker.recordHeartbeat(request.availableSlots(), request.cpuUsagePercent(), request.memoryAvailableBytes(), hasCurrentAttempt, now);
+        worker.recordHeartbeat(request.availableSlots(), request.cpuUsagePercent(), request.memoryAvailableBytes(),
+                hasCurrentAttempt, now, workerProperties.offlineThreshold());
         if (!wasReady && worker.canClaim(now, workerProperties.offlineThreshold())) {
             applicationEventPublisher.publishEvent(new SchedulingRequested());
         }

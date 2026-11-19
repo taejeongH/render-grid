@@ -31,7 +31,7 @@ class TaskReceiveEligibilityServiceTest {
         for (int scenario = 0; scenario < 4; scenario++) {
             Worker worker = new Worker("worker", WorkerStatus.IDLE, 1, null, null, now);
             if (scenario != 0) worker.recordHeartbeat(scenario == 3 ? 0 : 1, null, null, false,
-                    scenario == 2 ? now.minusSeconds(60) : now);
+                    scenario == 2 ? now.minusSeconds(60) : now, Duration.ofSeconds(60));
             when(workerRepository.findById(1L)).thenReturn(Optional.of(worker));
             if (scenario == 1) assertDoesNotThrow(() -> service.requireReady(1));
             else assertThrows(BusinessException.class, () -> service.requireReady(1));
@@ -40,7 +40,7 @@ class TaskReceiveEligibilityServiceTest {
 
     @Test void activeOrUnconfirmedAttemptBlocksReportedIdleSlot() {
         Worker worker = new Worker("worker", WorkerStatus.IDLE, 1, null, null, now);
-        worker.recordHeartbeat(1, null, null, false, now);
+        worker.recordHeartbeat(1, null, null, false, now, Duration.ofSeconds(60));
         when(workerRepository.findById(1L)).thenReturn(Optional.of(worker));
         when(taskAttemptRepository.findCurrentActiveByWorkerId(1L)).thenReturn(List.of(mock(TaskAttempt.class)));
         assertThrows(BusinessException.class, () -> service.requireReady(1));

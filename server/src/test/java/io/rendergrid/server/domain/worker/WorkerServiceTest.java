@@ -171,7 +171,7 @@ class WorkerServiceTest {
         assertThrows(IllegalArgumentException.class, () -> new WorkerProperties("token", Duration.ofSeconds(60),
                 Duration.ofSeconds(60), Duration.ofSeconds(5), 0));
         assertFalse(worker.canClaim(NOW, Duration.ofSeconds(60)));
-        worker.recordHeartbeat(1, null, null, false, NOW.minusSeconds(60));
+        worker.recordHeartbeat(1, null, null, false, NOW.minusSeconds(60), Duration.ofSeconds(60));
         assertTrue(worker.canClaim(NOW.minusNanos(1), Duration.ofSeconds(60)));
         assertFalse(worker.canClaim(NOW, Duration.ofSeconds(60)));
     }

@@ -97,10 +97,11 @@ public class Worker {
      * 미인정 실행을 포함해 실행이 남았으면 슬롯을 닫아 신규 할당을 차단한다.
      */
     public void recordHeartbeat(int availableSlots, Double cpuUsagePercent, Long memoryAvailableBytes,
-                                boolean hasCurrentAttempt, Instant now) {
-        boolean wasAvailable = status == WorkerStatus.IDLE && Integer.valueOf(1).equals(this.availableSlots);
+                                boolean hasCurrentAttempt, Instant now, Duration offlineThreshold) {
+        boolean wasAvailable = status == WorkerStatus.IDLE && Integer.valueOf(1).equals(this.availableSlots)
+                && !isUnresponsive(now, offlineThreshold);
         this.availableSlots = hasCurrentAttempt ? 0 : availableSlots;
-        // 반복 보고가 대기 순서를 뒤로 보내지 않도록 실제 가용 전이에서만 기록한다.
+        // 신선한 반복 보고는 순서를 유지하되 감지 서비스의 OFFLINE 전이 전이라도 무응답 기간은 끊어 계산한다.
         if (this.availableSlots == 1) {
             if (!wasAvailable || idleSince == null) idleSince = now;
         } else idleSince = null;

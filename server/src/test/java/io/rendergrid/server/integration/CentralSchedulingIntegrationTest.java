@@ -156,6 +156,27 @@ class CentralSchedulingIntegrationTest {
         assertThrows(BusinessException.class, () -> assignment.claim(slow));
     }
 
+    @Test void noReceiverReturnsWithoutWaitingForJobLockAndReconnectPreservesIdleSince() throws Exception {
+        Job job = job(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            tx(() -> {
+                bean(JobRepository.class).findByIdForUpdate(job.getId()).orElseThrow();
+                var result = executor.submit(() -> tx(() -> assignment.assignNext()));
+                try { assertTrue(result.get(2, TimeUnit.SECONDS).isEmpty()); }
+                catch (Exception failure) { throw new IllegalStateException("수신자 없는 배정이 Job Lock을 기다립니다.", failure); }
+                return null;
+            });
+        }
+        long workerId = worker(2);
+        Instant originalIdle = bean(WorkerRepository.class).findById(workerId).orElseThrow().getIdleSince();
+        UUID old = ready(workerId);
+        assertTrue(receiver.cancel(workerId, old));
+        ready(workerId);
+        bean(WorkerService.class).heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));
+        assertEquals(originalIdle, bean(WorkerRepository.class).findById(workerId).orElseThrow().getIdleSince());
+        assertEquals(workerId, next().workerId());
+    }
+
     @Test void tiesUseIdleSinceThenIdAndUnknownCoresComeLast() {
         job(4);
         long a = worker(2), b = worker(2), c = worker(2), unknown = worker(null);

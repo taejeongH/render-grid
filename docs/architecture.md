@@ -100,11 +100,11 @@ Worker의 `WorkerTaskReceiver`는 별도 TEST 클라이언트이며 35초 응답
 
 서버 단위 `rendergrid.scheduler.assignment-mode`는 기본 PULL이다. CENTRAL_LONG_POLL은 `rendergrid.worker.test-long-poll-enabled=true`를 함께 지정해야 기동된다. PULL에서는 claim만 새 배정을 만들고 receive 등록은 모드 오류로 거부한다. 중앙 모드에서는 claim을 거부하고 단일 실행기만 새 배정을 만든다. 이미 존재하는 Attempt의 Heartbeat·start·결과 처리는 기존 권한 규칙을 유지한다.
 
-`TaskAssignmentService.assignNext`는 기존 FIFO 선택에서 Job Lock을 먼저 확보한다. 그 뒤 현재 준비된 수신 UUID를 모으고 DB에서 신선한 IDLE·슬롯 1 Worker를 CPU 코어 수 내림차순, idle_since 오름차순, ID 오름차순으로 조회한다. 미보고 코어는 보고 Worker 뒤다. Worker Lock을 건 뒤 슬롯, 활성 Attempt, 미확인 중단과 같은 요청 UUID의 준비 상태를 다시 확인한다. 후보 조회 이후 idle_since가 바뀌었다면 이전 정렬 순위를 사용하지 않고 건너뛴다. 재시도 가능 시각과 FIFO 순서는 기존 선택 서비스를 사용한다.
+중앙 루프는 메모리상의 준비된 수신 요청이 없으면 배정 서비스의 트랜잭션 프록시에 진입하지 않는다. `TaskAssignmentService.assignNext`도 수신자 없음 여부를 먼저 확인해 직접 호출 시 Task 조회와 Job Lock을 생략한다. 이 사전 스냅샷은 후보 선택에 재사용하지 않는다. 수신자가 있으면 기존 FIFO 선택에서 Job Lock을 먼저 확보한다. 그 뒤 현재 준비된 수신 UUID를 모으고 DB에서 신선한 IDLE·슬롯 1 Worker를 CPU 코어 수 내림차순, idle_since 오름차순, ID 오름차순으로 조회한다. 미보고 코어는 보고 Worker 뒤다. Worker Lock을 건 뒤 슬롯, 활성 Attempt, 미확인 중단과 같은 요청 UUID의 준비 상태를 다시 확인한다. 후보 조회 이후 idle_since가 바뀌었다면 이전 정렬 순위를 사용하지 않고 건너뛴다. 재시도 가능 시각과 FIFO 순서는 기존 선택 서비스를 사용한다.
 
-Worker의 idle_since는 최초 유효한 슬롯 1 보고에서 시작한다. 반복 보고와 수신 재연결로 갱신하지 않는다. 슬롯 점유·슬롯 0·OFFLINE이면 비우고 다음 가용 전이에서 다시 기록한다. V9 이전 Worker의 값은 다음 Heartbeat에서 초기화한다. API의 최근 자원값과 별개인 서버 시각이며 Lease 갱신을 대신하지 않는다.
+Worker의 idle_since는 최초 유효한 슬롯 1 보고에서 시작한다. 신선한 반복 보고와 수신 재연결로 갱신하지 않는다. 마지막 Heartbeat부터 무응답 임계값 이상 경과했다면 감지 서비스가 아직 IDLE을 OFFLINE으로 바꾸지 않았어도 다음 슬롯 1 보고에서 새 기간을 시작한다. 이 판정에는 Lease 기간이 아닌 설정된 Worker 무응답 임계값을 사용한다. 슬롯 점유·슬롯 0·OFFLINE이면 비우고 다음 가용 전이에서 다시 기록한다. V9 이전 Worker의 값은 다음 Heartbeat에서 초기화한다. API의 최근 자원값과 별개인 서버 시각이며 Lease 갱신을 대신하지 않는다.
 
-Job 생성과 Job 집계에서 발행하는 SchedulingRequested는 커밋 후 처리한다. 실패·복구·수동 재시도는 기존 집계를 거치므로 같은 계기로 이어진다. Worker의 가용 전이도 커밋 후, 수신 준비 등록은 조회 트랜잭션 종료 후 즉시 같은 이벤트를 발행한다. 이벤트는 실행 알림이며 권한이나 작업의 원본이 아니다. 실행 중 추가 이벤트는 requested 표식으로 남기며 실행 종료와 재등록 사이의 경합도 처리한다.
+Job 생성과 Job 집계에서 발행하는 SchedulingRequested는 커밋 후 처리한다. 실패·복구·수동 재시도는 기존 집계를 거치므로 같은 계기로 이어진다. Worker의 가용 전이도 커밋 후, 수신 준비 등록은 조회 트랜잭션 종료 후 즉시 같은 이벤트를 발행한다. 이벤트는 실행 알림이며 권한이나 작업의 원본이 아니다. 빈 수신자 사전 검사 중 새 요청이 들어와도 같은 requested 표식을 통해 후속 실행 기회를 보존한다. 실행 중 추가 이벤트는 requested 표식으로 남기며 실행 종료와 재등록 사이의 경합도 처리한다.
 
 초기 1초 fixed-delay DB 보완 검사가 기동·누락 이벤트·재시도 가능 시각·일시 DB 오류 뒤 진행을 보장한다. 한 실행은 최대 64건을 각각 독립 트랜잭션으로 확정한다. 상한에 도달하면 실행기를 반환한 뒤 후속 실행 하나를 예약한다. 진전이 없으면 종료하고 오류를 즉시 반복하지 않는다. 주기와 상한은 외부 설정이 가능하다.
 

@@ -37,6 +37,15 @@ class TaskAssignmentServiceTest {
     TaskAssignmentService taskAssignmentService = new TaskAssignmentService(jobRepository, taskRepository, taskAttemptRepository,
             workerRepository, jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC), taskSelectionService, new SchedulingProperties(Mode.PULL, Duration.ofSeconds(1), 64), mock(TaskReceiveService.class));
 
+    @Test void noReadyReceiverSkipsTaskSelectionAndEveryRepository() {
+        TaskReceiveService receiver = mock(TaskReceiveService.class);
+        var central = new TaskAssignmentService(jobRepository, taskRepository, taskAttemptRepository, workerRepository,
+                jobService, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC),
+                taskSelectionService, new SchedulingProperties(Mode.CENTRAL_LONG_POLL, Duration.ofSeconds(1), 64), receiver);
+        assertTrue(central.assignNext().isEmpty());
+        verifyNoInteractions(taskSelectionService, jobRepository, taskRepository, taskAttemptRepository, workerRepository, jobService);
+    }
+
     @Test void missingTaskStillChecksWorkerAfterSelection() {
         when(taskSelectionService.selectForAssignment()).thenReturn(Optional.empty());
         when(workerRepository.findByIdForUpdate(1L)).thenReturn(Optional.empty());
