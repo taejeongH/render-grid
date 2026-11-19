@@ -246,6 +246,10 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - 재시도 횟수·Backoff·jitter와 오류 분류의 운영 기준: 초기 최대 3회와 10·20·40초 + 0~20% jitter는 [후속 이슈 #32](https://github.com/taejeongH/render-grid/issues/32)에서 복구율·비용을 측정한 후 재검토
 
 
-## 7. TEST 중앙 배정의 실행 권한 (#111)
+## 7. TEST 중앙 배정의 실행 권한 (#111·#112)
 
-중앙 모드도 Task RUNNING과 Attempt ASSIGNED, 기존 Lease 및 current_attempt_id로 실행 권한을 관리한다. Worker 수신 등록 자체는 실행 권한이 아니다. 준비 조회가 성공한 현재 요청 UUID와 신선한 가용 슬롯을 Job → Worker Lock 아래 검사한다. 최종 요청 검사 이전 소실은 배정을 롤백하며 검사 이후 커밋·전달 경계의 소실은 기존 ASSIGNED/Lease로 남을 수 있다. 응답 유실만으로 소유권을 해제하지 않는다. 영속 재전달·received_at·Worker 생성 비밀값 바인딩과 실제 렌더 연결은 #112에서 구현한다. 기존 INV-001~007은 변경하지 않는다.
+중앙 모드도 Task RUNNING과 Attempt ASSIGNED, 기존 Lease 및 current_attempt_id로 실행 권한을 관리한다. 수신 등록 자체는 실행 권한이 아니다. 최종 요청 검사 이전 소실은 배정을 롤백하며 검사 이후 소실은 같은 ASSIGNED/Lease로 재전달한다. RUNNING, 만료, 취소 또는 교체된 권한을 재기동용 입력으로 반환하지 않는다. 재전달은 Lease를 연장하거나 Attempt·렌더 재시도 횟수를 늘리지 않는다.
+
+중앙 ASSIGNED 최초 received는 유효 Lease, 현재 Task 참조, Worker, 실행 회차, fingerprint와 Job PENDING/RUNNING을 검사한다. 비밀값 해시와 received_at은 함께 바인딩한다. 동일 비밀값의 반복 확인은 유효 ASSIGNED/RUNNING에서 204이며 최초 값을 유지한다. 다른 비밀값, 취소, 만료, 교체 및 종료는 409다. flush 뒤 Lease 재검사 실패도 전체 롤백한다. start는 중앙 Attempt의 received_at을 추가 검사하며 과거 PULL에는 소급하지 않는다. 서버를 PULL로 되돌려도 이 조건은 유지한다.
+
+로컬 미기동 수신과 실제 기동 후 복구의 구분 및 내구 저장 절차는 [아키텍처](architecture.md#중앙-배정의-수신-확인과-로컬-복구-112)를 따른다. 서버 Task/Attempt 상태나 별도 Fencing Token은 추가하지 않는다. 기존 INV-001~007과 결과 후보 채택 계약은 유지한다.

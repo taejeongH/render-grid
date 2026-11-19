@@ -21,6 +21,13 @@ import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
 import io.rendergrid.server.domain.task.service.TaskAssignmentService.AssignedDelivery;
 import io.rendergrid.server.domain.task.service.TaskReceiveService;
+import io.rendergrid.server.domain.task.service.TaskDeliveryService;
+import io.rendergrid.server.domain.task.dto.ReceiveConfirmationRequest;
+import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
+import io.rendergrid.server.domain.task.service.TaskCancellationService;
+import io.rendergrid.server.domain.output.service.RecoveryCredential;
+import io.rendergrid.server.domain.task.entity.DeliveryMode;
+import org.springframework.http.ResponseEntity;
 import io.rendergrid.server.domain.task.service.TaskReceiveEligibilityService;
 import io.rendergrid.server.domain.task.service.TaskSelectionService;
 import io.rendergrid.server.domain.task.service.CentralTaskScheduler;
@@ -91,7 +98,7 @@ class CentralSchedulingIntegrationTest {
     @BeforeEach void reset() {
         sql().execute("TRUNCATE render_output, task_attempt, task, job, project, worker CASCADE");
         // 수동 경합 검증에서는 자동 실행기를 켜지 않고 동일한 실제 DB 배정 경로를 명시적 트랜잭션으로 호출한다.
-        receiver = new TaskReceiveService(bean(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties, context);
+        receiver = new TaskReceiveService(bean(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties, context, bean(TaskDeliveryService.class));
         assignment = assignment(bean(WorkerRepository.class), bean(JobService.class));
     }
 
@@ -312,6 +319,136 @@ class CentralSchedulingIntegrationTest {
         assertEquals(1, bean(TaskAttemptRepository.class).count());
         assertEquals(0, bean(WorkerRepository.class).findById(worker).orElseThrow().getAvailableSlots());
         assertTrue(tx(() -> assignment.assignNext()).isEmpty());
+    }
+
+    @Test void lostDeliveryAndConfirmationReplaySameAttemptEvenAfterPullRollback() {
+        job(1); long workerId = worker(3); UUID requestId = ready(workerId);
+        var committed = tx(() -> assignment.assignNext()).orElseThrow();
+        var response = committed.response();
+        receiver.cancel(workerId, requestId);
+        var attempt = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+        assertEquals(DeliveryMode.CENTRAL_LONG_POLL, attempt.getDeliveryMode());
+        assertNull(attempt.getRecoverySecretHash()); assertNull(attempt.getReceivedAt());
+        assertThrows(BusinessException.class, () -> bean(TaskAssignmentService.class).start(response.attemptId(), workerId));
+        var persistedResponse = bean(TaskDeliveryService.class).current(workerId).orElseThrow();
+        assertEquals(response.attemptId(), persistedResponse.attemptId());
+        assertEquals(response.inputFingerprint(), persistedResponse.inputFingerprint());
+        assertTrue(Duration.between(response.leaseExpiresAt(), persistedResponse.leaseExpiresAt()).abs().toNanos() < 1_000);
+        String secret = RecoveryCredential.issue();
+        var confirmation = new ReceiveConfirmationRequest(response.inputFingerprint(), response.executionRound());
+        bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, secret, confirmation);
+        var bound = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+        assertTrue(RecoveryCredential.matches(secret, bound.getRecoverySecretHash()));
+        assertNotNull(bound.getReceivedAt());
+        var rollback = new TaskReceiveService(bean(TaskReceiveEligibilityService.class), false, Duration.ofSeconds(30),
+                bean(SchedulingProperties.class), context, bean(TaskDeliveryService.class));
+        try {
+            var received = (ResponseEntity<?>) rollback.receive(workerId, UUID.randomUUID()).getResult();
+            assertEquals(persistedResponse, received.getBody());
+        } finally { rollback.destroy(); }
+        bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, secret, confirmation);
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId,
+                RecoveryCredential.issue(), confirmation));
+        bean(TaskAssignmentService.class).start(response.attemptId(), workerId);
+        // 유효 RUNNING에 동일 확인은 성공하지만 재기동용 receive는 거부한다.
+        bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, secret, confirmation);
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).current(workerId));
+        var repeated = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+        assertEquals(bound.getReceivedAt(), repeated.getReceivedAt());
+        assertEquals(bound.getLeaseExpiresAt(), repeated.getLeaseExpiresAt());
+        assertEquals(1, bean(TaskAttemptRepository.class).count());
+    }
+
+    @Test void cancellationHoldingJobLockWinsAgainstReceiptWithoutPartialBinding() throws Exception {
+        Job job = job(1); long workerId = worker(3); ready(workerId); var response = next().response();
+        CountDownLatch started = new CountDownLatch(1);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            AtomicReference<Future<?>> confirmation = new AtomicReference<>();
+            tx(() -> {
+                bean(JobRepository.class).findByIdForUpdate(job.getId()).orElseThrow();
+                confirmation.set(executor.submit(() -> {
+                    started.countDown();
+                    bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, RecoveryCredential.issue(),
+                            new ReceiveConfirmationRequest(response.inputFingerprint(), response.executionRound()));
+                }));
+                try {
+                    assertTrue(started.await(3, TimeUnit.SECONDS));
+                    assertThrows(TimeoutException.class, () -> confirmation.get().get(100, TimeUnit.MILLISECONDS));
+                } catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new IllegalStateException("테스트 중단", failure); }
+                bean(TaskCancellationService.class).cancel(job.getId());
+                return null;
+            });
+            assertInstanceOf(BusinessException.class, assertThrows(ExecutionException.class,
+                    () -> confirmation.get().get(5, TimeUnit.SECONDS)).getCause());
+        }
+        var attempt = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+        assertNull(attempt.getReceivedAt()); assertNull(attempt.getRecoverySecretHash());
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).current(workerId));
+    }
+
+    @Test void receiptFlushAtExactExpiryRollsBackBindingAndWrongIdentityCannotBind() {
+        job(1); long workerId = worker(3), other = worker(1); ready(workerId); var response = next().response();
+        var request = new ReceiveConfirmationRequest(response.inputFingerprint(), response.executionRound());
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).confirm(response.attemptId(), other, RecoveryCredential.issue(), request));
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId,
+                RecoveryCredential.issue(), new ReceiveConfirmationRequest("f".repeat(64), response.executionRound())));
+        Clock clock = mock(Clock.class);
+        Instant expiresAt = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow().getLeaseExpiresAt();
+        when(clock.instant()).thenReturn(expiresAt.minusNanos(1), expiresAt.minusNanos(1), expiresAt);
+        TaskDeliveryService delivery = new TaskDeliveryService(bean(JobRepository.class), bean(TaskRepository.class),
+                bean(TaskAttemptRepository.class), bean(WorkerRepository.class), clock);
+        assertThrows(BusinessException.class, () -> tx(() -> { delivery.confirm(response.attemptId(), workerId, RecoveryCredential.issue(), request); return null; }));
+        var attempt = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+        assertNull(attempt.getReceivedAt()); assertNull(attempt.getRecoverySecretHash());
+    }
+
+    @Test void receiptTransactionRollbackCanRetryWithoutCreatingAnotherAttempt() {
+        job(1); long workerId = worker(3); ready(workerId); var response = next().response();
+        String secret = RecoveryCredential.issue();
+        var request = new ReceiveConfirmationRequest(response.inputFingerprint(), response.executionRound());
+        new TransactionTemplate(bean(PlatformTransactionManager.class)).execute(status -> {
+            bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, secret, request);
+            status.setRollbackOnly(); return null;
+        });
+        var rolledBack = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+        assertNull(rolledBack.getReceivedAt()); assertNull(rolledBack.getRecoverySecretHash());
+        bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, secret, request);
+        assertEquals(1, bean(TaskAttemptRepository.class).count());
+        assertTrue(RecoveryCredential.matches(secret, bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow().getRecoverySecretHash()));
+    }
+
+    @Test void simultaneousReceiptsBindOnlyOneSecretAndSameSecretCanRepeat() throws Exception {
+        job(1); long workerId = worker(3); ready(workerId); var response = next().response();
+        var request = new ReceiveConfirmationRequest(response.inputFingerprint(), response.executionRound());
+        String first = RecoveryCredential.issue(), second = RecoveryCredential.issue();
+        CountDownLatch start = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var futures = new ArrayList<Future<String>>();
+            for (String secret : List.of(first, second)) futures.add(executor.submit(() -> {
+                start.await();
+                try { bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, secret, request); return secret; }
+                catch (BusinessException failure) { return null; }
+            }));
+            start.countDown();
+            String a = futures.getFirst().get(5, TimeUnit.SECONDS), b = futures.getLast().get(5, TimeUnit.SECONDS);
+            assertNotEquals(a == null, b == null);
+            String accepted = a == null ? b : a;
+            var bound = bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow();
+            bean(TaskDeliveryService.class).confirm(response.attemptId(), workerId, accepted, request);
+            assertEquals(bound.getReceivedAt(), bean(TaskAttemptRepository.class).findById(response.attemptId()).orElseThrow().getReceivedAt());
+        }
+    }
+
+    @Test void pullAttemptKeepsItsOriginalSecretAndDoesNotRequireReceipt() {
+        job(1); long workerId = worker(2);
+        var assigned = bean(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        var attempt = bean(TaskAttemptRepository.class).findById(assigned.attemptId()).orElseThrow();
+        assertEquals(DeliveryMode.PULL, attempt.getDeliveryMode()); assertNull(attempt.getReceivedAt());
+        assertTrue(RecoveryCredential.matches(assigned.recoverySecret(), attempt.getRecoverySecretHash()));
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).confirm(assigned.attemptId(), workerId,
+                RecoveryCredential.issue(), new ReceiveConfirmationRequest(assigned.inputFingerprint(), assigned.executionRound())));
+        bean(TaskAssignmentService.class).start(assigned.attemptId(), workerId);
+        assertThrows(BusinessException.class, () -> bean(TaskDeliveryService.class).current(workerId));
     }
 
     @Test void concurrentDatabaseAssignmentsCannotReuseTheSameTaskOrWorker() throws Exception {

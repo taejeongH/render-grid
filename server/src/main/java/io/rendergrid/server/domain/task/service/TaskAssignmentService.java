@@ -12,6 +12,7 @@ import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.output.service.RecoveryCredential;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
+import io.rendergrid.server.domain.task.entity.DeliveryMode;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
@@ -129,8 +130,13 @@ public class TaskAssignmentService {
         TaskAttempt attempt = taskAttemptRepository.save(new TaskAttempt(selectedTask.getId(), workerId,
                 selectedTask.getExecutionRound(), taskAttemptRepository.findMaxAttemptNumber(selectedTask.getId()) + 1,
                 AttemptStatus.ASSIGNED, now.plus(workerProperties.leaseDuration()), now, null, null, null, null));
-        String recoverySecret = RecoveryCredential.issue();
-        attempt.initializeRecovery(RecoveryCredential.hash(recoverySecret), RecoveryCredential.fingerprint(selectedJob, selectedTask));
+        String recoverySecret = null;
+        if (schedulingProperties.assignmentMode() == Mode.CENTRAL_LONG_POLL) {
+            attempt.initializeCentralDelivery(RecoveryCredential.fingerprint(selectedJob, selectedTask));
+        } else {
+            recoverySecret = RecoveryCredential.issue();
+            attempt.initializeRecovery(RecoveryCredential.hash(recoverySecret), RecoveryCredential.fingerprint(selectedJob, selectedTask));
+        }
         selectedTask.assign(attempt, now);
         worker.occupySlot();
         jobService.aggregateJobStatus(selectedJob.getId());
@@ -154,7 +160,8 @@ public class TaskAssignmentService {
         Instant now = clock.instant();
         if (!isExecutable(job) || !attempt.getWorkerId().equals(workerId)
                 || !Long.valueOf(attemptId).equals(task.getCurrentAttemptId()) || task.getStatus() != TaskStatus.RUNNING
-                || !attempt.isActive() || !attempt.getLeaseExpiresAt().isAfter(now)) {
+                || !attempt.isActive() || !attempt.getLeaseExpiresAt().isAfter(now)
+                || attempt.getDeliveryMode() == DeliveryMode.CENTRAL_LONG_POLL && attempt.getReceivedAt() == null) {
             throw invalidOwnership();
         }
         attempt.start(now);

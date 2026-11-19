@@ -11,6 +11,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -63,12 +65,21 @@ class BlenderExecutionIntegrationTest {
                     exchange.sendResponseHeaders(200, archive.length);
                     exchange.getResponseBody().write(archive);
                 } else {
-                    assertEquals("1", exchange.getRequestHeaders().getFirst("X-Worker-Id"));
+                    if (!path.contains("/candidate/")) assertEquals("1", exchange.getRequestHeaders().getFirst("X-Worker-Id"));
+                    else assertNotNull(exchange.getRequestHeaders().getFirst("X-Recovery-Secret"));
                     byte[] body = exchange.getRequestBody().readAllBytes();
                     if (path.endsWith("/cancelled")) cancellationConfirmed.countDown();
                     if (path.endsWith("/log")) logs.add(body);
                     if (path.endsWith("/execution")) reports.add(JsonMapper.builder().build().readTree(body));
-                    if (path.endsWith("/output")) {
+                    if (path.endsWith("/receive")) {
+                        var received = new ReceivedTask(1, 2, Instant.now().plusSeconds(60), 1, "장면 공백/scene.blend", "선택 Scene", -2,
+                                "CYCLES", "CPU", "a".repeat(64), 1);
+                        byte[] response = JsonMapper.builder().build().writeValueAsBytes(received);
+                        exchange.sendResponseHeaders(200, response.length); exchange.getResponseBody().write(response);
+                    } else if (path.endsWith("/check")) {
+                        byte[] response = "{\"status\":\"NORMAL\"}".getBytes(StandardCharsets.UTF_8);
+                        exchange.sendResponseHeaders(200, response.length); exchange.getResponseBody().write(response);
+                    } else if (path.endsWith("/output")) {
                         outputs.add(body);
                         exchange.sendResponseHeaders(201, -1);
                     } else if (path.endsWith("/complete")) {
@@ -99,6 +110,25 @@ class BlenderExecutionIntegrationTest {
     }
 
     AssignedTask task(long id) { return new AssignedTask(1, id, 1, "장면 공백/scene.blend", "선택 Scene", -2, "CYCLES", "CPU"); }
+
+    @Test void centralReceiptAcknowledgesBeforeRealBlenderAndUsesExistingResultRecovery() throws Exception {
+        select("png");
+        try (var client = new WorkerApiClient(configuration); var receiver = new WorkerTaskReceiver(configuration, 1);
+             var slot = new WorkerExecutionSlot()) {
+            var recovery = new SubmissionRecovery(configuration.workDirectory(), client, SubmissionConfiguration.fromEnvironment(Map.of()));
+            var received = receiver.receive();
+            var entry = recovery.journal().receive(received, 1);
+            slot.submit(received.attemptId(), new WorkerDeliveryExecution(configuration, client, recovery, entry))
+                    .toCompletableFuture().get(60, TimeUnit.SECONDS);
+            assertTrue(recovery.journal().entries().isEmpty());
+            assertEquals(1, outputs.size());
+            assertTrue(reports.getFirst().get("failureReason").isNull());
+            assertTrue(paths.indexOf("/api/v1/internal/attempts/2/received") < paths.indexOf("/api/v1/internal/projects/1/archive"));
+            assertTrue(paths.indexOf("/api/v1/internal/attempts/2/received") < paths.indexOf("/api/v1/internal/attempts/2/start"));
+            assertTrue(paths.contains("/api/v1/internal/attempts/2/candidate/stopped"));
+            assertEquals(1, slot.availableSlots());
+        }
+    }
 
     @Test void rendersPngExrAndMultilayerWithSceneSettingsAndSeparateWorkspaces() throws Exception {
         List<Path> workspaces = new ArrayList<>();

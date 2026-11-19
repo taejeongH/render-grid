@@ -19,7 +19,7 @@ import java.util.logging.Logger;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 기존 렌더 루프와 독립된 TEST Long Polling 클라이언트. Heartbeat를 기다리거나 중단하지 않는다. */
+/** TEST 중앙 모드의 Long Polling 클라이언트. Heartbeat와 렌더 실행에 사용할 HTTP 연결은 별도로 유지한다. */
 public final class WorkerTaskReceiver implements AutoCloseable {
     private static final Logger logger = Logger.getLogger(WorkerTaskReceiver.class.getName());
     private final WorkerConfiguration workerConfiguration;

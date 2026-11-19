@@ -10,6 +10,8 @@ import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.security.SecureRandom;
+import java.util.Base64;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
@@ -31,9 +33,48 @@ final class ResultJournal {
         root = workDirectory.resolve("result-recovery").toAbsolutePath().normalize();
         Files.createDirectories(root);
         if (Files.isSymbolicLink(root)) throw new IOException("복구 디렉터리는 심볼릭 링크일 수 없습니다.");
+        // 최초 복구 디렉터리 생성 자체도 보존해야 내부 파일의 fsync만 성공한 상태를 피할 수 있다.
+        if (!System.getProperty("os.name").startsWith("Windows")) {
+            try (FileChannel channel = FileChannel.open(root.getParent(), StandardOpenOption.READ)) { channel.force(true); }
+        }
     }
 
     Path createDirectory(long attemptId) throws IOException { return Files.createTempDirectory(root, attemptId + "-"); }
+
+    /** 같은 Attempt 재전달에는 최초 비밀값을 재사용한다. 실제 기동 기록은 절대로 새 실행으로 변환하지 않는다. */
+    synchronized Entry receive(ReceivedTask task, long workerId) throws IOException {
+        for (Entry entry : entries()) {
+            if (entry.task().attemptId() != task.attemptId()) continue;
+            AssignedTask original = entry.task();
+            if (entry.workerId() != workerId || original.taskId() != task.taskId()
+                    || !original.inputFingerprint().equals(task.inputFingerprint()) || original.executionRound() != task.executionRound()
+                    || original.projectId() != task.projectId() || !original.blendFile().equals(task.blendFile())
+                    || !original.sceneName().equals(task.sceneName()) || original.frameNumber() != task.frameNumber()
+                    || !original.renderEngine().equals(task.renderEngine()) || !original.device().equals(task.device())) {
+                throw new IOException("재전달 입력이 기존 수신 기록과 일치하지 않습니다.");
+            }
+            if (!List.of("RECEIVED_LOCAL", "ACK_CONFIRMED", "ABANDONED_BEFORE_LAUNCH").contains(entry.phase())) {
+                throw new IOException("이미 기동한 Attempt를 다시 실행할 수 없습니다.");
+            }
+            return receiptPhase(entry, "RECEIVED_LOCAL");
+        }
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        AssignedTask assigned = new AssignedTask(task.taskId(), task.attemptId(), task.projectId(), task.blendFile(),
+                task.sceneName(), task.frameNumber(), task.renderEngine(), task.device(),
+                Base64.getUrlEncoder().withoutPadding().encodeToString(bytes), task.inputFingerprint(), task.executionRound());
+        Path directory = createDirectory(task.attemptId());
+        return receiptPhase(new Entry(assigned, workerId, directory.getFileName().toString(), "RECEIVED_LOCAL", null, null, null, 0, null), "RECEIVED_LOCAL");
+    }
+
+    Entry acknowledged(Entry entry) throws IOException { return receiptPhase(entry, "ACK_CONFIRMED"); }
+    Entry abandonReceipt(Entry entry) throws IOException { return receiptPhase(entry, "ABANDONED_BEFORE_LAUNCH"); }
+
+    private Entry receiptPhase(Entry entry, String phase) throws IOException {
+        Entry next = new Entry(entry.task(), entry.workerId(), entry.directoryName(), phase, null, null, null, 0, null);
+        write(next);
+        return next;
+    }
 
     Entry prepare(AssignedTask task, long workerId, Path directory) throws IOException {
         Entry entry = new Entry(task, workerId, directory.getFileName().toString(), "PREPARING", null, null, null, 0, null);
@@ -159,6 +200,11 @@ final class ResultJournal {
             Files.writeString(staged, jsonMapper.writeValueAsString(entry));
             try (FileChannel channel = FileChannel.open(staged, StandardOpenOption.WRITE)) { channel.force(true); }
             Files.move(staged, directory.resolve("submission.json"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            // Linux에서는 rename과 새 Attempt 디렉터리도 fsync한다. Windows JDK는 디렉터리 채널을 지원하지 않는다.
+            if (!System.getProperty("os.name").startsWith("Windows")) {
+                try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) { channel.force(true); }
+                try (FileChannel channel = FileChannel.open(root, StandardOpenOption.READ)) { channel.force(true); }
+            }
         } catch (IOException | RuntimeException failure) {
             try { Files.deleteIfExists(staged); } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
             throw failure;

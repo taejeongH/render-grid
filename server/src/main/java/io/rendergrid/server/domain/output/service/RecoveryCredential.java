@@ -11,7 +11,7 @@ import java.util.HexFormat;
 import java.util.List;
 import tools.jackson.databind.json.JsonMapper;
 
-/** 복구 비밀값은 인증된 최초 할당에서만 반환하고 서버에는 해시로 보관한다. */
+/** Pull은 최초 할당에서 비밀값을 발급하고 중앙 배정은 Worker 발급 값을 바인딩한다. 서버에는 해시만 보관한다. */
 public final class RecoveryCredential {
     private RecoveryCredential() {}
 

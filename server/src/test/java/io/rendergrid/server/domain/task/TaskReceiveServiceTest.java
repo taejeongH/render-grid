@@ -4,12 +4,14 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
 import io.rendergrid.server.domain.task.service.TaskReceiveEligibilityService;
 import io.rendergrid.server.domain.task.service.TaskReceiveService;
+import io.rendergrid.server.domain.task.service.TaskDeliveryService;
 import java.time.Duration;
 import io.rendergrid.server.common.config.SchedulingProperties;
 import io.rendergrid.server.common.config.SchedulingProperties.Mode;
 import org.springframework.context.ApplicationEventPublisher;
 import java.time.Instant;
 import java.util.UUID;
+import java.util.Optional;
 import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -29,7 +31,7 @@ class TaskReceiveServiceTest {
     }
 
     @Test void timeoutAndDeliverHaveOnlyOneWinnerAndOldCallbacksCannotRemoveNewWaiter() throws Exception {
-        var service = new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class));
+        var service = new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class));
         for (boolean deliveryFirst : new boolean[]{false, true}) {
             UUID id = UUID.randomUUID();
             var result = service.receive(1, id);
@@ -68,7 +70,7 @@ class TaskReceiveServiceTest {
 
     @Test void failedOldEligibilityDoesNotRemoveNewGenerationAndUnknownDeletesDoNotAccumulate() throws Exception {
         var eligibility = mock(TaskReceiveEligibilityService.class);
-        var service = new TaskReceiveService(eligibility, true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class));
+        var service = new TaskReceiveService(eligibility, true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class));
         CountDownLatch checking = new CountDownLatch(1);
         CountDownLatch resume = new CountDownLatch(1);
         doAnswer(call -> {
@@ -93,16 +95,43 @@ class TaskReceiveServiceTest {
         assertTrue(((Map<?, ?>) ReflectionTestUtils.getField(service, "waitingRequests")).isEmpty());
     }
 
-    @Test void disabledTransportDoesNotTouchDatabase() {
+    @Test void disabledNewAssignmentsDoNotCheckEligibility() {
         var eligibility = mock(TaskReceiveEligibilityService.class);
-        var service = new TaskReceiveService(eligibility, false, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class));
+        var service = new TaskReceiveService(eligibility, false, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class));
         var failure = assertThrows(BusinessException.class, () -> service.receive(1, UUID.randomUUID()));
         assertEquals("TASK_RECEIVE_DISABLED", failure.getErrorCode().getCode());
         verifyNoInteractions(eligibility);
     }
 
+    @Test void cancelledReplayLookupCannotDeliverToNewGenerationAndRollbackCanReplay() throws Exception {
+        var delivery = mock(TaskDeliveryService.class);
+        var eligibility = mock(TaskReceiveEligibilityService.class);
+        var pull = new SchedulingProperties(Mode.PULL, Duration.ofSeconds(1), 64);
+        var service = new TaskReceiveService(eligibility, false, Duration.ofSeconds(30), pull, mock(ApplicationEventPublisher.class), delivery);
+        CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+        when(delivery.current(1)).thenAnswer(call -> {
+            entered.countDown(); assertTrue(release.await(3, TimeUnit.SECONDS));
+            return Optional.of(offer());
+        }).thenReturn(Optional.of(offer()));
+        UUID old = UUID.randomUUID();
+        // POST가 서비스에 들어오기 전 DELETE가 먼저 와도 미래 UUID tombstone을 무제한 저장하지 않는다.
+        assertFalse(service.cancel(1, old));
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var previous = executor.submit(() -> service.receive(1, old));
+            try {
+                assertTrue(entered.await(3, TimeUnit.SECONDS));
+                assertTrue(service.cancel(1, old));
+                var next = service.receive(1, UUID.randomUUID());
+                assertEquals(200, ((ResponseEntity<?>) next.getResult()).getStatusCode().value());
+                release.countDown();
+                assertEquals(204, ((ResponseEntity<?>) previous.get(3, TimeUnit.SECONDS).getResult()).getStatusCode().value());
+            } finally { release.countDown(); service.destroy(); }
+        }
+        verifyNoInteractions(eligibility);
+    }
+
     @Test void deliveryBeforeRegistrationOrAfterShutdownDoesNotInventAnAssignment() {
-        var service = new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class));
+        var service = new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class));
         UUID id = UUID.randomUUID();
         var offer = new ReceiveTaskResponse(1, 2, Instant.now(), 3, "scene.blend", "Scene", 1, "CYCLES", "CPU", "a".repeat(64), 1);
         assertFalse(service.deliver(1, id, offer));
@@ -116,7 +145,7 @@ class TaskReceiveServiceTest {
     @Test void timeoutValidationRejectsZeroAndExcessiveDurations() {
         for (Duration timeout : new Duration[]{Duration.ZERO, Duration.ofMinutes(6)}) {
             assertThrows(IllegalArgumentException.class,
-                    () -> new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, timeout, properties(), mock(ApplicationEventPublisher.class)));
+                    () -> new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, timeout, properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class)));
         }
     }
 }
