@@ -5,10 +5,12 @@ import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.task.controller.InternalTaskReceiveController;
+import io.rendergrid.server.domain.task.controller.InternalTaskReceiptController;
 import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
 import io.rendergrid.server.domain.task.service.TaskReceiveEligibilityService;
 import io.rendergrid.server.domain.task.service.TaskReceiveService;
+import io.rendergrid.server.domain.task.service.TaskDeliveryService;
 import io.rendergrid.server.domain.worker.exception.WorkerErrorCode;
 import java.net.URI;
 import io.rendergrid.server.common.config.SchedulingProperties;
@@ -48,8 +50,9 @@ class TaskReceiveHttpTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("receive-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
-    @Import({InternalTaskReceiveController.class, TaskReceiveService.class, InternalApiAuthenticationFilter.class, GlobalExceptionHandler.class})
+    @Import({InternalTaskReceiveController.class, InternalTaskReceiptController.class, TaskReceiveService.class, InternalApiAuthenticationFilter.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
+        @Bean TaskDeliveryService taskDeliveryService() { return mock(TaskDeliveryService.class); }
         @Bean WorkerProperties workerProperties() { return new WorkerProperties("test-token", Duration.ofSeconds(60)); }
         @Bean TaskReceiveEligibilityService taskReceiveEligibilityService() { return mock(TaskReceiveEligibilityService.class); }
     }
@@ -64,7 +67,7 @@ class TaskReceiveHttpTest {
         taskReceiveEligibilityService = context.getBean(TaskReceiveEligibilityService.class);
     }
 
-    @BeforeEach void resetService() { reset(taskReceiveEligibilityService); }
+    @BeforeEach void resetService() { reset(taskReceiveEligibilityService, context.getBean(TaskDeliveryService.class)); }
     @AfterAll static void stop() { if (context != null) context.close(); }
 
     private HttpRequest receive(long workerId, UUID id) {
@@ -83,6 +86,29 @@ class TaskReceiveHttpTest {
     private ReceiveTaskResponse offer() {
         return new ReceiveTaskResponse(1, 2, Instant.now().plusSeconds(60), 3, "scene.blend", "Scene", 1,
                 "CYCLES", "CPU", "a".repeat(64), 1);
+    }
+
+    @Test void receiptUsesRealHttpValidationAndNeverReturnsCredentials() throws Exception {
+        String fingerprint = "a".repeat(64);
+        try (var client = HttpClient.newHttpClient()) {
+            for (String body : new String[]{"null", "[]", "{}", "{\"inputFingerprint\":\"a\",\"executionRound\":1}",
+                    "{\"inputFingerprint\":\"" + fingerprint + "\",\"executionRound\":\"1\"}",
+                    "{\"inputFingerprint\":\"" + fingerprint + "\",\"executionRound\":1.1}"}) {
+                var request = HttpRequest.newBuilder(base.resolve("/api/v1/internal/attempts/2/received"))
+                        .header("Authorization", "Bearer test-token").header("X-Worker-Id", "1")
+                        .header("X-Recovery-Secret", "s".repeat(43)).header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(body)).build();
+                assertEquals(400, client.send(request, HttpResponse.BodyHandlers.ofString()).statusCode(), body);
+            }
+            verifyNoInteractions(context.getBean(TaskDeliveryService.class));
+            var request = HttpRequest.newBuilder(base.resolve("/api/v1/internal/attempts/2/received"))
+                    .header("Authorization", "Bearer test-token").header("X-Worker-Id", "1")
+                    .header("X-Recovery-Secret", "s".repeat(43)).header("Content-Type", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString("{\"inputFingerprint\":\"" + fingerprint + "\",\"executionRound\":1}")).build();
+            var response = client.send(request, HttpResponse.BodyHandlers.ofString());
+            assertEquals(204, response.statusCode()); assertTrue(response.body().isEmpty());
+            verify(context.getBean(TaskDeliveryService.class)).confirm(eq(2L), eq(1L), eq("s".repeat(43)), any());
+        }
     }
 
     @Test void realThirtySecondTimeoutReturns204BeforeClientDeadlineAndAllowsReconnect() throws Exception {

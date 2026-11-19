@@ -663,9 +663,9 @@ Worker는 로컬 실행 단계와 PID·시작 시각으로 실제 종료를 먼�
 Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `executionStoppedAt`이 추가된다. 복구 비밀값과 해시는 공개하지 않는다. 완료 Job도 실제 중단 미확인이 남으면 DELETE는 409 `JOB_EXECUTION_STOP_PENDING`과 한국어 사유를 반환한다. 확인 후에는 기존 삭제 계약을 따른다.
 
 
-## 7. TEST Long Polling과 중앙 배정 (#110·#111)
+## 7. TEST Long Polling과 중앙 배정 (#110~#112)
 
-서버 기본 배정 모드는 PULL이고 TEST 수신 기본값은 비활성이다. 검증 서버에서 `rendergrid.scheduler.assignment-mode=CENTRAL_LONG_POLL`과 `rendergrid.worker.test-long-poll-enabled=true`를 함께 지정한다. 중앙 모드는 claim을 409로 거부하고 기존 FIFO 순서의 Task를 현재 수신 준비된 Fastest Worker에게 배정한다. 동일 Attempt 영속 재전달·received·Worker 비밀값 바인딩·실제 렌더 실행 연결(#112)은 아직 지원하지 않는다.
+서버 기본 배정 모드는 PULL이고 TEST 신규 수신 기본값은 비활성이다. 검증 서버에서 `rendergrid.scheduler.assignment-mode=CENTRAL_LONG_POLL`과 `rendergrid.worker.test-long-poll-enabled=true`를 함께 지정한다. Worker는 `WORKER_ASSIGNMENT_MODE=CENTRAL_LONG_POLL`을 명시해야 하며 생략 시 기존 Pull이다. 중앙 모드는 claim을 409로 거부하고 기존 FIFO 순서의 Task를 현재 수신 준비된 Fastest Worker에게 배정한다. 실제 실행 연결은 TEST 전용이며 #113 검증 전 운영 기본값으로 사용하지 않는다.
 
 ### 수신 대기
 
@@ -673,13 +673,25 @@ Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `execution
 
 - 공통 내부 Bearer 인증과 양수 `X-Worker-Id` 헤더가 필요하다.
 - 본문: `{"requestId":"12345678-1234-1234-1234-123456789abc"}`. 표준 UUID 문자열을 사용한다. 숫자·축약 UUID·누락은 400이다.
-- 요청 세대를 먼저 등록하고 Worker 존재, Heartbeat 신선도, 가용 슬롯 1, 현재 활성 Attempt와 미확인 중단 없음 여부를 짧은 읽기 트랜잭션으로 확인한다. 성공 후에만 중앙 배정 후보가 된다.
+- 요청 세대를 먼저 등록한 뒤 DB의 현재 유효 중앙 ASSIGNED를 조회한다. 있으면 슬롯 0 또는 수신 확인 완료 상태에도 같은 입력을 즉시 재전달한다. 없으면 Worker 존재, Heartbeat 신선도, 슬롯 1, 활성 Attempt와 미확인 중단 없음 여부를 검사하고 성공한 요청만 신규 배정 후보가 된다.
 - Worker당 대기 요청 하나만 허용한다. 같은 requestId도 이미 열려 있다면 409다. 기존 요청을 교체하지 않는다.
 - 서버 대기는 초기 30초이며 `rendergrid.worker.receive-timeout`으로 1ms~5분 범위에서 검증용 변경이 가능하다. Worker 클라이언트는 해당 요청에 35초 응답 제한을 사용한다. 서버 대기를 변경하면 클라이언트 제한보다 충분히 짧게 유지해야 한다.
 - 정상 대기 만료: 204, 본문 없음. Worker는 실패 Backoff 없이 다음 receive를 호출할 수 있다.
 - 내부 TEST 전달 성공: 200. `taskId`, `attemptId`, `leaseExpiresAt`, `projectId`, `blendFile`, `sceneName`, `frameNumber`, `renderEngine`, `device`, `inputFingerprint`, `executionRound`를 반환하며 **recoverySecret은 포함하지 않는다**.
 - 중앙 스케줄러가 배정 커밋 후 서버 내부 `TaskReceiveService.deliver(workerId, requestId, response)`로 전달한다. 기존 직접 TEST 호출도 가능하다. 외부 작업 게시 API는 없다. 등록 전·종료 후·다른 세대 전달은 false이며 큐잉·재전달 성공을 뜻하지 않는다. 이 메서드는 DB 배정을 만들거나 소유권을 검증하지 않으며 호출자는 검증된 TEST 데이터만 전달한다.
 - 이 응답은 기존 AssignedTask에 바로 넣어 렌더를 시작할 수 없다. WorkerTaskReceiver는 별도 ReceivedTask를 반환한다. 기존 claim의 복구 비밀값 발급 계약은 바뀌지 않는다.
+- RUNNING, 만료, 취소, 교체된 현재 실행 또는 기존 PULL 활성 실행은 `409 TASK_OWNERSHIP_INVALID`다. 재전달은 Attempt와 Lease를 새로 만들지 않는다. PULL 롤백 및 TEST 신규 수신 비활성 후에도 기존 중앙 ASSIGNED 재조회는 허용한다. 유효 기존 배정이 없으면 원래 모드·활성화 검사를 적용한다.
+
+### 수신 확인
+
+`POST /api/v1/internal/attempts/{attemptId}/received`
+
+- 내부 Bearer 인증, 양수 `X-Worker-Id`, 43자 Base64URL `X-Recovery-Secret`이 필요하다. 비밀값은 Worker가 안전한 32바이트 난수로 한 번 생성하고 로컬에 먼저 저장한다.
+- 본문: `{"inputFingerprint":"64자리 소문자 SHA-256 hex", "executionRound":1}`. 실제 요청의 fingerprint는 receive의 값이어야 한다. 회차는 양의 정수이며 문자열·소수는 허용하지 않는다.
+- 최초 확인은 유효한 현재 중앙 ASSIGNED에서만 가능하다. Job → Worker Lock 아래 Job 상태, 소유권, Lease, fingerprint와 회차를 검사한 뒤 해시와 received_at을 함께 저장한다. 성공은 본문 없는 204다.
+- 같은 자격의 반복 확인은 유효 ASSIGNED/RUNNING에서 204이며 최초 바인딩과 시각을 유지한다. 다른 자격·잘못된 입력/회차·만료·취소·교체·종료는 409 TASK_OWNERSHIP_INVALID다. 형식 오류는 400 INVALID_REQUEST다. 확인은 Lease를 연장하지 않는다.
+- Worker는 확인 응답과 로컬 ACK_CONFIRMED 저장 전에는 준비·렌더를 시작하지 않는다. 응답이 유실되면 같은 자격으로 다시 확인한다. `/start`는 중앙 Attempt의 수신 확인과 기존 소유권을 다시 검사하며 미확인은 409다.
+- PULL 롤백 뒤에도 기존 중앙 배정의 확인과 결과 복구는 유지한다. 기존 PULL Attempt에는 수신 확인을 요구하거나 허용하지 않는다. 비밀값 원문·해시는 응답과 로그에 노출하지 않는다.
 
 ### 수신 대기 해제
 
@@ -708,7 +720,7 @@ NOT_FOUND는 아직 서버 수신 메서드에 진입하지 않은 POST까지 �
 
 WorkerTaskReceiver는 연결 오류·408·429·5xx에 Exponential Backoff와 Full Jitter를 적용한다. 기본 base 500ms, max 30초이며 생성자 인자로 조정할 수 있는 검증용 초기값이다. 숫자 초 또는 HTTP 날짜 Retry-After를 최소 대기 시간으로 적용한다. 200/204 후 새 호출은 실패 횟수 0에서 시작한다. 이전 요청 해제가 실패하면 그 UUID를 보존하고 해제 전 새 receive를 발행하지 않는다.
 
-수신 대기와 재접속은 Heartbeat를 호출하거나 차단하지 않는다. 렌더 실행 루프는 이번 단계에서 기존 Pull을 유지한다. 서버·Worker 기본 설정, Lease 갱신, 취소, 재시도 예산은 변경하지 않는다.
+수신 대기와 재접속은 독립 Heartbeat를 차단하지 않는다. 중앙 모드에서는 로컬 수신 저장 후 실행 슬롯에서 확인을 진행해 활성 Attempt를 보고하며 기존 Lease 갱신·취소를 사용한다. 서버·Worker 기본값과 렌더 재시도 예산은 변경하지 않는다.
 
 
-중앙 모드의 배정 선택은 CPU 코어 수 내림차순, 같은 코어의 idle_since 오름차순, Worker ID 오름차순이며 미보고 코어는 마지막이다. 미래 복귀·렌더 시간 예측이나 의도적인 배정 대기는 없다. 배정 트랜잭션의 최종 요청 검사가 끝난 뒤 연결이 소실되면 DB 배정이 남을 수 있다. 이때 수신 200 유실을 복구하는 기능은 #112 전까지 제공하지 않으며 기존 Lease 만료 정책을 사용한다. TEST 중앙 모드를 실제 렌더 운영에 사용하지 않는다.
+중앙 모드의 배정 선택은 CPU 코어 수 내림차순, 같은 코어의 idle_since 오름차순, Worker ID 오름차순이며 미보고 코어는 마지막이다. 미래 복귀·렌더 시간 예측이나 의도적인 배정 대기는 없다. 최종 요청 검사 후 연결이 끊겨 남은 DB 배정은 같은 Attempt로 재전달한다. 로컬 미기동 기록과 실제 기동 기록의 복구 절차는 아키텍처 문서를 따른다.

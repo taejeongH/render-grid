@@ -53,6 +53,8 @@ erDiagram
         VARCHAR status "Attempt 상태"
         TIMESTAMPTZ lease_expires_at "Heartbeat로 갱신하는 소유권 만료 시각"
         TIMESTAMPTZ assigned_at "할당 시각"
+        VARCHAR delivery_mode "PULL 또는 CENTRAL_LONG_POLL"
+        TIMESTAMPTZ received_at "중앙 배정 최초 수신 확인 시각"
         TIMESTAMPTZ started_at "실행 시작 시각"
         TIMESTAMPTZ finished_at "실행 종료 시각"
         VARCHAR failure_reason "실패 유형"
@@ -142,4 +144,6 @@ V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬
 - 인덱스는 실제 조회 쿼리와 실행 계획을 확인하면서 추가한다.
 
 
-V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 추정해 채우지 않으며 다음 유효한 슬롯 1 Heartbeat에서 초기화한다. 신선한 반복 보고는 유지하고 점유·슬롯 0·OFFLINE은 해제한다. 마지막 Heartbeat가 Worker 무응답 임계값에 도달한 경우에는 OFFLINE 감지 전이라도 새 슬롯 1 보고 시 수신 시각으로 다시 시작한다. TaskAttempt의 received_at/delivery_mode는 이번 #111에서 추가하지 않는다. 중앙 TEST 배정의 정렬과 상태 확인 책임은 아키텍처 문서를 따른다.
+V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 추정해 채우지 않으며 다음 유효한 슬롯 1 Heartbeat에서 초기화한다. 신선한 반복 보고는 유지하고 점유·슬롯 0·OFFLINE은 해제한다. 마지막 Heartbeat가 Worker 무응답 임계값에 도달한 경우에는 OFFLINE 감지 전이라도 새 슬롯 1 보고 시 수신 시각으로 다시 시작한다.
+
+V10은 TaskAttempt에 NOT NULL `delivery_mode VARCHAR(24)`와 nullable `received_at TIMESTAMPTZ`를 추가한다. 기존 행과 기본값은 PULL이다. 중앙 배정은 fingerprint가 필수이며 미확인 상태의 received_at과 recovery_secret_hash는 모두 null, 확인 이후에는 모두 non-null이어야 한다. CHECK 제약으로 두 값의 부분 저장을 막는다. 기존 PULL의 해시 존재·received_at null은 허용한다. V10 이전 TEST 배정도 PULL로 분류되므로 전환 전 기존 실행을 정리한다. Worker에는 복구 비밀값 원문 컬럼을 추가하지 않는다.

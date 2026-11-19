@@ -36,6 +36,7 @@ public class TaskReceiveService implements DisposableBean {
 
     private final ConcurrentHashMap<Long, Waiting> waitingRequests = new ConcurrentHashMap<>();
     private final TaskReceiveEligibilityService taskReceiveEligibilityService;
+    private final TaskDeliveryService taskDeliveryService;
     private final boolean enabled;
     private final long timeoutMillis;
     private final SchedulingProperties schedulingProperties;
@@ -45,11 +46,13 @@ public class TaskReceiveService implements DisposableBean {
     public TaskReceiveService(TaskReceiveEligibilityService taskReceiveEligibilityService,
             @Value("${rendergrid.worker.test-long-poll-enabled:false}") boolean enabled,
             @Value("${rendergrid.worker.receive-timeout:30s}") Duration timeout,
-            SchedulingProperties schedulingProperties, ApplicationEventPublisher applicationEventPublisher) {
+            SchedulingProperties schedulingProperties, ApplicationEventPublisher applicationEventPublisher,
+            TaskDeliveryService taskDeliveryService) {
         if (timeout == null || timeout.compareTo(Duration.ofMillis(1)) < 0 || timeout.compareTo(Duration.ofMinutes(5)) > 0) {
             throw new IllegalArgumentException("수신 대기 시간은 1밀리초 이상 5분 이하여야 합니다.");
         }
         this.taskReceiveEligibilityService = taskReceiveEligibilityService;
+        this.taskDeliveryService = taskDeliveryService;
         this.enabled = enabled;
         this.timeoutMillis = timeout.toMillis();
         this.schedulingProperties = schedulingProperties;
@@ -62,7 +65,6 @@ public class TaskReceiveService implements DisposableBean {
      * 기존 요청은 교체하지 않아 재연결 경합에서 이전 요청과 새 요청이 동시에 작업을 받지 않게 한다.
      */
     public DeferredResult<ResponseEntity<ReceiveTaskResponse>> receive(long workerId, UUID requestId) {
-        requireEnabled();
         var result = new DeferredResult<ResponseEntity<ReceiveTaskResponse>>(timeoutMillis);
         Waiting waiting = new Waiting(requestId, result);
         synchronized (this) {
@@ -78,6 +80,13 @@ public class TaskReceiveService implements DisposableBean {
         });
         result.onCompletion(() -> waitingRequests.remove(workerId, waiting));
         try {
+            // 모드 롤백 뒤에도 이미 커밋된 중앙 배정은 회수할 수 있다. 새 배정 허용과 구분한다.
+            var delivery = taskDeliveryService.current(workerId);
+            if (delivery.isPresent()) {
+                finish(workerId, waiting, ResponseEntity.ok(delivery.get()));
+                return result;
+            }
+            requireEnabled();
             taskReceiveEligibilityService.requireReady(workerId);
             synchronized (waiting) {
                 if (waitingRequests.get(workerId) == waiting) {
@@ -133,7 +142,6 @@ public class TaskReceiveService implements DisposableBean {
 
     /** 연결을 닫는 Worker가 정확한 요청 세대만 해제한다. 이미 종료된 요청은 멱등 성공한다. */
     public boolean cancel(long workerId, UUID requestId) {
-        requireEnabled();
         Waiting waiting = waitingRequests.get(workerId);
         if (waiting != null && waiting.requestId.equals(requestId)) {
             return finish(workerId, waiting, ResponseEntity.noContent().build());

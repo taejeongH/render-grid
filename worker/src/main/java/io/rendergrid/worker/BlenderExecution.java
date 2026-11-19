@@ -32,6 +32,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
     private volatile boolean successfulRenderResult;
     private volatile boolean submissionHeld;
     private List<ProcessHandle> processHandles = List.of();
+    private final ResultJournal.Entry receipt;
 
     BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask, long workerId) {
         this(workerConfiguration, workerApiClient, assignedTask, workerId, null);
@@ -39,11 +40,20 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
 
     BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask,
                      long workerId, SubmissionRecovery submissionRecovery) {
+        this(workerConfiguration, workerApiClient, assignedTask, workerId, submissionRecovery, null);
+    }
+
+    BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask,
+                     long workerId, SubmissionRecovery submissionRecovery, ResultJournal.Entry receipt) {
+        if (receipt != null && (!"ACK_CONFIRMED".equals(receipt.phase()) || submissionRecovery == null)) {
+            throw new IllegalArgumentException("중앙 배정은 로컬 수신 확인 기록이 필요합니다.");
+        }
         this.workerConfiguration = workerConfiguration;
         this.workerApiClient = workerApiClient;
         this.assignedTask = assignedTask;
         this.workerId = workerId;
         this.submissionRecovery = submissionRecovery;
+        this.receipt = receipt;
     }
 
     /**
@@ -67,10 +77,10 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         String phase = "PROJECT_PREPARATION_FAILED";
         try {
             synchronized (this) { if (cancelled) throw new InterruptedException("렌더링 시작 전에 취소되었습니다."); }
-            directory = submissionRecovery == null
+            directory = receipt != null ? submissionRecovery.journal().directory(receipt) : submissionRecovery == null
                     ? Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-")
                     : submissionRecovery.journal().createDirectory(assignedTask.attemptId());
-            if (submissionRecovery != null) journalEntry = submissionRecovery.journal().prepare(assignedTask, workerId, directory);
+            if (submissionRecovery != null) journalEntry = receipt != null ? receipt : submissionRecovery.journal().prepare(assignedTask, workerId, directory);
             log = Files.createFile(directory.resolve("blender.log"));
             Path archive = directory.resolve("archive.zip");
             try (InputStream input = workerApiClient.openProject(assignedTask.projectId());

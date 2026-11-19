@@ -11,6 +11,28 @@ import lombok.NoArgsConstructor;
 @Entity
 @Table(name = "task_attempt")
 public class TaskAttempt {
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delivery_mode", nullable = false)
+    private DeliveryMode deliveryMode = DeliveryMode.PULL;
+    @Column(name = "received_at")
+    private Instant receivedAt;
+
+    /** 중앙 배정은 입력만 고정하고 복구 자격은 Worker의 내구 저장 이후 수신 확인에서 바인딩한다. */
+    public void initializeCentralDelivery(String fingerprint) {
+        if (recoverySecretHash != null || inputFingerprint != null) throw new IllegalStateException("이미 초기화된 실행 입력입니다.");
+        deliveryMode = DeliveryMode.CENTRAL_LONG_POLL;
+        inputFingerprint = fingerprint;
+    }
+
+    /** 호출 서비스가 동일 비밀값의 재전송을 확인한다. 최초 자격과 최초 수신 시각은 교체하지 않는다. */
+    public void bindReceipt(String secretHash, Instant now) {
+        if (deliveryMode != DeliveryMode.CENTRAL_LONG_POLL || recoverySecretHash != null || receivedAt != null) {
+            throw new IllegalStateException("복구 자격을 새로 바인딩할 수 없습니다.");
+        }
+        recoverySecretHash = secretHash;
+        receivedAt = now;
+    }
+
     @Column(name = "recovery_secret_hash")
     private String recoverySecretHash;
     @Column(name = "input_fingerprint")
