@@ -11,6 +11,8 @@ import io.rendergrid.server.domain.task.service.TaskReceiveEligibilityService;
 import io.rendergrid.server.domain.task.service.TaskReceiveService;
 import io.rendergrid.server.domain.worker.exception.WorkerErrorCode;
 import java.net.URI;
+import io.rendergrid.server.common.config.SchedulingProperties;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import java.net.http.*;
 import java.time.Duration;
 import java.time.Instant;
@@ -42,6 +44,7 @@ class TaskReceiveHttpTest {
     static TaskReceiveService taskReceiveService;
     static TaskReceiveEligibilityService taskReceiveEligibilityService;
 
+    @EnableConfigurationProperties(SchedulingProperties.class)
     @Configuration(proxyBeanMethods = false)
     @Profile("receive-http-test")
     @EnableAutoConfiguration(exclude = {DataSourceAutoConfiguration.class, HibernateJpaAutoConfiguration.class, FlywayAutoConfiguration.class})
@@ -54,7 +57,7 @@ class TaskReceiveHttpTest {
     @BeforeAll static void start() {
         context = new SpringApplicationBuilder(HttpConfiguration.class).profiles("receive-http-test").web(WebApplicationType.SERVLET)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("receive-http", Map.of(
-                        "server.address", "127.0.0.1", "server.port", "0", "server.tomcat.threads.max", "2",
+                        "server.address", "127.0.0.1", "server.port", "0", "rendergrid.scheduler.assignment-mode", "CENTRAL_LONG_POLL", "server.tomcat.threads.max", "2",
                         "rendergrid.worker.test-long-poll-enabled", "true")))).run();
         base = URI.create("http://127.0.0.1:" + context.getEnvironment().getProperty("local.server.port"));
         taskReceiveService = context.getBean(TaskReceiveService.class);
@@ -235,7 +238,7 @@ class TaskReceiveHttpTest {
     private ConfigurableApplicationContext openWith(String enabled, String timeout) {
         return new SpringApplicationBuilder(HttpConfiguration.class).profiles("receive-http-test").web(WebApplicationType.SERVLET)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("receive-short", Map.of(
-                        "server.address", "127.0.0.1", "server.port", "0", "rendergrid.worker.test-long-poll-enabled", enabled,
+                        "server.address", "127.0.0.1", "server.port", "0", "rendergrid.scheduler.assignment-mode", "CENTRAL_LONG_POLL", "rendergrid.worker.test-long-poll-enabled", enabled,
                         "rendergrid.worker.receive-timeout", timeout)))).run();
     }
 

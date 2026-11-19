@@ -36,6 +36,9 @@ public class Worker {
     @Column(name = "last_heartbeat_at", nullable = true)
     private Instant lastHeartbeatAt;
 
+    @Column(name = "idle_since")
+    private Instant idleSince;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -75,6 +78,7 @@ public class Worker {
      * Worker를 OFFLINE으로 표시하고 슬롯을 닫되 활성 Attempt의 실행 권한은 회수하지 않는다.
      */
     public void markOffline() {
+        idleSince = null;
         status = WorkerStatus.OFFLINE;
         availableSlots = 0;
     }
@@ -83,6 +87,7 @@ public class Worker {
      * 할당 트랜잭션에서 단일 실행 슬롯을 점유한다.
      */
     public void occupySlot() {
+        idleSince = null;
         availableSlots = 0;
         status = WorkerStatus.BUSY;
     }
@@ -92,8 +97,14 @@ public class Worker {
      * 미인정 실행을 포함해 실행이 남았으면 슬롯을 닫아 신규 할당을 차단한다.
      */
     public void recordHeartbeat(int availableSlots, Double cpuUsagePercent, Long memoryAvailableBytes,
-                                boolean hasCurrentAttempt, Instant now) {
+                                boolean hasCurrentAttempt, Instant now, Duration offlineThreshold) {
+        boolean wasAvailable = status == WorkerStatus.IDLE && Integer.valueOf(1).equals(this.availableSlots)
+                && !isUnresponsive(now, offlineThreshold);
         this.availableSlots = hasCurrentAttempt ? 0 : availableSlots;
+        // 신선한 반복 보고는 순서를 유지하되 감지 서비스의 OFFLINE 전이 전이라도 무응답 기간은 끊어 계산한다.
+        if (this.availableSlots == 1) {
+            if (!wasAvailable || idleSince == null) idleSince = now;
+        } else idleSince = null;
         this.cpuUsagePercent = cpuUsagePercent;
         this.memoryAvailableBytes = memoryAvailableBytes;
         this.status = this.availableSlots == 1 ? WorkerStatus.IDLE : WorkerStatus.BUSY;

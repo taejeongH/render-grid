@@ -4,6 +4,7 @@ import io.rendergrid.server.common.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public enum TaskErrorCode implements ErrorCode {
+    TASK_ASSIGNMENT_MODE_MISMATCH(HttpStatus.CONFLICT, "현재 서버 배정 모드에서 사용할 수 없는 요청입니다."),
     TASK_RECEIVE_DISABLED(HttpStatus.CONFLICT, "TEST 수신 경로가 활성화되지 않았습니다."),
     TASK_RECEIVE_DUPLICATE(HttpStatus.CONFLICT, "이미 수신 대기 요청이 있습니다."),
     TASK_RECEIVE_NOT_READY(HttpStatus.CONFLICT, "Worker가 새로운 작업을 받을 수 없습니다."),

@@ -663,9 +663,9 @@ Worker는 로컬 실행 단계와 PID·시작 시각으로 실제 종료를 먼�
 Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `executionStoppedAt`이 추가된다. 복구 비밀값과 해시는 공개하지 않는다. 완료 Job도 실제 중단 미확인이 남으면 DELETE는 409 `JOB_EXECUTION_STOP_PENDING`과 한국어 사유를 반환한다. 확인 후에는 기존 삭제 계약을 따른다.
 
 
-## 7. TEST Long Polling 수신 연결 (#110)
+## 7. TEST Long Polling과 중앙 배정 (#110·#111)
 
-기본값은 비활성이다. `rendergrid.worker.test-long-poll-enabled=true`인 검증 서버에서만 사용한다. 기존 claim 및 FIFO 배정과 Worker의 기본 Pull 실행은 유지한다. 이 단계는 전달 연결만 지원하며 중앙 배정(#111), 동일 Attempt 영속 재전달·received·비밀값 바인딩·실제 렌더 실행 연결(#112)은 아직 지원하지 않는다.
+서버 기본 배정 모드는 PULL이고 TEST 수신 기본값은 비활성이다. 검증 서버에서 `rendergrid.scheduler.assignment-mode=CENTRAL_LONG_POLL`과 `rendergrid.worker.test-long-poll-enabled=true`를 함께 지정한다. 중앙 모드는 claim을 409로 거부하고 기존 FIFO 순서의 Task를 현재 수신 준비된 Fastest Worker에게 배정한다. 동일 Attempt 영속 재전달·received·Worker 비밀값 바인딩·실제 렌더 실행 연결(#112)은 아직 지원하지 않는다.
 
 ### 수신 대기
 
@@ -673,12 +673,12 @@ Attempt 조회에 `stopRequestedAt`, `stopConfirmedAt`, `stopReason`, `execution
 
 - 공통 내부 Bearer 인증과 양수 `X-Worker-Id` 헤더가 필요하다.
 - 본문: `{"requestId":"12345678-1234-1234-1234-123456789abc"}`. 표준 UUID 문자열을 사용한다. 숫자·축약 UUID·누락은 400이다.
-- 등록 전 Worker 존재, Heartbeat 신선도, 가용 슬롯 1, 현재 활성 Attempt와 미확인 중단 없음 여부를 짧은 읽기 트랜잭션으로 확인한다.
+- 요청 세대를 먼저 등록하고 Worker 존재, Heartbeat 신선도, 가용 슬롯 1, 현재 활성 Attempt와 미확인 중단 없음 여부를 짧은 읽기 트랜잭션으로 확인한다. 성공 후에만 중앙 배정 후보가 된다.
 - Worker당 대기 요청 하나만 허용한다. 같은 requestId도 이미 열려 있다면 409다. 기존 요청을 교체하지 않는다.
 - 서버 대기는 초기 30초이며 `rendergrid.worker.receive-timeout`으로 1ms~5분 범위에서 검증용 변경이 가능하다. Worker 클라이언트는 해당 요청에 35초 응답 제한을 사용한다. 서버 대기를 변경하면 클라이언트 제한보다 충분히 짧게 유지해야 한다.
 - 정상 대기 만료: 204, 본문 없음. Worker는 실패 Backoff 없이 다음 receive를 호출할 수 있다.
 - 내부 TEST 전달 성공: 200. `taskId`, `attemptId`, `leaseExpiresAt`, `projectId`, `blendFile`, `sceneName`, `frameNumber`, `renderEngine`, `device`, `inputFingerprint`, `executionRound`를 반환하며 **recoverySecret은 포함하지 않는다**.
-- 현재 입력 공급은 서버 내부 `TaskReceiveService.deliver(workerId, requestId, response)` TEST 호출이다. 외부 작업 게시 API는 없다. 등록 전·종료 후·다른 세대 전달은 false이며 큐잉·재전달 성공을 뜻하지 않는다. 이 메서드는 DB 배정을 만들거나 소유권을 검증하지 않으며 호출자는 검증된 TEST 데이터만 전달한다.
+- 중앙 스케줄러가 배정 커밋 후 서버 내부 `TaskReceiveService.deliver(workerId, requestId, response)`로 전달한다. 기존 직접 TEST 호출도 가능하다. 외부 작업 게시 API는 없다. 등록 전·종료 후·다른 세대 전달은 false이며 큐잉·재전달 성공을 뜻하지 않는다. 이 메서드는 DB 배정을 만들거나 소유권을 검증하지 않으며 호출자는 검증된 TEST 데이터만 전달한다.
 - 이 응답은 기존 AssignedTask에 바로 넣어 렌더를 시작할 수 없다. WorkerTaskReceiver는 별도 ReceivedTask를 반환한다. 기존 claim의 복구 비밀값 발급 계약은 바뀌지 않는다.
 
 ### 수신 대기 해제
@@ -701,6 +701,7 @@ NOT_FOUND는 아직 서버 수신 메서드에 진입하지 않은 POST까지 �
 | 401 INTERNAL_API_UNAUTHORIZED | 기존 인증 실패. 자동 반복하지 않음 |
 | 404 WORKER_NOT_FOUND | 등록 Worker가 없음. 기존 등록/복구 절차에서 처리 |
 | 409 TASK_RECEIVE_DISABLED | TEST 경로 비활성. 기본 Pull을 자동 전환하지 않음 |
+| 409 TASK_ASSIGNMENT_MODE_MISMATCH | 현재 서버 모드에서 신규 claim 또는 receive 등록 불가 |
 | 409 TASK_RECEIVE_DUPLICATE | 이미 열린 요청. 로컬 연결 상태를 정리하며 무한 반복하지 않음 |
 | 409 TASK_RECEIVE_NOT_READY | 슬롯·신선도·활성 실행·미확인 중단 때문에 신규 대기 불가 |
 | 503 TASK_RECEIVE_CLOSED | 서버 종료 중 신규 등록 거부 |
@@ -708,3 +709,6 @@ NOT_FOUND는 아직 서버 수신 메서드에 진입하지 않은 POST까지 �
 WorkerTaskReceiver는 연결 오류·408·429·5xx에 Exponential Backoff와 Full Jitter를 적용한다. 기본 base 500ms, max 30초이며 생성자 인자로 조정할 수 있는 검증용 초기값이다. 숫자 초 또는 HTTP 날짜 Retry-After를 최소 대기 시간으로 적용한다. 200/204 후 새 호출은 실패 횟수 0에서 시작한다. 이전 요청 해제가 실패하면 그 UUID를 보존하고 해제 전 새 receive를 발행하지 않는다.
 
 수신 대기와 재접속은 Heartbeat를 호출하거나 차단하지 않는다. 렌더 실행 루프는 이번 단계에서 기존 Pull을 유지한다. 서버·Worker 기본 설정, Lease 갱신, 취소, 재시도 예산은 변경하지 않는다.
+
+
+중앙 모드의 배정 선택은 CPU 코어 수 내림차순, 같은 코어의 idle_since 오름차순, Worker ID 오름차순이며 미보고 코어는 마지막이다. 미래 복귀·렌더 시간 예측이나 의도적인 배정 대기는 없다. 배정 트랜잭션의 최종 요청 검사가 끝난 뒤 연결이 소실되면 DB 배정이 남을 수 있다. 이때 수신 200 유실을 복구하는 기능은 #112 전까지 제공하지 않으며 기존 Lease 만료 정책을 사용한다. TEST 중앙 모드를 실제 렌더 운영에 사용하지 않는다.

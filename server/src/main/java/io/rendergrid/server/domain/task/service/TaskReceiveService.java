@@ -3,13 +3,18 @@ package io.rendergrid.server.domain.task.service;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
+import io.rendergrid.server.common.config.SchedulingProperties;
+import io.rendergrid.server.common.config.SchedulingProperties.Mode;
 import java.time.Duration;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.DisposableBean;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.DeferredResult;
@@ -21,6 +26,7 @@ public class TaskReceiveService implements DisposableBean {
         private final UUID requestId;
         private final DeferredResult<ResponseEntity<ReceiveTaskResponse>> result;
         private boolean ready;
+        private long readyAtNanos;
 
         private Waiting(UUID requestId, DeferredResult<ResponseEntity<ReceiveTaskResponse>> result) {
             this.requestId = requestId;
@@ -32,17 +38,22 @@ public class TaskReceiveService implements DisposableBean {
     private final TaskReceiveEligibilityService taskReceiveEligibilityService;
     private final boolean enabled;
     private final long timeoutMillis;
+    private final SchedulingProperties schedulingProperties;
+    private final ApplicationEventPublisher applicationEventPublisher;
     private boolean closed;
 
     public TaskReceiveService(TaskReceiveEligibilityService taskReceiveEligibilityService,
             @Value("${rendergrid.worker.test-long-poll-enabled:false}") boolean enabled,
-            @Value("${rendergrid.worker.receive-timeout:30s}") Duration timeout) {
+            @Value("${rendergrid.worker.receive-timeout:30s}") Duration timeout,
+            SchedulingProperties schedulingProperties, ApplicationEventPublisher applicationEventPublisher) {
         if (timeout == null || timeout.compareTo(Duration.ofMillis(1)) < 0 || timeout.compareTo(Duration.ofMinutes(5)) > 0) {
             throw new IllegalArgumentException("수신 대기 시간은 1밀리초 이상 5분 이하여야 합니다.");
         }
         this.taskReceiveEligibilityService = taskReceiveEligibilityService;
         this.enabled = enabled;
         this.timeoutMillis = timeout.toMillis();
+        this.schedulingProperties = schedulingProperties;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -69,8 +80,12 @@ public class TaskReceiveService implements DisposableBean {
         try {
             taskReceiveEligibilityService.requireReady(workerId);
             synchronized (waiting) {
-                if (waitingRequests.get(workerId) == waiting) waiting.ready = true;
+                if (waitingRequests.get(workerId) == waiting) {
+                    waiting.readyAtNanos = System.nanoTime();
+                    waiting.ready = true;
+                }
             }
+            applicationEventPublisher.publishEvent(new SchedulingRequested());
         } catch (RuntimeException failure) {
             // 이미 새 요청이 등록됐더라도 실패한 이전 조회의 등록만 정리한다.
             waitingRequests.remove(workerId, waiting);
@@ -87,9 +102,33 @@ public class TaskReceiveService implements DisposableBean {
         Waiting waiting = waitingRequests.get(workerId);
         if (waiting == null) return false;
         synchronized (waiting) {
-            return waiting.ready && waiting.requestId.equals(requestId)
+            return isReady(waiting) && waiting.requestId.equals(requestId)
                     && finish(workerId, waiting, ResponseEntity.ok(response));
         }
+    }
+
+    /** 대기 세대만 스냅샷으로 반환한다. Worker의 DB 상태와 Lock 아래 최종 검사를 대신하지 않는다. */
+    public Map<Long, UUID> readyRequests() {
+        Map<Long, UUID> targets = new HashMap<>();
+        waitingRequests.forEach((workerId, waiting) -> {
+            synchronized (waiting) {
+                if (isReady(waiting) && waitingRequests.get(workerId) == waiting) targets.put(workerId, waiting.requestId);
+            }
+        });
+        return targets;
+    }
+
+    public boolean isReady(long workerId, UUID requestId) {
+        Waiting waiting = waitingRequests.get(workerId);
+        if (waiting == null) return false;
+        synchronized (waiting) {
+            return waitingRequests.get(workerId) == waiting && waiting.requestId.equals(requestId) && isReady(waiting);
+        }
+    }
+
+    private boolean isReady(Waiting waiting) {
+        return waiting.ready && !waiting.result.isSetOrExpired()
+                && System.nanoTime() - waiting.readyAtNanos < Duration.ofMillis(timeoutMillis).toNanos();
     }
 
     /** 연결을 닫는 Worker가 정확한 요청 세대만 해제한다. 이미 종료된 요청은 멱등 성공한다. */
@@ -111,6 +150,9 @@ public class TaskReceiveService implements DisposableBean {
 
     private void requireEnabled() {
         if (!enabled) throw new BusinessException(TaskErrorCode.TASK_RECEIVE_DISABLED);
+        if (schedulingProperties.assignmentMode() != Mode.CENTRAL_LONG_POLL) {
+            throw new BusinessException(TaskErrorCode.TASK_ASSIGNMENT_MODE_MISMATCH);
+        }
     }
 
     /** 서버 종료 시 대기 응답을 끝내고 등록을 해제한다. 배정 상태는 변경하지 않는다. */

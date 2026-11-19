@@ -72,6 +72,7 @@ erDiagram
         DOUBLE cpu_usage_percent "최근 시스템 CPU 사용률"
         BIGINT memory_available_bytes "최근 시스템 가용 메모리"
         TIMESTAMPTZ last_heartbeat_at "마지막 Heartbeat 시각"
+        TIMESTAMPTZ idle_since "현재 연속 가용 기간의 시작 시각"
         TIMESTAMPTZ created_at "등록 일시"
     }
 
@@ -139,3 +140,6 @@ V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬
 - 순환 참조는 `current_attempt_id = NULL`인 Task 저장 → 해당 Task의 Attempt 저장 → Task의 현재 Attempt 연결 순서로 처리한다. 하나의 할당 작업에서는 이 순서를 동일 트랜잭션 안에서 수행한다.
 - 참조된 엔티티를 자동 연쇄 삭제하지 않는다. 삭제 시 참조 해제와 관련 데이터 정리는 삭제 기능에서 명시적으로 처리한다.
 - 인덱스는 실제 조회 쿼리와 실행 계획을 확인하면서 추가한다.
+
+
+V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 추정해 채우지 않으며 다음 유효한 슬롯 1 Heartbeat에서 초기화한다. 신선한 반복 보고는 유지하고 점유·슬롯 0·OFFLINE은 해제한다. 마지막 Heartbeat가 Worker 무응답 임계값에 도달한 경우에는 OFFLINE 감지 전이라도 새 슬롯 1 보고 시 수신 시각으로 다시 시작한다. TaskAttempt의 received_at/delivery_mode는 이번 #111에서 추가하지 않는다. 중앙 TEST 배정의 정렬과 상태 확인 책임은 아키텍처 문서를 따른다.

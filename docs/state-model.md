@@ -174,7 +174,7 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - 장애는 렌더링 실패와 같은 최대 3회 자동 재시도 예산(최초 포함 최대 4회 실행)을 사용한다. 복구 전이를 확정하는 서버 시각부터 10·20·40초 + 해당 간격의 0~20% jitter를 계산해 `retry_available_at`에 저장한다. 이미 소비한 렌더 실패·장애 예산은 공유하며 반복 감지로 추가 소비하지 않는다.
 - 정상 실패의 재시도 정책을 공유하되, 유효 Lease를 요구하는 Worker 실패 HTTP API를 복구 처리에서 호출하지 않는다. EXPIRED는 Worker가 제출하는 렌더 실패 원인이 아니다. 기존 실행 관측 정보·오류·로그를 덮어쓰지 않는다.
 - `current_attempt_id`는 마지막 종료 Attempt를 유지한다. 활성 상태·Lease 검사를 함께 하므로 참조가 남아도 실행 권한은 없다. 다음 할당에서 새 Attempt로 교체하고 수동 재실행은 기존 참조 해제·`execution_round` 증가·`retry_count` 초기화 규칙을 유지한다. 새 Fencing Token 컬럼은 추가하지 않는다.
-- 재할당은 기존 HTTP Pull claim을 사용한다. 다른 가용 Worker가 없으면 대기하며 기존 성공 결과·Attempt 이력을 유지한다.
+- 기본 재할당은 HTTP Pull claim을 사용하며 TEST 중앙 모드는 동일한 준비 Task와 실행 권한 규칙을 사용한다. 다른 가용 Worker가 없으면 대기하며 기존 성공 결과·Attempt 이력을 유지한다.
 - 취소 복구의 Job `CANCELLED`는 서버가 실행 권한과 추가 할당을 종료했다는 뜻이다. 원격 프로세스의 실제 중단을 보장하지 않으며 Attempt `EXPIRED`와 중단 확인된 `CANCELLED`로 구분한다. 늦은 취소 확인은 삭제된 대상이나 현재 참조가 교체된 대상에 기존 오류 계약을 유지한다.
 
 #### 기동·주기 검사와 경합
@@ -244,3 +244,8 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - Heartbeat 주기와 Lease 유효기간의 운영 기준: #27에서 측정 후 재검토
 - Worker 무응답·검사 주기·후보 배치의 운영 기준: 초기값과 재검토 책임은 [아키텍처](architecture.md#7-2차-장애-복구-실행-설계)를 따르며 #57에서 측정 후 결정
 - 재시도 횟수·Backoff·jitter와 오류 분류의 운영 기준: 초기 최대 3회와 10·20·40초 + 0~20% jitter는 [후속 이슈 #32](https://github.com/taejeongH/render-grid/issues/32)에서 복구율·비용을 측정한 후 재검토
+
+
+## 7. TEST 중앙 배정의 실행 권한 (#111)
+
+중앙 모드도 Task RUNNING과 Attempt ASSIGNED, 기존 Lease 및 current_attempt_id로 실행 권한을 관리한다. Worker 수신 등록 자체는 실행 권한이 아니다. 준비 조회가 성공한 현재 요청 UUID와 신선한 가용 슬롯을 Job → Worker Lock 아래 검사한다. 최종 요청 검사 이전 소실은 배정을 롤백하며 검사 이후 커밋·전달 경계의 소실은 기존 ASSIGNED/Lease로 남을 수 있다. 응답 유실만으로 소유권을 해제하지 않는다. 영속 재전달·received_at·Worker 생성 비밀값 바인딩과 실제 렌더 연결은 #112에서 구현한다. 기존 INV-001~007은 변경하지 않는다.

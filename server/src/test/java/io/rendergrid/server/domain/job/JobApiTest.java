@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.job;
 
+import org.springframework.context.ApplicationEventPublisher;
 import io.rendergrid.server.common.config.PaginationConfiguration.StrictPageableResolver;
 import io.rendergrid.server.common.exception.*;
 import io.rendergrid.server.domain.job.controller.JobController;
@@ -59,7 +60,7 @@ class JobApiTest {
         });
         ProjectRepository projectRepository = mock(ProjectRepository.class);
         when(projectRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(new Project("fixture", "fixture/archive.zip", Instant.now())));
-        jobService = new JobService(jobRepository, taskRepository, blenderMetadataAnalyzer, transactionManager, projectRepository);
+        jobService = new JobService(jobRepository, taskRepository, blenderMetadataAnalyzer, transactionManager, projectRepository, mock(ApplicationEventPublisher.class));
         mvc = MockMvcBuilders.standaloneSetup(new JobController(jobService))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
