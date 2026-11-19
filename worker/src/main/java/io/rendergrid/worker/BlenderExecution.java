@@ -81,8 +81,10 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                     ? Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-")
                     : submissionRecovery.journal().createDirectory(assignedTask.attemptId());
             if (submissionRecovery != null) journalEntry = receipt != null ? receipt : submissionRecovery.journal().prepare(assignedTask, workerId, directory);
-            log = Files.createFile(directory.resolve("blender.log"));
-            Path archive = directory.resolve("archive.zip");
+            // 미기동 ACK 기록이 재전달되면 이전 준비 파일이 남을 수 있다. 자격과 결과 경로는 유지하고 준비 공간만 새로 만든다.
+            Path preparation = receipt == null ? directory : Files.createTempDirectory(directory, "preparation-");
+            log = Files.createFile(preparation.resolve("blender.log"));
+            Path archive = preparation.resolve("archive.zip");
             try (InputStream input = workerApiClient.openProject(assignedTask.projectId());
                  OutputStream output = Files.newOutputStream(archive)) {
                 synchronized (this) {
@@ -93,14 +95,15 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             } finally {
                 synchronized (this) { projectDownload = null; }
             }
-            Path projectRoot = directory.resolve("project");
+            Path projectRoot = preparation.resolve("project");
             Path blendFile = ProjectWorkspace.extract(archive, projectRoot, assignedTask.blendFile());
-            Path script = directory.resolve("render.py");
+            Path script = preparation.resolve("render.py");
             try (InputStream input = BlenderExecution.class.getResourceAsStream("/render/render.py")) {
                 if (input == null) throw new IOException("Blender 실행 스크립트를 찾을 수 없습니다.");
                 Files.copy(input, script);
             }
-            Path output = Files.createDirectory(directory.resolve("output"));
+            Path output = receipt == null ? Files.createDirectory(directory.resolve("output"))
+                    : Files.createDirectories(directory.resolve("output"));
             Path result = directory.resolve("execution.json");
             // 준비 작업 후 시작 권한을 확인받는다. 시작 거부 시 Blender를 기동하지 않는다.
             workerApiClient.start(assignedTask.attemptId(), workerId);

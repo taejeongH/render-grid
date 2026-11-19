@@ -116,6 +116,8 @@ Job 생성과 Job 집계에서 발행하는 SchedulingRequested는 커밋 후 �
 
 ResultJournal은 RECEIVED_LOCAL과 ACK_CONFIRMED를 추가한다. 중앙 준비 중에는 ACK_CONFIRMED를 유지하며 프로세스 생성 직전 기존 RENDERING 기동 의도를 기록한다. 재시작 시 기동 의도가 없는 기록은 ABANDONED_BEFORE_LAUNCH로 보존한다. 새 Worker ID로 과거 received/start를 호출하지 않으며 해당 기록만으로 새 슬롯을 막지 않는다. 실제 기동 기록은 기존 PID 확인과 결과 복구를 따른다. 기존 Pull PREPARING 해석은 변경하지 않는다.
 
+중앙 미기동 기록을 재전달할 때 자격과 결과 경로는 유지하되 다운로드·해제·스크립트·로그는 실행 시도별 preparation 디렉터리에서 준비한다. 준비 실패 후 종료 저널 저장까지 실패해 ACK_CONFIRMED와 준비 파일이 남아도 파일 생성 충돌로 복구가 막히지 않게 한다. 정상적으로 STOPPED/STOP_CONFIRMED가 기록된 Attempt는 재전달로 다시 기동하지 않는다. 실패 보고가 서버에 반영되지 않았다면 기존 Lease 회수 이후 새 Attempt를 사용하는 계약을 유지한다.
+
 저널은 임시 파일 쓰기, 파일 force, 원자적 교체를 사용한다. Linux에서는 Attempt 디렉터리와 부모 디렉터리도 fsync한다. Windows JDK는 디렉터리 fsync를 제공하지 않으므로 프로세스 장애 복구는 검증하되 갑작스러운 전원 손실에 대한 동일한 내구성은 보장하지 않는다. 저장 실패 시 확인 또는 기동을 진행하지 않는다. 실제 기동 기록이 있는 동일 Attempt는 재전달받아도 새 실행을 만들지 않는다. 단일 WorkerWorkspace와 실행 슬롯이 동일 프로세스의 중복 실행을 막는다.
 
 POST 진입 전 DELETE는 미래 요청을 취소하지 못한다. 직전 UUID 재해제와 30초 만료가 남은 요청을 정리한다. 이 사이 배정이 커밋돼도 DB 재조회로 같은 Attempt를 회수하며 수신 확인 전에는 실행하지 않는다. 삭제 UUID 이력을 무제한 저장하지 않는다. 전환·롤백 시 새 배정을 중지하고 기존 실행과 미수신 배정을 정리하는 절차는 #113에서 통합 검증한다.

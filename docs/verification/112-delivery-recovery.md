@@ -50,7 +50,7 @@ TEST_DB_URL, TEST_DB_USERNAME, TEST_DB_PASSWORD와 BLENDER_EXECUTABLE을 검증 
 | 서버 실제 Blender 테스트 | 8 | 0 | 0 |
 | Worker 실제 Blender 테스트 | 4 | 0 | 0 |
 
-총 445건 통과다. 기존 심볼릭 링크 테스트 3건은 Windows 링크 생성 권한 제약으로 건너뛰었다. `git diff --check`도 통과했다.
+최초 구현 전체 검증은 445건 통과다. 기존 심볼릭 링크 테스트 3건은 Windows 링크 생성 권한 제약으로 건너뛰었다. `git diff --check`도 통과했다. PR 리뷰 후 추가 검증은 아래에 구분해 기록한다.
 
 ## 한계와 후속 검증
 
@@ -75,3 +75,30 @@ TEST_DB_URL, TEST_DB_USERNAME, TEST_DB_PASSWORD와 BLENDER_EXECUTABLE을 검증 
 - CentralSchedulingIntegrationTest / TaskReceiveHttpTest / WorkerDeliveryExecutionTest / BlenderExecutionIntegrationTest: 실패 경계와 기존 계약 회귀.
 
 설계 계약은 architecture.md, api-spec.md, state-model.md와 erd.md에 반영했다. 확정 설계의 개발 단계와 선행 관계는 [#112](https://github.com/taejeongH/render-grid/issues/112)를 참조한다.
+
+## PR #118 추가 경계 검토
+
+### 실제 WorkerApplication의 자동 복구
+
+WorkerApplicationIntegrationTest는 실제 main을 별도 JVM으로 실행하고 실제 Blender 5.2.3을 사용한다. 테스트가 WorkerDeliveryExecution을 직접 재생성하지 않는다. 상대 API는 제어 가능한 HTTP 테스트 서버이며 최초 received의 바인딩을 기록한 뒤 응답 헤더도 보내지 않고 연결을 닫는다. 실제 PostgreSQL 커밋 검증은 앞의 통합 테스트와 구분한다.
+
+수신 확인 중 슬롯 0/활성 Attempt Heartbeat, 확인 실패 후 슬롯 1 Heartbeat, 같은 Attempt의 두 번째 receive, 동일 디렉터리·비밀값의 재확인, start 1회, 실제 렌더 및 결과 제출과 로컬 정리를 확인한다. 같은 Worker 프로세스를 유지한 채 자동으로 완료된다. 전체 서버·Worker 동시 장애 검증은 추가하지 않았다.
+
+### 준비 실패와 기존 파일
+
+정상적인 준비 실패는 STOPPED 또는 STOP_CONFIRMED를 남기므로 같은 ASSIGNED 응답이 와도 기동을 거부한다. 서버 실패 보고가 유실되면 기존 Lease 회수 후 새 Attempt를 받으며 이때 별도 디렉터리를 사용한다. 이 차단을 파일 충돌로 인한 복구 실패와 구분한다.
+
+준비 실패와 종료 저널 저장 실패가 겹치면 ACK_CONFIRMED와 blender.log 등 준비 파일이 남을 수 있다. 디렉터리를 일시 이동해 종료 저널 쓰기를 실패시키고 다음 receive 전에 복원하는 제한된 I/O 장애 주입으로 이 경계를 재현했다. 수정 전 실제 main은 두 번째 확인 이후 완료하지 못했다. 중앙 재수신의 준비 공간만 새 preparation 디렉터리로 분리하여 수정했다. 기존 자격·결과 경로와 Pull 작업 공간은 유지한다. 종료 기록이나 실제 기동 기록을 재실행 가능한 수신 단계로 되돌리지 않는다.
+
+수정 후 동일 장애에서 main이 자동 재수신하고 같은 비밀값으로 확인한 뒤 Blender를 한 번 기동하여 완료한다. 이전 준비 파일은 확정 정리 전 보존하며 결과 저널의 기존 정리 규칙을 사용한다.
+
+### 후속 성능·운영 검토 항목
+
+- ResultJournal.receive는 매 수신마다 전체 기록을 읽고 역직렬화한다. 보관 기록 수에 따른 수신 지연과 CPU·파일 I/O를 #114 성능 비교에서 확인한다. 중복 수신과 실제 신규 수신을 나눠 측정한다.
+- underPressure/retainedBytes의 전체 파일 순회 비용도 함께 확인한다. 준비 재시도 파일의 증가분을 포함한다.
+- ABANDONED_BEFORE_LAUNCH와 기타 보류 기록은 자동 삭제하지 않으므로 장기 누적될 수 있다. #113 운영 점검에서 보관량, 신규 작업 중단까지의 여유, 명시적 처분 절차를 검토한다.
+- 이번 수정은 인덱스·캐시·별도 저널 저장소·자동 삭제·새 임계값을 추가하지 않는다. 후속 측정과 정책 결정 전에는 비용 최적화나 삭제가 안전하다고 주장하지 않는다.
+
+### 추가 검증 결과
+
+`:worker:test :worker:blenderTest`에서 Worker 기본 57건과 실제 Blender 6건이 통과했다. 그중 2건이 새 WorkerApplication 별도 JVM 검증이다. 완료 후 슬롯 반환 Heartbeat와 저널 정리까지 확인하도록 보강하고, 응답 헤더 없이 연결을 종료하는 최종 조건에서도 해당 2건을 다시 통과했다. 서버 소스와 API·DB 계약은 변경하지 않아 이번 리뷰에서는 서버 테스트를 재실행하지 않았다. 서버 246건, PostgreSQL 130건, 서버 Blender 8건은 위 최초 구현 결과다.

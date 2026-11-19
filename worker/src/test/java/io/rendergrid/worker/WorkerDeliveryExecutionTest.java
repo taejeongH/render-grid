@@ -73,6 +73,14 @@ class WorkerDeliveryExecutionTest {
             assertThrows(IOException.class, () -> new WorkerDeliveryExecution(config(server), client, recovery, repeated).run());
             assertEquals(List.of(first.task().recoverySecret(), first.task().recoverySecret()), secrets);
             assertEquals("/api/v1/internal/projects/3/archive", paths.get(2));
+            // 보통의 준비 실패는 종료 기록을 남긴다. 재전달이 이 기록을 넘어 같은 Attempt를 기동하면 안 된다.
+            assertEquals("STOPPED", recovery.journal().entries().getFirst().phase());
+            assertThrows(IOException.class, () -> recovery.journal().receive(task(), 7));
+            var old = task();
+            var replacement = new ReceivedTask(old.taskId(), 3, old.leaseExpiresAt(), old.projectId(), old.blendFile(),
+                    old.sceneName(), old.frameNumber(), old.renderEngine(), old.device(), old.inputFingerprint(), old.executionRound());
+            var newEntry = recovery.journal().receive(replacement, 7);
+            assertNotEquals(first.directoryName(), newEntry.directoryName());
         } finally { server.stop(0); }
     }
 
