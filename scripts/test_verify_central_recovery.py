@@ -1,13 +1,15 @@
 """장애 주입 프록시의 전후 경계와 비밀값 비노출을 작은 HTTP 서버로 검증한다."""
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import threading
+import time
 from types import SimpleNamespace
 import unittest
 
-from verify_central_recovery import Gateway, free_port, http, histogram_counts
+from verify_central_recovery import Gateway, free_port, http, histogram_counts, completed_empty_heartbeat
 
 
 class HistogramParsingTest(unittest.TestCase):
@@ -26,12 +28,14 @@ class GatewayBoundaryTest(unittest.TestCase):
     def setUp(self):
         self.requests = 0
         self.claim_payload = None
+        self.before_reply = lambda: None
         owner = self
         class Handler(BaseHTTPRequestHandler):
             def log_message(self, *args): pass
             def do_POST(self):
                 self.rfile.read(int(self.headers.get('Content-Length', 0)))
                 owner.requests += 1
+                owner.before_reply()
                 if owner.claim_payload is None:
                     self.send_response(204)
                     self.end_headers()
@@ -111,6 +115,70 @@ class GatewayBoundaryTest(unittest.TestCase):
                 self.assertFalse(pending.done())
             finally: rule.release.set()
             self.assertEqual({'attemptId': 2}, pending.result(2))
+
+    def assert_one_held(self, futures):
+        deadline = time.monotonic() + 2
+        while not any(f.done() for f in futures) and time.monotonic() < deadline: time.sleep(.01)
+        self.assertEqual(1, sum(f.done() for f in futures), '같은 Barrier에는 요청 하나만 보류되어야 합니다.')
+
+    def test_empty_heartbeat_requires_completed_successful_server_response(self):
+        replying, release = threading.Event(), threading.Event()
+        def hold_response():
+            replying.set()
+            if not release.wait(3): raise AssertionError('Heartbeat 응답 재개 실패')
+        self.before_reply = hold_response
+        self.claim_payload = {'ok': True}
+        assigned_at = datetime.now(timezone.utc)
+        with ThreadPoolExecutor(1) as pool:
+            pending = pool.submit(http, self.base, '/api/v1/internal/workers/7/heartbeat',
+                                  {'availableSlots': 1, 'activeAttemptIds': []})
+            try:
+                self.assertTrue(replying.wait(2))
+                self.assertTrue(self.gateway.events)
+                self.assertIsNone(completed_empty_heartbeat(self.gateway.events, 7, assigned_at))
+            finally: release.set()
+            self.assertEqual({'ok': True}, pending.result(2))
+        success = completed_empty_heartbeat(self.gateway.events, 7, assigned_at)
+        self.assertEqual(200, success['status'])
+        self.assertGreaterEqual(datetime.fromisoformat(success['responseReceivedAt']), datetime.fromisoformat(success['at']))
+
+    def test_two_before_requests_cannot_consume_the_same_barrier(self):
+        rule = self.gateway.barrier('/received')
+        original_is_set = rule.seen.is_set
+        both_checked = threading.Barrier(2)
+        def concurrent_check():
+            seen = original_is_set()
+            if not seen:
+                try: both_checked.wait(.3)
+                except threading.BrokenBarrierError: pass
+            return seen
+        # 기존 코드의 미소비 검사와 set 사이에 두 요청이 함께 도착하도록 제어한다.
+        rule.seen.is_set = concurrent_check
+        with ThreadPoolExecutor(2) as pool:
+            futures = [pool.submit(self.request) for _ in range(2)]
+            try: self.assert_one_held(futures)
+            finally: rule.release.set()
+            for future in futures: self.assertEqual(b'', future.result(2))
+
+    def test_concurrent_after_204_does_not_consume_and_only_one_200_is_held(self):
+        rule = self.gateway.barrier('/tasks/claim', 'after')
+        with ThreadPoolExecutor(2) as pool:
+            for status in (204, 200):
+                both_at_upstream = threading.Barrier(2)
+                self.before_reply = lambda: both_at_upstream.wait(2)
+                self.claim_payload = None if status == 204 else {'attemptId': 2}
+                futures = [pool.submit(http, self.base, '/api/v1/internal/tasks/claim', {'workerId': 7}, expected=status)
+                           for _ in range(2)]
+                try:
+                    if status == 204:
+                        for future in futures: self.assertEqual(b'', future.result(2))
+                        self.assertFalse(rule.seen.is_set())
+                    else:
+                        self.assertTrue(rule.seen.wait(2))
+                        self.assert_one_held(futures)
+                finally:
+                    if status == 200: rule.release.set()
+                for future in futures: future.result(2)
 
 
 if __name__ == '__main__': unittest.main()

@@ -89,7 +89,7 @@ python scripts/verify_central_recovery.py --root data/새로운-검증-디렉터
 
 - Job 19에서는 미기동 수신을 보관한 뒤 기존 Attempt 23이 EXPIRED가 됐다. 이후 다른 Worker의 Attempt 29가 COMPLETED가 됐다. 로컬 보존은 과거 실행 권한의 승계가 아니다.
 - Job 32에서는 원래 Attempt 42가 만료된 뒤 Attempt 43이 실행됐다. 통신 복구 후 결과는 42의 파일로 확정됐다. 43은 EXPIRED 및 중단 요청 상태가 됐고, 실제 중단 확인 전까지 해당 Worker 슬롯은 0이었다. 원래 Lease나 상태를 되살린 것이 아니다.
-- 모든 검증 종료 후 DB에 확정된 PNG 22개를 실제 파일과 대조했다. 존재·크기·PNG 시그니처가 일치했고, SHA-256이 저장된 3개는 체크섬도 일치했다.
+- 리뷰 재검증까지 종료한 후 DB에 확정된 PNG 27개를 실제 파일과 대조했다. 존재·크기·PNG 시그니처가 일치했고, SHA-256이 저장된 3개는 체크섬도 일치했다.
 
 ### 연결과 메모리 관측
 
@@ -123,7 +123,7 @@ python scripts/verify_central_recovery.py --root data/새로운-검증-디렉터
 
 ## 기존 테스트와 도구 테스트
 
-다음 명령은 캐시 재사용 없이 새로 실행해 BUILD SUCCESSFUL을 확인했다.
+최초 구현에서는 다음 앱 회귀 명령을 캐시 재사용 없이 실행해 BUILD SUCCESSFUL을 확인했다. 도구 테스트는 리뷰 수정 후 8건을 다시 실행했다.
 
 ```powershell
 .\gradlew.bat :server:test :worker:test :server:integrationTest :worker:blenderTest :server:blenderTest --rerun-tasks --console=plain
@@ -137,9 +137,9 @@ python -m unittest discover -s scripts -p test_verify_central_recovery.py -v
 | 실제 PostgreSQL 통합 | 130 | 0 | 0 |
 | 서버 실제 Blender | 8 | 0 | 0 |
 | Worker 실제 Blender | 6 | 0 | 0 |
-| 장애 프록시·히스토그램 해석 | 5 | 0 | 0 |
+| 장애 프록시·히스토그램 해석 | 8 | 0 | 0 |
 
-앱 회귀는 447건 통과이며 별도의 도구 테스트가 5건이다. 기존 Windows 심볼릭 링크 권한 제약으로 서버 테스트 3건을 건너뛰었다. 이 수치에 위 실제 장애 매트릭스 23건을 합산하지 않는다. 기존 #112 WorkerApplication 테스트의 상대 API는 제어 가능한 서버인 반면, 위 23개 사례의 상대 서버는 실제 RenderGrid다.
+최초 앱 회귀는 447건 통과이며 최신 도구 테스트는 별도로 8건이다. 기존 Windows 심볼릭 링크 권한 제약으로 서버 테스트 3건을 건너뛰었다. 이 수치에 위 실제 장애 매트릭스 23건을 합산하지 않는다. 기존 #112 WorkerApplication 테스트의 상대 API는 제어 가능한 서버인 반면, 위 23개 사례의 상대 서버는 실제 RenderGrid다.
 
 ## 검증 도구의 초기 점검과 판정 분리
 
@@ -147,9 +147,35 @@ python -m unittest discover -s scripts -p test_verify_central_recovery.py -v
 
 통신 단절의 초기 도구는 X-Worker-Id가 없는 candidate API를 빠뜨렸다. 또한 한 번 보류한 종료 요청이 timeout된 뒤 후속 종료 보고가 먼저 통과할 수 있었다. 이 경우 서버는 이미 실제 종료를 확인했으므로 슬롯 해제가 정상이다. 도구를 보완하고 HTTP 전후 경계, 한 번만 소비되는 보류, 헤더 없는 candidate 차단과 비밀값 비노출을 별도 테스트로 검증했다. 해당 초기 실패를 RenderGrid 결함이나 통과한 네트워크 검증으로 계산하지 않는다.
 
-결과는 독립 사례의 부분 실행을 합친 것이다. `runtime-d`의 유효 앞부분, `runtime-f`의 통신 검증, `runtime-g`의 전환 검증, 끝까지 완료한 `runtime-h`와 `runtime-i`를 사용한다. d/f/g의 미통과 마지막 단계와 오류 정보도 evidence JSON의 sources에 남긴다. 보류의 성공 상태를 200으로 한정하고, 기존 Pull 확인 시험은 5초 응답 제한을 넘겨 최초 claim 응답을 잃게 하는 대신 이미 수신한 실행을 사용했다. 연결 객체의 초기 집계에서는 보조 람다를 실제 요청 객체와 구분하도록 수정했다.
+결과는 독립 사례의 부분 실행을 합친 것이다. `runtime-d`의 유효 앞부분, `runtime-f`의 통신 검증, `runtime-g`의 전환 검증, 끝까지 완료한 `runtime-h`를 사용한다. 리뷰 후 `runtime-j`의 5개 재검증 결과로 커밋 경계 4개와 기존 `runtime-i`의 빈 Heartbeat 판정을 교체했다. d/f/g의 미통과 마지막 단계와 오류 정보도 evidence JSON의 sources에 남긴다. 보류의 성공 상태를 200으로 한정하고, 기존 Pull 확인 시험은 5초 응답 제한을 넘겨 최초 claim 응답을 잃게 하는 대신 이미 수신한 실행을 사용했다. 연결 객체의 초기 집계에서는 보조 람다를 실제 요청 객체와 구분하도록 수정했다.
 
 내보내기 도구는 scenario_passed 이벤트와 결과 파일이 모두 있는 사례만 선택하고, 모든 실행의 서버·Worker 배포물 해시가 같은지 검사한다. 실패한 단계를 통과로 바꾸거나 정책·초기값을 바꿔 통과시키지 않았다. 각 단계의 도구 원본은 해당 로컬 실행 디렉터리의 verification-tool.py에 보존돼 있다.
+
+## PR #119 리뷰 후 경계 보완
+
+### Heartbeat 처리 완료 이후 판정
+
+기존 Gateway 이벤트는 요청 전달 전에 생성되므로 이벤트의 존재만으로 처리 완료를 판단할 수 없었다. 이제 실제 서버의 응답 본문을 끝까지 읽은 뒤 responseReceivedAt과 HTTP 상태를 기록한다. empty_heartbeat는 배정 후 요청한 빈 Heartbeat이고 응답 상태가 200인 경우만 사용한다. 그 이후 DB의 슬롯과 Lease를 조회한다.
+
+응답을 보류한 작은 HTTP 테스트에서 요청 이벤트만으로는 판정하지 않는 것을 확인했다. 실제 Job 43의 관측은 다음과 같다. 시각은 UTC다.
+
+| 항목 | 관측 |
+|---|---|
+| 배정 후 빈 Heartbeat 요청 | 2026-11-19 14:33:06.543261 |
+| 실제 서버 200 응답 수신 완료 | 2026-11-19 14:33:06.556769 |
+| Worker 보고 | availableSlots=1, activeAttemptIds=[] |
+| 성공 응답 후 DB 판정 | 서버 슬롯 0, 기존 Lease 동일, Attempt 1개 |
+| 응답 보류 해제 후 | 같은 Attempt로 렌더 완료 |
+
+### Barrier 동시성
+
+수정 전에는 두 요청이 같은 미소비 Barrier를 선택한 뒤 모두 보류되는 것을 before와 after에서 각각 재현했다. before는 선택과 소비를 같은 Lock에서 확정한다. after는 후보 참조만 선택하고, 응답이 적격일 때 동일한 Lock 아래에서 한 요청만 소비한다. 경쟁에서 진 요청은 보류 없이 통과한다. Lock은 HTTP 전송과 보류 대기 동안 유지하지 않는다.
+
+동시에 들어온 배정 없음 204 두 건은 after Barrier를 소비하지 않으며, 뒤이어 들어온 200 두 건 중 하나만 보류되는 것을 검증했다. 일반 received의 정상 확인 응답 204를 보류하는 기존 계약은 유지한다. 배정 없음 응답과 확인 성공 응답은 경로에 따라 구분한다.
+
+### 선별 재검증과 범위
+
+도구 테스트 8건과 실제 assignment-before, assignment-after, received-before, received-after, unreceived-empty-heartbeat 5건이 통과했다. 전체 23개 장애 매트릭스와 447개 앱 회귀를 반복하지 않았다. 운영 서버·Worker·설정·API는 변경하지 않았고 #114 성능 비교도 수행하지 않았다. evidence에는 재검증한 5개 사례의 상태와 배포물 해시, Heartbeat 성공 응답 시각을 갱신했다.
 
 ## 환경 제약과 미검증 범위
 

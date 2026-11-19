@@ -34,6 +34,14 @@ def histogram_counts(output):
     return result
 
 
+def completed_empty_heartbeat(events, worker_id, assigned_at):
+    """배정 후 요청한 빈 Heartbeat의 실제 서버 성공 응답까지 관측한 경우만 반환한다."""
+    return next((event for event in events if event['workerId'] == worker_id
+                 and event.get('availableSlots') == 1 and event.get('activeAttemptCount') == 0
+                 and event.get('status') == 200 and event.get('responseReceivedAt')
+                 and datetime.fromisoformat(event['at']) > assigned_at), None)
+
+
 class Barrier:
     """요청 또는 응답을 한 번 보류한다. 비밀값을 이벤트 파일에 기록하지 않는다."""
     def __init__(self, suffix, phase='before'):
@@ -45,6 +53,7 @@ class Barrier:
 class Gateway:
     def __init__(self, owner):
         self.owner, self.rules, self.events = owner, [], []
+        self.rule_lock = threading.Lock()
         self.blocked = set()
         self.blocked_paths = set()
         self.credentials, self.deliveries = {}, {}
@@ -76,9 +85,8 @@ class Gateway:
                 if worker in gateway.blocked or any(worker == target and path.endswith(suffix) for target, suffix in gateway.blocked_paths):
                     self.close_connection = True
                     return
-                rule = next((r for r in gateway.rules if not r.seen.is_set() and path.endswith(r.suffix)), None)
+                rule = gateway.select_rule(path)
                 if rule and rule.phase == 'before':
-                    rule.seen.set()
                     if not rule.release.wait(90) or rule.drop:
                         self.close_connection = True
                         return
@@ -87,6 +95,7 @@ class Gateway:
                     upstream.request(self.command, path, body, dict(self.headers))
                     response = upstream.getresponse()
                     payload = response.read()
+                    event['responseReceivedAt'] = datetime.now(timezone.utc).isoformat()
                     event['status'] = response.status
                     if (path.endswith('/receive') or path.endswith('/tasks/claim')) and response.status == 200:
                         delivery = json.loads(payload)
@@ -97,8 +106,7 @@ class Gateway:
                         attempt = int(path.split('/')[-2])
                         gateway.credentials.setdefault(attempt, self.headers.get('X-Recovery-Secret'))
                     delivered = not (path.endswith('/receive') or path.endswith('/tasks/claim')) or response.status == 200
-                    if rule and rule.phase == 'after' and delivered:
-                        rule.seen.set()
+                    if rule and rule.phase == 'after' and delivered and gateway.consume_after(rule):
                         if not rule.release.wait(90) or rule.drop:
                             self.close_connection = True
                             return
@@ -125,11 +133,26 @@ class Gateway:
 
     def barrier(self, suffix, phase='before'):
         rule = Barrier(suffix, phase)
-        self.rules.append(rule)
+        with self.rule_lock: self.rules.append(rule)
         return rule
 
+    def select_rule(self, path):
+        """before는 선택과 소비를 함께 확정한다. after는 응답이 적격인지 확인할 때까지 소비하지 않는다."""
+        with self.rule_lock:
+            rule = next((r for r in self.rules if not r.seen.is_set() and path.endswith(r.suffix)), None)
+            if rule and rule.phase == 'before': rule.seen.set()
+            return rule
+
+    def consume_after(self, rule):
+        """같은 after 후보를 참조한 동시 요청 중 하나만 보류한다. 다른 요청은 그대로 통과한다."""
+        with self.rule_lock:
+            if rule.seen.is_set(): return False
+            rule.seen.set()
+            return True
+
     def close(self):
-        for rule in self.rules:
+        with self.rule_lock: rules = list(self.rules)
+        for rule in rules:
             rule.drop = True
             rule.release.set()
         self.server.shutdown()
@@ -605,9 +628,7 @@ class CentralVerification(Verification):
         self.seen(rule)
         assigned = self.attempts(job)[0]
         assigned_at = datetime.fromisoformat(assigned['assigned_at'])
-        self.wait(lambda: any(e['workerId'] == assigned['worker_id'] and e.get('availableSlots') == 1
-                             and e.get('activeAttemptCount') == 0 and datetime.fromisoformat(e['at']) > assigned_at
-                             for e in self.gateway.events), 20)
+        heartbeat = self.wait(lambda: completed_empty_heartbeat(self.gateway.events, assigned['worker_id'], assigned_at), 20)
         self.snapshot('unreceived-empty-heartbeat-fault', job)
         assert self.api(f'/workers/{assigned["worker_id"]}')['availableSlots'] == 0
         assert len(self.attempts(job)) == 1 and self.attempts(job)[0]['lease_expires_at'] == assigned['lease_expires_at']
@@ -615,7 +636,9 @@ class CentralVerification(Verification):
         self.completed(job)
         assert len(self.attempts(job)) == 1
         self.passed('unreceived-empty-heartbeat', job, reportedSlots=1, reportedActiveAttempts=0,
-                    serverSlots=0, leaseNotExtended=True, sameAttempt=True)
+                    serverSlots=0, leaseNotExtended=True, sameAttempt=True,
+                    heartbeatHttpStatus=heartbeat['status'], heartbeatRequestAt=heartbeat['at'],
+                    heartbeatResponseReceivedAt=heartbeat['responseReceivedAt'])
         self.quiesce('empty-heartbeat')
 
     def run(self, cases, allow_existing=False, cancel_pending=False):
