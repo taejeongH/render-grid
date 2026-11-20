@@ -31,9 +31,11 @@ final class WorkerDeliveryExecution implements WorkerExecutionSlot.Execution {
         }
         try {
             workerApiClient.received(entry);
+            TestPerformanceEvents.record("ack_response", entry.task().attemptId());
             synchronized (this) {
                 if (cancelled) throw new InterruptedException("수신 확인 중 취소되었습니다.");
                 entry = submissionRecovery.journal().acknowledged(entry);
+                TestPerformanceEvents.record("ack_stored", entry.task().attemptId());
                 execution = new BlenderExecution(workerConfiguration, workerApiClient, entry.task(), entry.workerId(), submissionRecovery, entry);
             }
             execution.run();

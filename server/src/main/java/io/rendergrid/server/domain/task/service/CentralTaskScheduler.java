@@ -1,6 +1,7 @@
 package io.rendergrid.server.domain.task.service;
 
 import io.rendergrid.server.common.config.SchedulingProperties;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 import io.rendergrid.server.common.config.SchedulingProperties.Mode;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
@@ -80,7 +81,7 @@ public class CentralTaskScheduler implements DisposableBean {
             while (!closed && assigned < schedulingProperties.assignmentBatchSize()) {
                 // 수신자가 없으면 트랜잭션 프록시 진입과 DB 연결 확보도 생략한다.
                 if (taskReceiveService.readyRequests().isEmpty()) break;
-                var assignment = taskAssignmentService.assignNext();
+                var assignment = TestPerformanceEvents.assignment("CENTRAL_LONG_POLL", taskAssignmentService::assignNext);
                 if (assignment.isEmpty()) break;
                 var delivery = assignment.get();
                 assigned++;

@@ -3,6 +3,7 @@ package io.rendergrid.server.domain.task.service;
 import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.config.SchedulingProperties;
 import io.rendergrid.server.common.config.SchedulingProperties.Mode;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.Job;
@@ -27,6 +28,10 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.ArrayList;
+import java.util.Comparator;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -83,7 +88,7 @@ public class TaskAssignmentService {
     public record AssignedDelivery(long workerId, UUID requestId, ReceiveTaskResponse response) {}
 
     /**
-     * FIFO Task의 Job Lock을 먼저 확보한 뒤 현재 수신 준비된 Worker 중 Fastest를 선택한다.
+     * FIFO Task의 Job Lock을 먼저 확보한 뒤 수신 준비 Worker를 고른다. 기본 Fastest와 TEST 요청 순서 비교가 같은 확정 경로를 쓴다.
      * DB 후보와 요청 세대는 Worker Lock 아래 다시 검사하고 연결이 확정 전에 사라지면 롤백한다.
      * 커밋 이후 전달은 호출자가 수행한다. 응답 전송 중에는 DB Lock을 유지하지 않는다.
      */
@@ -96,7 +101,12 @@ public class TaskAssignmentService {
         if (selectedTask.isEmpty()) return Optional.empty();
         var targets = taskReceiveService.readyRequests();
         if (targets.isEmpty()) return Optional.empty();
-        for (var candidate : workerRepository.findReadyWorkers(targets.keySet(), clock.instant().minus(workerProperties.offlineThreshold()))) {
+        var candidates = new ArrayList<>(workerRepository.findReadyWorkers(targets.keySet(), clock.instant().minus(workerProperties.offlineThreshold())));
+        if (schedulingProperties.workerSelection() == SchedulingProperties.WorkerSelection.RECEIVE_ORDER) {
+            var requestOrder = new ArrayList<>(targets.keySet());
+            candidates.sort(Comparator.comparingInt(candidate -> requestOrder.indexOf(candidate.getWorkerId())));
+        }
+        for (var candidate : candidates) {
             long workerId = candidate.getWorkerId();
             Worker worker = workerRepository.findByIdForUpdate(workerId).orElse(null);
             UUID requestId = targets.get(workerId);
@@ -106,6 +116,8 @@ public class TaskAssignmentService {
                     || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()
                     || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty()) continue;
             ClaimTaskResponse response = assign(selectedTask.get(), worker, workerId, clock.instant());
+            TestPerformanceEvents.record("selection", "attemptId", response.attemptId(), "workerId", workerId,
+                    "order", schedulingProperties.workerSelection().name(), "candidates", candidates.stream().map(WorkerRepository.ReadyWorker::getWorkerId).toList());
             if (!taskReceiveService.isReady(workerId, requestId)) {
                 throw new BusinessException(TaskErrorCode.TASK_RECEIVE_NOT_READY);
             }
@@ -130,6 +142,14 @@ public class TaskAssignmentService {
         TaskAttempt attempt = taskAttemptRepository.save(new TaskAttempt(selectedTask.getId(), workerId,
                 selectedTask.getExecutionRound(), taskAttemptRepository.findMaxAttemptNumber(selectedTask.getId()) + 1,
                 AttemptStatus.ASSIGNED, now.plus(workerProperties.leaseDuration()), now, null, null, null, null));
+        if (TestPerformanceEvents.enabled()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() {
+                    TestPerformanceEvents.record("assignment_committed", "attemptId", attempt.getId(), "workerId", workerId,
+                            "jobId", selectedJob.getId(), "taskId", selectedTask.getId());
+                }
+            });
+        }
         String recoverySecret = null;
         if (schedulingProperties.assignmentMode() == Mode.CENTRAL_LONG_POLL) {
             attempt.initializeCentralDelivery(RecoveryCredential.fingerprint(selectedJob, selectedTask));

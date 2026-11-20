@@ -63,6 +63,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
      * 성공 결과의 업로드와 완료 확정은 별도 요청이며 서버가 최종 소유권과 파일을 검사한다.
      */
     @Override public void run() throws Exception {
+        TestPerformanceEvents.record("preparation_begin", assignedTask.attemptId());
         synchronized (this) {
             executionThread = Thread.currentThread();
         }
@@ -106,7 +107,9 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                     : Files.createDirectories(directory.resolve("output"));
             Path result = directory.resolve("execution.json");
             // 준비 작업 후 시작 권한을 확인받는다. 시작 거부 시 Blender를 기동하지 않는다.
+            TestPerformanceEvents.record("preparation_end", assignedTask.attemptId());
             workerApiClient.start(assignedTask.attemptId(), workerId);
+            TestPerformanceEvents.record("start_authorized", assignedTask.attemptId());
             phase = "BLENDER_START_FAILED";
             if (!BlenderExecutable.isAvailable(workerConfiguration.blenderExecutable())) {
                 phase = "BLENDER_EXECUTABLE_INVALID";

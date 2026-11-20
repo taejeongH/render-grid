@@ -82,7 +82,9 @@ claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한�
 
 ### TEST Long Polling과 중앙 배정 (#110~#112)
 
-`rendergrid.worker.test-long-poll-enabled`는 기본 false다. 새 중앙 배정은 true인 검증 환경에서만 별도 `/internal/tasks/receive` 경로를 사용한다. 서버 기본 모드는 PULL이며 Worker도 `WORKER_ASSIGNMENT_MODE`를 생략하면 PULL이다. TEST 실행 시 서버를 CENTRAL_LONG_POLL로 설정하고 Worker도 같은 모드를 명시한다. #113 검증 전 운영 기본값을 전환하지 않는다.
+`rendergrid.worker.test-long-poll-enabled`는 기본 false다. 새 중앙 배정은 true인 검증 환경에서만 별도 `/internal/tasks/receive` 경로를 사용한다. 서버 기본 모드는 PULL이며 Worker도 `WORKER_ASSIGNMENT_MODE`를 생략하면 PULL이다. TEST 실행 시 서버를 CENTRAL_LONG_POLL로 설정하고 Worker도 같은 모드를 명시한다. #113 장애 검증과 #114 성능 검토만으로 운영 기본값을 자동 전환하지 않는다.
+
+#114 비교용 `rendergrid.scheduler.worker-selection=RECEIVE_ORDER`는 `test` 프로필과 TEST 중앙 수신 활성화가 모두 있을 때만 허용한다. 기본값 FASTEST는 유지한다. 순번 발급과 요청 등록은 같은 임계 구역에서 수행하고, 준비된 요청만 등록 순서로 선택한다. B/C는 후보 정렬 외 배정·전달·수신 확인·복구 계약을 공유한다. `RENDERGRID_TEST_PERFORMANCE=true`는 TEST 이벤트 기록을 켜며 서버에서는 `test` 프로필을 필수로 검사한다. 측정 범위와 한계는 [#114 예비 검증](verification/114-delivery-pilot.md)을 참조한다.
 
 `TaskReceiveService`가 요청 세대를 먼저 등록하고 `TaskReceiveEligibilityService`의 짧은 읽기 트랜잭션으로 Worker 신선도, 슬롯, 활성 Attempt와 미확인 중단을 검사한다. 성공한 요청만 배정 후보가 되며 Worker당 하나의 `DeferredResult`와 요청 UUID를 보관한다. 30초 대기 중 DB 트랜잭션이나 요청 처리 스레드를 유지하지 않는다. 이 등록은 실제 실행 권한이 아니며 배정 전에 기존 Lock 아래 재검사가 필요하다.
 

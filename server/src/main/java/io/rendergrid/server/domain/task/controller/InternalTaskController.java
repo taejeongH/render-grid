@@ -3,6 +3,7 @@ package io.rendergrid.server.domain.task.controller;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
 import io.rendergrid.server.common.web.WorkerIdParser;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 import io.rendergrid.server.domain.task.dto.ClaimTaskRequest;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
@@ -37,7 +38,7 @@ public class InternalTaskController {
 
     @PostMapping("/tasks/claim")
     public ResponseEntity<ClaimTaskResponse> claim(@RequestBody ClaimTaskRequest request) {
-        return taskAssignmentService.claim(request.workerId()).map(ResponseEntity::ok)
+        return TestPerformanceEvents.assignment("PULL", () -> taskAssignmentService.claim(request.workerId())).map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 

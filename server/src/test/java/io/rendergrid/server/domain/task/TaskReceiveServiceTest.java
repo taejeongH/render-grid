@@ -13,10 +13,14 @@ import java.time.Instant;
 import java.util.UUID;
 import java.util.Optional;
 import java.util.Map;
+import java.util.List;
+import java.util.ArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -25,6 +29,73 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TaskReceiveServiceTest {
+    @Test void aSecondRequestCannotOvertakeBetweenSequenceAllocationAndMapPublication() throws Exception {
+        var service = new TaskReceiveService(mock(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class));
+        CountDownLatch beforePublication = new CountDownLatch(1), publish = new CountDownLatch(1);
+        var waitingMap = new ConcurrentHashMap<Long, Object>() {
+            @Override public Object putIfAbsent(Long key, Object value) {
+                if (key == 1L) {
+                    beforePublication.countDown();
+                    try { assertTrue(publish.await(5, TimeUnit.SECONDS)); }
+                    catch (InterruptedException failure) { Thread.currentThread().interrupt(); throw new IllegalStateException("등록 재개가 중단됐습니다.", failure); }
+                }
+                return super.putIfAbsent(key, value);
+            }
+        };
+        ReflectionTestUtils.setField(service, "waitingRequests", waitingMap);
+        AtomicReference<Thread> secondThread = new AtomicReference<>();
+        CountDownLatch secondStarted = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> service.receive(1, UUID.randomUUID()));
+            try {
+                assertTrue(beforePublication.await(3, TimeUnit.SECONDS));
+                var second = executor.submit(() -> {
+                    secondThread.set(Thread.currentThread()); secondStarted.countDown();
+                    return service.receive(2, UUID.randomUUID());
+                });
+                assertTrue(secondStarted.await(3, TimeUnit.SECONDS));
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+                while (secondThread.get().getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) Thread.onSpinWait();
+                assertEquals(Thread.State.BLOCKED, secondThread.get().getState());
+                assertEquals(1L, ReflectionTestUtils.getField(service, "registrationSequence"));
+                assertTrue(waitingMap.isEmpty());
+                publish.countDown();
+                first.get(3, TimeUnit.SECONDS); second.get(3, TimeUnit.SECONDS);
+                assertEquals(List.of(1L, 2L), new ArrayList<>(service.readyRequests().keySet()));
+            } finally { publish.countDown(); }
+        } finally { service.destroy(); }
+    }
+
+    @Test void sequenceIsAllocatedInsideRegistrationAndDelayedEligibilityKeepsItsOrder() throws Exception {
+        var eligibility = mock(TaskReceiveEligibilityService.class);
+        var service = new TaskReceiveService(eligibility, true, Duration.ofSeconds(30), properties(), mock(ApplicationEventPublisher.class), mock(TaskDeliveryService.class));
+        CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
+        doAnswer(call -> { entered.countDown(); assertTrue(release.await(5, TimeUnit.SECONDS)); return null; }).when(eligibility).requireReady(1);
+        UUID first = UUID.randomUUID();
+        Thread thread = new Thread(() -> service.receive(1, first));
+        synchronized (service) {
+            thread.start();
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(3);
+            while (thread.getState() != Thread.State.BLOCKED && System.nanoTime() < deadline) Thread.onSpinWait();
+            assertEquals(Thread.State.BLOCKED, thread.getState());
+            assertEquals(0L, ReflectionTestUtils.getField(service, "registrationSequence"));
+            assertTrue(service.readyRequests().isEmpty());
+        }
+        try {
+            assertTrue(entered.await(3, TimeUnit.SECONDS));
+            service.receive(2, UUID.randomUUID());
+            // 준비되지 않은 앞 요청이 준비된 뒤 요청을 막지 않는다.
+            assertEquals(List.of(2L), new ArrayList<>(service.readyRequests().keySet()));
+            release.countDown();
+            thread.join(3_000);
+            assertFalse(thread.isAlive());
+            assertEquals(List.of(1L, 2L), new ArrayList<>(service.readyRequests().keySet()));
+            assertTrue(service.cancel(1, first));
+            service.receive(1, UUID.randomUUID());
+            assertEquals(List.of(2L, 1L), new ArrayList<>(service.readyRequests().keySet()));
+        } finally { release.countDown(); thread.join(3_000); service.destroy(); }
+    }
+
     private SchedulingProperties properties() { return new SchedulingProperties(Mode.CENTRAL_LONG_POLL, Duration.ofSeconds(1), 64); }
     private ReceiveTaskResponse offer() {
         return new ReceiveTaskResponse(1, 2, Instant.now(), 3, "scene.blend", "Scene", 1, "CYCLES", "CPU", "a".repeat(64), 1);

@@ -63,6 +63,41 @@ import static org.mockito.AdditionalAnswers.delegatesTo;
 
 @Tag("postgres")
 class CentralSchedulingIntegrationTest {
+    @Test void receiveOrderAndFastestShareAssignmentAndReplayContract() {
+        for (var selection : SchedulingProperties.WorkerSelection.values()) {
+            closeReceiver();
+            reset();
+            var selectedProperties = new SchedulingProperties(Mode.CENTRAL_LONG_POLL, Duration.ofSeconds(1), 64, selection);
+            receiver.destroy();
+            receiver = new TaskReceiveService(bean(TaskReceiveEligibilityService.class), true, Duration.ofSeconds(30), selectedProperties, context, bean(TaskDeliveryService.class));
+            assignment = new TaskAssignmentService(bean(JobRepository.class), bean(TaskRepository.class), bean(TaskAttemptRepository.class),
+                    bean(WorkerRepository.class), bean(JobService.class), bean(WorkerProperties.class), bean(Clock.class),
+                    bean(TaskSelectionService.class), selectedProperties, receiver);
+            Job first = job(2);
+            long slow = worker(1), fast = worker(3);
+            ready(slow); ready(fast);
+            var result = next();
+            assertEquals(selection == SchedulingProperties.WorkerSelection.FASTEST ? fast : slow, result.workerId());
+            assertEquals(first.getId(), bean(TaskRepository.class).findById(result.response().taskId()).orElseThrow().getJobId());
+            assertEquals(1, result.response().frameNumber());
+            assertEquals(0, bean(WorkerRepository.class).findById(result.workerId()).orElseThrow().getAvailableSlots());
+            assertEquals(1, bean(TaskAttemptRepository.class).count());
+            // 수신 확인 전에는 실행할 수 없고 재전달은 같은 Attempt를 유지한다.
+            assertThrows(BusinessException.class, () -> tx(() -> {
+                assignment.start(result.response().attemptId(), result.workerId()); return null;
+            }));
+            var replay = bean(TaskDeliveryService.class).current(result.workerId()).orElseThrow();
+            assertEquals(result.response().attemptId(), replay.attemptId());
+            assertEquals(result.response().taskId(), replay.taskId());
+            assertEquals(result.response().inputFingerprint(), replay.inputFingerprint());
+            assertEquals(result.response().executionRound(), replay.executionRound());
+            // PostgreSQL timestamp의 마이크로초 저장 정밀도만 허용한다. Lease 재발급은 허용하지 않는다.
+            assertTrue(Duration.between(result.response().leaseExpiresAt(), replay.leaseExpiresAt()).abs().toNanos() <= 1_000);
+            assertEquals(1, bean(TaskAttemptRepository.class).count());
+            assertThrows(BusinessException.class, () -> assignment.claim(result.workerId()));
+        }
+    }
+
     private static final String SCHEMA = "rg_central_" + UUID.randomUUID().toString().replace("-", "");
     private static ConfigurableApplicationContext context;
     private static Path storage;
