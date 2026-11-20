@@ -1,0 +1,182 @@
+{
+  "description": "기존 시뮬레이션의 계획 근거 발췌이며 #114 실제 실험 결과가 아니다. 재실행이나 새 시뮬레이션 없이 저장된 집계만 추출했다.",
+  "source": "data/claim-simulator-20261111/push-worker-selection.json",
+  "source_sha256": "1bff9e2611bf416f278c0f269e073da2dd5e600ba475db370e27d498acdee229",
+  "step": "zero",
+  "seeds": [
+    810,
+    811,
+    812,
+    813,
+    814,
+    815,
+    816,
+    817,
+    818,
+    819,
+    820,
+    821,
+    822,
+    823,
+    824,
+    825
+  ],
+  "metrics_unit": "seconds",
+  "conditions": [
+    {
+      "condition": [
+        3,
+        "equal",
+        "fixed",
+        "high"
+      ],
+      "stats": {
+        "poll": {
+          "mean_flow": 16.89344471991668,
+          "p95": 29.48359982810689,
+          "makespan": 162.3842207824784
+        },
+        "event": {
+          "mean_flow": 15.965540615499739,
+          "p95": 28.156841401694948,
+          "makespan": 161.3579591602465
+        },
+        "fastest": {
+          "mean_flow": 15.965540615499739,
+          "p95": 28.156841401694948,
+          "makespan": 161.3579591602465
+        }
+      },
+      "fastest_minus_event": {
+        "mean_flow": 0.0,
+        "p95": 0.0,
+        "makespan": 0.0,
+        "max_individual_delay": 0.0
+      }
+    },
+    {
+      "condition": [
+        12,
+        "mixed",
+        "fixed",
+        "low"
+      ],
+      "stats": {
+        "poll": {
+          "mean_flow": 18.876471050008593,
+          "p95": 43.960501125088896,
+          "makespan": 149.13111327192001
+        },
+        "event": {
+          "mean_flow": 16.33214913673061,
+          "p95": 39.16588831235893,
+          "makespan": 145.2775056265622
+        },
+        "fastest": {
+          "mean_flow": 11.250917708420335,
+          "p95": 33.4737087332692,
+          "makespan": 136.2572868465568
+        }
+      },
+      "fastest_minus_event": {
+        "mean_flow": -5.081231428310275,
+        "p95": -5.69217957908973,
+        "makespan": -9.020218780005393,
+        "max_individual_delay": 0.0
+      }
+    },
+    {
+      "condition": [
+        48,
+        "mixed",
+        "fixed",
+        "low"
+      ],
+      "stats": {
+        "poll": {
+          "mean_flow": 19.8679492955379,
+          "p95": 42.41706655814056,
+          "makespan": 152.97975835000994
+        },
+        "event": {
+          "mean_flow": 18.84847730728752,
+          "p95": 41.98531971928296,
+          "makespan": 152.34179770087783
+        },
+        "fastest": {
+          "mean_flow": 11.131511164409586,
+          "p95": 32.525751905293426,
+          "makespan": 136.2572868465568
+        }
+      },
+      "fastest_minus_event": {
+        "mean_flow": -7.7169661428779355,
+        "p95": -9.45956781398954,
+        "makespan": -16.084510854321024,
+        "max_individual_delay": 0.0
+      }
+    },
+    {
+      "condition": [
+        6,
+        "mixed",
+        "proportional",
+        "high"
+      ],
+      "stats": {
+        "poll": {
+          "mean_flow": 18.790393553381108,
+          "p95": 47.59877132620675,
+          "makespan": 181.28040358607046
+        },
+        "event": {
+          "mean_flow": 17.70008188347071,
+          "p95": 46.45511867132715,
+          "makespan": 179.85041787973012
+        },
+        "fastest": {
+          "mean_flow": 17.135749482399454,
+          "p95": 47.178654169205515,
+          "makespan": 179.19427285947654
+        }
+      },
+      "fastest_minus_event": {
+        "mean_flow": -0.5643324010712567,
+        "p95": 0.7235354978783652,
+        "makespan": -0.656145020253577,
+        "max_individual_delay": 32.51513025377767
+      }
+    },
+    {
+      "condition": [
+        12,
+        "mixed",
+        "proportional",
+        "high"
+      ],
+      "stats": {
+        "poll": {
+          "mean_flow": 17.702240540891058,
+          "p95": 45.624735393341915,
+          "makespan": 185.59917116153298
+        },
+        "event": {
+          "mean_flow": 16.6023425952143,
+          "p95": 45.0608020091599,
+          "makespan": 180.5172350383868
+        },
+        "fastest": {
+          "mean_flow": 15.764831977730445,
+          "p95": 44.69881829619408,
+          "makespan": 181.85132245730946
+        }
+      },
+      "fastest_minus_event": {
+        "mean_flow": -0.837510617483855,
+        "p95": -0.3619837129658281,
+        "makespan": 1.3340874189226781,
+        "max_individual_delay": 31.574485915070895
+      }
+    }
+  ]
+}
