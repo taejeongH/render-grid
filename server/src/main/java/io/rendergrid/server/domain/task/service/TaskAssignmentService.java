@@ -116,8 +116,10 @@ public class TaskAssignmentService {
                     || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()
                     || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty()) continue;
             ClaimTaskResponse response = assign(selectedTask.get(), worker, workerId, clock.instant());
-            TestPerformanceEvents.record("selection", "attemptId", response.attemptId(), "workerId", workerId,
-                    "order", schedulingProperties.workerSelection().name(), "candidates", candidates.stream().map(WorkerRepository.ReadyWorker::getWorkerId).toList());
+            if (TestPerformanceEvents.enabled()) {
+                TestPerformanceEvents.record("selection", "attemptId", response.attemptId(), "workerId", workerId,
+                        "order", schedulingProperties.workerSelection().name(), "candidates", candidates.stream().map(WorkerRepository.ReadyWorker::getWorkerId).toList());
+            }
             if (!taskReceiveService.isReady(workerId, requestId)) {
                 throw new BusinessException(TaskErrorCode.TASK_RECEIVE_NOT_READY);
             }

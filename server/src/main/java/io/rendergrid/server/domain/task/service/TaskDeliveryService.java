@@ -79,7 +79,7 @@ public class TaskDeliveryService {
         }
         taskAttemptRepository.flush();
         if (!valid(job, task, attempt, workerId)) throw unavailable();
-        TestPerformanceEvents.afterCommit("receipt_committed", "attemptId", attemptId, "workerId", workerId);
+        if (TestPerformanceEvents.enabled()) TestPerformanceEvents.afterCommit("receipt_committed", "attemptId", attemptId, "workerId", workerId);
     }
 
     private boolean valid(Job job, Task task, TaskAttempt attempt, long workerId) {

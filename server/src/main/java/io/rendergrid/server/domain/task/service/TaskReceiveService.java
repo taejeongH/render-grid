@@ -80,7 +80,7 @@ public class TaskReceiveService implements DisposableBean {
                 throw new BusinessException(TaskErrorCode.TASK_RECEIVE_DUPLICATE);
             }
         }
-        TestPerformanceEvents.record("receive_registered", "workerId", workerId, "requestId", requestId.toString(), "sequence", waiting.sequence);
+        if (TestPerformanceEvents.enabled()) TestPerformanceEvents.record("receive_registered", "workerId", workerId, "requestId", requestId.toString(), "sequence", waiting.sequence);
         result.onTimeout(() -> finish(workerId, waiting, ResponseEntity.noContent().build()));
         result.onError(failure -> {
             waitingRequests.remove(workerId, waiting);

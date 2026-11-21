@@ -12,7 +12,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 /** 명시적으로 켠 TEST 실행에서만 작은 구조화 이벤트를 남긴다. 인증 정보와 SQL 파라미터는 받지 않는다. */
 public final class TestPerformanceEvents {
     private static final boolean ENABLED = "true".equals(System.getenv("RENDERGRID_TEST_PERFORMANCE"));
-    private static final JsonMapper MAPPER = JsonMapper.builder().build();
+    private static final class EnabledResources {
+        private static final JsonMapper MAPPER = JsonMapper.builder().build();
+    }
     private TestPerformanceEvents() {}
     public static boolean enabled() { return ENABLED; }
 
@@ -31,7 +33,7 @@ public final class TestPerformanceEvents {
         values.put("at", Instant.now().toString());
         values.put("nano", System.nanoTime());
         for (int index = 0; index < fields.length; index += 2) values.put((String) fields[index], fields[index + 1]);
-        LoggerFactory.getLogger(TestPerformanceEvents.class).info("RG_PERF {}", MAPPER.writeValueAsString(values));
+        LoggerFactory.getLogger(TestPerformanceEvents.class).info("RG_PERF {}", EnabledResources.MAPPER.writeValueAsString(values));
     }
 
     /** 호출자에서 트랜잭션 프록시 반환까지 재므로 commit을 포함하며 HTTP 대기는 포함하지 않는다. */

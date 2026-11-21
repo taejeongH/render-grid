@@ -1,4 +1,4 @@
-"""#114 예비 원본에서 commit 이벤트와 Blender 로그를 연결해 작은 집계를 만든다."""
+"""#114 실제 Blender 원본에서 commit 이벤트와 렌더 로그를 연결해 집계한다."""
 
 import argparse
 from collections import Counter
@@ -39,14 +39,18 @@ def analyze(folder, label='measurement', transaction_control_ids=()):
     completed = {r['jobId']: epoch(r['at']) for r in server_events if r['event'] == 'job_completed' and r['jobId'] in job_ids}
     commit_nanos = {r['jobId']: r['nano'] for r in server_events if r['event'] == 'job_committed' and r['jobId'] in job_ids}
     complete_nanos = {r['jobId']: r['nano'] for r in server_events if r['event'] == 'job_completed' and r['jobId'] in job_ids}
+    database_committed = {r['id']: epoch(r['created_at']) for r in database['job']}
+    database_completed = {r['id']: epoch(r['finished_at']) for r in database['job']}
+    database_flows = {r['logicalJob']: database_completed[r['jobId']] - database_committed[r['jobId']] for r in submissions}
     if manifest['instrument']:
         assert job_ids == set(committed) == set(completed), 'Job commit 계측 누락'
     else:
-        # 계측 off 진단은 DB 필드 시각을 사용한다. 본 예비 결과와 정의가 다르므로 보조 자료로만 사용한다.
-        committed = {r['id']: epoch(r['created_at']) for r in database['job']}
-        completed = {r['id']: epoch(r['finished_at']) for r in database['job']}
-    flows = {r['logicalJob']: ((complete_nanos[r['jobId']] - commit_nanos[r['jobId']]) / 1e9
-             if manifest['instrument'] else completed[r['jobId']] - committed[r['jobId']]) for r in submissions}
+        # on/off 비교는 양쪽 모두 아래 databaseFlow/databaseMakespan만 사용한다.
+        committed = database_committed
+        completed = database_completed
+    use_database_timing = not manifest['instrument'] or label == 'overhead'
+    flows = database_flows if use_database_timing else {r['logicalJob']:
+        (complete_nanos[r['jobId']] - commit_nanos[r['jobId']]) / 1e9 for r in submissions}
     attempt_ids = {r['id'] for r in database['task_attempt']}
     worker_events = []
     for path in folder.glob('worker-*.log'):
@@ -118,9 +122,13 @@ def analyze(folder, label='measurement', transaction_control_ids=()):
     control_calls = sum(r['calls'] for r in sql_rows if r['queryid'] in transaction_control_ids)
     result = {'name': folder.name, 'mode': manifest['mode'], 'instrument': manifest['instrument'],
         'flow': distribution(list(flows.values())), 'jobFlows': flows,
+        'primaryTimingDefinition': 'DB created_at→finished_at' if use_database_timing else '서버 commit 관측 monotonic clock',
+        'databaseFlow': distribution(list(database_flows.values())), 'databaseJobFlows': database_flows,
+        'databaseMakespan': max(database_completed.values()) - min(database_committed.values()),
+        'databaseTimingDefinition': 'Job.created_at부터 finished_at까지의 DB 저장 시각 차이; on/off 동일 정의이며 commit 관측과 다름',
         'observationSeconds': end - begin,
-        'makespan': (max(complete_nanos.values()) - min(commit_nanos.values())) / 1e9 if manifest['instrument']
-                    else max(completed.values()) - min(committed.values()),
+        'makespan': (max(complete_nanos.values()) - min(commit_nanos.values())) / 1e9 if not use_database_timing
+                    else max(database_completed.values()) - min(database_committed.values()),
         'jobCreationOrder': [next(s['logicalJob'] for s in submissions if s['jobId'] == job) for job in sorted(committed)],
         'commitObservationOrder': [next(s['logicalJob'] for s in submissions if s['jobId'] == job) for job in sorted(committed, key=committed.get)],
         'firstAssignmentWait': distribution([min(r['assignedEpoch'] for r in order if r['jobId'] == j) - committed[j] for j in job_ids]),
@@ -184,7 +192,7 @@ def main():
                     'makespanDelta': a['makespan'] - b['makespan'], 'maximumJobDelay': max(changes.values()),
                     'jobChanges': changes, 'sameJobCreationOrder': a['jobCreationOrder'] == b['jobCreationOrder'],
                     'workerPlacementChanges': placement_changes})
-    save(args.root / 'summary.json', {'scope': '실제 Blender 예비 실험이며 반복 유의성 검정 대상이 아니다.',
+    save(args.root / 'summary.json', {'scope': '계측 on/off 진단이며 양쪽 모두 DB 저장 시각 정의다.' if args.overhead else '실제 Blender 예비 실험이며 반복 유의성 검정 대상이 아니다.',
          'results': results, 'comparisons': comparisons})
     print('분석 완료', len(results), '회', flush=True)
 

@@ -1,4 +1,4 @@
-"""#114 전용 Compose에서 실제 Blender 예비 15회와 별도 캘리브레이션만 실행한다."""
+"""#114 전용 Compose에서 실제 Blender 예비·본 실험과 별도 계측 진단을 실행한다."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -69,6 +69,24 @@ def pilot_combinations():
         for mode in order]
 
 
+BLOCK_ORDERS = ('ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA')
+
+
+def main_combinations():
+    """승인된 3조건의 6개 대응 블록을 고정하며 예비 표본은 포함하지 않는다."""
+    scenarios = ('S3', 'S4', 'S5')
+    return [(f'X-{scenario}-r{round_index + 1:02d}-{mode}', mode, [1, 2, 3], True)
+            for round_index, order in enumerate(BLOCK_ORDERS)
+            for scenario in scenarios[round_index % 3:] + scenarios[:round_index % 3]
+            for mode in order]
+
+
+def overhead_combinations():
+    """모드마다 동일 Worker·입력에서 on/off를 ABBA 순서로 비교한다."""
+    return [(f'overhead-{mode}-{index + 1}', mode, [3], instrument)
+            for mode in 'ABC' for index, instrument in enumerate((True, False, False, True))]
+
+
 def measurement_started(root, name):
     """준비 재시도 하위 폴더도 확인해 실제 측정 실패가 자동 반복되지 않게 한다."""
     return (root / name / 'measurement-initial-workers.json').exists() or any(
@@ -76,7 +94,7 @@ def measurement_started(root, name):
 
 
 class Trial:
-    def __init__(self, root, name, mode, cores, instrument=True):
+    def __init__(self, root, name, mode, cores, instrument=True, worker_start_order=None):
         self.root, self.mode, self.cores = root / name, mode, cores
         self.root.mkdir(parents=True, exist_ok=False)
         self.server_port, self.db_port = free_port(), free_port()
@@ -85,6 +103,8 @@ class Trial:
         self.file = self.root / 'compose.json'
         self.log_processes, self.handles = [], []
         self.instrument = instrument
+        self.worker_start_order = worker_start_order or list(range(1, len(cores) + 1))
+        assert sorted(self.worker_start_order) == list(range(1, len(cores) + 1))
         self.started = time.monotonic()
         self.stop_stats = threading.Event()
         jar = next((REPOSITORY / 'server/build/libs').glob('*-SNAPSHOT.jar')).resolve()
@@ -126,7 +146,7 @@ class Trial:
         self.services = services
         save(self.file, {'services': services, 'networks': {'default': {'ipam': {'config': [{'subnet': '10.250.114.0/24'}]}}}})
         save(self.root / 'manifest.json', {'mode': mode, 'cores': cores, 'instrument': instrument,
-            'measurementToolSha256': SOURCE_SHA256,
+            'measurementToolSha256': SOURCE_SHA256, 'workerStartOrder': self.worker_start_order,
             'serverJarSha256': digest(jar), 'workerJars': {p.name: digest(p) for p in library.glob('*.jar')},
             'inputHashes': {kind: digest(INPUTS / f'{kind}.zip') for kind in EXPECTED_HASHES}})
 
@@ -178,7 +198,7 @@ class Trial:
             self.projects[kind] = self.api('/projects', body, expected=201,
                 headers={'Content-Type': f'multipart/form-data; boundary={boundary}'})['id']
         # Worker 생성 순서를 고정하고 초기 요청 도달 시각은 실제 로그로 검증한다.
-        for index in range(1, len(self.cores) + 1):
+        for index in self.worker_start_order:
             self.compose('up', '-d', f'worker-{index}')
             self.attach(f'worker-{index}')
         self.wait(lambda: len(self.api('/workers')) == len(self.cores) and all(w.get('availableSlots') == 1 for w in self.api('/workers')))
@@ -287,6 +307,7 @@ def main():
     parser.add_argument('--root', type=Path, required=True)
     parser.add_argument('--calibrate', action='store_true')
     parser.add_argument('--pilot', action='store_true')
+    parser.add_argument('--main-experiment', action='store_true')
     parser.add_argument('--overhead', action='store_true')
     parser.add_argument('--sparse-interval', type=float, default=60)
     parser.add_argument('--inputs', type=Path, default=INPUTS, help='동일한 원본 hash의 Heavy/Light ZIP을 보관한 폴더')
@@ -294,7 +315,7 @@ def main():
     INPUTS = args.inputs.resolve()
     root = args.root.resolve()
     root.mkdir(parents=True, exist_ok=True)
-    if sum([args.calibrate, args.pilot, args.overhead]) != 1: parser.error('캘리브레이션, 계측 비용 진단, 예비 실행 중 하나만 지정해야 합니다.')
+    if sum([args.calibrate, args.pilot, args.overhead, args.main_experiment]) != 1: parser.error('캘리브레이션, 계측 비용 진단, 예비, 본 실험 중 하나만 지정해야 합니다.')
     for kind, expected in EXPECTED_HASHES.items(): assert digest(INPUTS / f'{kind}.zip') == expected
     assert args.sparse_interval >= 45
     # 새 이미지 빌드 없이 기존 Blender 이미지를 사용하고 DB는 메모리에만 둔다.
@@ -318,18 +339,21 @@ def main():
     minimum_c_free = shutil.disk_usage('C:/').free - 1024 ** 3
     if args.overhead:
         # Worker 한 대와 단일 Job으로 배정 순서 차이를 제거하고 계측 on/off를 ABBA 순서로 비교한다.
-        combinations = [(f'overhead-{index + 1}', 'A', [3], instrument) for index, instrument in enumerate([True, False, False, True])]
+        combinations = overhead_combinations()
+    elif args.main_experiment:
+        assert args.sparse_interval == 70, '본 실험의 확정된 S3 간격은 70초입니다.'
+        combinations = main_combinations()
     elif args.calibrate:
         combinations = [('calibrate-on', 'A', [1, 2, 3], True), ('calibrate-off', 'A', [1, 2, 3], False)]
     else:
-        # 예비 5조건×3모드다. 본 실험 반복을 실행하는 옵션은 제공하지 않는다.
+        # 예비 5조건×3모드는 본 실험과 분리한다.
         combinations = pilot_combinations()
     initial_protocol = root / 'protocol.json'
     if initial_protocol.exists():
         prior = json.loads(initial_protocol.read_text(encoding='utf-8'))
         if prior['sparseIntervalSeconds'] != args.sparse_interval or prior['combinations'] != json.loads(json.dumps(combinations)):
             raise RuntimeError('재개할 때 승인된 입력 간격과 실행 구성을 변경할 수 없습니다.')
-    save(root / f'protocol{suffix}.json', {'scope': '예비 또는 사전 진단이며 본 실험 반복이 아니다.',
+    save(root / f'protocol{suffix}.json', {'scope': '승인된 본 실험 54회' if args.main_experiment else '예비 또는 사전 진단이며 본 실험 반복이 아니다.',
          'combinations': combinations, 'sparseIntervalSeconds': args.sparse_interval,
          'minimumCFreeBytes': minimum_c_free, 'minimumResultDriveFreeBytes': 20 * 1024 ** 3,
          'sourceSha256': SOURCE_SHA256, 'createdAt': datetime.now(timezone.utc).isoformat()})
@@ -344,7 +368,20 @@ def main():
                 raise RuntimeError('측정을 시작한 실패 실행은 자동으로 반복하지 않습니다. 원본을 검토해야 합니다.')
             trial_root = root / f'preparation-retry-{generation}'
             trial_root.mkdir(exist_ok=True)
-        trial = Trial(trial_root, name, mode, cores, instrument)
+        start_order = list(range(1, len(cores) + 1))
+        if args.main_experiment:
+            round_index = int(name.split('-')[2][1:]) - 1
+            rotation = round_index % 3
+            start_order = start_order[rotation:] + start_order[:rotation]
+        trial = Trial(trial_root, name, mode, cores, instrument, start_order)
+        # 재개 시 바이너리나 입력을 바꾸어 서로 다른 실험을 합치지 않는다.
+        completed = next((row for row in runs if row['status'] == 'completed'), None)
+        if completed:
+            previous = json.loads((root / completed.get('artifact', completed['name']) / 'manifest.json').read_text(encoding='utf-8'))
+            current = json.loads((trial.root / 'manifest.json').read_text(encoding='utf-8'))
+            for field in ('serverJarSha256', 'workerJars', 'inputHashes', 'measurementToolSha256'):
+                if previous[field] != current[field]:
+                    raise RuntimeError(f'재개 시 고정된 실행 산출물을 변경할 수 없습니다: {field}')
         start = time.monotonic()
         try:
             trial.start()

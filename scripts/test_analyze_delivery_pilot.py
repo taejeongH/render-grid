@@ -22,7 +22,7 @@ class DeliveryAnalysisTest(unittest.TestCase):
             write('manifest.json', {'instrument': True, 'mode': 'C', 'cores': [3]})
             write('measurement-submissions.json', [{'logicalJob': '1-heavy', 'jobId': 1,
                 'requestEpoch': base, 'responseEpoch': base + .1, 'requestLateness': 0}])
-            write('measurement-database.json', {'job': [{'id': 1}], 'task': [{'id': 2, 'job_id': 1, 'frame_number': 1}],
+            write('measurement-database.json', {'job': [{'id': 1, 'created_at': at(0), 'finished_at': at(12)}], 'task': [{'id': 2, 'job_id': 1, 'frame_number': 1}],
                 'task_attempt': [{'id': 3, 'task_id': 2, 'worker_id': 4, 'assigned_at': at(1)}]})
             write('measurement-window.json', {'beginEpoch': base, 'endEpoch': base + 51})
             write('measurement-queries.json', [{'queryid': 1, 'calls': 3}, {'queryid': 2, 'calls': 7}])
@@ -38,6 +38,22 @@ class DeliveryAnalysisTest(unittest.TestCase):
             result = analyze(root, transaction_control_ids={2})
             self.assertEqual(10, result['flow']['mean'])
             self.assertEqual(10, result['makespan'])
+            self.assertEqual(12, result['databaseFlow']['mean'])
+            self.assertEqual(12, result['databaseMakespan'])
+            write('manifest.json', {'instrument': False, 'mode': 'C', 'cores': [3]})
+            disabled = analyze(root, transaction_control_ids={2})
+            self.assertEqual(result['databaseFlow'], disabled['databaseFlow'])
+            self.assertEqual(result['databaseMakespan'], disabled['databaseMakespan'])
+            for source in list(root.glob('measurement-*.json')):
+                (root / source.name.replace('measurement-', 'overhead-')).write_bytes(source.read_bytes())
+            (root / 'clock-overhead-after.json').write_bytes((root / 'clock-measurement-after.json').read_bytes())
+            overhead_off = analyze(root, label='overhead')
+            write('manifest.json', {'instrument': True, 'mode': 'C', 'cores': [3]})
+            overhead_on = analyze(root, label='overhead')
+            self.assertEqual(overhead_on['flow'], overhead_off['flow'])
+            self.assertEqual(overhead_on['makespan'], overhead_off['makespan'])
+            self.assertEqual(12, overhead_on['makespan'])
+            self.assertEqual(overhead_on['primaryTimingDefinition'], overhead_off['primaryTimingDefinition'])
             self.assertEqual(3, result['dbStatementCalls'])
             self.assertEqual(7, result['transactionControlCallsExcluded'])
             self.assertEqual(0, result['stages']['preparation']['n'])

@@ -4,10 +4,27 @@ import unittest
 import tempfile
 from unittest.mock import patch
 from pathlib import Path
-from measure_delivery_pilot import schedule, events, digest, INPUTS, EXPECTED_HASHES, pilot_combinations, Trial, REPOSITORY, health_ready, measurement_started
+from measure_delivery_pilot import schedule, events, digest, INPUTS, EXPECTED_HASHES, pilot_combinations, Trial, REPOSITORY, health_ready, measurement_started, main_combinations, overhead_combinations, BLOCK_ORDERS
 
 
 class PilotToolTest(unittest.TestCase):
+    def test_main_has_54_runs_and_balanced_paired_blocks(self):
+        combinations = main_combinations()
+        self.assertEqual(54, len(combinations))
+        self.assertEqual(54, len({row[0] for row in combinations}))
+        for round_index, order in enumerate(BLOCK_ORDERS, 1):
+            for scenario in ('S3', 'S4', 'S5'):
+                rows = [row for row in combinations if row[0].startswith(f'X-{scenario}-r{round_index:02d}-')]
+                self.assertEqual(list(order), [row[1] for row in rows])
+                self.assertTrue(all(row[2] == [1, 2, 3] and row[3] for row in rows))
+
+    def test_overhead_uses_abba_for_each_real_mode(self):
+        rows = overhead_combinations()
+        self.assertEqual(12, len(rows))
+        for mode in 'ABC':
+            self.assertEqual([True, False, False, True], [row[3] for row in rows if row[1] == mode])
+            self.assertTrue(all(row[2] == [3] for row in rows))
+
     def test_resume_does_not_repeat_measurement_inside_preparation_retry_folder(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

@@ -38,7 +38,10 @@ public class InternalTaskController {
 
     @PostMapping("/tasks/claim")
     public ResponseEntity<ClaimTaskResponse> claim(@RequestBody ClaimTaskRequest request) {
-        return TestPerformanceEvents.assignment("PULL", () -> taskAssignmentService.claim(request.workerId())).map(ResponseEntity::ok)
+        var assignment = TestPerformanceEvents.enabled()
+                ? TestPerformanceEvents.assignment("PULL", () -> taskAssignmentService.claim(request.workerId()))
+                : taskAssignmentService.claim(request.workerId());
+        return assignment.map(ResponseEntity::ok)
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
