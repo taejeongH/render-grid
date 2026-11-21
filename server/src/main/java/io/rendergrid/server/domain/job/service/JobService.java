@@ -1,4 +1,5 @@
 package io.rendergrid.server.domain.job.service;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 
 import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.common.exception.BusinessException;
@@ -69,6 +70,7 @@ public class JobService {
                 tasks.add(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, createdAt, createdAt));
             }
             taskRepository.saveAll(tasks);
+            if (TestPerformanceEvents.enabled()) TestPerformanceEvents.afterCommit("job_committed", "jobId", job.getId());
             applicationEventPublisher.publishEvent(new SchedulingRequested());
             return new CreatedJobResponse(job.getId(), job.getStatus(), tasks.size());
         });
@@ -103,6 +105,7 @@ public class JobService {
         Job job = jobRepository.findByIdForUpdate(jobId).orElseThrow(() -> new BusinessException(JOB_NOT_FOUND));
         taskRepository.flush();
         job.aggregateStatus(getTaskCounts(List.of(jobId)).get(jobId), Instant.now());
+        if (TestPerformanceEvents.enabled() && job.getStatus() == JobStatus.COMPLETED) TestPerformanceEvents.afterCommit("job_completed", "jobId", jobId);
         applicationEventPublisher.publishEvent(new SchedulingRequested());
     }
 

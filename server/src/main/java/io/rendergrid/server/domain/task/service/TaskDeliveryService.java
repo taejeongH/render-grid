@@ -1,4 +1,5 @@
 package io.rendergrid.server.domain.task.service;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
@@ -78,6 +79,7 @@ public class TaskDeliveryService {
         }
         taskAttemptRepository.flush();
         if (!valid(job, task, attempt, workerId)) throw unavailable();
+        if (TestPerformanceEvents.enabled()) TestPerformanceEvents.afterCommit("receipt_committed", "attemptId", attemptId, "workerId", workerId);
     }
 
     private boolean valid(Job job, Task task, TaskAttempt attempt, long workerId) {

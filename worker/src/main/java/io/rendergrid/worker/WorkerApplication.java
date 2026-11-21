@@ -95,11 +95,14 @@ public final class WorkerApplication {
                             AssignedTask assignedTask;
                             if (central) {
                                 ReceivedTask receivedTask = receiver.receive();
+                                if (TestPerformanceEvents.enabled() && receivedTask != null) TestPerformanceEvents.record("worker_received", receivedTask.attemptId());
                                 receipt = receivedTask == null ? null : submissionRecovery.journal().receive(receivedTask, workerId);
+                                if (TestPerformanceEvents.enabled() && receivedTask != null) TestPerformanceEvents.record("receipt_stored", receivedTask.attemptId());
                                 assignedTask = receipt == null ? null : receipt.task();
                             } else assignedTask = workerApiClient.claim(workerId);
                             if (central && assignedTask == null) continue;
                             if (assignedTask != null) {
+                                if (TestPerformanceEvents.enabled() && !central) TestPerformanceEvents.record("worker_received", assignedTask.attemptId());
                                 reportSlot = true;
                                 workerExecutionSlot.submit(assignedTask.attemptId(),
                                         receipt == null ? new BlenderExecution(workerConfiguration, workerApiClient, assignedTask, workerId, submissionRecovery)

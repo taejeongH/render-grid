@@ -8,6 +8,22 @@
 
 2차 범위의 Worker 장애 감지·자동 재할당·Scheduler 복구를 제공한다. 만료된 Attempt의 결과를 거부하고 미완료 Task를 정책에 따라 복구한다. 실제 Worker·Blender 장애 실험, 제어된 PostgreSQL 경합과의 구분 및 격리 환경 재현 절차는 [장애 복구 통합 검증 기록](docs/verification/full-recovery-55.md)에 정리했다. MVP 구현 시점의 종단 증거는 [MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)을 따른다.
 
+## 작업 배정 구조와 실측 결론
+
+기본 `PULL`에서는 Worker가 주기적으로 claim을 보내고 서버가 FIFO 순서로 프레임을 배정한다. TEST용 중앙 Long Polling에서는 Worker가 수신을 기다리며, 서버가 Job 제출이나 Worker 가용 상태 변경 시 FIFO 프레임을 배정한다. Fastest는 **현재 수신 준비가 된 Worker 중 CPU 코어 수가 가장 많은 Worker**를 선택한다.
+
+실제 서버, PostgreSQL, Worker와 Blender로 **54회, 414개 Job, 792프레임**을 실행했다. Worker 선택 효과는 수신 등록 순서를 사용하는 Long Polling(B)과 Fastest Long Polling(C)을 비교했다. 아래 차이는 C−B이며 음수는 개선이다.
+
+| 조건 | 평균 Job Flow Time 차이 | 핵심 결과 |
+|---|---:|---|
+| X-S3: 이종 Worker 여유 상태, 시간차 유입 | −3.82초 | 6개 대응 블록 모두 평균 개선 |
+| X-S4: 이종 Worker 포화 상태, 시간차 유입 | +3.65초 | 6개 블록 모두 평균 악화. 개별 Job이 최대 46.54초 늦어지는 지연 전이 관찰 |
+| X-S5: 긴 Heavy와 짧은 Light 혼합 | +0.99초 | 반복 변동이 커 개선 또는 악화를 확정하기 어려움 |
+
+S3에서는 Long Polling의 HTTP 요청이 줄었지만, S4/S5에서는 프레임당 SQL 실행 수가 늘었다. 실험은 로컬 PC에서 Worker 3대의 CPU 한도를 1/2/3으로 둔 세 조건에 한정한다. 동종 Worker, 일괄 유입, 더 큰 Worker 수와 원격 환경은 검증하지 않았다. 실제 수신 요청의 도착 순서와 렌더 시간 변동도 영향을 주므로 일반적인 우열로 확대하지 않는다.
+
+모든 조건에서 안정적인 개선을 확인하지 못해 **운영 기본값은 PULL로 유지한다.** 단계별 시간, P95, Makespan, Worker 배정과 해석의 한계는 [상세 실험 보고서](docs/verification/114-delivery-main.md)를 따른다. 중앙 배정의 실행 계약은 [아키텍처](docs/architecture.md)를 참고한다.
+
 ## Docker로 개발 환경 전체 실행
 
 Docker Desktop의 Linux 컨테이너 엔진과 Compose v2를 사용한다. 호스트 Java·Node·Blender 설치는 필요 없다. 서버·Worker 이미지는 Temurin Java 21과 공식 Blender 5.2.3 Linux x64 배포(고정 SHA-256 검사), 웹은 공식 Node 24 Bookworm 이미지를 사용한다. 서버·Worker는 `linux/amd64` 기준이며 ARM 호스트의 에뮬레이션 성능·호환성은 검증하지 않았다. 기본 이미지 근거는 [Temurin 공식 이미지](https://hub.docker.com/_/eclipse-temurin), [Node 공식 이미지](https://hub.docker.com/_/node), [Blender 공식 배포 및 체크섬](https://download.blender.org/release/Blender5.2/)이다.

@@ -4,10 +4,12 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.task.dto.ReceiveTaskResponse;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
 import io.rendergrid.server.common.config.SchedulingProperties;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 import io.rendergrid.server.common.config.SchedulingProperties.Mode;
 import java.time.Duration;
 import java.util.UUID;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
@@ -24,12 +26,14 @@ public class TaskReceiveService implements DisposableBean {
     private static final Logger log = LoggerFactory.getLogger(TaskReceiveService.class);
     private static final class Waiting {
         private final UUID requestId;
+        private final long sequence;
         private final DeferredResult<ResponseEntity<ReceiveTaskResponse>> result;
         private boolean ready;
         private long readyAtNanos;
 
-        private Waiting(UUID requestId, DeferredResult<ResponseEntity<ReceiveTaskResponse>> result) {
+        private Waiting(UUID requestId, long sequence, DeferredResult<ResponseEntity<ReceiveTaskResponse>> result) {
             this.requestId = requestId;
+            this.sequence = sequence;
             this.result = result;
         }
     }
@@ -42,6 +46,7 @@ public class TaskReceiveService implements DisposableBean {
     private final SchedulingProperties schedulingProperties;
     private final ApplicationEventPublisher applicationEventPublisher;
     private boolean closed;
+    private long registrationSequence;
 
     public TaskReceiveService(TaskReceiveEligibilityService taskReceiveEligibilityService,
             @Value("${rendergrid.worker.test-long-poll-enabled:false}") boolean enabled,
@@ -66,13 +71,16 @@ public class TaskReceiveService implements DisposableBean {
      */
     public DeferredResult<ResponseEntity<ReceiveTaskResponse>> receive(long workerId, UUID requestId) {
         var result = new DeferredResult<ResponseEntity<ReceiveTaskResponse>>(timeoutMillis);
-        Waiting waiting = new Waiting(requestId, result);
+        Waiting waiting;
         synchronized (this) {
             if (closed) throw new BusinessException(TaskErrorCode.TASK_RECEIVE_CLOSED);
+            // 순번 발급과 실제 등록을 같은 임계 구역에 두어 뒤늦은 등록이 순서를 역전하지 않게 한다.
+            waiting = new Waiting(requestId, ++registrationSequence, result);
             if (waitingRequests.putIfAbsent(workerId, waiting) != null) {
                 throw new BusinessException(TaskErrorCode.TASK_RECEIVE_DUPLICATE);
             }
         }
+        if (TestPerformanceEvents.enabled()) TestPerformanceEvents.record("receive_registered", "workerId", workerId, "requestId", requestId.toString(), "sequence", waiting.sequence);
         result.onTimeout(() -> finish(workerId, waiting, ResponseEntity.noContent().build()));
         result.onError(failure -> {
             waitingRequests.remove(workerId, waiting);
@@ -116,10 +124,13 @@ public class TaskReceiveService implements DisposableBean {
         }
     }
 
-    /** 대기 세대만 스냅샷으로 반환한다. Worker의 DB 상태와 Lock 아래 최종 검사를 대신하지 않는다. */
+    /** 준비된 대기 세대를 등록 순서로 반환한다. C의 DB 후보 정렬과 Lock 아래 최종 검사를 대신하지 않는다. */
     public Map<Long, UUID> readyRequests() {
-        Map<Long, UUID> targets = new HashMap<>();
-        waitingRequests.forEach((workerId, waiting) -> {
+        Map<Long, UUID> targets = new LinkedHashMap<>();
+        waitingRequests.entrySet().stream().sorted(Comparator.comparingLong(entry -> entry.getValue().sequence))
+                .forEach(entry -> {
+            long workerId = entry.getKey();
+            Waiting waiting = entry.getValue();
             synchronized (waiting) {
                 if (isReady(waiting) && waitingRequests.get(workerId) == waiting) targets.put(workerId, waiting.requestId);
             }
