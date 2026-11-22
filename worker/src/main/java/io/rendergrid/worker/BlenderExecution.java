@@ -18,7 +18,7 @@ import java.util.zip.ZipException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-final class BlenderExecution implements WorkerExecutionSlot.Execution {
+class BlenderExecution implements WorkerExecutionSlot.Execution {
     private final WorkerConfiguration workerConfiguration;
     private final WorkerApiClient workerApiClient;
     private final AssignedTask assignedTask;
@@ -124,8 +124,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                     blendFile.toString(), projectRoot.toString(), assignedTask.sceneName(), Integer.toString(assignedTask.frameNumber()),
                     output.toString(), result.toString());
             if (workerConfiguration.memoryConfiguration() != null) {
-                memoryScope = BlenderMemoryScope.create(workerConfiguration.memoryConfiguration(),
-                        "attempt-" + assignedTask.attemptId() + "-" + UUID.randomUUID());
+                memoryScope = createMemoryScope();
                 memoryScopeStopped = false;
                 command = memoryScope.command(command, preparation);
             }
@@ -196,17 +195,25 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
                 }
             }
         }
+        Exception memoryObservationFailure = null;
         if (memoryScope != null) {
             // 커널 증거는 그룹을 삭제하기 전에 보존한다. 취소를 OOM 실패로 바꾸지 않는다.
             try {
-                memoryUsage = memoryScope.finish();
+                memoryScope.stopAndAwait();
                 memoryScopeStopped = true;
-                memoryScope.close();
             } catch (IOException | RuntimeException failure) {
                 if (executionFailure != null) failure.addSuppressed(executionFailure);
                 throw failure;
             }
-            if (memoryUsage.limitExceeded() && !isCancelled() && !interrupted) {
+            // 종료 확인 이후의 진단·정리 실패는 보고를 계속하되 원인과 정리 실패를 모두 호출자에게 남긴다.
+            try { memoryUsage = memoryScope.readMemoryUsage(); }
+            catch (IOException | RuntimeException failure) { memoryObservationFailure = failure; }
+            try { memoryScope.close(); }
+            catch (IOException | RuntimeException failure) {
+                if (memoryObservationFailure == null) memoryObservationFailure = failure;
+                else memoryObservationFailure.addSuppressed(failure);
+            }
+            if (memoryUsage != null && memoryUsage.limitExceeded() && !isCancelled() && !interrupted) {
                 reason = "MEMORY_LIMIT_EXCEEDED";
                 message = "Blender가 설정된 메모리 상한을 초과하여 종료되었습니다.";
                 executionFailure = new IOException(message, executionFailure);
@@ -215,7 +222,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         ExecutionReport report = new ExecutionReport(TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), exitCode,
                 reason, message == null ? null : message.substring(0, Math.min(message.length(), 16384)), memoryUsage);
         // 보고 실패 시 원인과 로컬 결과를 보존한다. 실패 전이는 관측 정보·로그 전송 후 요청한다.
-        Exception reportingFailure = null;
+        Exception reportingFailure = memoryObservationFailure;
         // 진단 보고보다 먼저 성공 파일을 게시해 로그 전송 중 재시작되어도 재발견한다.
         if (submissionRecovery != null && journalEntry != null && executionFailure == null && reason == null
                 && Integer.valueOf(0).equals(exitCode) && !interrupted) {
@@ -223,10 +230,16 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             try {
                 journalEntry = submissionRecovery.journal().ready(journalEntry,
                         Files.isRegularFile(directory.resolve("output/result.png")) ? "PNG" : "EXR");
-            } catch (IOException failure) { reportingFailure = failure; }
+            } catch (IOException failure) {
+                if (reportingFailure == null) reportingFailure = failure;
+                else reportingFailure.addSuppressed(failure);
+            }
         }
         try { if (directory != null) Files.writeString(directory.resolve("report.json"), JsonMapper.builder().build().writeValueAsString(report)); }
-        catch (IOException failure) { reportingFailure = failure; }
+        catch (IOException failure) {
+            if (reportingFailure == null) reportingFailure = failure;
+            else reportingFailure.addSuppressed(failure);
+        }
         try { if (log != null) workerApiClient.uploadLog(assignedTask.attemptId(), workerId, log); }
         catch (Exception failure) {
             if (reportingFailure == null) reportingFailure = failure;
@@ -282,6 +295,12 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             throw executionFailure;
         }
         if (reportingFailure != null) throw reportingFailure;
+    }
+
+    /** 실행 준비와 기동 사이의 자원 생성 경계를 한곳에 둔다. */
+    BlenderMemoryScope createMemoryScope() throws IOException {
+        return BlenderMemoryScope.create(workerConfiguration.memoryConfiguration(),
+                "attempt-" + assignedTask.attemptId() + "-" + UUID.randomUUID());
     }
 
     /**

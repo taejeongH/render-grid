@@ -1,0 +1,105 @@
+{
+  "scope": "pr122-memory-failure-boundaries",
+  "before": {
+    "tests": 10,
+    "failures": 6
+  },
+  "after": {
+    "boundaryTests": 18,
+    "scopeTests": 2,
+    "workerRegressionTests": 79,
+    "blenderRegressionTests": 6,
+    "failures": 0
+  },
+  "kernelChildProbe": "nestedStopped=true deleteFailureObserved=true oom=0",
+  "actualLinux": {
+    "mode": "CENTRAL_LONG_POLL",
+    "rawRoot": "data/issue107-review-linux-20261122",
+    "workerJarSha256": "0604e6d1104afbc49bf162e70306f863619111474dadc2e5d6a7bc32301beed6",
+    "toolSha256": "26a89be4025b72f423cdf4b08f9efc3c24d53c4737e95958cbf5c4f988676dfc",
+    "workerSurvived": true,
+    "heartbeatContinued": true,
+    "scenarios": {
+      "noLarger": {
+        "jobStatus": "FAILED",
+        "attempts": [
+          {
+            "status": "FAILED",
+            "failureReason": "MEMORY_LIMIT_EXCEEDED",
+            "memoryUsage": {
+              "limitBytes": 402653184,
+              "peakBytes": 402653184,
+              "oomCount": 3,
+              "oomKillCount": 2
+            }
+          }
+        ]
+      },
+      "nextHealthyJob": {
+        "jobStatus": "COMPLETED",
+        "attempts": [
+          {
+            "status": "COMPLETED",
+            "failureReason": null,
+            "memoryUsage": {
+              "limitBytes": 402653184,
+              "peakBytes": 209559552,
+              "oomCount": 0,
+              "oomKillCount": 0
+            }
+          }
+        ]
+      },
+      "manualRepair": {
+        "jobStatus": "COMPLETED",
+        "attempts": [
+          {
+            "status": "COMPLETED",
+            "failureReason": null,
+            "memoryUsage": {
+              "limitBytes": 1610612736,
+              "peakBytes": 1081057280,
+              "oomCount": 0,
+              "oomKillCount": 0
+            }
+          },
+          {
+            "status": "FAILED",
+            "failureReason": "MEMORY_LIMIT_EXCEEDED",
+            "memoryUsage": {
+              "limitBytes": 402653184,
+              "peakBytes": 402653184,
+              "oomCount": 3,
+              "oomKillCount": 2
+            }
+          }
+        ]
+      },
+      "plainKill": {
+        "jobStatus": "RUNNING",
+        "attempts": [
+          {
+            "status": "FAILED",
+            "failureReason": "RENDER_ERROR",
+            "memoryUsage": {
+              "limitBytes": 1610612736,
+              "peakBytes": 70672384,
+              "oomCount": 0,
+              "oomKillCount": 0
+            }
+          }
+        ]
+      },
+      "cancellation": {
+        "jobStatus": "CANCELLED",
+        "attempts": [
+          {
+            "status": "CANCELLED",
+            "failureReason": null,
+            "memoryUsage": null
+          }
+        ]
+      }
+    }
+  }
+}

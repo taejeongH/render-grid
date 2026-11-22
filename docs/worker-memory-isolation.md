@@ -37,13 +37,15 @@ sh scripts/start_memory_isolated_worker.sh java -Xmx192m -cp 'worker/build/insta
 2. 등록할 때 물리 `memoryBytes`와 별도로 `renderMemoryLimitBytes`를 보고한다.
 3. Attempt마다 새 cgroup을 생성한다. `memory.max`, `memory.swap.max=0`, `memory.oom.group=1`을 설정한다.
 4. 실행 셸이 **Blender를 exec하기 전에** 자기 PID를 이동한다. PID는 유지되므로 기존 로컬 저널의 프로세스 식별을 사용한다. 실행 후 옮기는 방식의 초기 메모리 집계 누락을 피한다.
-5. 종료 후 그룹이 비었는지 확인한다. 남은 프로세스는 그룹 단위로 종료하고 실제 종료를 기다린다. 확인하지 못하면 슬롯을 반환하지 않는다.
+5. 종료 후 `cgroup.events`의 `populated=0`으로 하위 그룹을 포함한 전체 종료를 확인한다. 남은 프로세스는 그룹 단위로 종료하고 실제 종료를 기다린다. 확인하지 못하면 슬롯을 반환하지 않는다.
 6. `memory.peak`와 `memory.events.local`을 읽어 로컬 보고와 서버 Attempt 이력에 보관한 뒤 그룹을 제거한다. peak는 파일 캐시 등을 포함하는 cgroup 최고 사용량이며 RSS가 아니다.
 
 `oomCount > 0`과 `oomKillCount > 0`이 함께 확인되어야 `MEMORY_LIMIT_EXCEEDED`다. 종료 코드 137이나 `oom_kill`만으로는 해당 그룹의 한도 초과를 단정하지 않는다. 취소와 인터럽트는 기존 취소 경로를 유지한다. 실패 전이와 재배정 규칙은 [상태 모델](state-model.md#blender-메모리-부족-107), 공개 필드는 [API 명세](api-spec.md#blender-메모리-관측-107)를 따른다.
 
 ## 장애 경계와 남은 제한
 
+- 그룹 종료를 확인하지 못하거나 cgroup.kill이 실패하면 슬롯과 미확정 실행 저널을 유지한다. 중단 확인이나 새 실행을 허용하지 않는다. 종료 상태 조회 실패와 관측값 조회 실패는 구분한다.
+- 그룹 종료를 확인한 뒤 memory.events.local 또는 memory.peak 조회가 실패하면 관측값 없이 기존 실행 결과를 보고한다. OOM을 추정하지 않는다. 빈 그룹 삭제 실패도 결과 제출과 종료 확인을 막지 않는다. 오류는 원인 및 suppressed 예외로 보존하고, 삭제되지 않은 빈 그룹은 자동 정리하지 않는다.
 - 실패 요청은 OOM 증거를 함께 보내므로 관측 보고가 실패해도 서버가 한 트랜잭션에서 증거와 실패를 저장할 수 있다.
 - 관측 보고만 도착하고 실패 요청이 유실되면 Lease 만료 복구가 저장된 OOM 증거와 등록 예산을 확인해 같은 메모리 제약을 적용한다. 만료 Attempt를 FAILED로 바꾸거나 권한을 복원하지 않는다.
 - 두 요청 모두 서버에 도착하지 않았다면 서버는 OOM을 알 수 없다. 이 경우 기존 Lease 복구를 사용하므로 같은 예산의 재실행이 발생할 수 있다. 실패 보고의 영속 재전송 기능은 추가하지 않았다. 로컬 `report.json`과 로그는 진단용으로 보존한다.
