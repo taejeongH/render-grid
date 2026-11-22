@@ -55,7 +55,7 @@ MVP의 Metadata 분석은 서버 내부 모듈이 담당하며, 실제 `.blend` 
 | PostgreSQL | Job, Task, Worker, 실행 시도 및 작업 상태 저장 |
 | File Storage | 프로젝트 ZIP, 렌더링 결과물 및 관련 파일 저장 |
 
-Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs/{id}`의 상세·프레임·Attempt 이력·로그·성공 결과 화면을 제공한다. 조회는 5초 Polling을 사용한다. 숨겨진 탭은 요청을 중단하고 복귀 시 즉시 조회한다. 같은 조회의 요청 중복을 막고 경로 변경·화면 종료·요청 중단 후 도착한 응답은 버린다. 갱신 실패 시 같은 조회의 마지막 성공 데이터를 유지하고 오류와 재시도 버튼을 표시한다. 사용자 작업은 서버의 상태 검증을 최종 기준으로 하며 재실행·취소·삭제 전 화면에서 대상과 영향을 확인한다. API 응답 규약과 로그 조회 제한은 [API 명세](api-spec.md#attempt-이력-및-로그-조회)를 따른다.
+Web Dashboard는 `/`의 Job 생성과 기존 Project 선택, `/projects`의 Project 재사용·삭제, `/jobs`의 Job 목록·Worker 현황, `/jobs/{id}`의 상세·프레임·Attempt 이력·로그·성공 결과 화면을 제공한다. 조회는 5초 Polling을 사용한다. 숨겨진 탭은 요청을 중단하고 복귀 시 즉시 조회한다. 같은 조회의 요청 중복을 막고 경로 변경·화면 종료·요청 중단 후 도착한 응답은 버린다. 갱신 실패 시 같은 조회의 마지막 성공 데이터를 유지하고 오류와 재시도 버튼을 표시한다. 사용자 작업은 서버의 상태 검증을 최종 기준으로 하며 재실행·취소·삭제 전 화면에서 대상과 영향을 확인한다. API 응답 규약과 로그 조회 제한은 [API 명세](api-spec.md#attempt-이력-및-로그-조회)를 따른다.
 
 ## 3. 작업 처리 흐름
 
@@ -212,7 +212,7 @@ io.rendergrid.server
 
 - 종료 Job 삭제는 `job.controller.JobDeletionController`와 `job.service.JobDeletionService`가 담당한다. `JobDeletionRepository`는 같은 데이터소스의 JDBC로 순환 FK 해제·명시적 삭제와 파일 정리 목록을 처리한다. `JobDeletionStorage`는 설정된 저장소 안의 대상만 삭제하며 부모 링크를 거부하고 트리 내부 링크를 따라가지 않는다. 트랜잭션·부분 실패 정책은 [상태 모델](state-model.md#job-삭제)을 따른다.
 - 서버 출력 저장소의 물리 경로 규칙은 `OutputStorage`가 소유한다. 결과 원본·업로드 임시 경로, 버전별 미리보기 경로, 확정·임시 로그 경로와 Attempt별 정리 대상 계산을 함께 제공한다. 실행·조회 서비스는 로그 경로를 전달받으며 `JobDeletionStorage`는 같은 규칙으로 정리 대상을 얻는다. `JobDeletionService`는 이 목록과 기존 DB의 확정 결과 경로를 영속화한다. 기존 상대 경로와 정리 목록 형식은 유지하며 Project 저장소와 Worker 작업 공간의 규칙은 공유하지 않는다.
-- 삭제 파일 범위는 해당 Job의 전체 Attempt별 `attempt-results/<ID>` 디렉터리(미확정 파일·미리보기 캐시 포함), 확정 결과 경로, `attempt-logs/<ID>.log`와 식별 가능한 `<ID>-*.tmp`, 마지막 참조 프로젝트의 ZIP·해제 파일 디렉터리이다. 소유 Job을 식별할 수 없는 공용 업로드 staging과 분석·미리보기 임시 디렉터리, 독립 Worker의 로컬 작업 공간은 이 API로 삭제하지 않는다.
+- 삭제 파일 범위는 해당 Job의 전체 Attempt별 `attempt-results/<ID>` 디렉터리(미확정 파일·미리보기 캐시 포함), 확정 결과 경로, `attempt-logs/<ID>.log`와 식별 가능한 `<ID>-*.tmp`, 해당 Job이 소유한 결과 경로이다. Project의 ZIP·해제 파일은 별도 Project 삭제에서만 정리한다. 소유 Job을 식별할 수 없는 공용 업로드 staging과 분석·미리보기 임시 디렉터리, 독립 Worker의 로컬 작업 공간은 이 API로 삭제하지 않는다.
 
 ### 예외 처리
 
@@ -296,3 +296,11 @@ SLF4J key-value 기록의 `event`는 `worker_detection`, `attempt_detection`, `d
 ## 9. Blender 메모리 격리 (#107)
 
 Worker가 Linux cgroup v2의 전용 자식 그룹에서 Blender를 실행하고 커널 메모리 증거를 수집한다. Heartbeat와 실행 슬롯은 Java Worker가 기존처럼 독립 관리한다. 서버는 보고된 Blender 예산과 OOM 하한으로 배정 가능 여부를 검사하며 별도 스케줄링 우선순위는 추가하지 않는다. 기본 PULL 및 TEST 중앙 모드 조건은 유지한다. 설정, 실행 준비와 지원 한계는 [메모리 격리 문서](worker-memory-isolation.md)를 따른다.
+
+## 10. Project 독립 보관과 삭제 (#65)
+
+ProjectDeletionService는 삭제 접수·취소와 DB 정리를 담당한다. JobDeletionService의 기존 그래프 삭제 및 파일 목록을 재사용하고, 파일 삭제는 기존 경로 검증을 갖춘 JobDeletionStorage가 담당한다. DB에는 준비 완료 표시와 파일 목록을 남기며 Project는 파일 정리가 끝날 때까지 DELETING으로 보존한다. 파일 IO 중에는 Project Lock을 유지하지 않는다.
+
+ProjectDeletionWorker는 기본 1초 간격으로 DB 요청을 확인하되 전용 단일 실행기에서 처리해 다른 주기 작업의 스레드를 점유하지 않는다. 오래된 Job 정리 목록도 재시도하며 64개씩 순회해 앞선 실패가 뒷목록을 영구적으로 막지 않는다. 새로운 삭제 요청이나 TTL은 생성하지 않는다.
+
+ProjectAnalysisUseService는 분석이 원본 파일을 사용하는 동안의 보호 기록만 관리한다. Project Lock 아래 기록을 등록하고, 기동 의도와 PID·시작 시각을 보존해 삭제와 분석 기동의 경합을 처리한다. 현재 요청의 취소와 종료 후 기록 해제를 지원한다. 재시작 전 프로세스는 소유권을 확인할 수 있을 때만 중단하며 확인할 수 없는 실행은 삭제를 보류한다. MetadataAnalyzer의 동기 분석과 Project 조회 책임은 유지한다. 이는 #66의 비동기 분석 실행기나 결과 저장 구현이 아니다.

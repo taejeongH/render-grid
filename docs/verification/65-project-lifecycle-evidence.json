@@ -1,0 +1,42 @@
+{
+  "date": "2026-11-22",
+  "issue": 65,
+  "base": "be6a8ac",
+  "serverJarSha256": "b8ade543d8aaf076afbee80408a91a795a4d85ea39f8b75b83f137925b452150",
+  "suites": {
+    "web": {
+      "passed": 36,
+      "tests": 36
+    },
+    "playwright": {
+      "passed": 6,
+      "tests": 6
+    },
+    "blender": {
+      "passed": 8,
+      "tests": 8
+    },
+    "postgresql": {
+      "passed": 149,
+      "tests": 149
+    },
+    "serverUnit": {
+      "skipped": 3,
+      "tests": 259,
+      "passed": 256
+    }
+  },
+  "actualSystem": {
+    "scope": "actual-http-postgres-worker-blender",
+    "passed": [
+      "last_job_deleted_project_retained",
+      "delete_during_real_blender_render",
+      "delete_during_real_metadata_analysis"
+    ],
+    "remainingProject": 2,
+    "serverJarSha256": "b8ade543d8aaf076afbee80408a91a795a4d85ea39f8b75b83f137925b452150"
+  },
+  "rawEvidence": "data/issue65-e2e-20261122b/",
+  "defaultAssignmentMode": "PULL",
+  "memoryIsolation": "NONE"
+}

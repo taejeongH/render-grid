@@ -4,6 +4,9 @@ import io.rendergrid.server.common.web.FileDownloadResponse;
 import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
 import io.rendergrid.server.domain.project.dto.ProjectResponse;
 import io.rendergrid.server.domain.project.service.ProjectService;
+import io.rendergrid.server.domain.project.service.ProjectDeletionService;
+import io.rendergrid.server.common.exception.BusinessException;
+import io.rendergrid.server.common.exception.CommonErrorCode;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
@@ -19,7 +22,17 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProjectController {
     private final ProjectService projectService;
 
-    public ProjectController(ProjectService projectService) { this.projectService = projectService; }
+    private final ProjectDeletionService projectDeletionService;
+    public ProjectController(ProjectService projectService, ProjectDeletionService projectDeletionService) {
+        this.projectService = projectService;
+        this.projectDeletionService = projectDeletionService;
+    }
+
+    @DeleteMapping("/projects/{projectId}")
+    public ResponseEntity<Void> delete(@PathVariable long projectId) {
+        if (projectId < 1) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        return projectDeletionService.request(projectId) ? ResponseEntity.accepted().build() : ResponseEntity.noContent().build();
+    }
 
     @PostMapping(value = "/projects", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProjectResponse> uploadProject(@RequestPart("file") MultipartFile multipartFile) throws IOException {

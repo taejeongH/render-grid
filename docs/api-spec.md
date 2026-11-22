@@ -740,3 +740,11 @@ WorkerTaskReceiver는 연결 오류·408·429·5xx에 Exponential Backoff와 Ful
 ```
 
 네 필드 모두 정수로 제공해야 한다. `limitBytes`는 양수이며 Long 최댓값 미만이다. 나머지는 0 이상이며 peak가 한도를 약간 넘는 커널 관측값도 허용한다. `MEMORY_LIMIT_EXCEEDED`는 로컬 oom과 oom_kill이 모두 양수인 증거가 필수다. 잘못된 조합은 `400 INVALID_REQUEST`다. 실패 수락 시 등록한 Worker의 상한과 일치하지 않으면 `409 TASK_OWNERSHIP_INVALID`다. 중복 보고에서는 네 관측값도 동일해야 하며 다르면 `409 TASK_EXECUTION_REPORT_CONFLICT`다. 실행 보고만으로 Task 상태나 Lease를 변경하지 않는다. OOM 실패 및 재실행 규칙은 [상태 모델](state-model.md#blender-메모리-부족-107)을 따른다.
+
+### Project 독립 보관과 삭제 (#65)
+
+Project 업로드·목록·상세 응답의 기존 필드는 유지하며 status(ACTIVE 또는 DELETING), jobCount, activeAnalyses가 추가된다. activeAnalyses는 종료가 아직 확인되지 않은 분석의 원본 사용 기록 수다. DELETING의 blendFiles는 빈 목록이며 이미 정리된 경로를 다시 조회하지 않는다. 새 Job 화면은 /?projectId=<ID>로 기존 Project를 선택할 수 있다.
+
+DELETE /projects/{projectId}는 관련 Job과 결과를 포함하는 삭제를 접수한다. 양수 ID가 아니면 400 INVALID_REQUEST다. 존재하면 202 Accepted, 이미 삭제됐다면 204 No Content다. DELETING 상태의 재요청도 202이며 별도 요청을 중복 생성하지 않는다. GET /projects/{projectId}는 파일 정리 완료까지 DELETING을 반환하고, 완료 후에는 404 PROJECT_NOT_FOUND다. 오류 응답이나 통신 단절을 이유로 새 Project 또는 Job을 자동 생성하지 않는다.
+
+삭제 중에는 신규 분석·Job 생성·수동 재실행 및 원본 재사용을 409 PROJECT_DELETING으로 거부한다. 삭제로 중단된 분석 요청도 같은 오류를 반환한다. 기존 GET scenes의 동기 분석, Job 생성 시 재분석 계약은 #66 전까지 유지한다. 개별 Job DELETE는 기존 종료 상태·HTTP 계약을 유지하되 원본 Project를 삭제하지 않는다. 정리 및 취소 규칙은 [상태 모델](state-model.md#project-보관과-삭제-65)을 따른다.

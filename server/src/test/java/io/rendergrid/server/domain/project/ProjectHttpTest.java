@@ -7,6 +7,7 @@ import io.rendergrid.server.domain.project.controller.ProjectController;
 import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.project.service.ProjectService;
+import io.rendergrid.server.domain.project.service.ProjectDeletionService;
 import io.rendergrid.server.domain.project.service.ProjectStorage;
 import java.io.ByteArrayOutputStream;
 import java.net.*;
@@ -49,6 +50,7 @@ class ProjectHttpTest {
     @Import({ProjectUploadConfiguration.class, ProjectStorage.class, ProjectService.class,
             ProjectController.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
+        @Bean ProjectDeletionService projectDeletionService() { return mock(ProjectDeletionService.class); }
         @Bean
         ProjectRepository repository() throws Exception {
             var repository = mock(ProjectRepository.class);
@@ -63,6 +65,7 @@ class ProjectHttpTest {
                 return project;
             });
             when(repository.findById(anyLong())).thenAnswer(invocation -> Optional.ofNullable(projects.get(invocation.getArgument(0))));
+            when(repository.findByIdForUpdate(anyLong())).thenAnswer(invocation -> repository.findById(invocation.getArgument(0)));
             return repository;
         }
 

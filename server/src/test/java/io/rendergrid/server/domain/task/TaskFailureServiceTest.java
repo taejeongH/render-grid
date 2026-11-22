@@ -19,6 +19,8 @@ import io.rendergrid.server.domain.task.repository.*;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import java.time.*;
 import io.rendergrid.server.common.config.WorkerProperties;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.domain.worker.repository.WorkerRepository;
 import java.util.*;
 import org.junit.jupiter.api.*;
@@ -35,12 +37,15 @@ class TaskFailureServiceTest {
     TaskRepository taskRepository = mock(TaskRepository.class);
     TaskAttemptRepository taskAttemptRepository = mock(TaskAttemptRepository.class);
     JobService jobService = mock(JobService.class);
+    ProjectRepository projectRepository = mock(ProjectRepository.class);
     TaskFailureService service = new TaskFailureService(jobRepository, taskRepository, taskAttemptRepository,
-            jobService, Clock.fixed(NOW, ZoneOffset.UTC), mock(WorkerRepository.class), new WorkerProperties("test-token", Duration.ofSeconds(60)));
+            jobService, Clock.fixed(NOW, ZoneOffset.UTC), mock(WorkerRepository.class), new WorkerProperties("test-token", Duration.ofSeconds(60)), projectRepository);
     Task task;
     TaskAttempt attempt;
 
     @BeforeEach void setup() {
+        when(jobRepository.findProjectId(10L)).thenReturn(Optional.of(1L));
+        when(projectRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(new Project("fixture", "fixture/archive.zip", NOW)));
         when(taskAttemptRepository.findJobIds(List.of(30L))).thenReturn(List.of(10L));
         when(jobRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(job(JobStatus.RUNNING)));
         fixture(0, AttemptStatus.ASSIGNED);

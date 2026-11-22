@@ -83,10 +83,22 @@ public class JobDeletionRepository {
      * DB 삭제와 함께 파일 정리 경로를 기록하며 같은 경로가 반복돼도 목록을 중복 생성하지 않는다.
      */
     public void remember(long jobId, String storageKind, String relativePath) {
+        remember(jobId, null, storageKind, relativePath);
+    }
+
+    public void remember(long jobId, Long projectId, String storageKind, String relativePath) {
         jdbcTemplate.update("""
-                INSERT INTO job_deletion_file(job_id, storage_kind, relative_path) VALUES (?, ?, ?)
+                INSERT INTO job_deletion_file(job_id, project_id, storage_kind, relative_path) VALUES (?, ?, ?, ?)
                 ON CONFLICT DO NOTHING
-                """, jobId, storageKind, relativePath);
+                """, jobId, projectId, storageKind, relativePath);
+    }
+
+    public List<Long> pendingCleanupIds(long afterId) {
+        return jdbcTemplate.queryForList("SELECT DISTINCT job_id FROM job_deletion_file WHERE job_id > ? ORDER BY job_id LIMIT 64", Long.class, afterId);
+    }
+
+    public List<Long> projectCleanupIds(long projectId) {
+        return jdbcTemplate.queryForList("SELECT DISTINCT job_id FROM job_deletion_file WHERE project_id = ? ORDER BY job_id", Long.class, projectId);
     }
 
     public record DeletionFile(String storageKind, String relativePath) {}

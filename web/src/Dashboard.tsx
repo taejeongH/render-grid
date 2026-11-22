@@ -322,7 +322,7 @@ export function JobDetail({ jobId, navigate }: { jobId: number; navigate: (path:
           <AlertDescription>
             <p>
               {action === 'delete'
-                ? 'Job과 결과물을 삭제하시겠습니까? 마지막으로 참조한 프로젝트도 정리됩니다.'
+                ? '이 Job과 결과물을 삭제하시겠습니까? 원본 프로젝트는 보관되며 다시 사용할 수 있습니다.'
                 : action === 'retry'
                   ? '최종 실패 프레임을 재실행하시겠습니까? 성공 결과와 기존 이력은 유지됩니다.'
                   : 'Job을 취소하시겠습니까? 성공 결과는 유지됩니다.'}

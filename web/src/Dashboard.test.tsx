@@ -131,7 +131,7 @@ it('취소 완료 Job의 삭제를 확인한 뒤 목록으로 이동한다', asy
   const navigate = vi.fn()
   render(<JobDetail jobId={1} navigate={navigate} />)
   await userEvent.click(await screen.findByRole('button', { name: 'Job 삭제' }))
-  expect(screen.getByText(/마지막으로 참조한 프로젝트/)).toBeInTheDocument()
+  expect(screen.getByText(/원본 프로젝트는 보관/)).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '확인' }))
   await waitFor(() => expect(navigate).toHaveBeenCalledWith('/jobs'))
 })

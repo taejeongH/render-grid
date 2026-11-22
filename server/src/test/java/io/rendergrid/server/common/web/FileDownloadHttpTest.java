@@ -12,6 +12,7 @@ import io.rendergrid.server.domain.project.controller.ProjectController;
 import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import io.rendergrid.server.domain.project.service.ProjectService;
+import io.rendergrid.server.domain.project.service.ProjectDeletionService;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -55,6 +56,7 @@ class FileDownloadHttpTest {
             FlywayAutoConfiguration.class})
     @Import({ProjectController.class, OutputQueryController.class, GlobalExceptionHandler.class})
     static class HttpConfiguration {
+        @Bean ProjectDeletionService projectDeletionService() { return mock(ProjectDeletionService.class); }
         @Bean ProjectService projectService() { return mock(ProjectService.class); }
         @Bean OutputQueryService outputQueryService() { return mock(OutputQueryService.class); }
         @Bean OutputStorage outputStorage() { return mock(OutputStorage.class); }
