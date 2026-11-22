@@ -141,7 +141,7 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 
 ### Heartbeat 및 소유권 검증 (MVP)
 
-- Heartbeat 주기는 초기 10초, Lease 유효기간은 초기 60초이며 외부 설정으로 변경한다. 운영 기준은 [후속 이슈 #27](https://github.com/taejeongH/render-grid/issues/27)에서 실제 수신 간격·지연·실패율과 Lease 만료 및 서버 부하를 측정한 후 재검토한다.
+- Heartbeat 10초와 Lease 60초를 유지하며 외부 설정으로 변경할 수 있다. [#27의 소규모 Pull 비교](verification/heartbeat-lease-27.md#기본값-결정)는 Lease를 더 줄일 근거가 부족하다는 유지 결정의 기록이며 최적값의 증명이 아니다. 실제 장애 빈도와 정상 실행의 갱신 공백 분포, 복구 시간 요구가 확보되거나 달라지면 재검토한다.
 - Worker는 Heartbeat로 생존 상태와 가용 자원, 활성 Attempt를 보고하며, 서버는 같은 Heartbeat 처리에서 현재 소유권과 Lease가 유효한 활성 Attempt의 Lease를 갱신한다.
 - 만료되거나 소유권이 회수된 Attempt는 Heartbeat를 보내더라도 Lease를 갱신하지 않는다.
 - 이전 Worker가 뒤늦게 완료를 보고하더라도 유효하지 않은 실행 시도라면 거부한다.

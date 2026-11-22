@@ -217,7 +217,7 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | 통합 테스트 | `TEST_DB_USERNAME` / `TEST_DB_PASSWORD` | 테스트 전용 계정 / 필수 비밀번호 |
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
 | Server / Worker | `INTERNAL_API_TOKEN` | 필수. 서버와 Worker에 동일한 공용 Bearer 토큰. 공백 없는 임의 비밀값을 설정하며 저장소·로그에 남기지 않음 |
-| Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간. 운영 기준은 [#27](https://github.com/taejeongH/render-grid/issues/27)에서 측정 후 재검토 |
+| Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간 유지. [소규모 Pull 비교와 유지 근거](docs/verification/heartbeat-lease-27.md#기본값-결정). 최적값을 입증한 것은 아님 |
 | Server | `WORKER_DETECTION_DELAY` | `5s`, 장애 검사 종료 후 다음 검사까지의 대기 시간 |
 | Server | `WORKER_DETECTION_BATCH_SIZE` | `200`, 한 번의 검사에서 조회할 무응답 Worker와 만료 Attempt의 상한을 각각 설정. [초기값 선정 근거](docs/verification/recovery-backlog-57.md#초기값-선택) |
 | Worker | `WORKER_CLAIM_INTERVAL_MILLIS` | `2000` (2초), 빈 claim 또는 오류 후 다음 요청까지 대기. 명시한 설정값이 우선한다. 실행 정리와 보고가 끝나면 대기를 깨워 슬롯 Heartbeat 성공 후 claim |
