@@ -1,0 +1,345 @@
+{
+  "scope": "actual-linux-cgroup-blender-http",
+  "runs": [
+    {
+      "mode": "PULL",
+      "rawRoot": "data/issue107-linux-20261122g",
+      "toolSha256": "1eafc462f16664e767be6db945dcf845643bf8703b6e9252d656ee47a57be83f",
+      "serverJarSha256": "47f2b34fc3b3277d41eb73c5b5bef4c0bbc245277b31055607d420fd1be700a2",
+      "workerJarSha256": "8e2f8339aadcded488d119396c74c1d3fab732a462ac354fb114f3272cb66b9d",
+      "invalidBudgetRejectedBeforeRegistration": true,
+      "heartbeatContinued": true,
+      "workerSurvived": true,
+      "scenarios": {
+        "noLarger": {
+          "jobId": 1,
+          "jobStatus": "FAILED",
+          "tasks": [
+            {
+              "id": 1,
+              "frameNumber": 1,
+              "status": "FAILED",
+              "executionRound": 1,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": 402653185
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 1,
+              "workerId": 1,
+              "status": "FAILED",
+              "failureReason": "MEMORY_LIMIT_EXCEEDED",
+              "memoryUsage": {
+                "limitBytes": 402653184,
+                "peakBytes": 402653184,
+                "oomCount": 1,
+                "oomKillCount": 2
+              }
+            }
+          ]
+        },
+        "nextHealthyJob": {
+          "jobId": 2,
+          "jobStatus": "COMPLETED",
+          "tasks": [
+            {
+              "id": 2,
+              "frameNumber": 1,
+              "status": "COMPLETED",
+              "executionRound": 1,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": null
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 2,
+              "workerId": 1,
+              "status": "COMPLETED",
+              "failureReason": null,
+              "memoryUsage": {
+                "limitBytes": 402653184,
+                "peakBytes": 178724864,
+                "oomCount": 0,
+                "oomKillCount": 0
+              }
+            }
+          ]
+        },
+        "manualRepair": {
+          "jobId": 1,
+          "jobStatus": "COMPLETED",
+          "tasks": [
+            {
+              "id": 1,
+              "frameNumber": 1,
+              "status": "COMPLETED",
+              "executionRound": 2,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": 402653185
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 3,
+              "workerId": 2,
+              "status": "COMPLETED",
+              "failureReason": null,
+              "memoryUsage": {
+                "limitBytes": 1610612736,
+                "peakBytes": 1080823808,
+                "oomCount": 0,
+                "oomKillCount": 0
+              }
+            },
+            {
+              "attemptId": 1,
+              "workerId": 1,
+              "status": "FAILED",
+              "failureReason": "MEMORY_LIMIT_EXCEEDED",
+              "memoryUsage": {
+                "limitBytes": 402653184,
+                "peakBytes": 402653184,
+                "oomCount": 1,
+                "oomKillCount": 2
+              }
+            }
+          ]
+        },
+        "plainKill": {
+          "jobId": 3,
+          "jobStatus": "RUNNING",
+          "tasks": [
+            {
+              "id": 3,
+              "frameNumber": 1,
+              "status": "PENDING",
+              "executionRound": 1,
+              "retryCount": 1,
+              "minimumRenderBudgetBytes": null
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 4,
+              "workerId": 2,
+              "status": "FAILED",
+              "failureReason": "RENDER_ERROR",
+              "memoryUsage": {
+                "limitBytes": 1610612736,
+                "peakBytes": 85790720,
+                "oomCount": 0,
+                "oomKillCount": 0
+              }
+            }
+          ]
+        },
+        "cancellation": {
+          "jobId": 4,
+          "jobStatus": "CANCELLED",
+          "tasks": [
+            {
+              "id": 4,
+              "frameNumber": 1,
+              "status": "CANCELLED",
+              "executionRound": 1,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": null
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 5,
+              "workerId": 2,
+              "status": "CANCELLED",
+              "failureReason": null,
+              "memoryUsage": null
+            }
+          ]
+        }
+      }
+    },
+    {
+      "mode": "CENTRAL_LONG_POLL",
+      "rawRoot": "data/issue107-linux-20261122h",
+      "toolSha256": "26a89be4025b72f423cdf4b08f9efc3c24d53c4737e95958cbf5c4f988676dfc",
+      "serverJarSha256": "47f2b34fc3b3277d41eb73c5b5bef4c0bbc245277b31055607d420fd1be700a2",
+      "workerJarSha256": "8e2f8339aadcded488d119396c74c1d3fab732a462ac354fb114f3272cb66b9d",
+      "invalidBudgetRejectedBeforeRegistration": true,
+      "heartbeatContinued": true,
+      "workerSurvived": true,
+      "scenarios": {
+        "noLarger": {
+          "jobId": 1,
+          "jobStatus": "FAILED",
+          "tasks": [
+            {
+              "id": 1,
+              "frameNumber": 1,
+              "status": "FAILED",
+              "executionRound": 1,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": 402653185
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 1,
+              "workerId": 1,
+              "status": "FAILED",
+              "failureReason": "MEMORY_LIMIT_EXCEEDED",
+              "memoryUsage": {
+                "limitBytes": 402653184,
+                "peakBytes": 402653184,
+                "oomCount": 3,
+                "oomKillCount": 2
+              }
+            }
+          ]
+        },
+        "nextHealthyJob": {
+          "jobId": 2,
+          "jobStatus": "COMPLETED",
+          "tasks": [
+            {
+              "id": 2,
+              "frameNumber": 1,
+              "status": "COMPLETED",
+              "executionRound": 1,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": null
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 2,
+              "workerId": 1,
+              "status": "COMPLETED",
+              "failureReason": null,
+              "memoryUsage": {
+                "limitBytes": 402653184,
+                "peakBytes": 178376704,
+                "oomCount": 0,
+                "oomKillCount": 0
+              }
+            }
+          ]
+        },
+        "manualRepair": {
+          "jobId": 1,
+          "jobStatus": "COMPLETED",
+          "tasks": [
+            {
+              "id": 1,
+              "frameNumber": 1,
+              "status": "COMPLETED",
+              "executionRound": 2,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": 402653185
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 3,
+              "workerId": 2,
+              "status": "COMPLETED",
+              "failureReason": null,
+              "memoryUsage": {
+                "limitBytes": 1610612736,
+                "peakBytes": 1081204736,
+                "oomCount": 0,
+                "oomKillCount": 0
+              }
+            },
+            {
+              "attemptId": 1,
+              "workerId": 1,
+              "status": "FAILED",
+              "failureReason": "MEMORY_LIMIT_EXCEEDED",
+              "memoryUsage": {
+                "limitBytes": 402653184,
+                "peakBytes": 402653184,
+                "oomCount": 3,
+                "oomKillCount": 2
+              }
+            }
+          ]
+        },
+        "plainKill": {
+          "jobId": 3,
+          "jobStatus": "RUNNING",
+          "tasks": [
+            {
+              "id": 3,
+              "frameNumber": 1,
+              "status": "PENDING",
+              "executionRound": 1,
+              "retryCount": 1,
+              "minimumRenderBudgetBytes": null
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 4,
+              "workerId": 2,
+              "status": "FAILED",
+              "failureReason": "RENDER_ERROR",
+              "memoryUsage": {
+                "limitBytes": 1610612736,
+                "peakBytes": 68431872,
+                "oomCount": 0,
+                "oomKillCount": 0
+              }
+            }
+          ]
+        },
+        "cancellation": {
+          "jobId": 4,
+          "jobStatus": "CANCELLED",
+          "tasks": [
+            {
+              "id": 4,
+              "frameNumber": 1,
+              "status": "CANCELLED",
+              "executionRound": 1,
+              "retryCount": 0,
+              "minimumRenderBudgetBytes": null
+            }
+          ],
+          "attempts": [
+            {
+              "attemptId": 5,
+              "workerId": 2,
+              "status": "CANCELLED",
+              "failureReason": null,
+              "memoryUsage": null
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "regression": {
+    "serverUnit": {
+      "tests": 257,
+      "skipped": 3
+    },
+    "workerUnit": {
+      "tests": 59
+    },
+    "postgres": {
+      "tests": 136
+    },
+    "serverBlender": {
+      "tests": 8
+    },
+    "workerBlender": {
+      "tests": 6
+    },
+    "verificationTool": {
+      "tests": 2
+    }
+  },
+  "failures": 0
+}

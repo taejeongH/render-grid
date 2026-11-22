@@ -292,3 +292,7 @@ SLF4J key-value 기록의 `event`는 `worker_detection`, `attempt_detection`, `d
 `ResultCandidateService`의 과거 종료 재보고는 원래 Task ID와 Attempt ID가 모두 사라진 경우에만 별도 오류를 반환한다. 기존 대상의 잘못된 자격과 범용 404는 구분한다. `SubmissionRecovery`는 실제 종료를 확인한 경우에만 그 응답을 검증해 파일을 별도 보류한다. 보류 파일은 작업 공간에 남으며 재기동에서도 다시 전송하거나 자동 삭제하지 않는다. 보류만 남으면 신규 작업을 허용하지만 `retainedBytes()`의 압력 판단에는 계속 포함한다. 별도 처분 영수증 저장소는 추가하지 않는다.
 
 #95의 수집기와 제품 변경을 한 성능 비교에서 섞지 않으며 제품 SHA와 수집 도구 SHA를 별도로 고정한다. 실제 검증 결과와 남은 한계는 [#93 검증 기록](verification/result-recovery-93.md)을 따른다.
+
+## 9. Blender 메모리 격리 (#107)
+
+Worker가 Linux cgroup v2의 전용 자식 그룹에서 Blender를 실행하고 커널 메모리 증거를 수집한다. Heartbeat와 실행 슬롯은 Java Worker가 기존처럼 독립 관리한다. 서버는 보고된 Blender 예산과 OOM 하한으로 배정 가능 여부를 검사하며 별도 스케줄링 우선순위는 추가하지 않는다. 기본 PULL 및 TEST 중앙 모드 조건은 유지한다. 설정, 실행 준비와 지원 한계는 [메모리 격리 문서](worker-memory-isolation.md)를 따른다.

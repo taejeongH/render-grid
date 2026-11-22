@@ -23,6 +23,16 @@ public class Task {
     @Column(name = "retry_available_at")
     private Instant retryAvailableAt;
 
+    @Column(name = "minimum_render_budget_bytes")
+    private Long minimumRenderBudgetBytes;
+
+    /** 실패한 상한보다 큰 예산만 허용한다. 정확한 필요 메모리를 추정하는 값은 아니다. */
+    public void requireLargerRenderBudget(long failedLimitBytes) {
+        if (failedLimitBytes < 1 || failedLimitBytes == Long.MAX_VALUE) throw new IllegalArgumentException("메모리 상한이 유효하지 않습니다.");
+        long lowerBound = failedLimitBytes + 1;
+        minimumRenderBudgetBytes = minimumRenderBudgetBytes == null ? lowerBound : Math.max(minimumRenderBudgetBytes, lowerBound);
+    }
+
     /**
      * 실행 중 Task에 한해 현재 주기의 자동 재시도 예산을 최대 3회 소비하고 예약하거나 최종 실패로 전환한다.
      * 종료 Attempt의 현재 참조는 유지해 같은 실패 재전송을 식별한다.

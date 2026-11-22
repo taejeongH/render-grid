@@ -18,6 +18,8 @@ import io.rendergrid.server.domain.task.entity.*;
 import io.rendergrid.server.domain.task.repository.*;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import java.time.*;
+import io.rendergrid.server.common.config.WorkerProperties;
+import io.rendergrid.server.domain.worker.repository.WorkerRepository;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -34,7 +36,7 @@ class TaskFailureServiceTest {
     TaskAttemptRepository taskAttemptRepository = mock(TaskAttemptRepository.class);
     JobService jobService = mock(JobService.class);
     TaskFailureService service = new TaskFailureService(jobRepository, taskRepository, taskAttemptRepository,
-            jobService, Clock.fixed(NOW, ZoneOffset.UTC));
+            jobService, Clock.fixed(NOW, ZoneOffset.UTC), mock(WorkerRepository.class), new WorkerProperties("test-token", Duration.ofSeconds(60)));
     Task task;
     TaskAttempt attempt;
 

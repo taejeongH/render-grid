@@ -21,6 +21,7 @@ public final class WorkerApplication {
     public static void main(String[] args) throws Exception {
         WorkerConfiguration workerConfiguration = WorkerConfiguration.fromEnvironment(System.getenv());
         SubmissionConfiguration submissionConfiguration = SubmissionConfiguration.fromEnvironment(System.getenv());
+        if (workerConfiguration.memoryConfiguration() != null) workerConfiguration.memoryConfiguration().validate();
         String assignmentMode = System.getenv().getOrDefault("WORKER_ASSIGNMENT_MODE", "PULL");
         if (!Set.of("PULL", "CENTRAL_LONG_POLL").contains(assignmentMode)) {
             throw new IllegalArgumentException("WORKER_ASSIGNMENT_MODE는 PULL 또는 CENTRAL_LONG_POLL이어야 합니다.");

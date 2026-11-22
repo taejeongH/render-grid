@@ -6,8 +6,12 @@ import com.fasterxml.jackson.annotation.JsonCreator;
 import tools.jackson.databind.JsonNode;
 
 // 성공 보고는 종료 코드 0과 오류 없음의 조합만 허용하고 실패 진단 길이를 제한한다.
-public record ExecutionReportRequest(Long durationMillis, Integer exitCode, String failureReason, String errorMessage) {
+public record ExecutionReportRequest(Long durationMillis, Integer exitCode, String failureReason, String errorMessage, MemoryUsage memoryUsage) {
+    public ExecutionReportRequest(Long durationMillis, Integer exitCode, String failureReason, String errorMessage) {
+        this(durationMillis, exitCode, failureReason, errorMessage, null);
+    }
     public ExecutionReportRequest {
+        MemoryUsage.validateFailure(failureReason, memoryUsage);
         if (durationMillis == null || durationMillis < 0
                 || (failureReason != null && (failureReason.isBlank() || failureReason.length() > 255))
                 || (errorMessage != null && errorMessage.length() > 16384)
@@ -32,6 +36,6 @@ public record ExecutionReportRequest(Long durationMillis, Integer exitCode, Stri
             throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         }
         return new ExecutionReportRequest(duration.longValue(), exit == null || exit.isNull() ? null : exit.intValue(),
-                reason == null || reason.isNull() ? null : reason.stringValue(), message == null || message.isNull() ? null : message.stringValue());
+                reason == null || reason.isNull() ? null : reason.stringValue(), message == null || message.isNull() ? null : message.stringValue(), MemoryUsage.fromJson(input.get("memoryUsage")));
     }
 }

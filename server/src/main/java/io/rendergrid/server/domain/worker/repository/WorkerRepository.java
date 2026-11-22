@@ -13,6 +13,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface WorkerRepository extends JpaRepository<Worker, Long> {
+    @Query("""
+            select count(worker) > 0 from Worker worker
+            where worker.renderMemoryLimitBytes >= :minimumBytes
+                and worker.status <> io.rendergrid.server.domain.worker.entity.WorkerStatus.OFFLINE
+                and worker.lastHeartbeatAt > :cutoff
+            """)
+    boolean existsLargerRenderWorker(@Param("minimumBytes") long minimumBytes, @Param("cutoff") Instant cutoff);
+
     interface ReadyWorker {
         long getWorkerId();
         Instant getIdleSince();

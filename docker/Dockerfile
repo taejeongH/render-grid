@@ -35,4 +35,5 @@ ENTRYPOINT ["java", "-jar", "/app/server.jar"]
 
 FROM blender AS worker
 COPY --from=build /source/worker/build/install/worker/lib /app/lib
+COPY scripts/start_memory_isolated_worker.sh /app/start-memory-worker.sh
 ENTRYPOINT ["java", "-cp", "/app/lib/*", "io.rendergrid.worker.WorkerApplication"]

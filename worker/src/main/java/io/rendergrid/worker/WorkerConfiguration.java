@@ -6,8 +6,14 @@ import java.util.Map;
 import java.time.Duration;
 
 public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory,
-                                  String blenderExecutable, String apiToken, Duration heartbeatInterval, Duration claimInterval) {
+                                  String blenderExecutable, String apiToken, Duration heartbeatInterval, Duration claimInterval,
+                                  WorkerMemoryConfiguration memoryConfiguration) {
     private static final long DEFAULT_CLAIM_INTERVAL_MILLIS = 2_000;
+
+    public WorkerConfiguration(String name, URI serverUrl, Path workDirectory, String blenderExecutable,
+                               String apiToken, Duration heartbeatInterval, Duration claimInterval) {
+        this(name, serverUrl, workDirectory, blenderExecutable, apiToken, heartbeatInterval, claimInterval, null);
+    }
 
     public WorkerConfiguration(String name, URI serverUrl, Path workDirectory, String blenderExecutable,
                                String apiToken, Duration heartbeatInterval) {
@@ -64,7 +70,7 @@ public record WorkerConfiguration(String name, URI serverUrl, Path workDirectory
         if (seconds < 1 || seconds > 31536000) {
             throw new IllegalArgumentException("WORKER_HEARTBEAT_INTERVAL_SECONDS는 1 이상 31536000 이하여야 합니다.");
         }
-        return new WorkerConfiguration(name, server, directory, blender, required(env, "INTERNAL_API_TOKEN"), Duration.ofSeconds(seconds), claimInterval(env));
+        return new WorkerConfiguration(name, server, directory, blender, required(env, "INTERNAL_API_TOKEN"), Duration.ofSeconds(seconds), claimInterval(env), WorkerMemoryConfiguration.fromEnvironment(env));
     }
 
     /**

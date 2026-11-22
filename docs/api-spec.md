@@ -728,3 +728,15 @@ WorkerTaskReceiver는 연결 오류·408·429·5xx에 Exponential Backoff와 Ful
 ### TEST 시계 확인
 
 `GET /__test/performance/clock`은 `test` 프로필에서만 서버의 현재 UTC를 `{"at":"...Z"}`로 반환한다. 배정이나 DB 상태를 변경하지 않는 예비 계측용 경로이며 운영 API가 아니다. 구간 측정과 시계 오차의 해석은 [#114 예비 검증](verification/114-delivery-pilot.md)을 참조한다.
+
+### Blender 메모리 관측 (#107)
+
+- Worker 등록 요청과 Worker 조회 응답에 선택적 `renderMemoryLimitBytes`가 추가된다. 등록 값은 1 이상이고 Long 최댓값보다 작은 정수다. 생략/null은 격리 예산 미보고이며 물리 `memoryBytes`나 실시간 `memoryAvailableBytes`로 대체하지 않는다.
+- Task 조회에 `minimumRenderBudgetBytes`가 추가된다. 메모리 부족 이후 허용할 예산의 하한이며 기존 Task는 null이다.
+- `/internal/attempts/{attemptId}/execution`, `/internal/attempts/{attemptId}/fail` 요청 및 Attempt 조회 응답에 선택적 `memoryUsage`가 추가된다. 기존 요청은 생략/null을 허용한다.
+
+```json
+{"memoryUsage":{"limitBytes":402653184,"peakBytes":402653184,"oomCount":1,"oomKillCount":1}}
+```
+
+네 필드 모두 정수로 제공해야 한다. `limitBytes`는 양수이며 Long 최댓값 미만이다. 나머지는 0 이상이며 peak가 한도를 약간 넘는 커널 관측값도 허용한다. `MEMORY_LIMIT_EXCEEDED`는 로컬 oom과 oom_kill이 모두 양수인 증거가 필수다. 잘못된 조합은 `400 INVALID_REQUEST`다. 실패 수락 시 등록한 Worker의 상한과 일치하지 않으면 `409 TASK_OWNERSHIP_INVALID`다. 중복 보고에서는 네 관측값도 동일해야 하며 다르면 `409 TASK_EXECUTION_REPORT_CONFLICT`다. 실행 보고만으로 Task 상태나 Lease를 변경하지 않는다. OOM 실패 및 재실행 규칙은 [상태 모델](state-model.md#blender-메모리-부족-107)을 따른다.

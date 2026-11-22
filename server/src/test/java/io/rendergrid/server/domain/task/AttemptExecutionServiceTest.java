@@ -10,6 +10,7 @@ import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.task.controller.InternalTaskController;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
+import io.rendergrid.server.domain.task.dto.MemoryUsage;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
@@ -41,6 +42,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class AttemptExecutionServiceTest {
+    @Test void memoryEvidenceIsIdempotentAndCannotBeReplacedByAnotherPeak() {
+        var usage = new MemoryUsage(1024, 1100, 1, 1);
+        var report = new ExecutionReportRequest(100L, 137, "MEMORY_LIMIT_EXCEEDED", "메모리 부족", usage);
+        service.report(30, 1, report);
+        service.report(30, 1, report);
+        assertEquals(1100L, attempt.getMemoryPeakBytes());
+        assertThrows(BusinessException.class, () -> service.report(30, 1, new ExecutionReportRequest(100L, 137,
+                "MEMORY_LIMIT_EXCEEDED", "메모리 부족", new MemoryUsage(1024, 1200, 1, 1))));
+        assertEquals(1100L, attempt.getMemoryPeakBytes());
+    }
+
     static final Instant NOW = Instant.parse("2026-11-02T00:00:00Z");
     @TempDir Path directory;
     JobRepository jobRepository = mock(JobRepository.class);

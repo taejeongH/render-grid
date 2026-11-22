@@ -106,6 +106,7 @@ public final class WorkerApiClient implements AutoCloseable {
         var body = new HashMap<String, Object>();
         body.put("failureReason", report.failureReason());
         body.put("errorMessage", report.errorMessage());
+        body.put("memoryUsage", report.memoryUsage());
         sendAttempt(attemptId, workerId, "fail", "POST", HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body)), "application/json");
     }
 
@@ -221,6 +222,8 @@ public final class WorkerApiClient implements AutoCloseable {
         request.put("name", workerConfiguration.name());
         request.put("cpuCores", cpuCores);
         request.put("memoryBytes", memoryBytes);
+        request.put("renderMemoryLimitBytes", workerConfiguration.memoryConfiguration() == null ? null
+                : workerConfiguration.memoryConfiguration().renderLimitBytes());
         JsonNode response = post("/api/v1/internal/workers/register", request, 201);
         JsonNode workerId = response.get("workerId");
         if (workerId == null || !workerId.isIntegralNumber() || !workerId.canConvertToLong() || workerId.longValue() < 1) {
