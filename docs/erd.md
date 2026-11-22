@@ -39,6 +39,7 @@ erDiagram
         INT execution_round "현재 실행 주기"
         INT retry_count "현재 주기의 재시도 횟수"
         TIMESTAMPTZ retry_available_at "자동 재시도 가능 시각"
+        BIGINT minimum_render_budget_bytes "OOM 이후 허용할 Blender 예산 하한"
         BIGINT current_attempt_id FK "현재 실행 소유권을 검증할 Attempt ID"
         TIMESTAMPTZ created_at "생성 일시"
         TIMESTAMPTZ updated_at "수정 일시"
@@ -61,6 +62,10 @@ erDiagram
         TEXT error_message "오류 메시지"
         BIGINT execution_duration_millis "준비부터 프로세스 종료까지 경과 시간"
         INT process_exit_code "Blender 종료 코드"
+        BIGINT memory_limit_bytes "Blender 그룹 상한"
+        BIGINT memory_peak_bytes "그룹 최고 메모리 사용량"
+        BIGINT memory_oom_count "로컬 한도 OOM 횟수"
+        BIGINT memory_oom_kill_count "OOM으로 종료한 프로세스 수"
         TIMESTAMPTZ execution_reported_at "최초 실행 보고 수신 시각"
     }
 
@@ -70,6 +75,7 @@ erDiagram
         VARCHAR status "Worker 상태"
         INT cpu_cores "CPU 코어 수"
         BIGINT memory_bytes "메모리 용량"
+        BIGINT render_memory_limit_bytes "명시적으로 설정한 Blender 예산"
         INT available_slots "최근 보고 기준 가용 슬롯 0 또는 1"
         DOUBLE cpu_usage_percent "최근 시스템 CPU 사용률"
         BIGINT memory_available_bytes "최근 시스템 가용 메모리"
@@ -147,3 +153,5 @@ V5는 파일 정리 재시도를 위한 `job_deletion_file`을 추가한다. 컬
 V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 추정해 채우지 않으며 다음 유효한 슬롯 1 Heartbeat에서 초기화한다. 신선한 반복 보고는 유지하고 점유·슬롯 0·OFFLINE은 해제한다. 마지막 Heartbeat가 Worker 무응답 임계값에 도달한 경우에는 OFFLINE 감지 전이라도 새 슬롯 1 보고 시 수신 시각으로 다시 시작한다.
 
 V10은 TaskAttempt에 NOT NULL `delivery_mode VARCHAR(24)`와 nullable `received_at TIMESTAMPTZ`를 추가한다. 기존 행과 기본값은 PULL이다. 중앙 배정은 fingerprint가 필수이며 미확인 상태의 received_at과 recovery_secret_hash는 모두 null, 확인 이후에는 모두 non-null이어야 한다. CHECK 제약으로 두 값의 부분 저장을 막는다. 기존 PULL의 해시 존재·received_at null은 허용한다. V10 이전 TEST 배정도 PULL로 분류되므로 전환 전 기존 실행을 정리한다. Worker에는 복구 비밀값 원문 컬럼을 추가하지 않는다.
+
+V11은 Worker의 Blender 예산, Task의 메모리 예산 하한과 Attempt의 네 커널 관측값을 추가한다. 모두 기존 데이터에서는 null이다. 예산과 하한은 양수이며 보고 상한은 Long 최댓값 미만이다. Attempt 관측값은 모두 null이거나 네 값 모두 존재해야 하며 peak와 카운터는 0 이상이다. Task당 결과 하나, 현재 Attempt 참조와 Lease 제약은 변경하지 않는다.

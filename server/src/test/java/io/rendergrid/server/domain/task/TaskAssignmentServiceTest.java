@@ -29,6 +29,20 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class TaskAssignmentServiceTest {
+    @Test void budgetMismatchAfterCandidateSelectionDoesNotCreateAttemptOrOccupySlot() {
+        Job job = new Job(1L, "scene.blend", "Scene", 1, 1, JobStatus.PENDING, NOW, null, null);
+        Task task = new Task(10L, 1, TaskStatus.PENDING, 1, 0, null, NOW, NOW);
+        task.requireLargerRenderBudget(1024);
+        when(taskSelectionService.selectForAssignment(List.of(1L)))
+                .thenReturn(Optional.of(new TaskSelectionService.SelectedTask(job, task)));
+        Worker worker = new Worker("small", WorkerStatus.IDLE, 4, 4096L, NOW, NOW);
+        worker.configureRenderMemory(1024L);
+        when(workerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(worker));
+        assertTrue(taskAssignmentService.claim(1L).isEmpty());
+        assertNull(worker.getAvailableSlots());
+        verifyNoInteractions(taskAttemptRepository, jobService);
+    }
+
     private static final Instant NOW = Instant.parse("2026-11-02T00:00:00Z");
     JobRepository jobRepository = mock(JobRepository.class);
     TaskRepository taskRepository = mock(TaskRepository.class);
@@ -52,9 +66,10 @@ class TaskAssignmentServiceTest {
         Task task = new Task(10L, 1, TaskStatus.PENDING, 1, 0, null, NOW, NOW);
         ReflectionTestUtils.setField(job, "id", 10L);
         ReflectionTestUtils.setField(task, "id", 20L);
-        when(taskSelectionService.selectForAssignment()).thenReturn(Optional.of(new TaskSelectionService.SelectedTask(job, task)));
+        when(taskSelectionService.selectForAssignment(anyCollection())).thenReturn(Optional.of(new TaskSelectionService.SelectedTask(job, task)));
         Worker worker = mock(Worker.class);
         when(worker.canClaim(NOW, Duration.ofSeconds(60))).thenReturn(true);
+        when(worker.supportsRenderBudget(null)).thenReturn(true);
         when(worker.getIdleSince()).thenReturn(NOW);
         when(workerRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(worker));
         var first = mock(WorkerRepository.ReadyWorker.class);
@@ -82,14 +97,14 @@ class TaskAssignmentServiceTest {
     }
 
     @Test void missingTaskStillChecksWorkerAfterSelection() {
-        when(taskSelectionService.selectForAssignment()).thenReturn(Optional.empty());
+        when(taskSelectionService.selectForAssignment(anyCollection())).thenReturn(Optional.empty());
         when(workerRepository.findByIdForUpdate(1L)).thenReturn(Optional.empty());
 
         var failure = assertThrows(BusinessException.class, () -> taskAssignmentService.claim(1));
 
         assertEquals("WORKER_NOT_FOUND", failure.getErrorCode().getCode());
         var order = inOrder(taskSelectionService, workerRepository);
-        order.verify(taskSelectionService).selectForAssignment();
+        order.verify(taskSelectionService).selectForAssignment(List.of(1L));
         order.verify(workerRepository).findByIdForUpdate(1L);
         verifyNoInteractions(taskAttemptRepository, jobService);
     }

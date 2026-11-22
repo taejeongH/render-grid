@@ -9,11 +9,14 @@ import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
 import io.rendergrid.server.domain.task.entity.AttemptStatus;
 import io.rendergrid.server.domain.task.entity.Task;
+import io.rendergrid.server.domain.task.dto.MemoryUsage;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
+import io.rendergrid.server.common.config.WorkerProperties;
+import io.rendergrid.server.domain.worker.repository.WorkerRepository;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -31,14 +34,19 @@ public class TaskFailureService {
     private final TaskAttemptRepository taskAttemptRepository;
     private final JobService jobService;
     private final Clock clock;
+    private final WorkerRepository workerRepository;
+    private final WorkerProperties workerProperties;
 
     public TaskFailureService(JobRepository jobRepository, TaskRepository taskRepository,
-                              TaskAttemptRepository taskAttemptRepository, JobService jobService, Clock clock) {
+                              TaskAttemptRepository taskAttemptRepository, JobService jobService, Clock clock,
+                              WorkerRepository workerRepository, WorkerProperties workerProperties) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
         this.jobService = jobService;
         this.clock = clock;
+        this.workerRepository = workerRepository;
+        this.workerProperties = workerProperties;
     }
 
     /**
@@ -70,8 +78,17 @@ public class TaskFailureService {
         // 실행 관측 정보가 이미 있으면 같은 원인만 수락해 기존 진단을 보존한다.
         if (attempt.getExecutionReportedAt() != null) requireSameFailure(attempt, request);
         Instant availableAt = TaskRetryPolicy.availableAt(task.getRetryCount(), now);
+        boolean retryable = !PERMANENT_FAILURES.contains(request.failureReason());
+        if ("MEMORY_LIMIT_EXCEEDED".equals(request.failureReason())) {
+            // 실패한 예산을 실제로 등록한 Worker인지 확인하고 더 큰 예산에서만 재시도한다.
+            var worker = workerRepository.findById(workerId).orElseThrow(this::invalidOwnership);
+            if (!Objects.equals(worker.getRenderMemoryLimitBytes(), request.memoryUsage().limitBytes())) throw invalidOwnership();
+            task.requireLargerRenderBudget(request.memoryUsage().limitBytes());
+            retryable = hasLargerWorker(task, now);
+        }
+        if (request.memoryUsage() != null) request.memoryUsage().recordOn(attempt);
         attempt.fail(request.failureReason(), request.errorMessage(), now);
-        task.fail(!PERMANENT_FAILURES.contains(request.failureReason()), now, availableAt);
+        task.fail(retryable, now, availableAt);
         jobService.aggregateJobStatus(job.getId());
         // 집계 중 만료되었다면 Attempt 종료와 재시도 예산·예약도 같은 트랜잭션에서 롤백한다.
         if (!attempt.getLeaseExpiresAt().isAfter(clock.instant())) throw invalidOwnership();
@@ -91,6 +108,9 @@ public class TaskFailureService {
         List<Task> failedTasks = taskRepository.findByJobIdAndStatus(jobId, TaskStatus.FAILED);
         if (failedTasks.isEmpty()) throw new BusinessException(JobErrorCode.JOB_RETRY_NOT_ALLOWED);
         Instant now = clock.instant();
+        if (failedTasks.stream().anyMatch(task -> task.getMinimumRenderBudgetBytes() != null && !hasLargerWorker(task, now))) {
+            throw new BusinessException(JobErrorCode.JOB_RETRY_NOT_ALLOWED);
+        }
         failedTasks.forEach(task -> task.retry(now));
         jobService.aggregateJobStatus(jobId);
     }
@@ -100,9 +120,15 @@ public class TaskFailureService {
      */
     private void requireSameFailure(TaskAttempt attempt, FailAttemptRequest request) {
         if (!Objects.equals(attempt.getFailureReason(), request.failureReason())
-                || !Objects.equals(attempt.getErrorMessage(), request.errorMessage())) {
+                || !Objects.equals(attempt.getErrorMessage(), request.errorMessage())
+                || !Objects.equals(MemoryUsage.from(attempt), request.memoryUsage())) {
             throw new BusinessException(TaskErrorCode.TASK_EXECUTION_REPORT_CONFLICT);
         }
+    }
+
+    /** BUSY 상태라도 생존 중인 대용량 Worker는 이후 빈 슬롯에서 재시도할 수 있다. */
+    private boolean hasLargerWorker(Task task, Instant now) {
+        return workerRepository.existsLargerRenderWorker(task.getMinimumRenderBudgetBytes(), now.minus(workerProperties.offlineThreshold()));
     }
 
     private BusinessException invalidOwnership() { return new BusinessException(TaskErrorCode.TASK_OWNERSHIP_INVALID); }

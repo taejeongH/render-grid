@@ -6,8 +6,12 @@ import io.rendergrid.server.common.exception.CommonErrorCode;
 import tools.jackson.databind.JsonNode;
 
 // 실패 원인은 필수로 받고 진단 길이를 제한한다. 재시도 가능 여부는 서비스가 판정한다.
-public record FailAttemptRequest(String failureReason, String errorMessage) {
+public record FailAttemptRequest(String failureReason, String errorMessage, MemoryUsage memoryUsage) {
+    public FailAttemptRequest(String failureReason, String errorMessage) {
+        this(failureReason, errorMessage, null);
+    }
     public FailAttemptRequest {
+        MemoryUsage.validateFailure(failureReason, memoryUsage);
         if (failureReason == null || failureReason.isBlank() || failureReason.length() > 255
                 || (errorMessage != null && errorMessage.length() > 16384)) {
             throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
@@ -25,6 +29,6 @@ public record FailAttemptRequest(String failureReason, String errorMessage) {
                 || (message != null && !message.isNull() && !message.isString())) {
             throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         }
-        return new FailAttemptRequest(reason.stringValue(), message == null || message.isNull() ? null : message.stringValue());
+        return new FailAttemptRequest(reason.stringValue(), message == null || message.isNull() ? null : message.stringValue(), MemoryUsage.fromJson(input.get("memoryUsage")));
     }
 }

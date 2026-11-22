@@ -119,6 +119,15 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - `PARTIALLY_COMPLETED` 또는 `FAILED` Job에서는 사용자가 실패한 Task만 수동으로 재실행할 수 있다.
 - 수동 재실행 시 `execution_round`를 증가시키고 `retry_count`를 초기화하여 새 실행 주기를 기준으로 자동 재시도 횟수를 계산한다. 기존 Attempt 이력과 성공 결과물은 유지한다.
 
+### Blender 메모리 부족 (#107)
+
+- 격리된 Blender의 로컬 cgroup 한도 초과와 OOM 종료가 함께 확인되면 `MEMORY_LIMIT_EXCEEDED`로 보고한다. 취소와 일반 SIGKILL을 메모리 부족으로 추정하지 않는다.
+- 유효한 현재 Attempt의 실패 수락 시 실패한 상한보다 1바이트 큰 값을 `minimum_render_budget_bytes`의 하한으로 저장한다. 이미 더 큰 하한이 있으면 유지한다. 정확한 필요 메모리 추정치가 아니다.
+- 신선한 Heartbeat가 있고 OFFLINE이 아닌 등록 Worker 중 더 큰 Blender 예산의 Worker가 존재하면 기존 자동 재시도 횟수와 backoff를 사용한다. BUSY Worker도 이후 가용해질 수 있으므로 존재 여부에는 포함한다. 없으면 즉시 Task를 FAILED로 종료한다.
+- 이후 Pull과 TEST 중앙 배정 모두 하한을 충족하는 Worker만 사용한다. 예산 미보고 Worker와 같거나 작은 예산은 제외한다. 실행 가능한 후보 사이의 FIFO와 Job → Worker Lock 순서, 배정 확정 시 재검사는 유지한다.
+- 수동 재실행은 더 큰 예산의 생존 Worker가 준비됐는지 확인한 뒤 허용하며 기존 하한을 보존한다. 준비되지 않았으면 기존 `JOB_RETRY_NOT_ALLOWED`로 거부한다.
+- OOM 관측 정보만 저장된 뒤 Lease가 만료된 경우에도 등록 예산과 일치하는 증거를 확인해 같은 하한과 재시도 가능 여부를 적용한다. 취소 중이면 기존 취소 전이가 우선한다. 서버가 증거를 전혀 받지 못한 경우의 한계는 [실행 문서](worker-memory-isolation.md#장애-경계와-남은-제한)를 따른다.
+
 ### 작업 취소
 
 - 사용자가 취소를 요청하면 Job을 `CANCELLING`으로 전환한다.

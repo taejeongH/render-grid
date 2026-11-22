@@ -53,8 +53,9 @@ public class WorkerService {
      */
     @Transactional
     public long register(RegisterWorkerRequest request) {
-        return workerRepository.save(new Worker(request.name(), WorkerStatus.IDLE, request.cpuCores(),
-                request.memoryBytes(), null, clock.instant())).getId();
+        Worker worker = new Worker(request.name(), WorkerStatus.IDLE, request.cpuCores(), request.memoryBytes(), null, clock.instant());
+        worker.configureRenderMemory(request.renderMemoryLimitBytes());
+        return workerRepository.save(worker).getId();
     }
 
     /**
@@ -151,6 +152,6 @@ public class WorkerService {
         boolean busy = !activeTasks.isEmpty();
         return new WorkerResponse(worker.getId(), worker.getName(), worker.getStatus() == WorkerStatus.OFFLINE ? WorkerStatus.OFFLINE : busy ? WorkerStatus.BUSY : worker.getStatus(),
                 worker.getCpuCores(), worker.getMemoryBytes(), busy ? Integer.valueOf(0) : worker.getAvailableSlots(), worker.getCpuUsagePercent(),
-                worker.getMemoryAvailableBytes(), worker.getLastHeartbeatAt(), worker.getCreatedAt(), activeTasks);
+                worker.getMemoryAvailableBytes(), worker.getLastHeartbeatAt(), worker.getCreatedAt(), activeTasks, worker.getRenderMemoryLimitBytes());
     }
 }

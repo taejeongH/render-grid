@@ -8,6 +8,7 @@ import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
+import io.rendergrid.server.domain.task.dto.MemoryUsage;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.service.TaskRetryPolicy;
@@ -130,7 +131,17 @@ public class WorkerDetectionService {
                 if (job.getStatus() == JobStatus.CANCELLING) {
                     task.cancel(now);
                 } else {
-                    task.fail(true, now, TaskRetryPolicy.availableAt(task.getRetryCount(), now));
+                    boolean retryable = true;
+                    MemoryUsage usage = MemoryUsage.from(attempt);
+                    // 관측 보고만 도착하고 실패 요청이 유실됐어도 확인된 OOM 상한을 잊지 않는다.
+                    if ("MEMORY_LIMIT_EXCEEDED".equals(attempt.getFailureReason()) && usage != null && usage.limitExceeded()
+                            && workerRepository.findById(attempt.getWorkerId())
+                            .map(worker -> Long.valueOf(usage.limitBytes()).equals(worker.getRenderMemoryLimitBytes())).orElse(false)) {
+                        task.requireLargerRenderBudget(usage.limitBytes());
+                        retryable = workerRepository.existsLargerRenderWorker(task.getMinimumRenderBudgetBytes(),
+                                now.minus(workerProperties.offlineThreshold()));
+                    }
+                    task.fail(retryable, now, TaskRetryPolicy.availableAt(task.getRetryCount(), now));
                 }
                 jobService.aggregateJobStatus(job.getId());
             }

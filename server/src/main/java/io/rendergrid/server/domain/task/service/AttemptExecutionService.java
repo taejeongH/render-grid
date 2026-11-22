@@ -7,6 +7,7 @@ import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
 import io.rendergrid.server.domain.task.entity.Task;
+import io.rendergrid.server.domain.task.dto.MemoryUsage;
 import io.rendergrid.server.domain.task.entity.TaskAttempt;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.task.exception.TaskErrorCode;
@@ -52,9 +53,11 @@ public class AttemptExecutionService {
             if (!Objects.equals(attempt.getExecutionDurationMillis(), request.durationMillis())
                     || !Objects.equals(attempt.getProcessExitCode(), request.exitCode())
                     || !Objects.equals(attempt.getFailureReason(), request.failureReason())
-                    || !Objects.equals(attempt.getErrorMessage(), request.errorMessage())) throw reportConflict();
+                    || !Objects.equals(attempt.getErrorMessage(), request.errorMessage())
+                    || !Objects.equals(MemoryUsage.from(attempt), request.memoryUsage())) throw reportConflict();
             return;
         }
+        if (request.memoryUsage() != null) request.memoryUsage().recordOn(attempt);
         attempt.recordExecution(request.durationMillis(), request.exitCode(), request.failureReason(), request.errorMessage(), clock.instant());
     }
 

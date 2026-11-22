@@ -74,10 +74,11 @@ public class TaskAssignmentService {
     @Transactional
     public Optional<ClaimTaskResponse> claim(long workerId) {
         requireMode(Mode.PULL);
-        Optional<TaskSelectionService.SelectedTask> selectedTask = taskSelectionService.selectForAssignment();
+        Optional<TaskSelectionService.SelectedTask> selectedTask = taskSelectionService.selectForAssignment(List.of(workerId));
         Worker worker = workerRepository.findByIdForUpdate(workerId)
                 .orElseThrow(() -> new BusinessException(WorkerErrorCode.WORKER_NOT_FOUND));
-        if (selectedTask.isEmpty() || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
+        if (selectedTask.isEmpty() || !worker.supportsRenderBudget(selectedTask.get().task().getMinimumRenderBudgetBytes())
+                || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
                 || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()
                 || !taskAttemptRepository.findPendingStopsByWorkerId(workerId).isEmpty()) {
             return Optional.empty();
@@ -96,8 +97,9 @@ public class TaskAssignmentService {
     public Optional<AssignedDelivery> assignNext() {
         requireMode(Mode.CENTRAL_LONG_POLL);
         // 메모리상의 빈 수신자 확인일 뿐이다. 실제 후보는 Job Lock 이후 다시 수집한다.
-        if (taskReceiveService.readyRequests().isEmpty()) return Optional.empty();
-        var selectedTask = taskSelectionService.selectForAssignment();
+        var initialTargets = taskReceiveService.readyRequests();
+        if (initialTargets.isEmpty()) return Optional.empty();
+        var selectedTask = taskSelectionService.selectForAssignment(initialTargets.keySet());
         if (selectedTask.isEmpty()) return Optional.empty();
         var targets = taskReceiveService.readyRequests();
         if (targets.isEmpty()) return Optional.empty();
@@ -110,7 +112,8 @@ public class TaskAssignmentService {
             long workerId = candidate.getWorkerId();
             Worker worker = workerRepository.findByIdForUpdate(workerId).orElse(null);
             UUID requestId = targets.get(workerId);
-            if (worker == null || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
+            if (worker == null || !worker.supportsRenderBudget(selectedTask.get().task().getMinimumRenderBudgetBytes())
+                    || !worker.canClaim(clock.instant(), workerProperties.offlineThreshold())
                     || !candidate.getIdleSince().equals(worker.getIdleSince())
                     || !taskReceiveService.isReady(workerId, requestId)
                     || !taskAttemptRepository.findCurrentActiveByWorkerId(workerId).isEmpty()

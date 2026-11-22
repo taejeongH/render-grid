@@ -63,6 +63,30 @@ import static org.mockito.AdditionalAnswers.delegatesTo;
 
 @Tag("postgres")
 class CentralSchedulingIntegrationTest {
+    @Test void memoryEligibilityKeepsFifoAmongCompatibleTasksAndRechecksBeforeAssignment() {
+        Job constrained = job(1);
+        Job ordinary = job(1);
+        tx(() -> {
+            Task task = bean(TaskRepository.class).findByJobIdAndStatus(constrained.getId(), TaskStatus.PENDING).getFirst();
+            task.requireLargerRenderBudget(1024);
+            return null;
+        });
+        long fastSmall = worker(3), slowLarge = worker(1);
+        tx(() -> {
+            bean(WorkerRepository.class).findById(fastSmall).orElseThrow().configureRenderMemory(1024L);
+            bean(WorkerRepository.class).findById(slowLarge).orElseThrow().configureRenderMemory(2048L);
+            return null;
+        });
+        ready(fastSmall);
+        var first = next();
+        assertEquals(fastSmall, first.workerId());
+        assertEquals(ordinary.getId(), bean(TaskRepository.class).findById(first.response().taskId()).orElseThrow().getJobId());
+        ready(slowLarge);
+        var second = next();
+        assertEquals(slowLarge, second.workerId());
+        assertEquals(constrained.getId(), bean(TaskRepository.class).findById(second.response().taskId()).orElseThrow().getJobId());
+    }
+
     @Test void receiveOrderAndFastestShareAssignmentAndReplayContract() {
         for (var selection : SchedulingProperties.WorkerSelection.values()) {
             closeReceiver();

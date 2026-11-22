@@ -45,6 +45,7 @@ import org.springframework.transaction.IllegalTransactionStateException;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.task.dto.FailAttemptRequest;
+import io.rendergrid.server.domain.task.dto.MemoryUsage;
 import io.rendergrid.server.domain.task.dto.ClaimTaskResponse;
 import io.rendergrid.server.domain.task.dto.ExecutionReportRequest;
 import io.rendergrid.server.domain.task.service.AttemptExecutionService;
@@ -90,6 +91,86 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class TaskAssignmentIntegrationTest {
+    @Test void lostOomFailureRequestStillUsesPersistedEvidenceDuringLeaseRecovery() {
+        pendingJob(1);
+        long small = memoryWorker(1024);
+        var claim = repository(TaskAssignmentService.class).claim(small).orElseThrow();
+        var usage = new MemoryUsage(1024, 1100, 1, 1);
+        repository(AttemptExecutionService.class).report(claim.attemptId(), small,
+                new ExecutionReportRequest(100L, 137, "MEMORY_LIMIT_EXCEEDED", "메모리 부족", usage));
+        context.getBean(JdbcTemplate.class).update("UPDATE task_attempt SET lease_expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE id = ?", claim.attemptId());
+        assertTrue(repository(WorkerDetectionService.class).detectAttempt(claim.attemptId()));
+        Task task = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+        assertEquals(TaskStatus.FAILED, task.getStatus());
+        assertEquals(1025L, task.getMinimumRenderBudgetBytes());
+        assertEquals(AttemptStatus.EXPIRED, repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getStatus());
+        assertFalse(repository(WorkerDetectionService.class).detectAttempt(claim.attemptId()));
+    }
+
+    @Test void localOomRetriesOnlyOnLargerBudgetAndPreservesEvidenceAcrossDuplicateReports() {
+        pendingJob(1);
+        long small = memoryWorker(1024);
+        long equal = memoryWorker(1024);
+        long large = memoryWorker(2048);
+        long legacy = readyWorker();
+        var assignment = repository(TaskAssignmentService.class);
+        var claim = assignment.claim(small).orElseThrow();
+        var usage = new MemoryUsage(1024, 1100, 1, 1);
+        var failure = new FailAttemptRequest("MEMORY_LIMIT_EXCEEDED", "메모리 부족", usage);
+        repository(AttemptExecutionService.class).report(claim.attemptId(), small,
+                new ExecutionReportRequest(100L, 137, failure.failureReason(), failure.errorMessage(), usage));
+        var failures = repository(TaskFailureService.class);
+        failures.fail(claim.attemptId(), small, failure);
+        failures.fail(claim.attemptId(), small, failure);
+        Task task = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+        assertEquals(TaskStatus.PENDING, task.getStatus());
+        assertEquals(1025L, task.getMinimumRenderBudgetBytes());
+        assertEquals(1, task.getRetryCount());
+        assertEquals(usage, MemoryUsage.from(repository(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow()));
+        context.getBean(JdbcTemplate.class).update("UPDATE task SET retry_available_at = CURRENT_TIMESTAMP WHERE id = ?", task.getId());
+        repository(WorkerService.class).heartbeat(small, new HeartbeatRequest(1, null, null, List.of()));
+        assertTrue(assignment.claim(small).isEmpty());
+        assertTrue(assignment.claim(equal).isEmpty());
+        assertTrue(assignment.claim(legacy).isEmpty());
+        assertEquals(task.getId(), assignment.claim(large).orElseThrow().taskId());
+        assertThrows(BusinessException.class, () -> failures.fail(claim.attemptId(), small, failure));
+    }
+
+    @Test void noLargerBudgetEndsTaskAndManualRetryRequiresEnvironmentRepair() {
+        Job job = pendingJob(1);
+        long small = memoryWorker(1024);
+        var claim = repository(TaskAssignmentService.class).claim(small).orElseThrow();
+        var failures = repository(TaskFailureService.class);
+        failures.fail(claim.attemptId(), small, new FailAttemptRequest("MEMORY_LIMIT_EXCEEDED", null,
+                new MemoryUsage(1024, 1100, 1, 1)));
+        assertEquals(TaskStatus.FAILED, repository(TaskRepository.class).findById(claim.taskId()).orElseThrow().getStatus());
+        assertEquals(JobStatus.FAILED, repository(JobRepository.class).findById(job.getId()).orElseThrow().getStatus());
+        assertThrows(BusinessException.class, () -> failures.retry(job.getId()));
+        long larger = memoryWorker(2048);
+        failures.retry(job.getId());
+        assertEquals(claim.taskId(), repository(TaskAssignmentService.class).claim(larger).orElseThrow().taskId());
+    }
+
+    @Test void unknownKillRemainsOrdinaryRetryAndOomEvidenceCannotSpoofRegisteredLimit() {
+        pendingJob(1);
+        long worker = memoryWorker(1024);
+        var claim = repository(TaskAssignmentService.class).claim(worker).orElseThrow();
+        var failures = repository(TaskFailureService.class);
+        assertThrows(BusinessException.class, () -> failures.fail(claim.attemptId(), worker,
+                new FailAttemptRequest("MEMORY_LIMIT_EXCEEDED", null, new MemoryUsage(2048, 2100, 1, 1))));
+        failures.fail(claim.attemptId(), worker, new FailAttemptRequest("RENDER_ERROR", "종료 코드 137"));
+        Task task = repository(TaskRepository.class).findById(claim.taskId()).orElseThrow();
+        assertEquals(TaskStatus.PENDING, task.getStatus());
+        assertNull(task.getMinimumRenderBudgetBytes());
+    }
+
+    private static long memoryWorker(long budget) {
+        var service = repository(WorkerService.class);
+        long id = service.register(new RegisterWorkerRequest("isolated-worker", 4, 4096L, budget));
+        service.heartbeat(id, new HeartbeatRequest(1, null, null, List.of()));
+        return id;
+    }
+
     @Test void receiveReadinessCheckReturnsWithoutReservingSlotOrLeavingTransactionOpen() {
         pendingJob(1);
         long workerId = readyWorker();

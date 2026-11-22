@@ -33,6 +33,17 @@ public class Worker {
     @Column(name = "memory_bytes", nullable = true)
     private Long memoryBytes;
 
+    @Column(name = "render_memory_limit_bytes")
+    private Long renderMemoryLimitBytes;
+
+    /** 등록 시에만 설정하며 물리 RAM과 구분한다. */
+    public void configureRenderMemory(Long limitBytes) { this.renderMemoryLimitBytes = limitBytes; }
+
+    /** 메모리 부족 이후의 Task에는 예산을 미보고한 Worker를 사용하지 않는다. */
+    public boolean supportsRenderBudget(Long minimumBytes) {
+        return minimumBytes == null || renderMemoryLimitBytes != null && renderMemoryLimitBytes >= minimumBytes;
+    }
+
     @Column(name = "last_heartbeat_at", nullable = true)
     private Instant lastHeartbeatAt;
 

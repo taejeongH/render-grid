@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.task.entity;
 
+
 import jakarta.persistence.*;
 import java.time.Instant;
 import lombok.AccessLevel;
@@ -85,6 +86,19 @@ public class TaskAttempt {
     }
     @Column(name = "execution_duration_millis")
     private Long executionDurationMillis;
+
+    @Column(name = "memory_limit_bytes") private Long memoryLimitBytes;
+    @Column(name = "memory_peak_bytes") private Long memoryPeakBytes;
+    @Column(name = "memory_oom_count") private Long memoryOomCount;
+    @Column(name = "memory_oom_kill_count") private Long memoryOomKillCount;
+
+    /** 소유권과 멱등성을 검사한 서비스가 받은 커널 증거를 보관한다. */
+    public void recordMemoryUsage(long limitBytes, long peakBytes, long oomCount, long oomKillCount) {
+        memoryLimitBytes = limitBytes;
+        memoryPeakBytes = peakBytes;
+        memoryOomCount = oomCount;
+        memoryOomKillCount = oomKillCount;
+    }
 
     @Column(name = "process_exit_code")
     private Integer processExitCode;
