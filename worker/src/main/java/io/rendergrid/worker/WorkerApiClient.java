@@ -67,6 +67,16 @@ public final class WorkerApiClient implements AutoCloseable {
         sendAttempt(attemptId, workerId, "start", "POST", HttpRequest.BodyPublishers.noBody(), "application/json");
     }
 
+    /** 로컬에 저장한 동일 자격으로 수신 확인을 반복한다. 응답을 받기 전에는 실행 권한으로 간주하지 않는다. */
+    void received(ResultJournal.Entry entry) throws IOException, InterruptedException {
+        HttpRequest request = request("/api/v1/internal/attempts/" + entry.task().attemptId() + "/received")
+                .header("X-Worker-Id", Long.toString(entry.workerId()))
+                .header("X-Recovery-Secret", entry.task().recoverySecret()).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(Map.of(
+                        "inputFingerprint", entry.task().inputFingerprint(), "executionRound", entry.task().executionRound())))).build();
+        checkStatus(send(request, HttpResponse.BodyHandlers.discarding()).statusCode(), 204);
+    }
+
     /**
      * 로컬 실행 중단을 확인한 뒤 서버에 취소 확인을 보낸다.
      */

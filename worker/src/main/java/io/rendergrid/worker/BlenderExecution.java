@@ -32,6 +32,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
     private volatile boolean successfulRenderResult;
     private volatile boolean submissionHeld;
     private List<ProcessHandle> processHandles = List.of();
+    private final ResultJournal.Entry receipt;
 
     BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask, long workerId) {
         this(workerConfiguration, workerApiClient, assignedTask, workerId, null);
@@ -39,11 +40,20 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
 
     BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask,
                      long workerId, SubmissionRecovery submissionRecovery) {
+        this(workerConfiguration, workerApiClient, assignedTask, workerId, submissionRecovery, null);
+    }
+
+    BlenderExecution(WorkerConfiguration workerConfiguration, WorkerApiClient workerApiClient, AssignedTask assignedTask,
+                     long workerId, SubmissionRecovery submissionRecovery, ResultJournal.Entry receipt) {
+        if (receipt != null && (!"ACK_CONFIRMED".equals(receipt.phase()) || submissionRecovery == null)) {
+            throw new IllegalArgumentException("중앙 배정은 로컬 수신 확인 기록이 필요합니다.");
+        }
         this.workerConfiguration = workerConfiguration;
         this.workerApiClient = workerApiClient;
         this.assignedTask = assignedTask;
         this.workerId = workerId;
         this.submissionRecovery = submissionRecovery;
+        this.receipt = receipt;
     }
 
     /**
@@ -53,6 +63,7 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
      * 성공 결과의 업로드와 완료 확정은 별도 요청이며 서버가 최종 소유권과 파일을 검사한다.
      */
     @Override public void run() throws Exception {
+        if (TestPerformanceEvents.enabled()) TestPerformanceEvents.record("preparation_begin", assignedTask.attemptId());
         synchronized (this) {
             executionThread = Thread.currentThread();
         }
@@ -67,12 +78,14 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
         String phase = "PROJECT_PREPARATION_FAILED";
         try {
             synchronized (this) { if (cancelled) throw new InterruptedException("렌더링 시작 전에 취소되었습니다."); }
-            directory = submissionRecovery == null
+            directory = receipt != null ? submissionRecovery.journal().directory(receipt) : submissionRecovery == null
                     ? Files.createTempDirectory(workerConfiguration.workDirectory(), "attempt-" + assignedTask.attemptId() + "-")
                     : submissionRecovery.journal().createDirectory(assignedTask.attemptId());
-            if (submissionRecovery != null) journalEntry = submissionRecovery.journal().prepare(assignedTask, workerId, directory);
-            log = Files.createFile(directory.resolve("blender.log"));
-            Path archive = directory.resolve("archive.zip");
+            if (submissionRecovery != null) journalEntry = receipt != null ? receipt : submissionRecovery.journal().prepare(assignedTask, workerId, directory);
+            // 미기동 ACK 기록이 재전달되면 이전 준비 파일이 남을 수 있다. 자격과 결과 경로는 유지하고 준비 공간만 새로 만든다.
+            Path preparation = receipt == null ? directory : Files.createTempDirectory(directory, "preparation-");
+            log = Files.createFile(preparation.resolve("blender.log"));
+            Path archive = preparation.resolve("archive.zip");
             try (InputStream input = workerApiClient.openProject(assignedTask.projectId());
                  OutputStream output = Files.newOutputStream(archive)) {
                 synchronized (this) {
@@ -83,17 +96,20 @@ final class BlenderExecution implements WorkerExecutionSlot.Execution {
             } finally {
                 synchronized (this) { projectDownload = null; }
             }
-            Path projectRoot = directory.resolve("project");
+            Path projectRoot = preparation.resolve("project");
             Path blendFile = ProjectWorkspace.extract(archive, projectRoot, assignedTask.blendFile());
-            Path script = directory.resolve("render.py");
+            Path script = preparation.resolve("render.py");
             try (InputStream input = BlenderExecution.class.getResourceAsStream("/render/render.py")) {
                 if (input == null) throw new IOException("Blender 실행 스크립트를 찾을 수 없습니다.");
                 Files.copy(input, script);
             }
-            Path output = Files.createDirectory(directory.resolve("output"));
+            Path output = receipt == null ? Files.createDirectory(directory.resolve("output"))
+                    : Files.createDirectories(directory.resolve("output"));
             Path result = directory.resolve("execution.json");
             // 준비 작업 후 시작 권한을 확인받는다. 시작 거부 시 Blender를 기동하지 않는다.
+            if (TestPerformanceEvents.enabled()) TestPerformanceEvents.record("preparation_end", assignedTask.attemptId());
             workerApiClient.start(assignedTask.attemptId(), workerId);
+            if (TestPerformanceEvents.enabled()) TestPerformanceEvents.record("start_authorized", assignedTask.attemptId());
             phase = "BLENDER_START_FAILED";
             if (!BlenderExecutable.isAvailable(workerConfiguration.blenderExecutable())) {
                 phase = "BLENDER_EXECUTABLE_INVALID";

@@ -1,4 +1,5 @@
 package io.rendergrid.server.domain.job.service;
+import io.rendergrid.server.common.config.TestPerformanceEvents;
 
 import io.rendergrid.server.common.dto.PageResponse;
 import io.rendergrid.server.common.exception.BusinessException;
@@ -11,6 +12,8 @@ import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import io.rendergrid.server.domain.task.entity.Task;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
+import io.rendergrid.server.domain.task.service.SchedulingRequested;
+import org.springframework.context.ApplicationEventPublisher;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import java.io.IOException;
 import java.time.Instant;
@@ -32,15 +35,17 @@ public class JobService {
     private final BlenderMetadataAnalyzer blenderMetadataAnalyzer;
     private final TransactionTemplate transactionTemplate;
     private final ProjectRepository projectRepository;
+    private final ApplicationEventPublisher applicationEventPublisher;
 
     public JobService(JobRepository jobRepository, TaskRepository taskRepository,
                       BlenderMetadataAnalyzer blenderMetadataAnalyzer, PlatformTransactionManager transactionManager,
-                      ProjectRepository projectRepository) {
+                      ProjectRepository projectRepository, ApplicationEventPublisher applicationEventPublisher) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.blenderMetadataAnalyzer = blenderMetadataAnalyzer;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.projectRepository = projectRepository;
+        this.applicationEventPublisher = applicationEventPublisher;
     }
 
     /**
@@ -65,6 +70,8 @@ public class JobService {
                 tasks.add(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, createdAt, createdAt));
             }
             taskRepository.saveAll(tasks);
+            if (TestPerformanceEvents.enabled()) TestPerformanceEvents.afterCommit("job_committed", "jobId", job.getId());
+            applicationEventPublisher.publishEvent(new SchedulingRequested());
             return new CreatedJobResponse(job.getId(), job.getStatus(), tasks.size());
         });
     }
@@ -98,6 +105,8 @@ public class JobService {
         Job job = jobRepository.findByIdForUpdate(jobId).orElseThrow(() -> new BusinessException(JOB_NOT_FOUND));
         taskRepository.flush();
         job.aggregateStatus(getTaskCounts(List.of(jobId)).get(jobId), Instant.now());
+        if (TestPerformanceEvents.enabled() && job.getStatus() == JobStatus.COMPLETED) TestPerformanceEvents.afterCommit("job_completed", "jobId", jobId);
+        applicationEventPublisher.publishEvent(new SchedulingRequested());
     }
 
     /**

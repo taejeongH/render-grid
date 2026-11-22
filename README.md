@@ -8,6 +8,22 @@
 
 2차 범위의 Worker 장애 감지·자동 재할당·Scheduler 복구를 제공한다. 만료된 Attempt의 결과를 거부하고 미완료 Task를 정책에 따라 복구한다. 실제 Worker·Blender 장애 실험, 제어된 PostgreSQL 경합과의 구분 및 격리 환경 재현 절차는 [장애 복구 통합 검증 기록](docs/verification/full-recovery-55.md)에 정리했다. MVP 구현 시점의 종단 증거는 [MVP 통합 검증 기록](docs/verification/mvp-2026-11-03.md)을 따른다.
 
+## 작업 배정 구조와 실측 결론
+
+기본 `PULL`에서는 Worker가 주기적으로 claim을 보내고 서버가 FIFO 순서로 프레임을 배정한다. TEST용 중앙 Long Polling에서는 Worker가 수신을 기다리며, 서버가 Job 제출이나 Worker 가용 상태 변경 시 FIFO 프레임을 배정한다. Fastest는 **현재 수신 준비가 된 Worker 중 CPU 코어 수가 가장 많은 Worker**를 선택한다.
+
+실제 서버, PostgreSQL, Worker와 Blender로 **54회, 414개 Job, 792프레임**을 실행했다. Worker 선택 효과는 수신 등록 순서를 사용하는 Long Polling(B)과 Fastest Long Polling(C)을 비교했다. 아래 차이는 C−B이며 음수는 개선이다.
+
+| 조건 | 평균 Job Flow Time 차이 | 핵심 결과 |
+|---|---:|---|
+| X-S3: 이종 Worker 여유 상태, 시간차 유입 | −3.82초 | 6개 대응 블록 모두 평균 개선 |
+| X-S4: 이종 Worker 포화 상태, 시간차 유입 | +3.65초 | 6개 블록 모두 평균 악화. 개별 Job이 최대 46.54초 늦어지는 지연 전이 관찰 |
+| X-S5: 긴 Heavy와 짧은 Light 혼합 | +0.99초 | 반복 변동이 커 개선 또는 악화를 확정하기 어려움 |
+
+S3에서는 Long Polling의 HTTP 요청이 줄었지만, S4/S5에서는 프레임당 SQL 실행 수가 늘었다. 실험은 로컬 PC에서 Worker 3대의 CPU 한도를 1/2/3으로 둔 세 조건에 한정한다. 동종 Worker, 일괄 유입, 더 큰 Worker 수와 원격 환경은 검증하지 않았다. 실제 수신 요청의 도착 순서와 렌더 시간 변동도 영향을 주므로 일반적인 우열로 확대하지 않는다.
+
+모든 조건에서 안정적인 개선을 확인하지 못해 **운영 기본값은 PULL로 유지한다.** 단계별 시간, P95, Makespan, Worker 배정과 해석의 한계는 [상세 실험 보고서](docs/verification/114-delivery-main.md)를 따른다. 중앙 배정의 실행 계약은 [아키텍처](docs/architecture.md)를 참고한다.
+
 ## Docker로 개발 환경 전체 실행
 
 Docker Desktop의 Linux 컨테이너 엔진과 Compose v2를 사용한다. 호스트 Java·Node·Blender 설치는 필요 없다. 서버·Worker 이미지는 Temurin Java 21과 공식 Blender 5.2.3 Linux x64 배포(고정 SHA-256 검사), 웹은 공식 Node 24 Bookworm 이미지를 사용한다. 서버·Worker는 `linux/amd64` 기준이며 ARM 호스트의 에뮬레이션 성능·호환성은 검증하지 않았다. 기본 이미지 근거는 [Temurin 공식 이미지](https://hub.docker.com/_/eclipse-temurin), [Node 공식 이미지](https://hub.docker.com/_/node), [Blender 공식 배포 및 체크섬](https://download.blender.org/release/Blender5.2/)이다.
@@ -201,7 +217,9 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | 통합 테스트 | `TEST_DB_USERNAME` / `TEST_DB_PASSWORD` | 테스트 전용 계정 / 필수 비밀번호 |
 | Server | `SERVER_BIND_ADDRESS` / `SERVER_PORT` | `127.0.0.1` / `8080` |
 | Server / Worker | `INTERNAL_API_TOKEN` | 필수. 서버와 Worker에 동일한 공용 Bearer 토큰. 공백 없는 임의 비밀값을 설정하며 저장소·로그에 남기지 않음 |
-| Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간. 45초와의 비교 및 [60초 유지 근거](docs/verification/heartbeat-lease-27.md#기본값-결정) |
+| Server | `WORKER_LEASE_DURATION` | `60s`, Lease 초기 유효기간 유지. [소규모 Pull 비교와 유지 근거](docs/verification/heartbeat-lease-27.md#기본값-결정). 최적값을 입증한 것은 아님 |
+| Server | `WORKER_DETECTION_DELAY` | `5s`, 장애 검사 종료 후 다음 검사까지의 대기 시간 |
+| Server | `WORKER_DETECTION_BATCH_SIZE` | `200`, 한 번의 검사에서 조회할 무응답 Worker와 만료 Attempt의 상한을 각각 설정. [초기값 선정 근거](docs/verification/recovery-backlog-57.md#초기값-선택) |
 | Worker | `WORKER_CLAIM_INTERVAL_MILLIS` | `2000` (2초), 빈 claim 또는 오류 후 다음 요청까지 대기. 명시한 설정값이 우선한다. 실행 정리와 보고가 끝나면 대기를 깨워 슬롯 Heartbeat 성공 후 claim |
 | Worker | `WORKER_HEARTBEAT_INTERVAL_SECONDS` | `10`, Heartbeat 요청 처리 후 다음 전송까지의 대기 시간(정수 초). 렌더링 실행과 별도 스레드 사용 |
 | Server | `PROJECTS_DIRECTORY` | `./data/projects` |
@@ -276,9 +294,13 @@ Invoke-RestMethod http://127.0.0.1:5173/actuator/health
 
 DB까지 연결되면 `status: UP`을 반환한다. PostgreSQL이 내려가거나 접속정보가 잘못되면 health 요청이 실패하거나 `DOWN`을 반환하므로 서버 로그와 DB 설정을 확인한다. Worker 두 터미널에 서로 다른 등록 ID가 출력되는지 확인하고 `GET /api/v1/workers`에서 이름·상태·마지막 Heartbeat 시각과 자원값을 조회한다. 각 터미널에서 Ctrl+C로 종료한다. 서버와 Worker의 토큰은 같아야 하며, 등록 실패 시 Worker는 종료한다. Heartbeat 통신 실패는 원인을 기록하고 다음 주기에 재시도한다.
 
-Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존하며 자동 OFFLINE 판정은 제공하지 않으므로 마지막 Heartbeat 시각을 함께 확인한다. 가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 독립 Worker는 Pull 반복 요청으로 할당을 받아 Blender 5.2의 Cycles CPU로 실행하고 실행 정보·로그를 보고한다. 작업 공간·출력 보존과 지원 범위는 [아키텍처](docs/architecture.md)를 따른다. `BLENDER_EXECUTABLE`은 PATH에서 찾을 실행 파일 이름 또는 실행 파일의 절대 경로로 설정한다.
+Worker는 재시작마다 새 ID로 등록한다. 이전 등록은 보존한다.
 
-성공한 렌더링은 결과 파일 업로드와 서버의 파일·작업 권한 검사를 거쳐 Task·Attempt 완료 및 Job 상태 갱신까지 처리한다. 파일을 받은 것만으로 완료하지 않으며 결과 전송의 응답·오류와 중복 요청 규약은 [API 명세](docs/api-spec.md#프로젝트-및-결과물-전송)를 따른다. 실행 실패는 오류 분류에 따라 재시도·최종 실패로 처리하며 취소는 실제 프로세스 중단 확인 후 확정한다. 웹에서 Attempt 이력·실행 로그를 조회할 수 있다. Worker 강제 종료·Lease 만료·보고 통신 실패 시에는 자동 복구 전까지 활성 Attempt가 남을 수 있다. Worker의 결과 전송 자동 재시도는 제공하지 않으며 오류와 로컬 파일을 보존한다. 작업 파일·로그·DB 미등록 결과 파일을 자동 정리하지 않으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
+기본 활성화된 장애 감지 서비스가 마지막 Heartbeat의 무응답 임계값을 검사해 OFFLINE으로 전환한다. 초기 임계값은 60초이며 검사 종료 후 기본 5초를 기다리는 주기 검사에서 최신 상태를 다시 확인한다. OFFLINE 판정만으로 유효한 Attempt Lease를 회수하지는 않는다. Lease 만료는 별도로 검사해 현재 활성 Attempt를 만료 처리하고 Task의 재시도·최종 실패 또는 취소를 확정한다. 이 복구만으로 Worker 슬롯을 가용 상태로 바꾸지는 않는다. 상세 계약은 [상태 모델](docs/state-model.md#worker-장애-복구-2차)을 따른다.
+
+가용 상태와 활성 Task 응답 규약은 [API 명세](docs/api-spec.md#worker-현황-조회-web-api)를 따른다. 공용 토큰은 허용된 Worker 집단을 확인하며 개별 Worker의 신원을 보장하지 않는다. 독립 Worker는 기본 PULL 모드에서 반복 claim으로 할당을 받아 Blender 5.2의 Cycles CPU로 실행하고 실행 정보·로그를 보고한다. 작업 공간·출력 보존과 지원 범위는 [아키텍처](docs/architecture.md)를 따른다. `BLENDER_EXECUTABLE`은 PATH에서 찾을 실행 파일 이름 또는 실행 파일의 절대 경로로 설정한다.
+
+성공한 렌더링은 결과 파일 업로드와 서버의 파일·작업 권한 검사를 거쳐 Task·Attempt 완료 및 Job 상태 갱신까지 처리한다. 파일을 받은 것만으로 완료하지 않으며 결과 전송의 응답·오류와 중복 요청 규약은 [API 명세](docs/api-spec.md#프로젝트-및-결과물-전송)를 따른다. 실행 실패는 오류 분류에 따라 재시도·최종 실패로 처리하며 취소는 실제 프로세스 중단 확인 후 확정한다. 웹에서 Attempt 이력·실행 로그를 조회할 수 있다. Worker 강제 종료 후에는 Lease 만료 검사까지 활성 Attempt가 남을 수 있다. 일시적인 결과 제출 오류는 파일과 로컬 저널을 보존하고 정책 범위에서 자동 재시도한다. 제출 복구는 Task의 재렌더링 재시도와 구분하며, 상한 소진 뒤의 보관과 재심사 조건은 아래 [결과 제출 복구 설정](#결과-제출-복구-설정-93)을 따른다. 자동 삭제하지 않는 보관 기록과 결과물이 남을 수 있으므로 Worker 작업 디렉터리와 서버 출력 저장소의 디스크 사용량을 관리해야 한다.
 
 ## 검증 기록
 
@@ -349,3 +371,27 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 소진된 제출은 매 Heartbeat마다 새 라운드를 시작하지 않는다. 프로세스 기동, 통신 실패 후 첫 Heartbeat 성공 또는 처음 확인한 실행 권한 거부에서 보관 결과를 다시 심사한다. 복구 비밀값이 담긴 로컬 기록을 공개하거나 측정 artifact에 포함하지 않는다. 프로세스 생성 직후 식별 기록을 쓰기 전에 강제 종료돼 실제 종료를 확인할 수 없으면 신규 작업을 보류한다. 영구 미복귀 실행의 강제 정리 정책은 아직 없다.
 
 실제 종료가 확인되고 서버가 지정한 과거 Task·Attempt의 삭제를 명시적으로 응답하면 `HELD_TARGET_REMOVED`로 별도 보관한다. 해당 기록은 진행 중 제출 슬롯을 점유하지 않지만 10GiB 압력에 계속 포함된다. 압력 기준에 도달하면 슬롯 0을 보고하고 신규 claim을 중단한다. 파일은 자동 삭제하지 않는다. 일반 404나 서버 전체 장애만으로 이 상태로 전환하지 않는다. [추가 확정 정책](docs/state-model.md#결과-제출-복구와-이전-결과-채택-93)을 따른다.
+
+
+### TEST Long Polling과 중앙 배정 검증 (#110~#113)
+
+기본 실행 모드는 계속 PULL이다. #112에서 WorkerApplication의 중앙 Long Polling 수신을 실제 Blender 렌더링에 연결했다. Worker는 복구 비밀값과 수신 기록을 로컬에 내구성 있게 저장하고, 서버의 멱등 수신 확인과 비밀값 바인딩에 성공한 뒤에만 렌더링을 시작한다. #113에서는 실제 서버·PostgreSQL·Worker·Blender를 연결한 장애 복구 검증을 완료했다. 검증 범위와 환경 제약은 [#113 상세 보고서](docs/verification/113-central-recovery.md)를 따른다.
+
+서버의 별도 수신 경로는 기본 비활성이다. 검증 때만 서버 실행 인자 `--rendergrid.worker.test-long-poll-enabled=true --rendergrid.scheduler.assignment-mode=CENTRAL_LONG_POLL`을 함께 지정하고 Worker에도 `WORKER_ASSIGNMENT_MODE=CENTRAL_LONG_POLL`을 설정한다. 서버 대기 초기값은 30초이고 WorkerTaskReceiver의 응답 제한은 35초다. 프록시를 두면 응답 제한을 35초보다 여유 있게 설정한다. 기존 claim·일반 HTTP·Heartbeat 설정은 유지한다.
+
+서버는 Worker당 DeferredResult 하나만 보관하고 DB 트랜잭션 밖에서 대기한다. 준비된 Task가 있으면 중앙 루프가 FIFO·Fastest로 배정하고 커밋 후 전달한다. 전달할 입력이 없으면 30초 후 204다. HTTP로 임의 배정을 게시하는 API는 없다. 전달에 실패하면 DB에 남은 동일한 유효 ASSIGNED Attempt를 재전달하며 새 Attempt를 만들거나 Lease를 연장하지 않는다. API 및 오류 계약은 [API 명세](docs/api-spec.md)를 따른다.
+
+`WorkerTaskReceiver`는 WorkerApplication의 TEST 중앙 모드에서 사용하는 수신 클라이언트다. receive 대기 중에도 WorkerHeartbeat는 독립 실행한다. 204 후 다음 호출은 바로 가능하고 비정상 연결만 지수 Backoff/Jitter를 적용한다. 재연결 범위는 기본 500ms~30초이고 생성자에서 변경할 수 있다. 종료 시 close로 HTTP 대기와 Backoff를 중단한다. 이것은 측정으로 확정한 최적 재연결 간격이 아니다.
+
+검증 명령: `.\gradlew.bat :server:test :worker:test`. 실제 HTTP 수신 테스트에는 30초 timeout 시험이 포함된다. PostgreSQL 회귀는 TEST_DB_URL/TEST_DB_USERNAME/TEST_DB_PASSWORD를 검증 DB에 지정하고 `:server:integrationTest`를 실행한다.
+
+
+중앙 배정 설정은 서버 단위다. 기본 `rendergrid.scheduler.assignment-mode=PULL`에서 기존 Worker 실행을 유지한다. CENTRAL_LONG_POLL에서는 claim을 거부하고 명시적인 TEST 수신 요청만 배정 후보로 사용한다. PULL 모드의 Worker를 중앙 서버에 연결하면 claim이 409로 거부되므로 서버와 Worker 양쪽 모드를 일치시킨다. 모드는 기동 시 선택하며 런타임에 섞어 쓰지 않는다.
+
+| 설정 | 초기값 | 역할 |
+|---|---|---|
+| rendergrid.scheduler.assignment-mode | PULL | 신규 배정 경로 선택 |
+| rendergrid.scheduler.scan-interval | 1s | 누락 이벤트·재시도 준비 시각의 DB 보완 검사 |
+| rendergrid.scheduler.assignment-batch-size | 64 | 단일 실행 상한. 남은 실행은 후속 작업으로 이어짐 |
+
+마이그레이션 V9가 worker.idle_since를 추가한다. 기존 Worker는 다음 유효한 Heartbeat 후 중앙 후보가 된다. CPU 코어 수 미보고는 알려진 Worker보다 뒤이며 같은 코어는 오래 IDLE인 순서, 이후 ID 순서다. TEST 중앙 배정을 실제 렌더 운영 기본값으로 전환하지 않는다. #112의 수신 확인과 DB 기반 재전달을 포함해 #113에서 모드 전환·롤백을 검증했다. 같은 Attempt의 재수신은 기존 로컬 기록과 비밀값을 재사용하며 중복 실행을 막는다. 미기동 수신 기록과 실제 실행 기록의 재시작 복구 절차는 [아키텍처](docs/architecture.md)를 따른다.

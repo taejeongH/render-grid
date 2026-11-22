@@ -141,7 +141,7 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 
 ### Heartbeat 및 소유권 검증 (MVP)
 
-- Heartbeat 주기는 초기 10초, Lease 유효기간은 초기 60초이며 외부 설정으로 변경한다. Lease 초기값 유지 근거와 측정 범위는 [#27 검증 기록](verification/heartbeat-lease-27.md#기본값-결정)을 따른다.
+- Heartbeat 10초와 Lease 60초를 유지하며 외부 설정으로 변경할 수 있다. [#27의 소규모 Pull 비교](verification/heartbeat-lease-27.md#기본값-결정)는 Lease를 더 줄일 근거가 부족하다는 유지 결정의 기록이며 최적값의 증명이 아니다. 실제 장애 빈도와 정상 실행의 갱신 공백 분포, 복구 시간 요구가 확보되거나 달라지면 재검토한다.
 - Worker는 Heartbeat로 생존 상태와 가용 자원, 활성 Attempt를 보고하며, 서버는 같은 Heartbeat 처리에서 현재 소유권과 Lease가 유효한 활성 Attempt의 Lease를 갱신한다.
 - 만료되거나 소유권이 회수된 Attempt는 Heartbeat를 보내더라도 Lease를 갱신하지 않는다.
 - 이전 Worker가 뒤늦게 완료를 보고하더라도 유효하지 않은 실행 시도라면 거부한다.
@@ -174,7 +174,7 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - 장애는 렌더링 실패와 같은 최대 3회 자동 재시도 예산(최초 포함 최대 4회 실행)을 사용한다. 복구 전이를 확정하는 서버 시각부터 10·20·40초 + 해당 간격의 0~20% jitter를 계산해 `retry_available_at`에 저장한다. 이미 소비한 렌더 실패·장애 예산은 공유하며 반복 감지로 추가 소비하지 않는다.
 - 정상 실패의 재시도 정책을 공유하되, 유효 Lease를 요구하는 Worker 실패 HTTP API를 복구 처리에서 호출하지 않는다. EXPIRED는 Worker가 제출하는 렌더 실패 원인이 아니다. 기존 실행 관측 정보·오류·로그를 덮어쓰지 않는다.
 - `current_attempt_id`는 마지막 종료 Attempt를 유지한다. 활성 상태·Lease 검사를 함께 하므로 참조가 남아도 실행 권한은 없다. 다음 할당에서 새 Attempt로 교체하고 수동 재실행은 기존 참조 해제·`execution_round` 증가·`retry_count` 초기화 규칙을 유지한다. 새 Fencing Token 컬럼은 추가하지 않는다.
-- 재할당은 기존 HTTP Pull claim을 사용한다. 다른 가용 Worker가 없으면 대기하며 기존 성공 결과·Attempt 이력을 유지한다.
+- 기본 재할당은 HTTP Pull claim을 사용하며 TEST 중앙 모드는 동일한 준비 Task와 실행 권한 규칙을 사용한다. 다른 가용 Worker가 없으면 대기하며 기존 성공 결과·Attempt 이력을 유지한다.
 - 취소 복구의 Job `CANCELLED`는 서버가 실행 권한과 추가 할당을 종료했다는 뜻이다. 원격 프로세스의 실제 중단을 보장하지 않으며 Attempt `EXPIRED`와 중단 확인된 `CANCELLED`로 구분한다. 늦은 취소 확인은 삭제된 대상이나 현재 참조가 교체된 대상에 기존 오류 계약을 유지한다.
 
 #### 기동·주기 검사와 경합
@@ -244,3 +244,12 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - Heartbeat 주기와 Lease 유효기간의 운영 기준: #27에서 측정 후 재검토
 - Worker 무응답·검사 주기·후보 배치의 운영 기준: 초기값과 재검토 책임은 [아키텍처](architecture.md#7-2차-장애-복구-실행-설계)를 따르며 #57에서 측정 후 결정
 - 재시도 횟수·Backoff·jitter와 오류 분류의 운영 기준: 초기 최대 3회와 10·20·40초 + 0~20% jitter는 [후속 이슈 #32](https://github.com/taejeongH/render-grid/issues/32)에서 복구율·비용을 측정한 후 재검토
+
+
+## 7. TEST 중앙 배정의 실행 권한 (#111·#112)
+
+중앙 모드도 Task RUNNING과 Attempt ASSIGNED, 기존 Lease 및 current_attempt_id로 실행 권한을 관리한다. 수신 등록 자체는 실행 권한이 아니다. 최종 요청 검사 이전 소실은 배정을 롤백하며 검사 이후 소실은 같은 ASSIGNED/Lease로 재전달한다. RUNNING, 만료, 취소 또는 교체된 권한을 재기동용 입력으로 반환하지 않는다. 재전달은 Lease를 연장하거나 Attempt·렌더 재시도 횟수를 늘리지 않는다.
+
+중앙 ASSIGNED 최초 received는 유효 Lease, 현재 Task 참조, Worker, 실행 회차, fingerprint와 Job PENDING/RUNNING을 검사한다. 비밀값 해시와 received_at은 함께 바인딩한다. 동일 비밀값의 반복 확인은 유효 ASSIGNED/RUNNING에서 204이며 최초 값을 유지한다. 다른 비밀값, 취소, 만료, 교체 및 종료는 409다. flush 뒤 Lease 재검사 실패도 전체 롤백한다. start는 중앙 Attempt의 received_at을 추가 검사하며 과거 PULL에는 소급하지 않는다. 서버를 PULL로 되돌려도 이 조건은 유지한다.
+
+로컬 미기동 수신과 실제 기동 후 복구의 구분 및 내구 저장 절차는 [아키텍처](architecture.md#중앙-배정의-수신-확인과-로컬-복구-112)를 따른다. 서버 Task/Attempt 상태나 별도 Fencing Token은 추가하지 않는다. 기존 INV-001~007과 결과 후보 채택 계약은 유지한다.

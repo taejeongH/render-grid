@@ -338,7 +338,7 @@ class JobDeletionIntegrationTest {
             return new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of());
         });
         JobService jobService = new JobService(context.getBean(JobRepository.class), context.getBean(TaskRepository.class),
-                blenderMetadataAnalyzer, context.getBean(PlatformTransactionManager.class), context.getBean(ProjectRepository.class));
+                blenderMetadataAnalyzer, context.getBean(PlatformTransactionManager.class), context.getBean(ProjectRepository.class), context);
         assertEquals("PROJECT_NOT_FOUND", assertThrows(BusinessException.class, () -> jobService.createJob(
                 new CreateJobRequest(projectId, "scene.blend", "Scene", 1, 1))).getErrorCode().getCode());
         assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));

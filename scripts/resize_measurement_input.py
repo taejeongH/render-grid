@@ -63,18 +63,14 @@ def protected_snapshot():
 
 
 def main():
-    source_path, destination_path, *size = sys.argv[sys.argv.index('--') + 1:]
-    source, destination = Path(source_path), Path(destination_path)
-    frames, resolution = map(int, size) if size else (2, 128)
-    if frames < 1 or resolution < 1:
-        raise ValueError('프레임 수와 해상도는 양수여야 합니다.')
+    source, destination = map(Path, sys.argv[sys.argv.index('--') + 1:])
     bpy.ops.wm.open_mainfile(filepath=str(source / 'measurement.blend'), load_ui=False)
     before = protected_snapshot()
     storage_before = {mesh.name_full: {item.name: item.storage_type for item in mesh.attributes} for mesh in bpy.data.meshes}
     old_settings = settings(bpy.data.scenes['선택 Scene'])
     scene = bpy.data.scenes['선택 Scene']
-    scene.frame_start, scene.frame_end = 1, frames
-    scene.render.resolution_x = scene.render.resolution_y = resolution
+    scene.frame_start, scene.frame_end = 1, 2
+    scene.render.resolution_x = scene.render.resolution_y = 128
     bpy.ops.wm.save_as_mainfile(filepath=str(destination / 'measurement.blend'), relative_remap=False)
     bpy.ops.wm.open_mainfile(filepath=str(destination / 'measurement.blend'), load_ui=False)
     after = protected_snapshot()
@@ -86,7 +82,7 @@ def main():
         (destination / name).write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
     if before != after:
         raise ValueError('허용한 프레임 범위와 해상도 외에 보호 대상의 상태가 달라졌습니다.')
-    expected = {**old_settings, 'frames': [1, frames], 'resolution': [resolution, resolution]}
+    expected = {**old_settings, 'frames': [1, 2], 'resolution': [128, 128]}
     if new_settings != expected:
         raise ValueError('프레임 범위와 해상도 이외의 렌더 설정이 달라졌습니다.')
     for path in source.rglob('*'):

@@ -14,6 +14,10 @@ dependencies {
 
 tasks.test { useJUnitPlatform { excludeTags("blender") } }
 
+tasks.withType<Test>().configureEach {
+    systemProperty("worker.runtime.classpath", sourceSets.main.get().runtimeClasspath.asPath)
+}
+
 tasks.register<Test>("blenderTest") {
     description = "실제 Blender의 CPU 렌더링과 출력 설정 및 실행 보고를 검증한다."
     group = "verification"

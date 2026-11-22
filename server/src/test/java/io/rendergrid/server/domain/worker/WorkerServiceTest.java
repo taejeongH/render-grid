@@ -1,5 +1,6 @@
 package io.rendergrid.server.domain.worker;
 
+import org.springframework.context.ApplicationEventPublisher;
 import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.*;
@@ -25,7 +26,7 @@ class WorkerServiceTest {
     TaskAttemptRepository taskAttemptRepository = mock(TaskAttemptRepository.class);
     JobRepository jobRepository = mock(JobRepository.class);
     WorkerService workerService = new WorkerService(workerRepository, taskRepository, taskAttemptRepository,
-            jobRepository, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC));
+            jobRepository, new WorkerProperties("test-token", Duration.ofSeconds(60)), Clock.fixed(NOW, ZoneOffset.UTC), mock(ApplicationEventPublisher.class));
     Worker worker;
     Task task;
     TaskAttempt attempt;
@@ -170,7 +171,7 @@ class WorkerServiceTest {
         assertThrows(IllegalArgumentException.class, () -> new WorkerProperties("token", Duration.ofSeconds(60),
                 Duration.ofSeconds(60), Duration.ofSeconds(5), 0));
         assertFalse(worker.canClaim(NOW, Duration.ofSeconds(60)));
-        worker.recordHeartbeat(1, null, null, false, NOW.minusSeconds(60));
+        worker.recordHeartbeat(1, null, null, false, NOW.minusSeconds(60), Duration.ofSeconds(60));
         assertTrue(worker.canClaim(NOW.minusNanos(1), Duration.ofSeconds(60)));
         assertFalse(worker.canClaim(NOW, Duration.ofSeconds(60)));
     }

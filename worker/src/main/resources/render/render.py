@@ -4,8 +4,15 @@ import os
 from pathlib import Path
 import sys
 import traceback
+import time
 
 import bpy
+
+
+def performance_event(event):
+    # TEST 실행에서만 시각을 남기며 렌더 입력과 설정은 변경하지 않는다.
+    if os.environ.get("RENDERGRID_TEST_PERFORMANCE") == "true":
+        print("RG_PERF " + json.dumps({"event": event, "epochNanos": time.time_ns(), "nano": time.monotonic_ns()}), flush=True)
 
 
 class RenderInputError(Exception):
@@ -16,7 +23,9 @@ class RenderInputError(Exception):
 
 # 할당받은 Scene과 프레임만 CPU로 실행하며 입력 오류를 재시도 분류에 사용할 진단 코드로 구분한다.
 def render(blend_file, project_root, scene_name, frame, output_root):
+    performance_event("blend_load_begin")
     bpy.ops.wm.open_mainfile(filepath=str(blend_file), load_ui=False)
+    performance_event("blend_load_end")
     scene = bpy.data.scenes.get(scene_name)
     if scene is None:
         raise RenderInputError("SCENE_NOT_FOUND", "선택한 Scene이 없습니다.")
@@ -55,7 +64,9 @@ def render(blend_file, project_root, scene_name, frame, output_root):
     scene.render.filepath = str(output_root / "result")
     scene.render.use_file_extension = True
     print("RenderGrid: CYCLES CPU, Scene=" + scene.name + ", frame=" + str(frame), flush=True)
+    performance_event("render_begin")
     bpy.ops.render.render(write_still=True, scene=scene.name)
+    performance_event("render_end")
     return {"failureReason": None, "errorMessage": None, "fileFormat": scene.render.image_settings.file_format,
             "frame": scene.frame_current, "camera": scene.camera.name if scene.camera else None,
             "resolutionX": scene.render.resolution_x, "resolutionY": scene.render.resolution_y,

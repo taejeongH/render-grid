@@ -1,5 +1,9 @@
 # #27 Heartbeat와 Lease 사전 비교
 
+> 2026-11-08에 기존 Pull 방식으로 수행한 실측의 보존 기록이다. #27의 검토 결론은 Heartbeat 10초와 Lease 60초 유지다. 현재 중앙 Long Polling/Fastest의 성능 검증이나 일반적인 최적값을 뜻하지 않는다. 아래 실측 수치와 당시 입력·환경은 변경하지 않았다.
+>
+> 과거 실험 도구를 현재 main에 재도입하지 않는다. 재현 명령은 당시 버전의 사용 기록이며, 실행하려면 해당 커밋의 도구와 의존 파일·입력·이미지를 함께 사용해야 한다. [사전 비교 소스](https://github.com/taejeongH/render-grid/blob/d1e027b6e6dbd9b344a08f0daa5106d0dac22db9/scripts/measure_lease27.py)와 [추가 비교 소스](https://github.com/taejeongH/render-grid/blob/25bf6483f48de766683f1f683645da1115ee6107/scripts/measure_lease_boundary27.py)는 원래 커밋에 보존한다. 로컬 실험 원본도 유지한다.
+
 통신이 잠깐 끊겼을 때 기존 Attempt가 실행을 이어가는지, 통신이 더 오래 끊기면 Lease 만료와 회수가 언제 일어나는지 확인한다. 현재 Lease 60초를 먼저 실행하고 후보 45초를 같은 조건으로 비교한다. Heartbeat는 10초로 고정한다. [실행 계획](https://github.com/taejeongH/render-grid/issues/27#issuecomment-6715281886)
 
 - 실제 Worker 두 개를 사용한다. claim 2초, Scheduler 검사 5초, Worker 무응답 기준 60초와 재시도 설정을 고정한다.

@@ -118,6 +118,12 @@ final class SubmissionRecovery {
     boolean recover() throws IOException, InterruptedException {
         boolean safeToClaim = true;
         for (ResultJournal.Entry entry : resultJournal.entries()) {
+            // 미기동 수신은 결과 복구/실제 종료 보고 대상이 아니다. 새 Worker ID로 과거 실행을 재개하지 않는다.
+            if (List.of("RECEIVED_LOCAL", "ACK_CONFIRMED").contains(entry.phase())) {
+                resultJournal.abandonReceipt(entry);
+                continue;
+            }
+            if ("ABANDONED_BEFORE_LAUNCH".equals(entry.phase())) continue;
             if ("HELD_TARGET_REMOVED".equals(entry.phase())) continue;
             boolean physicallyStopped = "PENDING".equals(entry.phase());
             try {

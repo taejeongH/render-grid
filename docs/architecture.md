@@ -70,6 +70,8 @@ Web Dashboard는 `/`의 Job 생성, `/jobs`의 Job 목록·Worker 현황, `/jobs
 
 ### Worker의 claim 대기와 슬롯 보고
 
+`TaskAssignmentService.claim`이 배정 트랜잭션을 시작하고 `TaskSelectionService`가 그 트랜잭션에 필수로 참여해 FIFO Task를 선택한다. 선택 서비스는 Job ID 순서로 Lock을 건 뒤 실행 상태와 준비된 프레임을 확인한다. 선택 중 획득한 Job Lock은 claim이 Worker Lock을 획득하고 Attempt 생성, 현재 참조 연결, 슬롯 점유, Job 집계를 커밋할 때까지 유지된다. 선택 서비스만 별도 트랜잭션으로 실행하지 않는다. HTTP 응답과 기존 Pull·복구 자격 발급 정책은 유지한다.
+
 claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한다. 명시한 값이 없으면 2000ms를 사용한다. [Worker 2·5·10개 비교와 결정 근거](verification/claim-scale-94.md#운영-기본값-결정)
 
 실행 종료 알림은 대기 중에도 기억되므로 완료와 대기 시작이 경합해도 다음 주기 전체를 기다리지 않는다. claim은 메인 루프 하나에서 직렬 실행한다.
@@ -78,10 +80,54 @@ claim 대기는 `WORKER_CLAIM_INTERVAL_MILLIS`로 Heartbeat와 독립 설정한�
 
 실행 반환은 준비, 렌더, 제출 및 프로세스 정리가 끝났다는 계약이다. #93의 제출 재시도 대기와 실제 중단 미확인 실행도 이 계약 안에서 슬롯을 유지해야 한다. #93 병합 시 `WorkerApplication`의 완료 알림과 `WorkerExecutionSlot`의 반환 경계를 함께 회귀 검증한다.
 
+### TEST Long Polling과 중앙 배정 (#110~#112)
+
+`rendergrid.worker.test-long-poll-enabled`는 기본 false다. 새 중앙 배정은 true인 검증 환경에서만 별도 `/internal/tasks/receive` 경로를 사용한다. 서버 기본 모드는 PULL이며 Worker도 `WORKER_ASSIGNMENT_MODE`를 생략하면 PULL이다. TEST 실행 시 서버를 CENTRAL_LONG_POLL로 설정하고 Worker도 같은 모드를 명시한다. #113 장애 복구 검증과 #114 성능 비교를 완료했지만 중앙 모드는 TEST 전용으로 유지한다. 모든 실험 조건에서 평균 성능과 개별 Job 지연을 함께 개선하지 못했으므로 운영 기본값은 PULL로 유지하기로 했다. 상세 근거와 적용 범위는 [#114 본 실험 보고서](verification/114-delivery-main.md)를 따른다.
+
+#114 비교용 `rendergrid.scheduler.worker-selection=RECEIVE_ORDER`는 `test` 프로필과 TEST 중앙 수신 활성화가 모두 있을 때만 허용한다. 기본값 FASTEST는 유지한다. 순번 발급과 요청 등록은 같은 임계 구역에서 수행하고, 준비된 요청만 등록 순서로 선택한다. B/C는 후보 정렬 외 배정·전달·수신 확인·복구 계약을 공유한다. `RENDERGRID_TEST_PERFORMANCE=true`는 TEST 이벤트 기록을 켜며 서버에서는 `test` 프로필을 필수로 검사한다. 수신 순서 B는 Worker 선택 효과를 분리하는 비교용 모드다. 본 실험의 결과와 한계는 [#114 본 실험 보고서](verification/114-delivery-main.md)를 참조한다.
+
+`TaskReceiveService`가 요청 세대를 먼저 등록하고 `TaskReceiveEligibilityService`의 짧은 읽기 트랜잭션으로 Worker 신선도, 슬롯, 활성 Attempt와 미확인 중단을 검사한다. 성공한 요청만 배정 후보가 되며 Worker당 하나의 `DeferredResult`와 요청 UUID를 보관한다. 30초 대기 중 DB 트랜잭션이나 요청 처리 스레드를 유지하지 않는다. 이 등록은 실제 실행 권한이 아니며 배정 전에 기존 Lock 아래 재검사가 필요하다.
+
+TEST 중앙 배정은 DB 커밋 후 `deliver(workerId, requestId, response)`로 정확한 요청에 입력을 전달한다. 이 메서드는 Task를 선택하거나 Attempt를 생성하지 않는다. 등록 이전·timeout 이후·다른 요청 세대의 전달은 false다. 이후 receive는 `TaskDeliveryService.current`로 DB의 같은 유효 중앙 ASSIGNED를 먼저 조회해 재전달한다. 슬롯 0 또는 수신 확인 완료 상태여도 같은 Attempt를 반환하며 Lease와 재시도 횟수는 변경하지 않는다. 외부에서 임의 배정을 게시하는 API는 제공하지 않는다.
+
+timeout은 204, 중복 대기는 409다. 준비 조회 전에 요청 세대를 등록하고 조회 성공 후에만 deliver를 허용한다. DELETE가 조회 중 요청을 종료해도 조회 재개 후 재등록하지 않는다. 취소·오류·timeout·전달·응답 완료는 자기 등록만 제거한다. 연결 단절은 서블릿이 즉시 감지하지 못할 수 있어 해당 UUID의 DELETE 해제와 timeout으로 보완한다. DELETE는 실제 종료 CANCELLED와 등록 없음 NOT_FOUND를 구분한다. 서버 종료 시 등록을 해제하고 응답을 종료한다. 미등록 UUID별 취소 캐시나 무기한 이력을 추가하지 않는다.
+
+Worker는 직전 해제 UUID 하나를 기억한다. 이 요청이 뒤늦게 도착해 DUPLICATE가 발생했다면, 해당 UUID DELETE의 CANCELLED 확인에 성공한 경우에만 receive 호출당 한 번 재연결한다. NOT_FOUND와 다른 중복 원인 또는 두 번째 충돌은 호출자에게 반환한다. 모든 409를 재시도하거나 다른 요청을 강제로 교체하지 않는다. NOT_FOUND는 미래 POST 등록을 막았다는 보장이 아니다.
+
+Worker의 `WorkerTaskReceiver`는 35초 응답 제한을 사용한다. `ReceivedTask`는 비밀값을 포함하지 않는다. 중앙 모드의 WorkerApplication은 입력을 ResultJournal에 먼저 저장하고 WorkerDeliveryExecution을 단일 실행 슬롯에 등록한다. 수신 확인 중에도 독립 Heartbeat가 활성 Attempt를 보고한다. 204 뒤에는 즉시 다음 receive를 호출한다. 일시 오류는 Exponential Backoff와 Full Jitter로 재시도하며 영구 오류와 복구되지 않은 중복은 호출자에게 반환한다. 이전 UUID 해제 전 새 수신 요청을 보내지 않으며 종료는 수신 대기를 깨운다.
+
+검증용 재연결 초기 범위는 base 500ms, max 30초다. `WorkerTaskReceiver`의 생성자에서 두 값을 지정할 수 있다. 이 값은 실패 중 재접속 폭주를 제한하는 초기값이며 실측 최적값이 아니다. 유효한 Retry-After가 있으면 최소 대기 시간으로 존중한다. 다른 API의 기존 5초 제한과 claim 대기 설정은 바꾸지 않는다.
+
+### 단일 중앙 배정 루프 (#111)
+
+서버 단위 `rendergrid.scheduler.assignment-mode`는 기본 PULL이다. CENTRAL_LONG_POLL은 `rendergrid.worker.test-long-poll-enabled=true`를 함께 지정해야 기동된다. PULL에서는 claim만 새 배정을 만들고 신규 중앙 수신 대기는 거부한다. 기존 중앙 ASSIGNED 재조회, 수신 확인과 DELETE 정리는 롤백 뒤에도 허용한다. 중앙 모드에서는 claim을 거부하고 단일 실행기만 새 배정을 만든다. start와 결과 복구 권한은 현재 서버 모드가 아니라 Attempt의 delivery_mode에 따른다.
+
+중앙 루프는 메모리상의 준비된 수신 요청이 없으면 배정 서비스의 트랜잭션 프록시에 진입하지 않는다. `TaskAssignmentService.assignNext`도 수신자 없음 여부를 먼저 확인해 직접 호출 시 Task 조회와 Job Lock을 생략한다. 이 사전 스냅샷은 후보 선택에 재사용하지 않는다. 수신자가 있으면 기존 FIFO 선택에서 Job Lock을 먼저 확보한다. 그 뒤 현재 준비된 수신 UUID를 모으고 DB에서 신선한 IDLE·슬롯 1 Worker를 CPU 코어 수 내림차순, idle_since 오름차순, ID 오름차순으로 조회한다. 미보고 코어는 보고 Worker 뒤다. Worker Lock을 건 뒤 슬롯, 활성 Attempt, 미확인 중단과 같은 요청 UUID의 준비 상태를 다시 확인한다. 후보 조회 이후 idle_since가 바뀌었다면 이전 정렬 순위를 사용하지 않고 건너뛴다. 재시도 가능 시각과 FIFO 순서는 기존 선택 서비스를 사용한다.
+
+Worker의 idle_since는 최초 유효한 슬롯 1 보고에서 시작한다. 신선한 반복 보고와 수신 재연결로 갱신하지 않는다. 마지막 Heartbeat부터 무응답 임계값 이상 경과했다면 감지 서비스가 아직 IDLE을 OFFLINE으로 바꾸지 않았어도 다음 슬롯 1 보고에서 새 기간을 시작한다. 이 판정에는 Lease 기간이 아닌 설정된 Worker 무응답 임계값을 사용한다. 슬롯 점유·슬롯 0·OFFLINE이면 비우고 다음 가용 전이에서 다시 기록한다. V9 이전 Worker의 값은 다음 Heartbeat에서 초기화한다. API의 최근 자원값과 별개인 서버 시각이며 Lease 갱신을 대신하지 않는다.
+
+Job 생성과 Job 집계에서 발행하는 SchedulingRequested는 커밋 후 처리한다. 실패·복구·수동 재시도는 기존 집계를 거치므로 같은 계기로 이어진다. Worker의 가용 전이도 커밋 후, 수신 준비 등록은 조회 트랜잭션 종료 후 즉시 같은 이벤트를 발행한다. 이벤트는 실행 알림이며 권한이나 작업의 원본이 아니다. 빈 수신자 사전 검사 중 새 요청이 들어와도 같은 requested 표식을 통해 후속 실행 기회를 보존한다. 실행 중 추가 이벤트는 requested 표식으로 남기며 실행 종료와 재등록 사이의 경합도 처리한다.
+
+초기 1초 fixed-delay DB 보완 검사가 기동·누락 이벤트·재시도 가능 시각·일시 DB 오류 뒤 진행을 보장한다. 한 실행은 최대 64건을 각각 독립 트랜잭션으로 확정한다. 상한에 도달하면 실행기를 반환한 뒤 후속 실행 하나를 예약한다. 진전이 없으면 종료하고 오류를 즉시 반복하지 않는다. 주기와 상한은 외부 설정이 가능하다.
+
+소유권·슬롯·집계는 기존 Job → Worker Lock 순서에서 함께 확정한다. 최종 수신 검사는 집계 뒤에 수행한다. 이 검사 이전 연결 소실은 해당 배정을 롤백한다. 최종 검사 이후 연결이 사라지면 기존 ASSIGNED/Lease를 보존하고 같은 권한을 재전달한다. 재조회와 received도 Job → Worker Lock으로 현재 참조, Job 상태와 Lease를 다시 검사한다. HTTP 쓰기 중 DB Lock은 유지하지 않는다.
+
+### 중앙 배정의 수신 확인과 로컬 복구 (#112)
+
+중앙 배정은 fingerprint만 저장한다. Worker가 안전한 32바이트 난수를 생성하여 입력과 함께 로컬에 저장한 뒤 received를 호출한다. 서버는 현재 Worker와 Attempt를 검사하고 비밀값 해시와 received_at을 함께 저장한다. 동일 값의 재확인은 최초 값과 시각을 유지하며 다른 값은 거부한다. 확인 응답을 받고 ACK_CONFIRMED를 저장한 뒤 기존 BlenderExecution으로 연결한다. start도 수신 확인을 검사한다. 확인 실패를 렌더 실패로 보고해 재시도 예산을 소비하지 않는다.
+
+ResultJournal은 RECEIVED_LOCAL과 ACK_CONFIRMED를 추가한다. 중앙 준비 중에는 ACK_CONFIRMED를 유지하며 프로세스 생성 직전 기존 RENDERING 기동 의도를 기록한다. 재시작 시 기동 의도가 없는 기록은 ABANDONED_BEFORE_LAUNCH로 보존한다. 새 Worker ID로 과거 received/start를 호출하지 않으며 해당 기록만으로 새 슬롯을 막지 않는다. 실제 기동 기록은 기존 PID 확인과 결과 복구를 따른다. 기존 Pull PREPARING 해석은 변경하지 않는다.
+
+중앙 미기동 기록을 재전달할 때 자격과 결과 경로는 유지하되 다운로드·해제·스크립트·로그는 실행 시도별 preparation 디렉터리에서 준비한다. 준비 실패 후 종료 저널 저장까지 실패해 ACK_CONFIRMED와 준비 파일이 남아도 파일 생성 충돌로 복구가 막히지 않게 한다. 정상적으로 STOPPED/STOP_CONFIRMED가 기록된 Attempt는 재전달로 다시 기동하지 않는다. 실패 보고가 서버에 반영되지 않았다면 기존 Lease 회수 이후 새 Attempt를 사용하는 계약을 유지한다.
+
+저널은 임시 파일 쓰기, 파일 force, 원자적 교체를 사용한다. Linux에서는 Attempt 디렉터리와 부모 디렉터리도 fsync한다. Windows JDK는 디렉터리 fsync를 제공하지 않으므로 프로세스 장애 복구는 검증하되 갑작스러운 전원 손실에 대한 동일한 내구성은 보장하지 않는다. 저장 실패 시 확인 또는 기동을 진행하지 않는다. 실제 기동 기록이 있는 동일 Attempt는 재전달받아도 새 실행을 만들지 않는다. 단일 WorkerWorkspace와 실행 슬롯이 동일 프로세스의 중복 실행을 막는다.
+
+POST 진입 전 DELETE는 미래 요청을 취소하지 못한다. 직전 UUID 재해제와 30초 만료가 남은 요청을 정리한다. 이 사이 배정이 커밋돼도 DB 재조회로 같은 Attempt를 회수하며 수신 확인 전에는 실행하지 않는다. 삭제 UUID 이력을 무제한 저장하지 않는다. 전환·롤백 시 새 배정을 중지하고 기존 실행과 미수신 배정을 정리하는 절차는 #113에서 통합 검증한다.
+
 ## 4. 핵심 설계 원칙
 
 - **중앙 스케줄링:** Task 할당과 작업 상태의 최종 결정은 Scheduler가 담당한다.
-- **HTTP Pull:** Worker가 서버로 작업 요청과 Heartbeat를 보낸다. Heartbeat는 생존 상태·가용 자원 보고와 활성 Attempt의 Lease 갱신을 함께 처리하며, 응답으로 취소 명령을 전달한다. Scheduler는 Worker에게 직접 HTTP 요청을 보내지 않는다. 향후 MQ 도입 가능성은 열어둔다.
+- **Worker 발신 HTTP:** 기본 Pull과 TEST Long Polling 모두 Worker가 서버로 연결하고 Heartbeat를 보낸다. TEST 중앙 모드에서는 서버가 가용 Worker를 선택하고 열린 수신 요청으로 전달한다. Heartbeat는 생존 상태·가용 자원 보고와 활성 Attempt의 Lease 갱신을 함께 처리하며, 응답으로 취소 명령을 전달한다. Scheduler는 Worker에게 직접 HTTP 요청을 보내지 않는다. 향후 MQ 도입 가능성은 열어둔다.
 - **프로세스 독립성:** Server와 Worker는 독립적인 프로세스로 실행하며 공유 메모리에 의존하지 않는다.
 - **상태 영속화:** PostgreSQL을 작업 상태의 Source of Truth로 사용한다.
 - **파일 분리:** Worker별 독립 작업 공간을 사용하고, 최종 결과물은 중앙 저장소에서 관리한다.
@@ -201,7 +247,9 @@ io.rendergrid.server
 
 ### #51 감지와 #52 복구 구현 경계
 
-`WorkerDetectionScheduler`는 `ApplicationReadyEvent`에서 최초로 `WorkerDetectionService.scan`을 호출한 뒤 fixed-delay로 같은 검사를 호출한다. 준비 이벤트 전의 주기 호출은 건너뛴다. API 서버가 열린 뒤 기동 검사를 수행하므로 복구 완료를 기다리는 API 수용 장벽은 없다. 기동 검사와 주기 검사가 겹치면 서비스의 동기화된 `scan`으로 순회 위치와 후보 처리를 직렬화하며 일반 API는 기존 Job 잠금으로 직렬화한다. `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60s), `detection-delay`(`WORKER_DETECTION_DELAY`, 5s), `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 100)를 사용한다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`는 기동 검사와 주기 검사를 함께 끄며 서비스의 수동 검사는 유지한다. 초기값 재검토는 #27·#57 책임이다.
+`WorkerDetectionScheduler`는 `ApplicationReadyEvent`에서 최초로 `WorkerDetectionService.scan`을 호출한 뒤 fixed-delay로 같은 검사를 호출한다. 준비 이벤트 전의 주기 호출은 건너뛴다. API 서버가 열린 뒤 기동 검사를 수행하므로 복구 완료를 기다리는 API 수용 장벽은 없다. 기동 검사와 주기 검사가 겹치면 서비스의 동기화된 `scan`으로 순회 위치와 후보 처리를 직렬화하며 일반 API는 기존 Job 잠금으로 직렬화한다.
+
+무응답 판정은 `rendergrid.worker.offline-threshold`(환경 변수 `WORKER_OFFLINE_THRESHOLD`, 기본 60초), 검사 종료 후 대기는 `detection-delay`(`WORKER_DETECTION_DELAY`, 기본 5초)를 사용한다. `detection-batch-size`(`WORKER_DETECTION_BATCH_SIZE`, 기본 200)는 한 번의 검사에서 무응답 Worker 조회와 만료 Attempt 조회에 각각 적용하는 상한이다. 기간은 1ms 이상 365일 이하, 배치 크기는 양수로 검증한다. `rendergrid.worker.detection-enabled=false`는 기동 검사와 주기 검사를 함께 끄며 서비스의 수동 검사는 유지한다. [배치 초기값 선정과 후속 검증](verification/recovery-backlog-57.md#초기값-선택)은 #57에서 추적한다.
 
 Worker와 Attempt별로 한 검사당 최대 배치 크기만큼 ID 오름차순으로 조회한다. 순회 위치는 다음 호출을 위한 메모리 최적화이며 끝에 도달하면 0부터 다시 조회한다. 재기동해도 DB 상태만으로 재판정하므로 영구 커서가 필요 없다. 실패한 후보도 다음 순회에서 다시 검사하며, 후보별 새 트랜잭션으로 롤백과 다른 후보 진행을 분리한다. Worker 감지는 Worker만 잠그며 Job 잠금을 추가로 얻지 않는다. Attempt 감지는 Job을 먼저 잠근 후 현재 참조·상태·Lease를 재검사한다.
 
