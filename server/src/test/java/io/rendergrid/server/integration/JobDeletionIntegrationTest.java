@@ -11,7 +11,7 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.job.dto.CreateJobRequest;
-import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.service.MetadataAnalysisService;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.output.controller.OutputQueryController;
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
@@ -329,16 +329,15 @@ class JobDeletionIntegrationTest {
         assertTrue(Files.exists(archive));
     }
 
-    @Test void jobDeletionDuringMetadataAnalysisKeepsProjectAndAllowsNewJob() throws Exception {
+    @Test void jobDeletionKeepsProjectAndAllowsJobFromStoredMetadata() throws Exception {
         long projectId = project();
         long deleted = job(projectId, "FAILED");
-        BlenderMetadataAnalyzer blenderMetadataAnalyzer = mock(BlenderMetadataAnalyzer.class);
-        when(blenderMetadataAnalyzer.analyze(projectId, "scene.blend")).thenAnswer(invocation -> {
-            service().delete(deleted);
-            return new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of());
-        });
+        MetadataAnalysisService metadataAnalysisService = mock(MetadataAnalysisService.class);
+        service().delete(deleted);
+        when(metadataAnalysisService.getScenes(projectId, "scene.blend")).thenReturn(
+                new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of()));
         JobService jobService = new JobService(context.getBean(JobRepository.class), context.getBean(TaskRepository.class),
-                blenderMetadataAnalyzer, context.getBean(PlatformTransactionManager.class), context.getBean(ProjectRepository.class), context);
+                metadataAnalysisService, context.getBean(PlatformTransactionManager.class), context.getBean(ProjectRepository.class), context);
         assertNotNull(jobService.createJob(new CreateJobRequest(projectId, "scene.blend", "Scene", 1, 1)));
         assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
         assertTrue(Files.exists(archive(projectId)));

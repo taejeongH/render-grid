@@ -22,7 +22,9 @@
 | POST | `/projects` | ZIP 프로젝트 업로드 |
 | GET | `/projects` | 프로젝트 목록 |
 | GET | `/projects/{projectId}` | 프로젝트 상세 정보 |
-| GET | `/projects/{projectId}/scenes` | 프로젝트 Scene 목록 및 기본 프레임 범위 |
+| POST | `/projects/{projectId}/analyses` | 선택 파일 분석 접수 또는 명시적 재분석 |
+| GET | `/projects/{projectId}/analyses` | 분석 상태와 마지막 성공 결과 |
+| GET | `/projects/{projectId}/scenes` | 저장된 Scene 목록 및 기본 프레임 범위 |
 
 `POST /projects`
 
@@ -92,9 +94,42 @@
 - `ASSET_CHECK_UNSUPPORTED`: UDIM·프레임 패턴 등 전체 파일의 존재 여부를 확인하지 못한 참조. 패턴 일부 파일의 존재만으로 전체 에셋이 유효하다고 판단하지 않는다.
 - Blender가 열거한 외부 파일 참조를 검사하며 패킹된 에셋은 검사 대상에서 제외한다. 스크립트가 동적으로 구성하는 경로, 시퀀스의 모든 프레임, 에셋 내용의 손상 여부는 검증하지 않는다. 진단은 파일 단위이며 개별 Scene과의 연결은 제공하지 않는다.
 
-분석은 조회 요청마다 수행하며 결과를 DB에 저장하거나 캐시하지 않는다. 기본 제한 시간은 60초이고 운영 설정으로 변경할 수 있다. 초과 시 해당 분석 프로세스를 종료하고 `503 METADATA_ANALYSIS_TIMEOUT`을 반환한다. 초기값의 재검토는 [후속 이슈 #24](https://github.com/taejeongH/render-grid/issues/24)에서 추적한다.
+이 GET은 분석을 실행하지 않는다. 마지막 성공 결과가 있으면 200으로 반환하고, 아직 성공 결과가 없으면 `409 METADATA_NOT_READY`다. 분석 접수와 실패 상태는 아래 API로 조회한다. 기본 분석 제한 시간 60초와 동시 분석 수 1 등의 초기값은 [#24](https://github.com/taejeongH/render-grid/issues/24)에서 재검토한다.
 
-프로젝트가 없으면 `404 PROJECT_NOT_FOUND`, 프로젝트 내부 `.blend` 선택이 유효하지 않으면 `422 PROJECT_BLEND_SELECTION_INVALID`, Blender가 파일을 열 수 없으면 `422 METADATA_INVALID_BLEND`이다. Blender 실행 파일 접근 실패, 예상하지 못한 프로세스 종료·스크립트 오류 및 파일 I/O 장애는 `500 INTERNAL_SERVER_ERROR`이며 원본 오류는 서버 로그에 보존한다. 없는 Scene 이름의 검증은 이 목록 조회 API의 입력에 해당하지 않으며 Job 생성 시 `JOB_SCENE_NOT_FOUND`로 거부한다.
+프로젝트가 없으면 `404 PROJECT_NOT_FOUND`, 삭제 중이면 `409 PROJECT_DELETING`, 선택 파일이 유효하지 않으면 `422 PROJECT_BLEND_SELECTION_INVALID`이다. 접수 이후의 Blender 오류는 상태 응답의 errorCode/errorMessage로 제공하고 내부 경로·스택·로그는 노출하지 않는다. 접수나 조회 자체의 파일 I/O 장애는 기존 `500 INTERNAL_SERVER_ERROR`다. 없는 Scene 이름의 검증은 이 목록 조회 API의 입력에 해당하지 않으며 Job 생성 시 `JOB_SCENE_NOT_FOUND`로 거부한다.
+
+### 선택 파일 분석 접수와 조회 (#66)
+
+`POST /projects/{projectId}/analyses?blendFile=<상대 경로>&refresh=false`
+
+DB에 접수 후 `202 Accepted`와 아래 상태 객체를 반환한다. 사용자가 선택한 파일만 접수하며 업로드 시 모든 파일을 자동 분석하지 않는다. 동일 파일의 PENDING/ANALYZING은 기존 요청을 반환한다. READY도 기본 요청으로 재실행하지 않으며 FAILED는 실패 상태를 반환한다. `refresh=true`를 명시해야 종료된 요청의 재분석·수동 재시도를 접수한다. 실행 중 refresh도 중복 실행하지 않는다. 응답 유실 후 같은 접수를 반복해도 대기·실행 중 요청은 합쳐진다.
+
+`GET /projects/{projectId}/analyses?blendFile=<상대 경로>`
+
+```json
+{
+  "id": 1,
+  "status": "PENDING",
+  "attempts": 0,
+  "errorCode": null,
+  "errorMessage": null,
+  "recoveryRequired": false,
+  "result": null,
+  "resultVersion": null,
+  "requestedAt": "2026-11-23T00:00:00Z",
+  "completedAt": null
+}
+```
+
+- 조회는 200이며 아직 접수한 적이 없으면 `409 METADATA_NOT_READY`다. 조회 자체는 접수나 재시도를 수행하지 않는다.
+- status는 PENDING/ANALYZING/READY/FAILED다. attempts는 현재 접수의 실제 시작 횟수다. 일시적 오류의 자동 재시도는 PENDING과 next_attempt_at(DB 내부)로 관리한다.
+- result는 마지막 성공의 scenes/diagnostics와 blenderVersion/analyzerVersion(분석 스크립트 SHA-256)이다. resultVersion은 두 버전을 연결한 출처이며 버전 변경만으로 결과를 폐기하지 않는다. completedAt도 마지막 성공 시각을 유지한다.
+- 재분석 대기·실행·실패 중에도 result가 있으면 기존 결과로 Job 생성이 가능하다. 최초 성공 결과가 없으면 Job 생성도 `409 METADATA_NOT_READY`다. Job 생성은 Blender를 실행하지 않는다.
+- 실패 진단은 `METADATA_INVALID_BLEND`, `METADATA_ANALYSIS_TIMEOUT` 또는 `METADATA_ANALYSIS_FAILED`와 고정된 한국어 메시지로 제공한다. 누락 에셋 진단은 분석 성공 결과 안에 그대로 저장한다.
+- recoveryRequired는 현재 실행기가 담당하지 않는 ANALYZING 기록에 대한 복구 확인 필요 표시다. DB 재검사 사이에 일시적으로 보일 수 있으며, 종료 확인이 불가능한 실행은 이 상태로 남긴다. 강제 해제 API는 없다.
+- 대기 건수 상한은 없고 기본 동시 실행 수만 1이다. 재시도·재시작·삭제와의 계약은 [상태 모델](state-model.md#선택-blend-비동기-분석-66)을 따른다.
+
+기존 동기 GET 분석 호출자는 POST 접수 → GET 상태/결과 조회 → POST Job 순서로 전환해야 한다. 기존 입력 소속·경로 검증과 프레임 범위 검증은 유지한다.
 
 ### Job 관리
 
@@ -149,7 +184,7 @@ Response: `201 Created`
 Job 생성 정책:
 
 - 모든 필드는 필수이다. `projectId`는 양의 정수, `blendFile`과 `sceneName`은 비어 있지 않은 문자열, 프레임은 정수이다. 누락·잘못된 요청 형식은 `400 INVALID_REQUEST`이다.
-- 프로젝트와 선택한 `.blend` 경로 검증은 프로젝트 API와 같다. 생성 요청마다 Metadata 분석기로 Scene 존재를 다시 검증한다. Scene 이름은 정확히 일치해야 하며, 없으면 `422 JOB_SCENE_NOT_FOUND`이다. 분석 실패 응답은 Scene 조회와 같다. 에셋 진단은 생성 자체를 차단하지 않는다.
+- 프로젝트와 선택한 `.blend` 경로 검증은 프로젝트 API와 같다. Project Lock 안에서 저장된 마지막 성공 분석 결과로 Scene 존재를 검증한다. Blender를 재실행하지 않는다. Scene 이름은 정확히 일치해야 하며, 없으면 `422 JOB_SCENE_NOT_FOUND`이다. 성공 분석 결과가 없으면 `409 METADATA_NOT_READY`다. 에셋 진단은 생성 자체를 차단하지 않는다.
 - 프레임은 -1,048,574~1,048,574 범위이고 시작은 종료 이하여야 한다. 양 끝을 포함해 최대 10,000프레임까지 요청할 수 있다. Scene 기본 프레임 범위 밖의 값도 허용하며, 위반 시 `422 JOB_FRAME_RANGE_INVALID`이다.
 - Job과 프레임당 하나의 Task를 같은 DB 트랜잭션에서 생성한다. 초기 Job·Task 상태는 `PENDING`, Task의 실행 주기는 1, 재시도 횟수는 0, 현재 Attempt는 없다.
 - 동일 생성 요청을 재전송하면 별도 Job을 생성한다. 요청 중복 제거는 제공하지 않는다.
@@ -559,6 +594,8 @@ Metadata 오류 코드:
 
 | 코드 | HTTP Status | 실패 원인 |
 |---|---|---|
+| `METADATA_NOT_READY` | 409 | 선택 파일에 사용할 수 있는 성공 분석 결과 없음 |
+| `METADATA_ANALYSIS_FAILED` | 500 | 분석 인프라 실패의 고정 진단 코드 |
 | `METADATA_INVALID_BLEND` | 422 | Blender가 선택한 파일을 열 수 없음 |
 | `METADATA_ANALYSIS_TIMEOUT` | 503 | 설정된 분석 제한 시간 초과 |
 
@@ -747,4 +784,4 @@ Project 업로드·목록·상세 응답의 기존 필드는 유지하며 status
 
 DELETE /projects/{projectId}는 관련 Job과 결과를 포함하는 삭제를 접수한다. 양수 ID가 아니면 400 INVALID_REQUEST다. 존재하면 202 Accepted, 이미 삭제됐다면 204 No Content다. DELETING 상태의 재요청도 202이며 별도 요청을 중복 생성하지 않는다. GET /projects/{projectId}는 파일 정리 완료까지 DELETING을 반환하고, 완료 후에는 404 PROJECT_NOT_FOUND다. 오류 응답이나 통신 단절을 이유로 새 Project 또는 Job을 자동 생성하지 않는다.
 
-삭제 중에는 신규 분석·Job 생성·수동 재실행 및 원본 재사용을 409 PROJECT_DELETING으로 거부한다. 삭제로 중단된 분석 요청도 같은 오류를 반환한다. 기존 GET scenes의 동기 분석, Job 생성 시 재분석 계약은 #66 전까지 유지한다. 개별 Job DELETE는 기존 종료 상태·HTTP 계약을 유지하되 원본 Project를 삭제하지 않는다. 정리 및 취소 규칙은 [상태 모델](state-model.md#project-보관과-삭제-65)을 따른다.
+삭제 중에는 신규 분석·Job 생성·수동 재실행 및 원본 재사용을 409 PROJECT_DELETING으로 거부한다. 분석 접수는 비동기이며 삭제 중의 상태 조회·신규 접수와 결과 사용도 같은 오류로 거부한다. 개별 Job DELETE는 기존 종료 상태·HTTP 계약을 유지하되 원본 Project를 삭제하지 않는다. 정리 및 취소 규칙은 [상태 모델](state-model.md#project-보관과-삭제-65)을 따른다.

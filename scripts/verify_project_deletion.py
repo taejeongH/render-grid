@@ -1,6 +1,6 @@
 """실제 서버·PostgreSQL·Worker·Blender로 Project 재사용과 실행·분석 중 삭제를 검증한다."""
+from metadata_client import ensure_metadata
 import argparse
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 from pathlib import Path
@@ -92,6 +92,7 @@ def main():
                 'Content-Type: application/zip\r\n\r\n').encode() + (root / 'fixture.zip').read_bytes() + f'\r\n--{boundary}--\r\n'.encode()
         return http('/api/v1/projects', body, expected=201, headers={'Content-Type': 'multipart/form-data; boundary=' + boundary})[1]['id']
     def job(project, blend):
+        ensure_metadata(base, project, blend)
         return http('/api/v1/jobs', {'projectId': project, 'blendFile': blend, 'sceneName': '검증 Scene', 'startFrame': 1, 'endFrame': 1}, expected=201)[1]['jobId']
     def sql(value): return docker('exec', args.db_container, 'psql', '-U', 'rendergrid', '-d', 'rendergrid', '-XqAt', '-c', value)
     try:
@@ -128,12 +129,10 @@ def main():
         (root / 'delayed-analyze.py').write_text('import time\ntime.sleep(15)\n' + source, encoding='utf-8')
         active_server = server('analysis-server', delayed=True)
         analysis_project = upload()
-        with ThreadPoolExecutor(max_workers=1) as executor:
-            analysis = executor.submit(http, f'/api/v1/projects/{analysis_project}/scenes?blendFile=slow.blend', expected=None)
-            wait(lambda: sql(f"SELECT count(*) FROM {schema}.project_analysis_use WHERE project_id = {analysis_project} AND phase = 'RUNNING'") == '1')
-            http(f'/api/v1/projects/{analysis_project}', method='DELETE', expected=202)
-            assert analysis.result(timeout=30)[0] == 409
-            wait(lambda: http(f'/api/v1/projects/{analysis_project}', expected=None)[0] == 404)
+        http(f'/api/v1/projects/{analysis_project}/analyses?blendFile=slow.blend', method='POST', expected=202)
+        wait(lambda: sql(f"SELECT count(*) FROM {schema}.project_analysis_use WHERE project_id = {analysis_project} AND phase = 'RUNNING'") == '1')
+        http(f'/api/v1/projects/{analysis_project}', method='DELETE', expected=202)
+        wait(lambda: http(f'/api/v1/projects/{analysis_project}', expected=None)[0] == 404)
         assert sql(f'SELECT count(*) FROM {schema}.project_analysis_use') == '0'
         http(f'/api/v1/projects/{other}')
         evidence['passed'].append('delete_during_real_metadata_analysis')

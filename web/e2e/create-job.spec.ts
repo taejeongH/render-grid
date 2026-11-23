@@ -16,13 +16,13 @@ test('업로드부터 생성까지 화면·키보드·로딩·오류 상태를 �
     if (url.pathname === '/api/v1/projects') {
       await uploadGate
       await route.fulfill({ json: { id: 7, name: 'render-project.zip', blendFiles: ['another.blend', blendFile] } })
-    } else if (url.pathname.endsWith('/scenes')) {
+    } else if (url.pathname.endsWith('/analyses')) {
       expect(url.searchParams.get('blendFile')).toBe(blendFile)
       await analysisGate
-      await route.fulfill({ json: {
+      await route.fulfill({ status: 202, json: { id: 1, status: 'READY', resultVersion: 'test-v1', result: {
         scenes: [{ name: 'Interior', startFrame: 1, endFrame: 120 }, { name: 'Lighting', startFrame: -2, endFrame: 8 }],
         diagnostics: [{ code: 'ASSET_MISSING', path: '//textures/a-very-long-texture-reference-that-must-wrap-on-narrow-screens.png', message: '참조하는 에셋 파일을 ZIP 내부에서 찾을 수 없습니다.' }],
-      } })
+      } } })
     } else if (url.pathname === '/api/v1/jobs') {
       createCount++
       expect(route.request().postDataJSON()).toEqual({ projectId: 7, blendFile, sceneName: 'Lighting', startFrame: -5, endFrame: 8 })

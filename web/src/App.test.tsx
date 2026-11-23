@@ -6,7 +6,11 @@ import App from './App'
 const fetchMock = vi.fn<typeof fetch>()
 const project = { id: 7, name: 'project.zip', blendFiles: ['a.blend', '폴더/b & c.blend'] }
 const metadata = { scenes: [{ name: 'First', startFrame: 1, endFrame: 120 }, { name: 'Second', startFrame: -2, endFrame: 8 }], diagnostics: [] }
-const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status })
+const response = (body: unknown, status = 200) => {
+  const payload = body && typeof body === 'object' && 'scenes' in body
+    ? { id: 1, status: 'READY', attempts: 1, result: body, resultVersion: 'test-v1', errorCode: null, recoveryRequired: false } : body
+  return new Response(JSON.stringify(payload), { status, headers: { 'Content-Type': 'application/json' } })
+}
 
 beforeEach(() => {
   window.history.replaceState(null, '', '/')
@@ -44,7 +48,7 @@ it('다중 파일·Scene 선택, 기본 범위 변경 후 정확한 요청을 �
   expect(window.location.pathname).toBe('/jobs/42')
   const formData = fetchMock.mock.calls[0][1]?.body as FormData
   expect((formData.get('file') as File).name).toBe('project.zip')
-  expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/projects/7/scenes?blendFile=%ED%8F%B4%EB%8D%94%2Fb+%26+c.blend')
+  expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/projects/7/analyses?blendFile=%ED%8F%B4%EB%8D%94%2Fb+%26+c.blend&refresh=false')
   expect(JSON.parse(fetchMock.mock.calls[2][1]?.body as string)).toEqual({ projectId: 7, blendFile: project.blendFiles[1], sceneName: 'Second', startFrame: -5, endFrame: 8 })
 })
 
@@ -170,4 +174,57 @@ it('브라우저 뒤로가기를 처리하고 상세 경로를 새로 열 수 �
   window.dispatchEvent(new PopStateEvent('popstate'))
   await screen.findByRole('heading', { name: 'Job #99' })
   expect(fetchMock).toHaveBeenCalledWith('/api/v1/jobs/99', expect.objectContaining({ signal: expect.any(AbortSignal) }))
+})
+
+it('접수 후 대기·실행·완료 상태를 조회하며 백그라운드 분석 중 다른 파일을 선택할 수 있다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project))
+    .mockResolvedValueOnce(response({ id: 11, status: 'PENDING', attempts: 0, result: null, recoveryRequired: false }, 202))
+    .mockResolvedValueOnce(response({ id: 11, status: 'ANALYZING', attempts: 1, result: null, recoveryRequired: false }))
+    .mockResolvedValueOnce(response({ id: 11, status: 'READY', attempts: 1, result: metadata, resultVersion: 'v1', recoveryRequired: false }))
+  render(<App />)
+  const user = await upload()
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), 'a.blend')
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  await screen.findByText('분석 대기 중입니다.')
+  expect(screen.getByLabelText('Blender 파일')).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+  await user.click(screen.getByRole('button', { name: '분석 상태 새로고침' }))
+  await screen.findByText('백그라운드에서 분석 중입니다.')
+  await user.click(screen.getByRole('button', { name: '분석 상태 새로고침' }))
+  await screen.findByRole('option', { name: 'Second' })
+  await user.selectOptions(screen.getByLabelText('Scene'), 'Second')
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeEnabled()
+  expect(fetchMock.mock.calls[1][1]?.method).toBe('POST')
+  expect(fetchMock.mock.calls[2][1]?.method).toBeUndefined()
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), project.blendFiles[1])
+  expect(screen.queryByRole('button', { name: '분석 상태 새로고침' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+})
+
+it('재분석 중·실패에도 이전 성공 결과를 사용하고 명시적으로 다시 시도한다', async () => {
+  const stored = { id: 12, status: 'READY', attempts: 1, result: metadata, resultVersion: 'v1', recoveryRequired: false }
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response(stored))
+    .mockResolvedValueOnce(response({ ...stored, status: 'PENDING' }, 202))
+    .mockResolvedValueOnce(response({ ...stored, status: 'FAILED', errorCode: 'METADATA_INVALID_BLEND', errorMessage: '분석할 수 없습니다.' }))
+    .mockResolvedValueOnce(response({ ...stored, status: 'PENDING' }, 202))
+  render(<App />)
+  const user = await analyze()
+  await user.click(screen.getByRole('button', { name: '다시 분석' }))
+  await screen.findByText('이전 성공 결과로 Job을 만들 수 있습니다.')
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: '분석 상태 새로고침' }))
+  await screen.findByText(/분석 실패:.*METADATA_INVALID_BLEND/)
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: '분석 다시 시도' }))
+  expect(fetchMock.mock.calls[4][0]).toContain('refresh=true')
+})
+
+it('종료 미확인 분석의 복구 대기를 안내하고 새 Job 생성을 차단한다', async () => {
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response({ id: 13, status: 'ANALYZING', result: null, recoveryRequired: true }, 202))
+  render(<App />)
+  const user = await upload()
+  await user.selectOptions(screen.getByLabelText('Blender 파일'), 'a.blend')
+  await user.click(screen.getByRole('button', { name: 'Scene 분석' }))
+  await screen.findByText(/이전 분석 프로세스의 종료 확인이 필요합니다/)
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
 })

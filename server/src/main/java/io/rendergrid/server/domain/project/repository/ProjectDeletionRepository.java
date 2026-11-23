@@ -26,5 +26,8 @@ public class ProjectDeletionRepository {
 
     public boolean isEmpty(long projectId) { return jdbcTemplate.queryForObject("SELECT count(*) FROM project_deletion_file WHERE project_id = ?", Long.class, projectId) == 0; }
 
+    /** 분석 사용 해제 후 Project의 저장된 상태와 결과도 같은 삭제 트랜잭션에서 제거한다. */
+    public void deleteMetadata(long projectId) { jdbcTemplate.update("DELETE FROM metadata_analysis WHERE project_id = ?", projectId); }
+
     public void clear(long projectId) { jdbcTemplate.update("DELETE FROM project_deletion_file WHERE project_id = ?", projectId); }
 }

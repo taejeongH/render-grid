@@ -18,7 +18,7 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import org.springframework.transaction.PlatformTransactionManager;
 import io.rendergrid.server.domain.job.dto.CreateJobRequest;
-import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.service.MetadataAnalysisService;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.task.service.TaskAssignmentService;
 import io.rendergrid.server.domain.task.service.TaskCancellationService;
@@ -146,17 +146,16 @@ class ProjectLifecycleIntegrationTest {
                 () -> bean(ProjectService.class).getProjectBlendFile(id, "scene.blend")).getErrorCode().getCode());
     }
 
-    @Test void metadataReturningAfterProjectDeletionCannotCreateNewJob() throws Exception {
+    @Test void deletedProjectRejectsJobBeforeReadingStoredMetadata() throws Exception {
         long id = project();
-        var analyzer = mock(BlenderMetadataAnalyzer.class);
-        when(analyzer.analyze(id, "scene.blend")).thenAnswer(call -> {
-            bean(ProjectDeletionService.class).request(id); bean(ProjectDeletionService.class).progress(id);
-            return new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of());
-        });
+        bean(ProjectDeletionService.class).request(id);
+        bean(ProjectDeletionService.class).progress(id);
+        var metadataAnalysisService = mock(MetadataAnalysisService.class);
         var service = new JobService(bean(JobRepository.class), bean(TaskRepository.class),
-                analyzer, bean(PlatformTransactionManager.class), bean(ProjectRepository.class), context);
+                metadataAnalysisService, bean(PlatformTransactionManager.class), bean(ProjectRepository.class), context);
         assertEquals("PROJECT_NOT_FOUND", assertThrows(BusinessException.class,
                 () -> service.createJob(new CreateJobRequest(id, "scene.blend", "Scene", 1, 1))).getErrorCode().getCode());
+        verifyNoInteractions(metadataAnalysisService);
         assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
     }
 

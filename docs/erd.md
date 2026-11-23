@@ -160,4 +160,11 @@ V11은 Worker의 Blender 예산, Task의 메모리 예산 하한과 Attempt의 �
 
 V12는 Project의 deletion_requested_at과 deletion_prepared를 추가한다. 기존 Project는 ACTIVE로 보존된다. job_deletion_file의 nullable project_id는 새 정리 목록의 소속을 기록하며 기존 행은 그대로 유지한다. project_deletion_file은 Project 원본의 커밋 후 파일 정리 목록으로 (project_id, storage_kind, relative_path)가 PK다. 정리 목록은 삭제된 그래프와 독립적이므로 FK를 두지 않는다.
 
-project_analysis_use는 id(UUID PK), project_id(Project FK), owner_pid, owner_started_at, phase(PREPARING/LAUNCHING/RUNNING), nullable process_pid/process_started_at을 기록한다. 프로세스 PID와 시작 시각은 둘 다 null이거나 함께 존재해야 한다. 분석 결과·Scene·비동기 요청은 저장하지 않는다. 이 FK는 종료 미확인 분석의 원본 삭제를 방어하며, #66의 메타데이터 모델을 미리 확정하지 않는다. FK 연쇄 삭제는 추가하지 않았다.
+project_analysis_use는 id(UUID PK), project_id(Project FK), owner_pid, owner_started_at, phase(PREPARING/LAUNCHING/RUNNING), nullable process_pid/process_started_at을 기록한다. 프로세스 PID와 시작 시각은 둘 다 null이거나 함께 존재해야 한다. 이 테이블에는 분석 결과를 저장하지 않는다. 별도 metadata_analysis 행이 use_id로 실행 세대를 연결하며 이 FK는 종료 미확인 분석의 원본 삭제를 방어한다. FK 연쇄 삭제는 추가하지 않았다.
+
+
+### 선택 파일 분석과 성공 결과 (#66 / V13)
+
+metadata_analysis는 id(BIGINT PK), project_id(Project FK), blend_file(TEXT)의 유일 조합으로 파일별 분석을 식별한다. status(PENDING/ANALYZING/READY/FAILED), attempts, next_attempt_at, use_id(UUID), requested_at으로 접수와 실행 세대를 관리한다. use_id는 완료 전에 사용 기록이 먼저 제거되므로 FK를 두지 않고 갱신 조건으로 사용한다.
+
+result_json은 Scene 목록·프레임 범위·에셋 진단과 Blender/분석 스크립트 버전의 마지막 성공 응답이다. result_version, completed_at은 성공 결과 출처와 시점을 나타내며 재분석 접수·실패로 지우지 않는다. error_code만 공개 실패 사유로 저장하고 내부 로그·경로·스택은 응답 모델에 저장하지 않는다. PENDING의 next_attempt_at/id 부분 인덱스로 실행 가능한 소량만 조회한다. Project 삭제에서 사용 해제 확인 후 명시적으로 제거하며 Cascade는 사용하지 않는다.

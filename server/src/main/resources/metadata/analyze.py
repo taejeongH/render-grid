@@ -42,7 +42,7 @@ def analyze(blend_file, project_root):
         elif not target.is_file():
             diagnostics.append({"code": "ASSET_MISSING", "path": reference,
                                 "message": "참조하는 에셋 파일을 ZIP 내부에서 찾을 수 없습니다."})
-    return {"status": "SUCCESS", "scenes": scenes, "diagnostics": diagnostics}
+    return {"status": "SUCCESS", "scenes": scenes, "diagnostics": diagnostics, "blenderVersion": bpy.app.version_string}
 
 
 arguments = sys.argv[sys.argv.index("--") + 1:]

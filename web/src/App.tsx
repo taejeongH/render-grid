@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { request, validateFrames } from './api'
-import type { Metadata, Project } from './api'
+import type { Metadata, MetadataAnalysis, Project } from './api'
 import { ArrowRightIcon, BoxIcon, CheckIcon, CircleAlertIcon, FileArchiveIcon, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -47,6 +47,7 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
   const [file, setFile] = useState<File | null>(null)
   const [project, setProject] = useState<Project | null>(null)
   const [blendFile, setBlendFile] = useState('')
+  const [analysis, setAnalysis] = useState<MetadataAnalysis | null>(null)
   const [metadata, setMetadata] = useState<Metadata | null>(null)
   const [sceneName, setSceneName] = useState('')
   const [startFrame, setStartFrame] = useState('')
@@ -83,6 +84,7 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
 
   // 파일 선택이 바뀌면 이전 분석의 Scene과 프레임을 새 Job 입력으로 재사용하지 않는다.
   function resetSelection() {
+    setAnalysis(null)
     setMetadata(null)
     setSceneName('')
     setStartFrame('')
@@ -123,15 +125,49 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
     })
   }
 
-  // 현재 선택한 blend를 분석하고 Scene이 하나인 경우에만 기본 범위를 자동 선택한다.
-  async function analyze() {
-    if (!project || !blendFile) return
+  // 접수 응답과 완료를 분리한다. 실패한 재분석도 이전 성공 결과를 지우지 않는다.
+  function applyAnalysis(next: MetadataAnalysis) {
+    setAnalysis(next)
+    if (next.result && (!metadata || next.resultVersion !== analysis?.resultVersion)) {
+      setMetadata(next.result)
+      if (next.result.scenes.length === 1) selectScene(next.result.scenes[0].name, next.result)
+    }
+  }
+
+  const analysisPath = project && blendFile ? `/projects/${project.id}/analyses?${new URLSearchParams({ blendFile })}` : null
+  useEffect(() => {
+    if (!analysisPath || !analysis || !['PENDING', 'ANALYZING'].includes(analysis.status)) return
+    let disposed = false
+    let controller: AbortController | undefined
+    async function load() {
+      if (disposed || document.hidden || controller) return
+      controller = new AbortController()
+      try {
+        const next = await request<MetadataAnalysis>(analysisPath!, { signal: controller.signal })
+        if (!disposed && !controller.signal.aborted) { applyAnalysis(next); setError('') }
+      } catch (cause) {
+        if (!disposed && !controller.signal.aborted) setError(cause instanceof Error ? cause.message : '분석 상태 조회에 실패했습니다.')
+      } finally { controller = undefined }
+    }
+    function visibility() { if (document.hidden) controller?.abort(); else void load() }
+    const timer = window.setInterval(() => void load(), 5000)
+    document.addEventListener('visibilitychange', visibility)
+    return () => { disposed = true; controller?.abort(); window.clearInterval(timer); document.removeEventListener('visibilitychange', visibility) }
+  }, [analysisPath, analysis?.id, analysis?.status, analysis?.resultVersion])
+
+  async function analyze(refresh = false) {
+    if (!analysisPath) return
     await run('analysis', async () => {
-      resetSelection()
-      const analyzedMetadata = await request<Metadata>(`/projects/${project.id}/scenes?${new URLSearchParams({ blendFile })}`)
-      if (!mountedRef.current) return
-      setMetadata(analyzedMetadata)
-      if (analyzedMetadata.scenes.length === 1) selectScene(analyzedMetadata.scenes[0].name, analyzedMetadata)
+      const next = await request<MetadataAnalysis>(analysisPath + `&refresh=${refresh}`, { method: 'POST' })
+      if (mountedRef.current) applyAnalysis(next)
+    })
+  }
+
+  async function refreshAnalysis() {
+    if (!analysisPath) return
+    await run('analysis', async () => {
+      const next = await request<MetadataAnalysis>(analysisPath)
+      if (mountedRef.current) applyAnalysis(next)
     })
   }
 
@@ -143,7 +179,7 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
     setError('')
   }
 
-  // 화면 검증 후 등록을 요청하며 서버의 실제 Scene 재검증과 Task 생성을 최종 기준으로 삼는다.
+  // 화면 검증 후 등록을 요청하며 서버의 저장된 Scene 검증과 Task 생성을 최종 기준으로 삼는다.
   async function create(event: FormEvent) {
     event.preventDefault()
     if (!project || !blendFile || !scene) return
@@ -204,11 +240,19 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
               <NativeSelectOption value="">.blend 파일을 선택하세요</NativeSelectOption>
               {project?.blendFiles.map(path => <NativeSelectOption key={path} value={path}>{path}</NativeSelectOption>)}
             </NativeSelect>
-            <Button variant="outline" size="lg" type="button" disabled={!blendFile || busy} onClick={analyze}>
+            <Button variant="outline" size="lg" type="button" disabled={!blendFile || busy} onClick={() => void analyze()}>
               {phase === 'analysis' && <Spinner aria-hidden="true" />}{phase === 'analysis' ? 'Scene 분석 중…' : 'Scene 분석'}
             </Button>
           </div>
         </div>
+        {analysis && <div className="space-y-3">
+          <p role="status">{analysis.recoveryRequired ? '이전 분석 프로세스의 종료 확인이 필요합니다. 확인 전에는 재실행하지 않습니다.' : analysis.status === 'PENDING' ? '분석 대기 중입니다.' : analysis.status === 'ANALYZING' ? '백그라운드에서 분석 중입니다.' : analysis.status === 'FAILED' ? `분석 실패: ${analysis.errorMessage} (${analysis.errorCode})` : '저장된 분석 결과를 사용합니다.'}</p>
+          {analysis.result && analysis.status !== 'READY' && <p>이전 성공 결과로 Job을 만들 수 있습니다.</p>}
+          <div className="flex flex-wrap gap-3">
+            <Button type="button" variant="ghost" disabled={busy} onClick={() => void refreshAnalysis()}>분석 상태 새로고침</Button>
+            {['READY', 'FAILED'].includes(analysis.status) && <Button type="button" variant="outline" disabled={busy} onClick={() => void analyze(true)}>{analysis.status === 'FAILED' ? '분석 다시 시도' : '다시 분석'}</Button>}
+          </div>
+        </div>}
         <div className="space-y-2"><Label htmlFor="scene">Scene</Label>
           <NativeSelect id="scene" className="w-full min-w-0 [&_select]:h-9 [&_select]:truncate" value={sceneName} disabled={!metadata || busy} onChange={event => selectScene(event.target.value)}>
             <NativeSelectOption value="">Scene을 선택하세요</NativeSelectOption>
@@ -243,6 +287,6 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
         </form>
       </CardContent>
     </Card>
-    <div aria-live="polite" role="status" className="text-sm text-muted-foreground">{phase === 'upload' ? '프로젝트 ZIP을 업로드하고 있습니다.' : phase === 'analysis' ? 'Blender 파일을 분석하고 있습니다.' : phase === 'create' ? 'Scene을 다시 검증하고 Job을 생성하고 있습니다.' : ''}</div>
+    <div aria-live="polite" role="status" className="text-sm text-muted-foreground">{phase === 'upload' ? '프로젝트 ZIP을 업로드하고 있습니다.' : phase === 'analysis' ? 'Blender 파일을 분석하고 있습니다.' : phase === 'create' ? '저장된 Scene 정보로 Job을 생성하고 있습니다.' : ''}</div>
   </div>
 }
