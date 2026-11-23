@@ -12,11 +12,12 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Spinner } from '@/components/ui/spinner'
 import { Dashboard, JobDetail } from './Dashboard'
+import { Projects } from './Projects'
 
 export default function App() {
-  const [path, setPath] = useState(window.location.pathname)
+  const [path, setPath] = useState(window.location.pathname + window.location.search)
   useEffect(() => {
-    const updatePath = () => setPath(window.location.pathname)
+    const updatePath = () => setPath(window.location.pathname + window.location.search)
     window.addEventListener('popstate', updatePath)
     return () => window.removeEventListener('popstate', updatePath)
   }, [])
@@ -30,18 +31,19 @@ export default function App() {
   const jobMatch = /^\/jobs\/([1-9]\d*)\/?$/.exec(path)
   return <>
     <header className="border-b bg-card">
-      <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-5 sm:px-8">
+      <div className="mx-auto flex min-h-16 max-w-5xl flex-wrap items-center justify-between gap-3 py-3 px-5 sm:px-8">
         <div className="flex items-center gap-2.5"><BoxIcon className="size-5" aria-hidden="true" /><span className="text-sm font-semibold tracking-tight">RenderGrid</span></div>
-        <nav className="flex gap-3"><Button variant="ghost" onClick={() => navigate('/jobs')}>작업 목록</Button><Button variant="outline" onClick={() => navigate('/')}>새 Job 만들기</Button></nav>
+        <nav className="flex flex-wrap gap-2"><Button variant="ghost" onClick={() => navigate('/projects')}>프로젝트</Button><Button variant="ghost" onClick={() => navigate('/jobs')}>작업 목록</Button><Button variant="outline" onClick={() => navigate('/')}>새 Job 만들기</Button></nav>
       </div>
     </header>
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8 sm:py-12">
-      {jobMatch ? <JobDetail key={path} jobId={Number(jobMatch[1])} navigate={navigate} /> : path === '/jobs' ? <Dashboard navigate={navigate} /> : <CreateJob key={path} onCreated={jobId => navigate(`/jobs/${jobId}`)} />}
+      {path === '/projects' ? <Projects navigate={navigate} /> : jobMatch ? <JobDetail key={path} jobId={Number(jobMatch[1])} navigate={navigate} /> : path === '/jobs' ? <Dashboard navigate={navigate} /> : <CreateJob key={path} onChooseProject={() => navigate('/projects')} onCreated={jobId => navigate(`/jobs/${jobId}`)} />}
     </main>
   </>
 }
 
-function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
+function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) => void; onChooseProject: () => void }) {
+  const existingId = new URLSearchParams(window.location.search).get('projectId')
   const [file, setFile] = useState<File | null>(null)
   const [project, setProject] = useState<Project | null>(null)
   const [blendFile, setBlendFile] = useState('')
@@ -59,6 +61,22 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
     mountedRef.current = true
     return () => { mountedRef.current = false }
   }, [])
+  useEffect(() => {
+    if (!existingId || !/^[1-9]\d*$/.test(existingId)) return
+    const controller = new AbortController()
+    let disposed = false
+    setPhase('upload')
+    void request<Project>(`/projects/${existingId}`, { signal: controller.signal }).then(existing => {
+      if (disposed) return
+      if (existing.status === 'DELETING') throw new Error('삭제 중인 프로젝트는 사용할 수 없습니다.')
+      setProject(existing)
+      setBlendFile(existing.blendFiles.length === 1 ? existing.blendFiles[0] : '')
+      resetSelection()
+    }).catch(cause => {
+      if (!disposed) setError(cause instanceof Error ? cause.message : '프로젝트 조회에 실패했습니다.')
+    }).finally(() => { if (!disposed) setPhase(null) })
+    return () => { disposed = true; controller.abort() }
+  }, [existingId])
   const busy = phase !== null
   const scene = metadata?.scenes.find(item => item.name === sceneName)
   const frameError = scene ? validateFrames(startFrame, endFrame) : null
@@ -168,6 +186,7 @@ function CreateJob({ onCreated }: { onCreated: (jobId: number) => void }) {
             {phase === 'upload' ? <Spinner aria-hidden="true" /> : <UploadIcon aria-hidden="true" />}{phase === 'upload' ? '업로드 중…' : '프로젝트 업로드'}
           </Button>
         </form>
+        <Button type="button" variant="ghost" disabled={busy} onClick={onChooseProject}>기존 프로젝트 선택</Button>
         {project && <p className="flex items-start gap-2 text-sm wrap-anywhere"><FileArchiveIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" /><span>업로드 완료: {project.name}</span></p>}
       </CardContent>
     </Card>

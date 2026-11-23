@@ -61,7 +61,7 @@ public class JobService {
         }
         return transactionTemplate.execute(transactionStatus -> {
             projectRepository.findByIdForUpdate(request.projectId())
-                    .orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND));
+                    .orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND)).requireActive();
             Instant createdAt = Instant.now();
             Job job = jobRepository.save(new Job(request.projectId(), request.blendFile(), request.sceneName(),
                     request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null));

@@ -10,6 +10,14 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 public interface JobRepository extends JpaRepository<Job, Long> {
+    @Query("select job.projectId from Job job where job.id = :jobId")
+    Optional<Long> findProjectId(@Param("jobId") long jobId);
+
+    @Query("select job.id from Job job where job.projectId = :projectId order by job.id")
+    List<Long> findProjectJobIds(@Param("projectId") long projectId);
+
+    long countByProjectId(long projectId);
+
     @Query("""
             select distinct job.id
             from Job job, Task task

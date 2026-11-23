@@ -15,6 +15,8 @@ erDiagram
         BIGINT id PK "프로젝트 ID"
         VARCHAR name "프로젝트 이름"
         VARCHAR archive_path "원본 ZIP 저장 경로"
+        TIMESTAMPTZ deletion_requested_at "삭제 접수 시각"
+        BOOLEAN deletion_prepared "Job 그래프 및 파일 정리 목록 준비 완료"
         TIMESTAMPTZ created_at "등록 일시"
     }
 
@@ -155,3 +157,7 @@ V9는 Worker의 nullable `idle_since`를 추가한다. 기존 행의 시각을 �
 V10은 TaskAttempt에 NOT NULL `delivery_mode VARCHAR(24)`와 nullable `received_at TIMESTAMPTZ`를 추가한다. 기존 행과 기본값은 PULL이다. 중앙 배정은 fingerprint가 필수이며 미확인 상태의 received_at과 recovery_secret_hash는 모두 null, 확인 이후에는 모두 non-null이어야 한다. CHECK 제약으로 두 값의 부분 저장을 막는다. 기존 PULL의 해시 존재·received_at null은 허용한다. V10 이전 TEST 배정도 PULL로 분류되므로 전환 전 기존 실행을 정리한다. Worker에는 복구 비밀값 원문 컬럼을 추가하지 않는다.
 
 V11은 Worker의 Blender 예산, Task의 메모리 예산 하한과 Attempt의 네 커널 관측값을 추가한다. 모두 기존 데이터에서는 null이다. 예산과 하한은 양수이며 보고 상한은 Long 최댓값 미만이다. Attempt 관측값은 모두 null이거나 네 값 모두 존재해야 하며 peak와 카운터는 0 이상이다. Task당 결과 하나, 현재 Attempt 참조와 Lease 제약은 변경하지 않는다.
+
+V12는 Project의 deletion_requested_at과 deletion_prepared를 추가한다. 기존 Project는 ACTIVE로 보존된다. job_deletion_file의 nullable project_id는 새 정리 목록의 소속을 기록하며 기존 행은 그대로 유지한다. project_deletion_file은 Project 원본의 커밋 후 파일 정리 목록으로 (project_id, storage_kind, relative_path)가 PK다. 정리 목록은 삭제된 그래프와 독립적이므로 FK를 두지 않는다.
+
+project_analysis_use는 id(UUID PK), project_id(Project FK), owner_pid, owner_started_at, phase(PREPARING/LAUNCHING/RUNNING), nullable process_pid/process_started_at을 기록한다. 프로세스 PID와 시작 시각은 둘 다 null이거나 함께 존재해야 한다. 분석 결과·Scene·비동기 요청은 저장하지 않는다. 이 FK는 종료 미확인 분석의 원본 삭제를 방어하며, #66의 메타데이터 모델을 미리 확정하지 않는다. FK 연쇄 삭제는 추가하지 않았다.

@@ -24,6 +24,12 @@ S3에서는 Long Polling의 HTTP 요청이 줄었지만, S4/S5에서는 프레�
 
 모든 조건에서 안정적인 개선을 확인하지 못해 **운영 기본값은 PULL로 유지한다.** 단계별 시간, P95, Makespan, Worker 배정과 해석의 한계는 [상세 실험 보고서](docs/verification/114-delivery-main.md)를 따른다. 중앙 배정의 실행 계약은 [아키텍처](docs/architecture.md)를 참고한다.
 
+## Project 보관과 재사용
+
+Job을 삭제해도 원본 Project는 남는다. 상단 **프로젝트** 화면에서 기존 파일로 새 Job을 만들거나 Project 자체를 삭제할 수 있다. Project 삭제는 관련 Job과 결과도 함께 삭제하며 진행 중인 분석과 렌더링을 중단한다. 확인 화면에서 영향을 안내하고, 완료 전에는 **삭제 중**으로 표시한다. 파일 정리가 실패하면 서버가 저장된 목록을 재시도한다. [삭제 상태와 보호 규칙](docs/state-model.md#project-보관과-삭제-65)을 참고한다.
+
+분석은 아직 동기 방식이다. 비동기 분석과 결과 저장은 #66에서 별도로 결정한다. 삭제 DB 재검사 간격은 rendergrid.projects.deletion-delay(기본 1s)이며 최적값을 측정했다는 의미가 아니다. 이 주기와 별도로 파일 IO는 전용 실행기에서 처리한다. 테스트는 rendergrid.projects.deletion-enabled=false로 시점을 제어할 수 있다.
+
 ## Docker로 개발 환경 전체 실행
 
 Docker Desktop의 Linux 컨테이너 엔진과 Compose v2를 사용한다. 호스트 Java·Node·Blender 설치는 필요 없다. 서버·Worker 이미지는 Temurin Java 21과 공식 Blender 5.2.3 Linux x64 배포(고정 SHA-256 검사), 웹은 공식 Node 24 Bookworm 이미지를 사용한다. 서버·Worker는 `linux/amd64` 기준이며 ARM 호스트의 에뮬레이션 성능·호환성은 검증하지 않았다. 기본 이미지 근거는 [Temurin 공식 이미지](https://hub.docker.com/_/eclipse-temurin), [Node 공식 이미지](https://hub.docker.com/_/node), [Blender 공식 배포 및 체크섬](https://download.blender.org/release/Blender5.2/)이다.

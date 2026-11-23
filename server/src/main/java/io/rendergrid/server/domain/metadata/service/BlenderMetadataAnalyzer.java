@@ -6,6 +6,8 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.project.dto.ProjectBlendFile;
 import io.rendergrid.server.domain.project.service.ProjectService;
+import io.rendergrid.server.domain.project.service.ProjectAnalysisUseService;
+import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
@@ -23,14 +25,16 @@ public class BlenderMetadataAnalyzer {
     private final MetadataProperties metadataProperties;
     private final ProjectService projectService;
     private final ResourceLoader resourceLoader;
+    private final ProjectAnalysisUseService projectAnalysisUseService;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     public BlenderMetadataAnalyzer(RenderGridProperties renderGridProperties, MetadataProperties metadataProperties,
-                                   ProjectService projectService, ResourceLoader resourceLoader) {
+                                   ProjectService projectService, ResourceLoader resourceLoader, ProjectAnalysisUseService projectAnalysisUseService) {
         this.renderGridProperties = renderGridProperties;
         this.metadataProperties = metadataProperties;
         this.projectService = projectService;
         this.resourceLoader = resourceLoader;
+        this.projectAnalysisUseService = projectAnalysisUseService;
     }
 
     /**
@@ -39,6 +43,12 @@ public class BlenderMetadataAnalyzer {
      * 진단은 Job 생성 전 안내 정보이며 Worker가 실제 렌더 입력을 다시 검사한다.
      */
     public SceneMetadataResponse analyze(long projectId, String blendFile) throws IOException {
+        try (var use = projectAnalysisUseService.open(projectId)) {
+            return analyze(projectId, blendFile, use);
+        }
+    }
+
+    private SceneMetadataResponse analyze(long projectId, String blendFile, ProjectAnalysisUseService.Session use) throws IOException {
         ProjectBlendFile input = projectService.getProjectBlendFile(projectId, blendFile);
         Path root = renderGridProperties.analysisDirectory().toAbsolutePath().normalize();
         Files.createDirectories(root);
@@ -55,16 +65,17 @@ public class BlenderMetadataAnalyzer {
             if (executablePath.isAbsolute() || executablePath.getNameCount() > 1) {
                 executable = executablePath.toAbsolutePath().normalize().toString();
             }
-            Process process = new ProcessBuilder(executable, "--background", "--factory-startup",
+            Process process = use.launch(new ProcessBuilder(executable, "--background", "--factory-startup",
                     "--disable-autoexec", "--python-exit-code", "1", "--python", script.toString(), "--",
                     input.blendFile().toAbsolutePath().toString(), input.projectDirectory().toAbsolutePath().toString(),
                     result.toString())
-                    .directory(workspace.path().toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+                    .directory(workspace.path().toFile()).redirectErrorStream(true).redirectOutput(log.toFile()));
             try {
                 if (!process.waitFor(metadataProperties.timeout().toMillis(), TimeUnit.MILLISECONDS)) {
                     stop(process);
                     throw new BusinessException(METADATA_ANALYSIS_TIMEOUT, processFailure(log, "Metadata 분석 제한 시간을 초과했습니다."));
                 }
+                if (use.isCancelled()) throw new BusinessException(ProjectErrorCode.PROJECT_DELETING);
                 if (process.exitValue() != 0) throw processFailure(log, "Blender 분석 프로세스가 비정상 종료되었습니다.");
                 if (!Files.isRegularFile(result)) throw processFailure(log, "Blender 분석 결과 파일이 없습니다.");
                 var tree = jsonMapper.readTree(Files.readString(result, StandardCharsets.UTF_8));
@@ -82,6 +93,7 @@ public class BlenderMetadataAnalyzer {
                                 java.util.List.class, SceneMetadataResponse.AssetDiagnostic.class)));
             } catch (InterruptedException failure) {
                 Thread.currentThread().interrupt();
+                if (use.isCancelled()) throw new BusinessException(ProjectErrorCode.PROJECT_DELETING, failure);
                 throw new IOException("Metadata 분석 대기가 중단되었습니다.", failure);
             } finally {
                 if (process.isAlive()) stop(process);

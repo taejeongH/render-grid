@@ -7,6 +7,7 @@ import io.rendergrid.server.domain.project.controller.ProjectController;
 import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.project.service.ProjectService;
+import io.rendergrid.server.domain.project.service.ProjectDeletionService;
 import io.rendergrid.server.domain.project.service.ProjectStorage;
 import java.io.IOException;
 import java.nio.file.*;
@@ -43,12 +44,25 @@ class ProjectApiTest {
     @BeforeEach
     void setup() {
         projects = mock(ProjectRepository.class);
+        when(projects.findByIdForUpdate(anyLong())).thenAnswer(invocation -> projects.findById(invocation.getArgument(0)));
         manager = mock(PlatformTransactionManager.class);
         when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
         storage = new ProjectStorage(new RenderGridProperties(directory, directory, directory, "blender"),
                 new ProjectUploadProperties(DataSize.ofBytes(10000), DataSize.ofBytes(10000), 10));
-        mvc = MockMvcBuilders.standaloneSetup(new ProjectController(new ProjectService(projects, storage, manager)))
+        mvc = MockMvcBuilders.standaloneSetup(new ProjectController(new ProjectService(projects, storage, manager), mock(ProjectDeletionService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
+    }
+
+    @Test void projectDeletionIsAcceptedWhilePresentAndIdempotentAfterRemoval() throws Exception {
+        var deletion = mock(ProjectDeletionService.class);
+        when(deletion.request(1L)).thenReturn(true, true, false);
+        var api = MockMvcBuilders.standaloneSetup(new ProjectController(mock(ProjectService.class), deletion))
+                .setControllerAdvice(new GlobalExceptionHandler()).build();
+        api.perform(delete("/api/v1/projects/1")).andExpect(status().isAccepted());
+        api.perform(delete("/api/v1/projects/1")).andExpect(status().isAccepted());
+        api.perform(delete("/api/v1/projects/1")).andExpect(status().isNoContent());
+        api.perform(delete("/api/v1/projects/0")).andExpect(status().isBadRequest());
+        verify(deletion, times(3)).request(1L);
     }
 
     private void assertEmpty() throws IOException {
@@ -79,7 +93,7 @@ class ProjectApiTest {
             mvc.perform(get("/api/v1/internal/projects/1/archive")).andExpect(status().isOk())
                     .andExpect(content().contentType("application/zip")).andExpect(content().bytes(bytes));
         }
-        verify(manager).commit(any());
+        verify(manager, times(3)).commit(any());
     }
 
     @Test
@@ -103,7 +117,7 @@ class ProjectApiTest {
         assertEmpty();
         var service = mock(ProjectService.class);
         when(service.uploadProject(any())).thenThrow(new MaxUploadSizeExceededException(10000));
-        MockMvc servletLimit = MockMvcBuilders.standaloneSetup(new ProjectController(service))
+        MockMvc servletLimit = MockMvcBuilders.standaloneSetup(new ProjectController(service, mock(ProjectDeletionService.class)))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         servletLimit.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(new byte[]{1})))
                 .andExpect(status().isPayloadTooLarge()).andExpect(jsonPath("$.code").value("UPLOAD_LIMIT_EXCEEDED"));

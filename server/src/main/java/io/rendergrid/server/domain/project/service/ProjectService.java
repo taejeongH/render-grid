@@ -10,6 +10,7 @@ import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import static io.rendergrid.server.domain.project.exception.ProjectErrorCode.*;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -62,18 +63,31 @@ public class ProjectService {
      * 등록 역순으로 프로젝트와 실제 보관 중인 blend 상대 경로를 조회한다.
      */
     public List<ProjectResponse> getProjectList() throws IOException {
-        List<ProjectResponse> projectResponses = new ArrayList<>();
-        for (Project project : projectRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))) {
-            projectResponses.add(getProjectResponse(project));
-        }
-        return projectResponses;
+        try {
+            List<ProjectResponse> projectResponses = new ArrayList<>();
+            for (Project project : projectRepository.findAll(Sort.by(Sort.Direction.DESC, "id"))) {
+                ProjectResponse response = transactionTemplate.execute(status -> projectRepository.findByIdForUpdate(project.getId())
+                        .map(current -> {
+                            try { return getProjectResponse(current); }
+                            catch (IOException failure) { throw new UncheckedIOException(failure); }
+                        }).orElse(null));
+                if (response != null) projectResponses.add(response);
+            }
+            return projectResponses;
+        } catch (UncheckedIOException failure) { throw failure.getCause(); }
     }
 
     /**
      * Project 존재를 확인하고 보관 파일을 기준으로 선택 가능한 blend 목록을 구성한다.
      */
     public ProjectResponse getProjectDetail(long projectId) throws IOException {
-        return getProjectResponse(findProjectById(projectId));
+        try {
+            return transactionTemplate.execute(status -> {
+                Project project = projectRepository.findByIdForUpdate(projectId).orElseThrow(() -> new BusinessException(PROJECT_NOT_FOUND));
+                try { return getProjectResponse(project); }
+                catch (IOException failure) { throw new UncheckedIOException(failure); }
+            });
+        } catch (UncheckedIOException failure) { throw failure.getCause(); }
     }
 
     /**
@@ -96,13 +110,17 @@ public class ProjectService {
      * 존재하지 않는 프로젝트를 파일 장애와 구분되는 도메인 오류로 반환한다.
      */
     private Project findProjectById(long projectId) {
-        return projectRepository.findById(projectId).orElseThrow(() -> new BusinessException(PROJECT_NOT_FOUND));
+        Project project = projectRepository.findById(projectId).orElseThrow(() -> new BusinessException(PROJECT_NOT_FOUND));
+        project.requireActive();
+        return project;
     }
 
     /**
      * DB의 프로젝트 정보와 저장소의 현재 blend 목록을 결합한다.
      */
     private ProjectResponse getProjectResponse(Project project) throws IOException {
-        return ProjectResponse.from(project, projectStorage.getBlendFilePaths(project.getArchivePath()));
+        return new ProjectResponse(project.getId(), project.getName(),
+                project.isDeleting() ? List.of() : projectStorage.getBlendFilePaths(project.getArchivePath()), project.getCreatedAt(),
+                project.isDeleting() ? "DELETING" : "ACTIVE", projectRepository.countJobs(project.getId()), projectRepository.countAnalyses(project.getId()));
     }
 }

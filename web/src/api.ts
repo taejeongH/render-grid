@@ -2,6 +2,9 @@ export interface Project {
   id: number
   name: string
   blendFiles: string[]
+  status: 'ACTIVE' | 'DELETING'
+  jobCount: number
+  activeAnalyses: number
 }
 
 export interface Scene {

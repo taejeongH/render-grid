@@ -67,7 +67,7 @@ class MetadataApiTest {
         var projectService = new ProjectService(projectRepository, projectStorage, mock(PlatformTransactionManager.class));
         var resourceLoader = mock(ResourceLoader.class);
         var blenderMetadataAnalyzer = new BlenderMetadataAnalyzer(new RenderGridProperties(directory, directory, directory, "blender"),
-                new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService, resourceLoader);
+                new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService, resourceLoader, MetadataUseFixture.create());
         var mvc = MockMvcBuilders.standaloneSetup(new MetadataController(blenderMetadataAnalyzer))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
         for (String path : new String[]{"", "../main.blend", "/main.blend", "scenes/../scenes/main.blend", "missing.blend",

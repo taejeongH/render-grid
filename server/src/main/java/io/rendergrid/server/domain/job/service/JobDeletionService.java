@@ -10,7 +10,6 @@ import io.rendergrid.server.domain.job.repository.JobDeletionRepository.Deletion
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.nio.file.Path;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -48,21 +47,39 @@ public class JobDeletionService {
         if (jobId <= 0) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         try {
             transactionTemplate.executeWithoutResult(status -> deleteDatabase(jobId));
-            transactionTemplate.executeWithoutResult(status -> {
-                List<DeletionFile> files = jobDeletionRepository.lockFiles(jobId);
-                for (DeletionFile file : files) {
-                    try { jobDeletionStorage.delete(file.storageKind(), file.relativePath()); }
-                    catch (IOException failure) { throw new UncheckedIOException(failure); }
-                }
-                jobDeletionRepository.clearFiles(jobId);
-            });
+            cleanupFiles(jobId);
         } catch (UncheckedIOException failure) { throw failure.getCause(); }
+    }
+
+    /** 이미 승인된 삭제의 영속 파일 목록만 재시도한다. Job 상태나 새 삭제 요청을 만들지 않는다. */
+    public void cleanupFiles(long jobId) {
+        transactionTemplate.executeWithoutResult(status -> {
+            List<DeletionFile> files = jobDeletionRepository.lockFiles(jobId);
+            for (DeletionFile file : files) {
+                try { jobDeletionStorage.delete(file.storageKind(), file.relativePath()); }
+                catch (IOException failure) { throw new UncheckedIOException(failure); }
+            }
+            jobDeletionRepository.clearFiles(jobId);
+        });
+    }
+
+    /** Project Lock을 가진 삭제 실행이 모든 Job의 종료를 확인한 뒤 DB 그래프와 파일 목록을 함께 처리한다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean prepareProjectDeletion(long projectId) {
+        List<Long> jobIds = jobRepository.findProjectJobIds(projectId);
+        for (long jobId : jobIds) jobRepository.findByIdForUpdate(jobId);
+        for (long jobId : jobIds) {
+            if (!List.of("COMPLETED", "PARTIALLY_COMPLETED", "FAILED", "CANCELLED")
+                    .contains(jobDeletionRepository.currentStatus(jobId)) || jobDeletionRepository.hasPendingStops(jobId)) return false;
+        }
+        for (long jobId : jobIds) deleteDatabase(jobId);
+        return true;
     }
 
     /**
      * Project 다음 Job 순서로 잠그고 최신 종료 상태를 확인한 뒤 참조 그래프를 삭제한다.
      * Attempt 결과·로그·임시 로그와 확정 결과 경로를 정리 목록에 남긴다.
-     * 다른 Job이 참조하지 않는 마지막 Project만 함께 삭제하며 파일 삭제는 이후 단계로 미룬다.
+     * Project는 마지막 Job 삭제 후에도 보존하며 파일 삭제는 이후 단계로 미룬다.
      */
     private void deleteDatabase(long jobId) {
         Job candidate = jobRepository.findById(jobId).orElse(null);
@@ -81,17 +98,12 @@ public class JobDeletionService {
         List<Long> attemptIds = jobDeletionRepository.attemptIds(jobId);
         for (long attemptId : attemptIds) {
             try {
-                for (String path : jobDeletionStorage.attemptCleanupPaths(attemptId)) jobDeletionRepository.remember(jobId, "OUTPUT", path);
+                for (String path : jobDeletionStorage.attemptCleanupPaths(attemptId)) jobDeletionRepository.remember(jobId, job.getProjectId(), "OUTPUT", path);
             } catch (IOException failure) { throw new UncheckedIOException(failure); }
         }
-        for (String path : jobDeletionRepository.outputPaths(jobId)) jobDeletionRepository.remember(jobId, "OUTPUT", path);
+        for (String path : jobDeletionRepository.outputPaths(jobId)) jobDeletionRepository.remember(jobId, job.getProjectId(), "OUTPUT", path);
         jobDeletionRepository.deleteJobGraph(jobId);
-        if (project != null && !jobDeletionRepository.hasProjectJobs(project.getId())) {
-            Path archive = Path.of(project.getArchivePath());
-            if (archive.getParent() == null) throw new IllegalStateException("프로젝트 보관 경로가 올바르지 않습니다.");
-            jobDeletionRepository.remember(jobId, "PROJECT", archive.getParent().toString().replace('\\', '/'));
-            jobDeletionRepository.deleteProject(project.getId());
-        }
+
     }
 
 }

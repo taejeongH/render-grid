@@ -24,7 +24,7 @@ class BlenderMetadataAnalyzerTest {
 
     private BlenderMetadataAnalyzer blenderMetadataAnalyzer() throws IOException {
         return new BlenderMetadataAnalyzer(new RenderGridProperties(directory, directory, directory, "blender"),
-                new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService(), new DefaultResourceLoader());
+                new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService(), new DefaultResourceLoader(), MetadataUseFixture.create());
     }
 
     private ProjectService projectService() throws IOException {
@@ -121,7 +121,7 @@ class BlenderMetadataAnalyzerTest {
     @Test
     void missingExecutableRemainsIoFailureAndCleansWorkspace() throws Exception {
         var blenderMetadataAnalyzer = new BlenderMetadataAnalyzer(new RenderGridProperties(directory, directory, directory,
-                directory.resolve("missing-blender").toString()), new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService(), new DefaultResourceLoader());
+                directory.resolve("missing-blender").toString()), new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/analyze.py"), projectService(), new DefaultResourceLoader(), MetadataUseFixture.create());
         assertThrows(IOException.class, () -> blenderMetadataAnalyzer.analyze(1L, "main.blend"));
         assertEmpty();
     }
@@ -153,7 +153,7 @@ class BlenderMetadataAnalyzerTest {
         var blenderMetadataAnalyzer = new BlenderMetadataAnalyzer(
                 new RenderGridProperties(directory, directory, directory, "blender"),
                 new MetadataProperties(Duration.ofSeconds(60), "classpath:/metadata/missing-script.py"),
-                projectService(), new DefaultResourceLoader());
+                projectService(), new DefaultResourceLoader(), MetadataUseFixture.create());
         try (var construction = mockConstruction(ProcessBuilder.class)) {
             assertThrows(IOException.class, () -> blenderMetadataAnalyzer.analyze(1L, "main.blend"));
             assertTrue(construction.constructed().isEmpty());

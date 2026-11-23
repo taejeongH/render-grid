@@ -63,7 +63,7 @@ class BlenderMetadataIntegrationTest {
                 .thenAnswer(invocation -> input(invocation.getArgument(1)));
         return new BlenderMetadataAnalyzer(new RenderGridProperties(project, project,
                 directory.resolve("analysis"), blender), new MetadataProperties(timeout, scriptLocation),
-                projectService, new DefaultResourceLoader());
+                projectService, new DefaultResourceLoader(), MetadataUseFixture.create());
     }
 
     private ProjectBlendFile input(String name) {

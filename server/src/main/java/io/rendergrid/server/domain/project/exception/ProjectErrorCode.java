@@ -14,6 +14,7 @@ public enum ProjectErrorCode implements ErrorCode {
     PROJECT_BLEND_FILE_NOT_FOUND(HttpStatus.UNPROCESSABLE_ENTITY, "프로젝트에 .blend 파일이 하나 이상 있어야 합니다."),
     PROJECT_LIMIT_EXCEEDED(HttpStatus.PAYLOAD_TOO_LARGE,
             "프로젝트의 업로드 크기, 압축 해제 크기 또는 항목 수 제한을 초과했습니다."),
+    PROJECT_DELETING(HttpStatus.CONFLICT, "삭제 중인 프로젝트는 사용할 수 없습니다."),
     PROJECT_NOT_FOUND(HttpStatus.NOT_FOUND, "프로젝트를 찾을 수 없습니다."),
     PROJECT_BLEND_SELECTION_INVALID(HttpStatus.UNPROCESSABLE_ENTITY, "프로젝트에 포함된 .blend 파일의 상대 경로를 선택해야 합니다.");
 

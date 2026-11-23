@@ -66,6 +66,8 @@ test('업로드부터 생성까지 화면·키보드·로딩·오류 상태를 �
   await testInfo.attach('pretendard-fonts', { body: JSON.stringify({ renderedFonts, fontResources }, null, 2), contentType: 'application/json' })
   await fontSession.detach()
   await page.keyboard.press('Tab')
+  await expect(page.getByRole('button', { name: '프로젝트', exact: true })).toBeFocused()
+  await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: '작업 목록' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(page.getByRole('button', { name: '새 Job 만들기' })).toBeFocused()

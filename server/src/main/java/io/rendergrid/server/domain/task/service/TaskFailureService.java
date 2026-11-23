@@ -17,6 +17,8 @@ import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.domain.worker.repository.WorkerRepository;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -36,10 +38,11 @@ public class TaskFailureService {
     private final Clock clock;
     private final WorkerRepository workerRepository;
     private final WorkerProperties workerProperties;
+    private final ProjectRepository projectRepository;
 
     public TaskFailureService(JobRepository jobRepository, TaskRepository taskRepository,
                               TaskAttemptRepository taskAttemptRepository, JobService jobService, Clock clock,
-                              WorkerRepository workerRepository, WorkerProperties workerProperties) {
+                              WorkerRepository workerRepository, WorkerProperties workerProperties, ProjectRepository projectRepository) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
         this.taskAttemptRepository = taskAttemptRepository;
@@ -47,6 +50,7 @@ public class TaskFailureService {
         this.clock = clock;
         this.workerRepository = workerRepository;
         this.workerProperties = workerProperties;
+        this.projectRepository = projectRepository;
     }
 
     /**
@@ -100,6 +104,8 @@ public class TaskFailureService {
      */
     @Transactional
     public void retry(long jobId) {
+        long projectId = jobRepository.findProjectId(jobId).orElseThrow(() -> new BusinessException(JobErrorCode.JOB_NOT_FOUND));
+        projectRepository.findByIdForUpdate(projectId).orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND)).requireActive();
         Job job = jobRepository.findByIdForUpdate(jobId)
                 .orElseThrow(() -> new BusinessException(JobErrorCode.JOB_NOT_FOUND));
         if (job.getStatus() != JobStatus.FAILED && job.getStatus() != JobStatus.PARTIALLY_COMPLETED) {

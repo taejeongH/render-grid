@@ -223,7 +223,7 @@ class JobDeletionIntegrationTest {
     }
 
     @ParameterizedTest @ValueSource(strings = {"COMPLETED", "PARTIALLY_COMPLETED", "FAILED", "CANCELLED"})
-    void deletesGraphAllAttemptsAndLastProjectAndAllowsRepeatedDeletion(String status) throws Exception {
+    void deletesGraphAllAttemptsButKeepsProjectAndAllowsRepeatedDeletion(String status) throws Exception {
         long projectId = project();
         Path projectDirectory = archive(projectId).getParent();
         long jobId = job(projectId, status);
@@ -233,11 +233,11 @@ class JobDeletionIntegrationTest {
         service().delete(jobId);
         service().delete(jobId);
         service().delete(Long.MAX_VALUE);
-        for (String table : List.of("render_output", "task_attempt", "task", "job", "project", "job_deletion_file")) {
+        for (String table : List.of("render_output", "task_attempt", "task", "job", "job_deletion_file")) {
             assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM " + table, Long.class), table);
         }
         assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM worker", Long.class));
-        assertFalse(Files.exists(projectDirectory));
+        assertTrue(Files.exists(projectDirectory));
         assertFalse(Files.exists(directory.resolve("outputs/attempt-results/" + attemptId)));
         for (long id : attemptIds) {
             assertFalse(Files.exists(directory.resolve("outputs/attempt-logs/" + id + ".log")));
@@ -329,7 +329,7 @@ class JobDeletionIntegrationTest {
         assertTrue(Files.exists(archive));
     }
 
-    @Test void deletionDuringMetadataAnalysisRejectsNewJobCleanly() throws Exception {
+    @Test void jobDeletionDuringMetadataAnalysisKeepsProjectAndAllowsNewJob() throws Exception {
         long projectId = project();
         long deleted = job(projectId, "FAILED");
         BlenderMetadataAnalyzer blenderMetadataAnalyzer = mock(BlenderMetadataAnalyzer.class);
@@ -339,9 +339,9 @@ class JobDeletionIntegrationTest {
         });
         JobService jobService = new JobService(context.getBean(JobRepository.class), context.getBean(TaskRepository.class),
                 blenderMetadataAnalyzer, context.getBean(PlatformTransactionManager.class), context.getBean(ProjectRepository.class), context);
-        assertEquals("PROJECT_NOT_FOUND", assertThrows(BusinessException.class, () -> jobService.createJob(
-                new CreateJobRequest(projectId, "scene.blend", "Scene", 1, 1))).getErrorCode().getCode());
-        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
+        assertNotNull(jobService.createJob(new CreateJobRequest(projectId, "scene.blend", "Scene", 1, 1)));
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
+        assertTrue(Files.exists(archive(projectId)));
     }
 
     @Test void fileFailurePersistsCleanupAcrossRestartAndRetry() throws Exception {
@@ -380,7 +380,7 @@ class JobDeletionIntegrationTest {
         }
     }
 
-    @Test void concurrentLastReferenceDeletesCleanProjectExactlyOnce() throws Exception {
+    @Test void concurrentLastReferencesKeepProjectForReuse() throws Exception {
         long projectId = project();
         Path archive = archive(projectId);
         long first = job(projectId, "CANCELLED");
@@ -393,19 +393,21 @@ class JobDeletionIntegrationTest {
             assertTrue(a.get(10, TimeUnit.SECONDS));
             assertTrue(b.get(10, TimeUnit.SECONDS));
         }
-        assertFalse(Files.exists(archive));
-        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM project", Long.class));
+        assertTrue(Files.exists(archive));
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM project", Long.class));
     }
 
     @Test void cleanupDatabaseFailureKeepsListAndRetryAcceptsAlreadyDeletedFiles() throws Exception {
         long projectId = project();
         long jobId = job(projectId, "CANCELLED");
         Path archive = archive(projectId);
+        write("outputs/legacy-cleanup-" + jobId);
+        jdbc().update("INSERT INTO job_deletion_file(job_id, storage_kind, relative_path) VALUES (?, 'OUTPUT', ?)", jobId, "legacy-cleanup-" + jobId);
         jdbc().execute("CREATE FUNCTION reject_cleanup_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '정리 목록 삭제 실패 검증'; END $$");
         jdbc().execute("CREATE TRIGGER reject_cleanup_delete BEFORE DELETE ON job_deletion_file FOR EACH ROW EXECUTE FUNCTION reject_cleanup_delete()");
         try {
             assertThrows(RuntimeException.class, () -> service().delete(jobId));
-            assertFalse(Files.exists(archive));
+            assertTrue(Files.exists(archive));
             assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
             assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));
         } finally {
