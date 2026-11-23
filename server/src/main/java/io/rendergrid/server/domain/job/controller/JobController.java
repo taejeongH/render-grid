@@ -21,6 +21,12 @@ public class JobController {
         return ResponseEntity.created(URI.create("/api/v1/jobs/" + response.jobId())).body(response);
     }
 
+    /** 전체 생성이 커밋된 뒤 요청 순서의 목록을 반환한다. 별도 묶음 리소스는 생성하지 않는다. */
+    @PostMapping("/batch")
+    public ResponseEntity<BatchCreatedJobsResponse> createJobs(@RequestBody BatchCreateJobRequest request) throws IOException {
+        return ResponseEntity.status(201).body(jobService.createJobs(request));
+    }
+
     @GetMapping
     public PageResponse<JobResponse> getJobs(Pageable pageable) { return jobService.getJobs(pageable); }
 

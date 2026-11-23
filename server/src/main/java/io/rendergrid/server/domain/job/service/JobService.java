@@ -56,25 +56,80 @@ public class JobService {
     public CreatedJobResponse createJob(CreateJobRequest request) throws IOException {
         validateRequest(request);
         return transactionTemplate.execute(transactionStatus -> {
-            projectRepository.findByIdForUpdate(request.projectId())
-                    .orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND)).requireActive();
-            try {
-                var metadata = metadataAnalysisService.getScenes(request.projectId(), request.blendFile());
-                if (metadata.scenes().stream().noneMatch(scene -> scene.name().equals(request.sceneName())))
-                    throw new BusinessException(JOB_SCENE_NOT_FOUND);
-            } catch (IOException failure) { throw new UncheckedIOException(failure); }
-            Instant createdAt = Instant.now();
-            Job job = jobRepository.save(new Job(request.projectId(), request.blendFile(), request.sceneName(),
-                    request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null));
-            List<Task> tasks = new ArrayList<>();
-            for (int frame = request.startFrame(); frame <= request.endFrame(); frame++) {
-                tasks.add(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, createdAt, createdAt));
-            }
-            taskRepository.saveAll(tasks);
-            if (TestPerformanceEvents.enabled()) TestPerformanceEvents.afterCommit("job_committed", "jobId", job.getId());
+            requireActiveProject(request.projectId());
+            requireScenes(request.projectId(), request.blendFile(), List.of(request.sceneName()));
+            CreatedJobResponse created = persistJob(request, Instant.now());
             applicationEventPublisher.publishEvent(new SchedulingRequested());
-            return new CreatedJobResponse(job.getId(), job.getStatus(), tasks.size());
+            return created;
         });
+    }
+
+    /** 모든 입력을 먼저 검증한 뒤 한 Project Lock과 트랜잭션 안에서 전부 저장하거나 전부 취소한다. */
+    public BatchCreatedJobsResponse createJobs(BatchCreateJobRequest request) throws IOException {
+        List<CreateJobRequest> inputs = validateBatch(request);
+        return transactionTemplate.execute(transactionStatus -> {
+            requireActiveProject(request.projectId());
+            // Project Lock을 유지한 채 성공 결과를 한 번 읽어 모든 Scene을 같은 스냅샷으로 검증한다.
+            requireScenes(request.projectId(), request.blendFile(), inputs.stream().map(CreateJobRequest::sceneName).toList());
+            Instant createdAt = Instant.now();
+            List<BatchCreatedJobsResponse.CreatedSceneJob> jobs = new ArrayList<>();
+            long totalTasks = 0;
+            for (CreateJobRequest input : inputs) {
+                CreatedJobResponse created = persistJob(input, createdAt);
+                jobs.add(new BatchCreatedJobsResponse.CreatedSceneJob(input.sceneName(), created.jobId(), created.status(), created.totalTasks()));
+                totalTasks += created.totalTasks();
+            }
+            // 저장 도중 실패하면 이 지점에 도달하지 않으며, 커밋 실패 시에도 소비자는 이벤트를 실행하지 않는다.
+            applicationEventPublisher.publishEvent(new SchedulingRequested());
+            return new BatchCreatedJobsResponse(List.copyOf(jobs), totalTasks);
+        });
+    }
+
+    /** 삭제 표시와 결과 교체가 생성 중 끼어들지 않도록 기존 Project 우선 Lock 순서를 유지한다. */
+    private void requireActiveProject(long projectId) {
+        projectRepository.findByIdForUpdate(projectId)
+                .orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND)).requireActive();
+    }
+
+    /** 저장된 성공 결과만 읽는다. 재분석 대기·실패 중에도 이전 성공 결과를 사용할 수 있다. */
+    private void requireScenes(long projectId, String blendFile, List<String> sceneNames) {
+        try {
+            var metadata = metadataAnalysisService.getScenes(projectId, blendFile);
+            Set<String> available = new HashSet<>(metadata.scenes().stream().map(scene -> scene.name()).toList());
+            if (!available.containsAll(sceneNames)) throw new BusinessException(JOB_SCENE_NOT_FOUND);
+        } catch (IOException failure) { throw new UncheckedIOException(failure); }
+    }
+
+    /** 외부 트랜잭션 안에서 기존 초기 상태의 Job과 프레임별 Task를 만든다. 여기서 별도 커밋하지 않는다. */
+    private CreatedJobResponse persistJob(CreateJobRequest request, Instant createdAt) {
+        Job job = jobRepository.save(new Job(request.projectId(), request.blendFile(), request.sceneName(),
+                request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null));
+        List<Task> tasks = new ArrayList<>();
+        for (int frame = request.startFrame(); frame <= request.endFrame(); frame++) {
+            tasks.add(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, createdAt, createdAt));
+        }
+        taskRepository.saveAll(tasks);
+        if (TestPerformanceEvents.enabled()) TestPerformanceEvents.afterCommit("job_committed", "jobId", job.getId());
+        return new CreatedJobResponse(job.getId(), job.getStatus(), tasks.size());
+    }
+
+    /** Scene 수와 합계 제한은 메타데이터 조회·DB 저장 전에 검사하며 Scene 이름을 자동 정규화하지 않는다. */
+    private List<CreateJobRequest> validateBatch(BatchCreateJobRequest request) {
+        if (request == null || request.scenes() == null) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        if (request.scenes().isEmpty() || request.scenes().size() > 10) throw new BusinessException(JOB_BATCH_SCENE_LIMIT_EXCEEDED);
+        Set<String> names = new HashSet<>();
+        List<CreateJobRequest> inputs = new ArrayList<>();
+        long totalTasks = 0;
+        for (var scene : request.scenes()) {
+            if (scene == null) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+            CreateJobRequest input = new CreateJobRequest(request.projectId(), request.blendFile(), scene.sceneName(), scene.startFrame(), scene.endFrame());
+            validateRequest(input);
+            if (!names.add(scene.sceneName())) throw new BusinessException(JOB_BATCH_DUPLICATE_SCENE);
+            totalTasks += (long) scene.endFrame() - scene.startFrame() + 1;
+            if (totalTasks > 10000) throw new BusinessException(JOB_BATCH_TASK_LIMIT_EXCEEDED);
+            inputs.add(input);
+        }
+        return List.copyOf(inputs);
     }
 
     /**

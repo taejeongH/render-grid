@@ -131,6 +131,40 @@ DB에 접수 후 `202 Accepted`와 아래 상태 객체를 반환한다. 사용�
 
 기존 동기 GET 분석 호출자는 POST 접수 → GET 상태/결과 조회 → POST Job 순서로 전환해야 한다. 기존 입력 소속·경로 검증과 프레임 범위 검증은 유지한다.
 
+### 여러 Scene의 Job 일괄 생성 (#67)
+
+`POST /jobs/batch`는 하나의 Project에서 선택한 `.blend` 하나의 Scene 1~10개를 요청 순서대로 생성한다. 기존 `POST /jobs`의 단일 생성 입력·응답은 유지한다.
+
+```json
+{
+  "projectId": 1,
+  "blendFile": "main.blend",
+  "scenes": [
+    {"sceneName": "Scene A", "startFrame": 1, "endFrame": 120},
+    {"sceneName": "Scene B", "startFrame": 1001, "endFrame": 1020}
+  ]
+}
+```
+
+성공은 `201 Created`이며 응답의 jobs는 입력 순서다. 별도 묶음 리소스를 저장하지 않으므로 Location은 반환하지 않는다.
+
+```json
+{
+  "jobs": [
+    {"sceneName": "Scene A", "jobId": 10, "status": "PENDING", "totalTasks": 120},
+    {"sceneName": "Scene B", "jobId": 11, "status": "PENDING", "totalTasks": 20}
+  ],
+  "totalTasks": 140
+}
+```
+
+- Scene마다 정수 startFrame/endFrame을 입력한다. 기존 번호 범위 -1,048,574~1,048,574와 Job별 최대 10,000프레임은 동일하다. 기본 Scene 범위 밖도 허용한다.
+- 요청 전체 Task 합계는 10,000 이하이며 Scene 이름의 정확한 중복은 거부한다. 빈 요청과 11개 이상은 `422 JOB_BATCH_SCENE_LIMIT_EXCEEDED`, 중복은 `422 JOB_BATCH_DUPLICATE_SCENE`, 합계 초과는 `422 JOB_BATCH_TASK_LIMIT_EXCEEDED`다.
+- 잘못된 JSON 타입·필수값은 기존 `400 INVALID_REQUEST`, 개별 범위 오류는 `422 JOB_FRAME_RANGE_INVALID`, 저장된 결과에 없는 Scene은 `422 JOB_SCENE_NOT_FOUND`다. 하나라도 실패하면 이번 요청의 모든 Job·Task를 롤백한다. DB 장애는 기존 500 고정 오류 응답이며 부분 성공 목록을 반환하지 않는다.
+- Project Lock 아래 저장된 성공 결과를 한 번 조회해 모든 Scene을 같은 스냅샷으로 검증한다. 재분석 중·실패 후에도 이전 성공 결과를 사용할 수 있다. 성공 결과가 없으면 `409 METADATA_NOT_READY`이며 Blender를 재실행하지 않는다.
+- 동일 요청을 다시 전송하면 새로운 Job 목록을 생성한다. 멱등키나 영속 Batch는 없다. 커밋 후 응답 유실이면 이미 생성됐을 수 있으므로 웹은 자동 재전송하지 않고 작업 목록 확인을 안내한다.
+- Project가 먼저 DELETING으로 확정되면 전체 요청을 거부한다. 생성이 먼저 커밋되면 이후 Project 삭제는 새 Job도 포함한다. 기존 생성·삭제의 Lock 계약을 유지한다.
+
 ### Job 관리
 
 | Method | Endpoint | 설명 |
@@ -607,6 +641,9 @@ Job 오류 코드:
 | `JOB_DELETE_NOT_ALLOWED` | 409 | 대기·실행·취소 진행 중인 Job 삭제 요청 |
 | `JOB_NOT_FOUND` | 404 | 해당 ID의 Job이 없음 |
 | `JOB_SCENE_NOT_FOUND` | 422 | 선택한 `.blend` 파일에 Scene 이름이 없음 |
+| `JOB_BATCH_SCENE_LIMIT_EXCEEDED` | 422 | Scene 선택 수가 1~10개 범위를 벗어남 |
+| `JOB_BATCH_DUPLICATE_SCENE` | 422 | 동일 요청의 Scene 이름이 중복됨 |
+| `JOB_BATCH_TASK_LIMIT_EXCEEDED` | 422 | 요청 전체 Task 합계가 10,000을 초과함 |
 | `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |
 
 Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공통 인증 오류 코드는 `401 INTERNAL_API_UNAUTHORIZED`이며 메시지는 “내부 API 인증 정보가 유효하지 않습니다.”이다.

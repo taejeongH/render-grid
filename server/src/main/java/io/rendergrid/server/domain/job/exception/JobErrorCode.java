@@ -4,6 +4,9 @@ import io.rendergrid.server.common.exception.ErrorCode;
 import org.springframework.http.HttpStatus;
 
 public enum JobErrorCode implements ErrorCode {
+    JOB_BATCH_SCENE_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_ENTITY, "한 요청에서 Scene을 1개 이상 10개 이하로 선택해야 합니다."),
+    JOB_BATCH_TASK_LIMIT_EXCEEDED(HttpStatus.UNPROCESSABLE_ENTITY, "한 요청의 전체 Task는 최대 10000개까지 생성할 수 있습니다."),
+    JOB_BATCH_DUPLICATE_SCENE(HttpStatus.UNPROCESSABLE_ENTITY, "한 요청에서 같은 Scene을 중복 선택할 수 없습니다."),
     JOB_EXECUTION_STOP_PENDING(HttpStatus.CONFLICT, "실행 중단이 아직 확인되지 않아 Job을 삭제할 수 없습니다."),
     JOB_DELETE_NOT_ALLOWED(HttpStatus.CONFLICT, "실행이 종료된 Job만 삭제할 수 있습니다."),
     JOB_CANCEL_NOT_ALLOWED(HttpStatus.CONFLICT, "대기 또는 실행 중인 Job만 취소할 수 있습니다."),

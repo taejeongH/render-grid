@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { request, validateFrames } from './api'
-import type { Metadata, MetadataAnalysis, Project } from './api'
+import type { Metadata, MetadataAnalysis, Project, BatchCreatedJobs } from './api'
 import { ArrowRightIcon, BoxIcon, CheckIcon, CircleAlertIcon, FileArchiveIcon, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -49,9 +49,8 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
   const [blendFile, setBlendFile] = useState('')
   const [analysis, setAnalysis] = useState<MetadataAnalysis | null>(null)
   const [metadata, setMetadata] = useState<Metadata | null>(null)
-  const [sceneName, setSceneName] = useState('')
-  const [startFrame, setStartFrame] = useState('')
-  const [endFrame, setEndFrame] = useState('')
+  const [selectedScenes, setSelectedScenes] = useState<{ sceneName: string; startFrame: string; endFrame: string }[]>([])
+  const [createdJobs, setCreatedJobs] = useState<BatchCreatedJobs | null>(null)
   const [phase, setPhase] = useState<'upload' | 'analysis' | 'create' | null>(null)
   const [error, setError] = useState('')
   const errorRef = useRef<HTMLDivElement>(null)
@@ -79,16 +78,18 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
     return () => { disposed = true; controller.abort() }
   }, [existingId])
   const busy = phase !== null
-  const scene = metadata?.scenes.find(item => item.name === sceneName)
-  const frameError = scene ? validateFrames(startFrame, endFrame) : null
+  const rangeErrors = selectedScenes.map(item => validateFrames(item.startFrame, item.endFrame))
+  const totalTasks = rangeErrors.some(Boolean) ? null : selectedScenes.reduce((sum, item) => sum + Number(item.endFrame) - Number(item.startFrame) + 1, 0)
+  const batchError = selectedScenes.length > 10 ? '한 요청에서 Scene은 최대 10개까지 선택할 수 있습니다.'
+    : totalTasks !== null && totalTasks > 10000 ? '한 요청의 전체 Task는 최대 10,000개까지 생성할 수 있습니다.' : null
+  const invalid = selectedScenes.length === 0 || rangeErrors.some(Boolean) || !!batchError
 
   // 파일 선택이 바뀌면 이전 분석의 Scene과 프레임을 새 Job 입력으로 재사용하지 않는다.
   function resetSelection() {
     setAnalysis(null)
     setMetadata(null)
-    setSceneName('')
-    setStartFrame('')
-    setEndFrame('')
+    setSelectedScenes([])
+    setCreatedJobs(null)
   }
 
   // React 상태 반영 전의 연속 클릭도 ref로 차단한다. 화면 종료 후에는 상태를 갱신하지 않는다.
@@ -128,9 +129,15 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
   // 접수 응답과 완료를 분리한다. 실패한 재분석도 이전 성공 결과를 지우지 않는다.
   function applyAnalysis(next: MetadataAnalysis) {
     setAnalysis(next)
-    if (next.result && (!metadata || next.resultVersion !== analysis?.resultVersion)) {
-      setMetadata(next.result)
-      if (next.result.scenes.length === 1) selectScene(next.result.scenes[0].name, next.result)
+    if (next.result) {
+      const result = next.result
+      setMetadata(result)
+      setSelectedScenes(current => {
+        const retained = current.filter(item => result.scenes.some(scene => scene.name === item.sceneName))
+        if (metadata || retained.length > 0 || result.scenes.length !== 1) return retained
+        const scene = result.scenes[0]
+        return [{ sceneName: scene.name, startFrame: String(scene.startFrame), endFrame: String(scene.endFrame) }]
+      })
     }
   }
 
@@ -171,25 +178,33 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
     })
   }
 
-  function selectScene(name: string, selectedMetadata = metadata) {
-    const selectedScene = selectedMetadata?.scenes.find(item => item.name === name)
-    setSceneName(name)
-    setStartFrame(selectedScene ? String(selectedScene.startFrame) : '')
-    setEndFrame(selectedScene ? String(selectedScene.endFrame) : '')
+  function toggleScene(name: string) {
+    const scene = metadata?.scenes.find(item => item.name === name)
+    if (!scene) return
+    setSelectedScenes(current => current.some(item => item.sceneName === name)
+      ? current.filter(item => item.sceneName !== name)
+      : [...current, { sceneName: name, startFrame: String(scene.startFrame), endFrame: String(scene.endFrame) }])
+    setCreatedJobs(null)
     setError('')
   }
 
-  // 화면 검증 후 등록을 요청하며 서버의 저장된 Scene 검증과 Task 생성을 최종 기준으로 삼는다.
+  function updateRange(name: string, field: 'startFrame' | 'endFrame', value: string) {
+    setSelectedScenes(current => current.map(item => item.sceneName === name ? { ...item, [field]: value } : item))
+    setCreatedJobs(null)
+  }
+
+  // 서버는 같은 입력의 재전송도 새 Job으로 만든다. 응답 유실 시 자동 재전송하지 않는다.
   async function create(event: FormEvent) {
     event.preventDefault()
-    if (!project || !blendFile || !scene) return
-    if (frameError) { setError(frameError); return }
+    if (!project || !blendFile || invalid || createdJobs) return
     await run('create', async () => {
-      const createdJob = await request<{ jobId: number }>('/jobs', {
+      const created = await request<BatchCreatedJobs>('/jobs/batch', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ projectId: project.id, blendFile, sceneName, startFrame: Number(startFrame), endFrame: Number(endFrame) }),
+        body: JSON.stringify({ projectId: project.id, blendFile, scenes: selectedScenes.map(item => ({
+          sceneName: item.sceneName, startFrame: Number(item.startFrame), endFrame: Number(item.endFrame),
+        })) }),
       })
-      if (mountedRef.current) onCreated(createdJob.jobId)
+      if (mountedRef.current) setCreatedJobs(created)
     })
   }
 
@@ -253,12 +268,17 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
             {['READY', 'FAILED'].includes(analysis.status) && <Button type="button" variant="outline" disabled={busy} onClick={() => void analyze(true)}>{analysis.status === 'FAILED' ? '분석 다시 시도' : '다시 분석'}</Button>}
           </div>
         </div>}
-        <div className="space-y-2"><Label htmlFor="scene">Scene</Label>
-          <NativeSelect id="scene" className="w-full min-w-0 [&_select]:h-9 [&_select]:truncate" value={sceneName} disabled={!metadata || busy} onChange={event => selectScene(event.target.value)}>
-            <NativeSelectOption value="">Scene을 선택하세요</NativeSelectOption>
-            {metadata?.scenes.map(item => <NativeSelectOption key={item.name} value={item.name}>{item.name}</NativeSelectOption>)}
-          </NativeSelect>
-        </div>
+        <fieldset disabled={!metadata || busy} className="space-y-3">
+          <legend className="mb-3 text-sm font-medium">Scene 선택 (최대 10개)</legend>
+          {metadata?.scenes.map(scene => {
+            const checked = selectedScenes.some(item => item.sceneName === scene.name)
+            return <label key={scene.name} className="flex min-w-0 items-start gap-3 rounded-lg border p-3 text-sm">
+              <input type="checkbox" aria-label={scene.name} className="mt-1 size-4 shrink-0" checked={checked} disabled={!checked && selectedScenes.length >= 10} onChange={() => toggleScene(scene.name)} />
+              <span className="min-w-0 wrap-anywhere">{scene.name}<span className="ml-2 text-muted-foreground">기본 {scene.startFrame} ~ {scene.endFrame}</span></span>
+            </label>
+          })}
+          {metadata && metadata.scenes.length > 0 && <p className="text-xs text-muted-foreground">선택 순서대로 Scene별 Job이 생성됩니다. 현재 {selectedScenes.length}/10개 선택.</p>}
+        </fieldset>
         {metadata?.scenes.length === 0 && <p role="status" className="text-sm text-muted-foreground">선택한 파일에 Scene이 없습니다. 다른 .blend 파일을 선택해 주세요.</p>}
         {!!metadata?.diagnostics.length && <Alert role="note" aria-label="에셋 진단" className="bg-muted/50 p-4">
           <CircleAlertIcon aria-hidden="true" /><AlertTitle>에셋 확인이 필요합니다</AlertTitle>
@@ -275,18 +295,34 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
       </CardHeader>
       <CardContent>
         <form onSubmit={create} noValidate className="space-y-4">
-          <fieldset disabled={!scene || busy} className="grid min-w-0 gap-4 sm:grid-cols-2">
-            <div className="space-y-2"><Label htmlFor="start">시작 프레임</Label><Input className="h-9" id="start" type="number" step="1" value={startFrame} aria-describedby="frame-help frame-validation" aria-invalid={!!frameError} onChange={event => setStartFrame(event.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="end">종료 프레임</Label><Input className="h-9" id="end" type="number" step="1" value={endFrame} aria-describedby="frame-help frame-validation" aria-invalid={!!frameError} onChange={event => setEndFrame(event.target.value)} /></div>
-          </fieldset>
-          <p id="frame-help" className="text-xs leading-5 text-muted-foreground">{scene ? `Scene 기본 범위: ${scene.startFrame} ~ ${scene.endFrame}. ` : ''}양 끝을 포함해 최대 10,000프레임을 요청할 수 있습니다. 기본 범위 밖의 프레임도 허용합니다.</p>
+          {selectedScenes.map((item, index) => {
+            const defaults = metadata?.scenes.find(scene => scene.name === item.sceneName)
+            return <fieldset key={item.sceneName} disabled={busy} className="min-w-0 space-y-3 rounded-lg border p-4">
+              <legend className="px-2 text-sm font-medium wrap-anywhere">{item.sceneName}</legend>
+              <div className="grid min-w-0 gap-4 sm:grid-cols-2">
+                <div className="space-y-2"><Label htmlFor={`start-${index}`}>{item.sceneName} 시작 프레임</Label><Input className="h-9" id={`start-${index}`} type="number" step="1" value={item.startFrame} aria-describedby={`frame-${index}`} aria-invalid={!!rangeErrors[index]} onChange={event => updateRange(item.sceneName, 'startFrame', event.target.value)} /></div>
+                <div className="space-y-2"><Label htmlFor={`end-${index}`}>{item.sceneName} 종료 프레임</Label><Input className="h-9" id={`end-${index}`} type="number" step="1" value={item.endFrame} aria-describedby={`frame-${index}`} aria-invalid={!!rangeErrors[index]} onChange={event => updateRange(item.sceneName, 'endFrame', event.target.value)} /></div>
+              </div>
+              <p className="text-xs text-muted-foreground">Scene 기본 범위: {defaults?.startFrame} ~ {defaults?.endFrame}. 기본 범위 밖의 프레임도 허용합니다.</p>
+              <p id={`frame-${index}`} className={`text-sm ${rangeErrors[index] ? 'text-destructive' : 'text-muted-foreground'}`}>{rangeErrors[index] ?? `${Number(item.endFrame) - Number(item.startFrame) + 1}프레임`}</p>
+            </fieldset>
+          })}
+          <p className="text-xs leading-5 text-muted-foreground">Scene별 최대 10,000프레임이며, 선택한 모든 Scene을 합쳐 최대 10,000 Task입니다. 하나라도 생성에 실패하면 전체가 롤백됩니다.</p>
           <div className="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <p id="frame-validation" className={`text-sm ${frameError ? 'text-destructive' : 'text-muted-foreground'}`}>{frameError ?? (scene ? `총 ${Number(endFrame) - Number(startFrame) + 1}프레임` : 'Scene을 선택하면 기본 프레임 범위가 표시됩니다.')}</p>
-            <Button size="lg" disabled={!scene || busy || !!frameError}>{phase === 'create' ? <Spinner aria-hidden="true" /> : null}{phase === 'create' ? 'Job 생성 중…' : 'Job 생성'}{phase !== 'create' && <ArrowRightIcon aria-hidden="true" />}</Button>
+            <p className={`text-sm ${batchError ? 'text-destructive' : 'text-muted-foreground'}`}>{batchError ?? (selectedScenes.length ? `${selectedScenes.length}개 Scene · 총 ${totalTasks ?? '-'} Task` : 'Scene을 선택하면 기본 프레임 범위가 표시됩니다.')}</p>
+            <Button size="lg" disabled={invalid || busy || !!createdJobs}>{phase === 'create' ? <Spinner aria-hidden="true" /> : null}{phase === 'create' ? 'Job 생성 중…' : 'Job 생성'}{phase !== 'create' && <ArrowRightIcon aria-hidden="true" />}</Button>
           </div>
+          <p className="text-xs leading-5 text-muted-foreground">응답을 받지 못했어도 이미 전체 Job이 생성됐을 수 있습니다. 작업 목록을 확인한 뒤 다시 요청하세요. 같은 입력으로 다시 요청하면 새로운 Job 묶음이 생성됩니다.</p>
         </form>
       </CardContent>
     </Card>
+    {createdJobs && <Card role="region" aria-label="생성 결과">
+      <CardHeader><CardTitle>Job {createdJobs.jobs.length}개 생성 완료</CardTitle><CardDescription>총 {createdJobs.totalTasks} Task가 등록됐습니다.</CardDescription></CardHeader>
+      <CardContent className="space-y-4">
+        <ol className="space-y-3">{createdJobs.jobs.map(job => <li key={job.jobId} className="flex flex-wrap items-center justify-between gap-3"><span className="min-w-0 wrap-anywhere">{job.sceneName} — {job.status}, {job.totalTasks} Task</span><Button type="button" variant="outline" onClick={() => onCreated(job.jobId)}>Job #{job.jobId} 보기</Button></li>)}</ol>
+        <Button type="button" variant="ghost" onClick={() => setCreatedJobs(null)}>같은 선택으로 다시 생성 준비</Button>
+      </CardContent>
+    </Card>}
     <div aria-live="polite" role="status" className="text-sm text-muted-foreground">{phase === 'upload' ? '프로젝트 ZIP을 업로드하고 있습니다.' : phase === 'analysis' ? 'Blender 파일을 분석하고 있습니다.' : phase === 'create' ? '저장된 Scene 정보로 Job을 생성하고 있습니다.' : ''}</div>
   </div>
 }

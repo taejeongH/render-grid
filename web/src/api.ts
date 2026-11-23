@@ -29,6 +29,18 @@ export interface MetadataAnalysis {
   resultVersion: string | null
 }
 
+export interface CreatedSceneJob {
+  sceneName: string
+  jobId: number
+  status: string
+  totalTasks: number
+}
+
+export interface BatchCreatedJobs {
+  jobs: CreatedSceneJob[]
+  totalTasks: number
+}
+
 export interface JobInput {
   projectId: number
   blendFile: string
