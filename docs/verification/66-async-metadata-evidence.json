@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-23",
+  "issue": 66,
+  "base": "6a3a9e1",
+  "serverJarSha256": "383619657f9e858f26aaa652ba4bc1f3d763b09b80b0626982544ffa7b52f703",
+  "tests": {
+    "blender": {
+      "passed": 8
+    },
+    "web": {
+      "passed": 39
+    },
+    "server": {
+      "total": 259,
+      "passed": 256,
+      "skipped": 3
+    },
+    "playwright": {
+      "passed": 8,
+      "note": "기존 6개와 선택자 수정 후 새 2개 통과"
+    },
+    "postgresql": {
+      "passed": 158
+    },
+    "pythonMetadataClient": {
+      "passed": 6
+    }
+  },
+  "actualSystem": {
+    "schema": "rg66_43f49ff8d4fb",
+    "scope": "actual-http-postgresql-blender-jvm-crash",
+    "passed": [
+      "selected_file_durable_result_and_jobs_without_reanalysis",
+      "restart_persists_results_and_failed_refresh_preserves_success",
+      "jvm_kill_orphan_blender_termination_and_retry",
+      "delete_during_actual_blender_analysis"
+    ],
+    "serverJarSha256": "383619657f9e858f26aaa652ba4bc1f3d763b09b80b0626982544ffa7b52f703"
+  },
+  "rawEvidence": "data/issue66/actual-http-c/",
+  "defaultAssignmentMode": "PULL",
+  "defaultMemoryIsolation": "NONE",
+  "pendingLimit": null,
+  "analysisConcurrency": 1
+}

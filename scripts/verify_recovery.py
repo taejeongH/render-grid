@@ -1,5 +1,6 @@
 """#55 전용 Compose에서 실제 Worker·Blender 장애와 결과 보존을 검증한다."""
 
+from metadata_client import ensure_metadata
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -137,7 +138,7 @@ class Verification:
     def job(self, file="png", end=1):
         project_id = self.summary["projectId"]
         query = urllib.parse.urlencode({"blendFile": file + ".blend"})
-        metadata = http(BASE, f"/api/v1/projects/{project_id}/scenes?{query}")
+        metadata = ensure_metadata(BASE, project_id, file + ".blend")
         assert any(scene["name"] == "선택 Scene" for scene in metadata["scenes"])
         result = http(BASE, "/api/v1/jobs", {"projectId": project_id, "blendFile": file + ".blend",
             "sceneName": "선택 Scene", "startFrame": 1, "endFrame": end}, expected=201)

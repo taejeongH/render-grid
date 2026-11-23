@@ -59,7 +59,7 @@ Web Dashboard는 `/`의 Job 생성과 기존 Project 선택, `/projects`의 Proj
 
 ## 3. 작업 처리 흐름
 
-1. 사용자가 프로젝트 ZIP을 업로드하면 Metadata Analysis가 `.blend` 파일과 Scene 정보를 분석하고, 사용자는 분석 정보를 바탕으로 Job을 생성한다.
+1. 사용자가 프로젝트 ZIP을 업로드한 뒤 선택한 `.blend`의 분석을 접수한다. 서버가 백그라운드에서 분석하고 DB에 저장하면 사용자는 Scene을 선택해 Job을 생성한다.
 2. 서버는 Job을 프레임 단위 Task로 분할해 DB에 저장한다.
 3. Worker가 서버 API를 통해 HTTP Pull 방식으로 Scheduler에 작업을 요청한다.
 4. Scheduler가 실행 가능한 Task를 선택하고 작업 소유권을 부여한다.
@@ -180,11 +180,11 @@ io.rendergrid.server
 - `common.config`는 저장 디렉터리·업로드 설정과 저장소 초기화를 담당한다. `common.exception`에는 `BusinessException`, 오류 코드 공통 계약인 `ErrorCode`, 요청 형식·서버 장애용 `CommonErrorCode`, 공통 오류 응답과 `GlobalExceptionHandler`를 둔다.
 - 각 도메인의 엔티티와 상태 열거형은 `entity`, Spring Data 저장소는 `repository`에 둔다. 구현된 계층만 생성하며 Job·Task·Worker·결과물의 후속 기능을 위한 빈 계층은 추가하지 않는다.
 - 프로젝트의 파일 보관·검증은 `project.service`, 오류 코드 열거형 `ProjectErrorCode`는 `project.exception`에 둔다. TaskAttempt는 `task`, RenderOutput은 `output`에서 관리한다.
-- Scene 조회 API와 Blender 분석 실행은 `metadata.controller`와 `metadata.service`에 둔다. 컨트롤러는 Metadata 분석기에 프로젝트 ID와 선택한 `.blend` 경로를 전달한다. 분석기가 `ProjectService`를 호출해 파일의 저장소 내부 경로를 확인한 뒤 분석을 실행한다. Render Worker에는 분석 책임을 추가하지 않는다.
+- Scene 조회 API와 Blender 분석 실행은 `metadata.controller`와 `metadata.service`에 둔다. `MetadataAnalysisService`가 Project와 선택 파일을 검증하고 접수·상태·결과를 DB에 저장한다. `MetadataAnalysisWorker`는 실행 슬롯만큼 DB 대기 요청을 읽어 실행한다. `BlenderMetadataAnalyzer`는 검증된 프로젝트 루트와 `.blend` 경로 및 사용 세션만 입력받으며 Project를 조회하지 않는다. Render Worker에는 분석 책임을 추가하지 않는다.
 - Metadata 분석은 요청별로 `analysis-directory` 아래 임시 디렉터리를 만들고 `metadata.script-location`에 설정된 Python 스크립트를 복사해 별도 Blender 백그라운드 프로세스로 실행한다. 기본값은 서버에 포함된 스크립트이며 외부 파일을 지정할 수도 있다. 초기 설정을 사용하고 `.blend` 내 스크립트 자동 실행은 비활성화한다. JSON 결과 파일과 프로세스 로그를 분리하며, 완료·실패·시간 초과·대기 중단 시 프로세스 종료와 임시 파일 정리를 수행한다. 정리 실패는 원인 예외의 suppressed 정보로 보존한다. 프로세스 강제 종료로 남은 임시 파일의 자동 정리는 지원하지 않는다.
 - 도메인별 테스트는 해당 `domain` 패키지, 설정 테스트는 `common.config`, 여러 도메인과 DB를 함께 검증하는 테스트는 `integration`에 둔다.
 
-- Job API는 `job.controller`와 `job.service`에서 생성·조회한다. 생성 전 Metadata 분석은 DB 트랜잭션 밖에서 수행하며 Job과 프레임별 Task 저장만 하나의 트랜잭션으로 묶는다. 목록은 Spring Data `Pageable`·`Page`를 사용하고 `common.dto.PageResponse`로 응답한다. `common.config.PaginationConfiguration`은 잘못된 페이지 입력을 거부한다.
+- Job API는 `job.controller`와 `job.service`에서 생성·조회한다. Project Lock 안에서 저장된 마지막 성공 Metadata 결과로 Scene을 검증하고 Job과 프레임별 Task를 함께 저장한다. Job 생성은 Blender를 실행하지 않는다. 목록은 Spring Data `Pageable`·`Page`를 사용하고 `common.dto.PageResponse`로 응답한다. `common.config.PaginationConfiguration`은 잘못된 페이지 입력을 거부한다.
 - Job별 Task 목록 조회는 `task.controller.TaskController`와 `task.service.TaskService`가 담당한다. URL은 `/api/v1/jobs/{jobId}/tasks`이며 TaskService에서 Job 존재 확인과 Task 페이지 조회를 수행한다.
 - Job 상태 집계는 `job.entity.TaskCounts`와 `Job.aggregateStatus`가 담당한다. `JobService.aggregateJobStatus`는 기존 트랜잭션 참여를 필수로 하며 Job을 비관적 쓰기 잠금으로 조회한 뒤 Task 변경을 flush하고 상태를 집계한다. Task 할당·완료·실패·취소·재실행 기능은 **Task 변경 전에 해당 Job을 먼저 잠그고**, 변경과 집계를 같은 트랜잭션에서 수행해야 한다.
 - Job 목록·상세와 Task 목록은 읽기 전용 `REPEATABLE_READ` 트랜잭션을 사용한다. Job 목록은 해당 페이지의 Job ID들을 한 번의 그룹 집계 쿼리로 처리해 상태별 개수를 가져온다. 조회 요청은 상태 전이를 수행하지 않는다.
@@ -303,4 +303,15 @@ ProjectDeletionService는 삭제 접수·취소와 DB 정리를 담당한다. Jo
 
 ProjectDeletionWorker는 기본 1초 간격으로 DB 요청을 확인하되 전용 단일 실행기에서 처리해 다른 주기 작업의 스레드를 점유하지 않는다. 오래된 Job 정리 목록도 재시도하며 64개씩 순회해 앞선 실패가 뒷목록을 영구적으로 막지 않는다. 새로운 삭제 요청이나 TTL은 생성하지 않는다.
 
-ProjectAnalysisUseService는 분석이 원본 파일을 사용하는 동안의 보호 기록만 관리한다. Project Lock 아래 기록을 등록하고, 기동 의도와 PID·시작 시각을 보존해 삭제와 분석 기동의 경합을 처리한다. 현재 요청의 취소와 종료 후 기록 해제를 지원한다. 재시작 전 프로세스는 소유권을 확인할 수 있을 때만 중단하며 확인할 수 없는 실행은 삭제를 보류한다. MetadataAnalyzer의 동기 분석과 Project 조회 책임은 유지한다. 이는 #66의 비동기 분석 실행기나 결과 저장 구현이 아니다.
+ProjectAnalysisUseService는 분석이 원본 파일을 사용하는 동안의 보호 기록만 관리한다. Project Lock 아래 기록을 등록하고, 기동 의도와 PID·시작 시각을 보존해 삭제와 분석 기동의 경합을 처리한다. 현재 요청의 취소와 종료 후 기록 해제를 지원한다. 재시작 전 프로세스는 소유권을 확인할 수 있을 때만 중단하며 확인할 수 없는 실행은 삭제를 보류한다. 분석 접수와 결과는 #66의 MetadataAnalysisService가 별도로 관리한다. 실행 기록과 분석 행은 use_id로 연결한다. 분석 실행기는 종료 확인된 이전 실행만 복구하고, 출처가 불명확한 기록은 파일 사용 해제나 재실행을 허용하지 않는다.
+
+
+## 11. 선택 파일의 비동기 분석 (#66)
+
+대기 요청은 DB에 저장하며 메모리 큐나 HTTP 대기에 의존하지 않는다. 단일 서버의 전용 실행 풀이 동시 분석 수(기본 1)만큼만 제출한다. 기본 1초 DB 검사로 미실행 접수와 재시도를 재발견한다. 대기 개수 상한은 없다. 실행 중인 기록은 64개 단위 순환 검사하므로 복구 불명확한 앞 기록이 뒤의 검사 기회를 막지 않는다. 실제 분석은 트랜잭션 밖에서 수행한다.
+
+Project → 분석 행의 Lock 순서를 사용한다. 원본 사용 기록은 프로세스 실행 전에 커밋하고, 분석 행에 실행 세대를 연결한 뒤 Blender를 기동한다. 두 기록의 연결 전 JVM이 종료돼도 PREPARING 사용 기록을 회수할 수 있다. 결과 갱신은 use_id가 같은 세대만 허용하며 Project 삭제 중에는 결과 저장을 거부한다. 실행 수 제한은 단일 서버 내부 계약으로 다중 서버 실행기나 MQ를 도입하지 않는다.
+
+재분석은 마지막 성공 결과를 유지하고 새 성공 결과만 원자적으로 교체한다. Blender 버전과 사용한 분석 스크립트 SHA-256을 함께 저장한다. 버전 변경으로 자동 폐기하거나 전체 재분석하지 않는다. 상태 전이와 오류·복구 정책은 [상태 모델](state-model.md#선택-blend-비동기-분석-66), 공개 계약은 [API 명세](api-spec.md#선택-파일-분석-접수와-조회-66)를 따른다.
+
+종료 미확인 ANALYZING과 분석 행에 아직 연결되지 않은 원본 사용 기록도 실행 슬롯으로 계산한다. 로컬 제출 목록과 DB 실행은 합집합으로 계산해 중복 점유를 피한다. 따라서 기본 슬롯 1개가 종료 미확인 실행에 남아 있으면 다른 파일의 대기도 실행되지 않을 수 있다. 확인되지 않은 종료를 가정해 동시 실행 제한을 초과하지 않는다.

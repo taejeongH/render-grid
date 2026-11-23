@@ -5,13 +5,15 @@ import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.project.dto.ProjectBlendFile;
-import io.rendergrid.server.domain.project.service.ProjectService;
 import io.rendergrid.server.domain.project.service.ProjectAnalysisUseService;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Comparator;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
 import org.springframework.core.io.ResourceLoader;
@@ -23,18 +25,14 @@ import static io.rendergrid.server.domain.metadata.exception.MetadataErrorCode.*
 public class BlenderMetadataAnalyzer {
     private final RenderGridProperties renderGridProperties;
     private final MetadataProperties metadataProperties;
-    private final ProjectService projectService;
     private final ResourceLoader resourceLoader;
-    private final ProjectAnalysisUseService projectAnalysisUseService;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     public BlenderMetadataAnalyzer(RenderGridProperties renderGridProperties, MetadataProperties metadataProperties,
-                                   ProjectService projectService, ResourceLoader resourceLoader, ProjectAnalysisUseService projectAnalysisUseService) {
+                                   ResourceLoader resourceLoader) {
         this.renderGridProperties = renderGridProperties;
         this.metadataProperties = metadataProperties;
-        this.projectService = projectService;
         this.resourceLoader = resourceLoader;
-        this.projectAnalysisUseService = projectAnalysisUseService;
     }
 
     /**
@@ -42,14 +40,7 @@ public class BlenderMetadataAnalyzer {
      * 요청별 임시 공간으로 분석 결과를 분리하며 시간 초과·인터럽트에도 부모 프로세스를 종료한 뒤 정리한다.
      * 진단은 Job 생성 전 안내 정보이며 Worker가 실제 렌더 입력을 다시 검사한다.
      */
-    public SceneMetadataResponse analyze(long projectId, String blendFile) throws IOException {
-        try (var use = projectAnalysisUseService.open(projectId)) {
-            return analyze(projectId, blendFile, use);
-        }
-    }
-
-    private SceneMetadataResponse analyze(long projectId, String blendFile, ProjectAnalysisUseService.Session use) throws IOException {
-        ProjectBlendFile input = projectService.getProjectBlendFile(projectId, blendFile);
+    public SceneMetadataResponse analyze(ProjectBlendFile input, ProjectAnalysisUseService.Session use) throws IOException {
         Path root = renderGridProperties.analysisDirectory().toAbsolutePath().normalize();
         Files.createDirectories(root);
         // 요청마다 독립 공간을 만들어 동시 조회와 재요청의 결과가 섞이지 않게 한다.
@@ -64,6 +55,8 @@ public class BlenderMetadataAnalyzer {
             Path executablePath = Path.of(executable);
             if (executablePath.isAbsolute() || executablePath.getNameCount() > 1) {
                 executable = executablePath.toAbsolutePath().normalize().toString();
+                if (Files.notExists(Path.of(executable))) throw new NoSuchFileException(executable);
+                if (!Files.isExecutable(Path.of(executable))) throw new AccessDeniedException(executable);
             }
             Process process = use.launch(new ProcessBuilder(executable, "--background", "--factory-startup",
                     "--disable-autoexec", "--python-exit-code", "1", "--python", script.toString(), "--",
@@ -90,7 +83,7 @@ public class BlenderMetadataAnalyzer {
                         jsonMapper.convertValue(tree.get("scenes"), jsonMapper.getTypeFactory().constructCollectionType(
                                 java.util.List.class, SceneMetadataResponse.Scene.class)),
                         jsonMapper.convertValue(tree.get("diagnostics"), jsonMapper.getTypeFactory().constructCollectionType(
-                                java.util.List.class, SceneMetadataResponse.AssetDiagnostic.class)));
+                                java.util.List.class, SceneMetadataResponse.AssetDiagnostic.class)), tree.path("blenderVersion").asText(), scriptVersion(script));
             } catch (InterruptedException failure) {
                 Thread.currentThread().interrupt();
                 if (use.isCancelled()) throw new BusinessException(ProjectErrorCode.PROJECT_DELETING, failure);
@@ -99,6 +92,12 @@ public class BlenderMetadataAnalyzer {
                 if (process.isAlive()) stop(process);
             }
         }
+    }
+
+    /** 실제 사용한 스크립트 내용의 버전을 저장해 재분석 결과의 출처를 구분한다. */
+    private static String scriptVersion(Path script) throws IOException {
+        try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(script))); }
+        catch (NoSuchAlgorithmException failure) { throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", failure); }
     }
 
     /**

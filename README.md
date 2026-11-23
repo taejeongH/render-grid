@@ -28,7 +28,7 @@ S3에서는 Long Polling의 HTTP 요청이 줄었지만, S4/S5에서는 프레�
 
 Job을 삭제해도 원본 Project는 남는다. 상단 **프로젝트** 화면에서 기존 파일로 새 Job을 만들거나 Project 자체를 삭제할 수 있다. Project 삭제는 관련 Job과 결과도 함께 삭제하며 진행 중인 분석과 렌더링을 중단한다. 확인 화면에서 영향을 안내하고, 완료 전에는 **삭제 중**으로 표시한다. 파일 정리가 실패하면 서버가 저장된 목록을 재시도한다. [삭제 상태와 보호 규칙](docs/state-model.md#project-보관과-삭제-65)을 참고한다.
 
-분석은 아직 동기 방식이다. 비동기 분석과 결과 저장은 #66에서 별도로 결정한다. 삭제 DB 재검사 간격은 rendergrid.projects.deletion-delay(기본 1s)이며 최적값을 측정했다는 의미가 아니다. 이 주기와 별도로 파일 IO는 전용 실행기에서 처리한다. 테스트는 rendergrid.projects.deletion-enabled=false로 시점을 제어할 수 있다.
+선택한 파일의 분석은 #66의 비동기 접수와 DB 결과 재사용을 사용한다. 삭제 DB 재검사 간격은 rendergrid.projects.deletion-delay(기본 1s)이며 최적값을 측정했다는 의미가 아니다. 이 주기와 별도로 파일 IO는 전용 실행기에서 처리한다. 테스트는 rendergrid.projects.deletion-enabled=false로 시점을 제어할 수 있다.
 
 ## Docker로 개발 환경 전체 실행
 
@@ -235,12 +235,15 @@ Project, Job, Task, TaskAttempt, Worker, RenderOutput의 JPA 엔티티와 Spring
 | Server | `OUTPUTS_DIRECTORY` | `./data/outputs` |
 | Server | `ANALYSIS_DIRECTORY` | `./data/analysis` |
 | Server | `METADATA_ANALYSIS_TIMEOUT` | `60s`, Blender 분석 제한 시간. 초기값이며 실제 데이터로 재검토할 [후속 이슈 #24](https://github.com/taejeongH/render-grid/issues/24)에서 추적 |
+| Server | `METADATA_ANALYSIS_CONCURRENCY` | `1`, 동시 분석 수. 대기는 DB에 보관하며 건수 상한 없음. 초기값은 #24에서 재검토 |
 | Server | `METADATA_ANALYSIS_SCRIPT_LOCATION` | `classpath:/metadata/analyze.py`, 분석 스크립트 경로와 파일명. 외부 파일은 `file:./scripts/custom-analysis.py` 또는 `file:` URI로 지정 |
 | Worker | `WORKER_NAME` | 필수. 프로세스별 이름 |
 | Worker | `WORKER_WORK_DIRECTORY` | 필수. 프로세스별 별도 디렉터리 |
 | Worker | `SERVER_URL` | `http://localhost:8080` |
 | Server / Worker | `BLENDER_EXECUTABLE` | `blender` (PATH 또는 외부 지정 경로) |
 | Web 개발 서버 | `API_PROXY_TARGET` | `http://localhost:8080` |
+
+분석은 사용자가 선택한 `.blend`만 백그라운드에서 수행하고 상태와 결과를 DB에 저장한다. 화면에서 접수·대기·실행·실패를 확인할 수 있으며, 이후 Job 생성은 저장된 성공 결과를 재사용한다. 재분석 실패에도 이전 성공 결과를 보존한다. [접수·재시도·서버 재시작 계약](docs/state-model.md#선택-blend-비동기-분석-66)을 참고한다.
 
 Metadata 분석 스크립트는 `rendergrid.metadata.script-location`에 경로와 파일명을 포함해 지정한다. 외부 스크립트도 기본 스크립트와 같은 명령행 인자와 결과 JSON 규약을 따라야 한다. 서버는 원본 스크립트를 변경하지 않고 요청별 임시 공간으로 복사해 실행한다.
 

@@ -3,6 +3,7 @@
 권한이 필요한 private cgroup TEST 컨테이너만 사용한다. 운영 Compose는 변경하지 않는다.
 전용 PostgreSQL은 호출자가 준비한다. 컨테이너는 검사 후 정지하며 원본 증거는 보존한다.
 """
+from metadata_client import ensure_metadata
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -122,6 +123,7 @@ class Verification:
             return False
 
     def job(self, project, blend):
+        ensure_metadata(self.base, project, blend)
         return self.api('/jobs', {'projectId': project, 'blendFile': blend, 'sceneName': '검증 Scene',
                                  'startFrame': 1, 'endFrame': 1}, expected=201)['jobId']
 

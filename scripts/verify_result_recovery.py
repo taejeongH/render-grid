@@ -1,5 +1,6 @@
 """전용 PostgreSQL과 실제 Java/Blender 프로세스로 #93의 작은 정확성 검증을 수행한다."""
 
+from metadata_client import ensure_metadata
 import argparse
 from datetime import datetime, timezone
 import hashlib
@@ -283,6 +284,7 @@ class Verification:
         self.project_id = project['id']
 
     def job(self, name, blend='fast.blend', end=1):
+        ensure_metadata(self.base, self.project_id, blend)
         self.guard()
         result = self.api('/jobs', {'projectId': self.project_id, 'blendFile': blend, 'sceneName': '검증 Scene',
                                     'startFrame': 1, 'endFrame': end}, expected=201)

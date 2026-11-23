@@ -51,7 +51,7 @@ import org.springframework.mock.web.MockMultipartFile;
 import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.job.dto.CreateJobRequest;
 import io.rendergrid.server.domain.job.dto.JobResponse;
-import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.service.MetadataAnalysisService;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
 import io.rendergrid.server.domain.task.dto.TaskResponse;
 import io.rendergrid.server.domain.task.service.TaskService;
@@ -231,8 +231,8 @@ class PersistenceIntegrationTest {
     }
 
     private static JobService jobCreationService(TaskRepository taskRepository) throws Exception {
-        var analyzer = mock(BlenderMetadataAnalyzer.class);
-        when(analyzer.analyze(anyLong(), eq("scene.blend")))
+        var analyzer = mock(MetadataAnalysisService.class);
+        when(analyzer.getScenes(anyLong(), eq("scene.blend")))
                 .thenReturn(new SceneMetadataResponse(List.of(
                         new SceneMetadataResponse.Scene("Scene", 1, 120)), List.of()));
         return new JobService(repository(JobRepository.class), taskRepository,

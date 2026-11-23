@@ -73,6 +73,7 @@ public class ProjectDeletionService {
             if (project == null || !project.isDeleting() || projectAnalysisUseService.count(projectId) > 0) return false;
             if (project.isDeletionPrepared()) return true;
             if (!jobDeletionService.prepareProjectDeletion(projectId)) return false;
+            projectDeletionRepository.deleteMetadata(projectId);
             Path archive = Path.of(project.getArchivePath());
             if (archive.getParent() == null) throw new IllegalStateException("프로젝트 보관 경로가 올바르지 않습니다.");
             projectDeletionRepository.remember(projectId, archive.getParent().toString().replace('\\', '/'));

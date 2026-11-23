@@ -10,7 +10,7 @@ import io.rendergrid.server.domain.job.entity.JobStatus;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
-import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.service.MetadataAnalysisService;
 import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.job.dto.CreateJobRequest;
@@ -531,8 +531,8 @@ class CentralSchedulingIntegrationTest {
             central.getBean(WorkerService.class).heartbeat(worker, new HeartbeatRequest(1, null, null, List.of()));
             var waiting = central.getBean(TaskReceiveService.class).receive(worker, UUID.randomUUID());
             awaitSchedulerIdle(central);
-            var analyzer = mock(BlenderMetadataAnalyzer.class);
-            when(analyzer.analyze(anyLong(), eq("scene.blend"))).thenReturn(new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of()));
+            var analyzer = mock(MetadataAnalysisService.class);
+            when(analyzer.getScenes(anyLong(), eq("scene.blend"))).thenReturn(new SceneMetadataResponse(List.of(new SceneMetadataResponse.Scene("Scene", 1, 1)), List.of()));
             JobService creation = new JobService(bean(JobRepository.class), bean(TaskRepository.class), analyzer,
                     bean(PlatformTransactionManager.class), bean(ProjectRepository.class), central);
             Project project = bean(ProjectRepository.class).saveAndFlush(new Project("auto", "auto.zip", Instant.now()));

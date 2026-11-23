@@ -22,7 +22,7 @@ dependencies {
 }
 
 // 파일 정리의 시점은 통합 테스트가 직접 제어한다. 실제 서버에서는 기본 활성화다.
-tasks.withType<Test>().configureEach { systemProperty("rendergrid.projects.deletion-enabled", "false") }
+tasks.withType<Test>().configureEach { systemProperty("rendergrid.projects.deletion-enabled", "false"); systemProperty("rendergrid.metadata.queue.enabled", "false") }
 
 tasks.test { useJUnitPlatform { excludeTags("postgres", "blender") } }
 

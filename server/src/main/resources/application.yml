@@ -39,6 +39,8 @@ rendergrid:
   metadata:
     timeout: ${METADATA_ANALYSIS_TIMEOUT:60s}
     script-location: ${METADATA_ANALYSIS_SCRIPT_LOCATION:classpath:/metadata/analyze.py}
+    queue:
+      concurrency: ${METADATA_ANALYSIS_CONCURRENCY:1}
   upload:
     max-archive-size: ${PROJECT_MAX_ARCHIVE_SIZE:5GB}
     max-expanded-size: ${PROJECT_MAX_EXPANDED_SIZE:25GB}

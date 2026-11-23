@@ -1,5 +1,6 @@
 """격리 Compose의 실제 Worker 종단 흐름과 명시적인 HTTP 프로토콜 실험을 기록한다."""
 
+from metadata_client import ensure_metadata
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import hashlib
@@ -64,6 +65,7 @@ class Verification:
         raise AssertionError(f'예상 상태 대기 시간 초과: {path}: {value}')
 
     def job(self, project, blend, end=2):
+        ensure_metadata(self.base, project, blend + ".blend")
         return self.api('/jobs', {'projectId': project, 'blendFile': blend + '.blend', 'sceneName': '선택 Scene', 'startFrame': 1, 'endFrame': end}, expected=201)['jobId']
 
     def tasks(self, job):
@@ -109,7 +111,7 @@ class Verification:
         summary = {'projectId': project, 'realWorkerJobs': {}, 'sha256': {}}
         self.save('mvp-summary.json', summary)
         for name in ('png', 'exr', 'multilayer'):
-            metadata = self.api(f'/projects/{project}/scenes?' + urllib.parse.urlencode({'blendFile': name + '.blend'}))
+            metadata = ensure_metadata(self.base, project, name + ".blend")
             assert {s['name'] for s in metadata['scenes']} == {'선택 Scene', '다른 Scene'}
             assert metadata['diagnostics'] == [], metadata
             self.save(name + '-metadata.json', metadata)
@@ -130,7 +132,7 @@ class Verification:
         self.save('cache-evidence.json', before)
         for name, reason, count in [('missing', 'ASSET_MISSING', 1), ('failure', 'RENDER_ERROR', 4)]:
             if name == 'missing':
-                metadata = self.api(f'/projects/{project}/scenes?blendFile=missing.blend')
+                metadata = ensure_metadata(self.base, project, "missing.blend")
                 assert any(d['code'] == 'ASSET_MISSING' for d in metadata['diagnostics'])
                 self.save('missing-metadata.json', metadata)
             job = self.job(project, name, 1)

@@ -9,7 +9,7 @@ import io.rendergrid.server.domain.job.entity.*;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.metadata.dto.SceneMetadataResponse;
-import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.service.MetadataAnalysisService;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import io.rendergrid.server.domain.project.entity.Project;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class JobApiTest {
     JobRepository jobRepository;
     TaskRepository taskRepository;
-    BlenderMetadataAnalyzer blenderMetadataAnalyzer;
+    MetadataAnalysisService metadataAnalysisService;
     PlatformTransactionManager transactionManager;
     JobService jobService;
     MockMvc mvc;
@@ -45,10 +45,10 @@ class JobApiTest {
     void setup() throws Exception {
         jobRepository = mock(JobRepository.class);
         taskRepository = mock(TaskRepository.class);
-        blenderMetadataAnalyzer = mock(BlenderMetadataAnalyzer.class);
+        metadataAnalysisService = mock(MetadataAnalysisService.class);
         transactionManager = mock(PlatformTransactionManager.class);
         when(transactionManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
-        when(blenderMetadataAnalyzer.analyze(1L, "main.blend")).thenReturn(new SceneMetadataResponse(
+        when(metadataAnalysisService.getScenes(1L, "main.blend")).thenReturn(new SceneMetadataResponse(
                 List.of(new SceneMetadataResponse.Scene("Scene", 1, 120)),
                 List.of(new SceneMetadataResponse.AssetDiagnostic("ASSET_MISSING", "//missing.png", "에셋이 없습니다."))));
         when(jobRepository.save(any())).thenAnswer(invocation -> {
@@ -60,7 +60,7 @@ class JobApiTest {
         });
         ProjectRepository projectRepository = mock(ProjectRepository.class);
         when(projectRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(new Project("fixture", "fixture/archive.zip", Instant.now())));
-        jobService = new JobService(jobRepository, taskRepository, blenderMetadataAnalyzer, transactionManager, projectRepository, mock(ApplicationEventPublisher.class));
+        jobService = new JobService(jobRepository, taskRepository, metadataAnalysisService, transactionManager, projectRepository, mock(ApplicationEventPublisher.class));
         mvc = MockMvcBuilders.standaloneSetup(new JobController(jobService))
                 .setCustomArgumentResolvers(new StrictPageableResolver())
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
@@ -98,7 +98,7 @@ class JobApiTest {
                     new CreateJobRequest(1L, "main.blend", "Scene", frames[0], frames[1])));
             assertEquals("JOB_FRAME_RANGE_INVALID", failure.getErrorCode().getCode());
         }
-        verifyNoInteractions(blenderMetadataAnalyzer, jobRepository, taskRepository, transactionManager);
+        verifyNoInteractions(metadataAnalysisService, jobRepository, taskRepository, transactionManager);
     }
 
     @Test
@@ -113,13 +113,13 @@ class JobApiTest {
     void rejectsUnknownSceneProjectAndFileWithoutWriting() throws Exception {
         mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON).content(REQUEST.replace("\"Scene\"", "\"Missing\"")))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("JOB_SCENE_NOT_FOUND"));
-        when(blenderMetadataAnalyzer.analyze(1L, "main.blend")).thenThrow(new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND));
+        when(metadataAnalysisService.getScenes(1L, "main.blend")).thenThrow(new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND));
         mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PROJECT_NOT_FOUND"));
-        doThrow(new BusinessException(ProjectErrorCode.PROJECT_BLEND_SELECTION_INVALID)).when(blenderMetadataAnalyzer).analyze(1L, "main.blend");
+        doThrow(new BusinessException(ProjectErrorCode.PROJECT_BLEND_SELECTION_INVALID)).when(metadataAnalysisService).getScenes(1L, "main.blend");
         mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON).content(REQUEST))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("PROJECT_BLEND_SELECTION_INVALID"));
-        verifyNoInteractions(jobRepository, taskRepository, transactionManager);
+        verifyNoInteractions(jobRepository, taskRepository);
     }
 
     @Test

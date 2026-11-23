@@ -1,5 +1,6 @@
 """전용 Compose 환경의 실제 렌더링 API와 Vite 프록시를 검증한다."""
 
+from metadata_client import ensure_metadata
 import argparse
 import hashlib
 import io
@@ -48,6 +49,7 @@ def upload(base, fixture_directory, result_directory):
 
 
 def create_job(base, project_id, blend_file, scene_name, end_frame):
+    ensure_metadata(base, project_id, blend_file)
     return json_request(base, "/api/v1/jobs", {"projectId": project_id, "blendFile": blend_file,
                         "sceneName": scene_name, "startFrame": 1, "endFrame": end_frame})
 
@@ -85,7 +87,7 @@ def main():
     summary = {"projectId": project_id, "jobs": [], "sha256": {}}
     for name in ("png", "exr", "multilayer"):
         query = urllib.parse.urlencode({"blendFile": f"{name}.blend"})
-        metadata = json_request(base, f"/api/v1/projects/{project_id}/scenes?{query}")
+        metadata = ensure_metadata(base, project_id, f"{name}.blend")
         scene_name = metadata["scenes"][0]["name"]
         job = create_job(base, project_id, f"{name}.blend", scene_name, 2)
         job_id = job["jobId"]

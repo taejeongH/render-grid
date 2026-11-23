@@ -7,7 +7,7 @@ import io.rendergrid.server.common.exception.CommonErrorCode;
 import io.rendergrid.server.domain.job.dto.*;
 import io.rendergrid.server.domain.job.entity.*;
 import io.rendergrid.server.domain.job.repository.JobRepository;
-import io.rendergrid.server.domain.metadata.service.BlenderMetadataAnalyzer;
+import io.rendergrid.server.domain.metadata.service.MetadataAnalysisService;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
 import io.rendergrid.server.domain.task.entity.Task;
@@ -16,6 +16,7 @@ import io.rendergrid.server.domain.task.service.SchedulingRequested;
 import org.springframework.context.ApplicationEventPublisher;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.data.domain.*;
@@ -32,17 +33,17 @@ import static io.rendergrid.server.domain.job.exception.JobErrorCode.*;
 public class JobService {
     private final JobRepository jobRepository;
     private final TaskRepository taskRepository;
-    private final BlenderMetadataAnalyzer blenderMetadataAnalyzer;
+    private final MetadataAnalysisService metadataAnalysisService;
     private final TransactionTemplate transactionTemplate;
     private final ProjectRepository projectRepository;
     private final ApplicationEventPublisher applicationEventPublisher;
 
     public JobService(JobRepository jobRepository, TaskRepository taskRepository,
-                      BlenderMetadataAnalyzer blenderMetadataAnalyzer, PlatformTransactionManager transactionManager,
+                      MetadataAnalysisService metadataAnalysisService, PlatformTransactionManager transactionManager,
                       ProjectRepository projectRepository, ApplicationEventPublisher applicationEventPublisher) {
         this.jobRepository = jobRepository;
         this.taskRepository = taskRepository;
-        this.blenderMetadataAnalyzer = blenderMetadataAnalyzer;
+        this.metadataAnalysisService = metadataAnalysisService;
         this.transactionTemplate = new TransactionTemplate(transactionManager);
         this.projectRepository = projectRepository;
         this.applicationEventPublisher = applicationEventPublisher;
@@ -50,18 +51,18 @@ public class JobService {
 
     /**
      * 프레임 범위와 실제 Scene을 검증한 뒤 Job과 프레임별 Task를 함께 등록한다.
-     * Blender 분석은 명시적 저장 트랜잭션 밖에서 수행하고, 저장 시 Project를 잠가 마지막 참조 삭제와 직렬화한다.
+     * 저장된 성공 결과로만 검증하고 Project Lock 안에서 삭제·재분석 결과 교체와 직렬화한다.
      */
     public CreatedJobResponse createJob(CreateJobRequest request) throws IOException {
         validateRequest(request);
-        // 외부 프로세스 분석 중에는 DB 트랜잭션을 열어 두지 않는다.
-        var metadata = blenderMetadataAnalyzer.analyze(request.projectId(), request.blendFile());
-        if (metadata.scenes().stream().noneMatch(scene -> scene.name().equals(request.sceneName()))) {
-            throw new BusinessException(JOB_SCENE_NOT_FOUND);
-        }
         return transactionTemplate.execute(transactionStatus -> {
             projectRepository.findByIdForUpdate(request.projectId())
                     .orElseThrow(() -> new BusinessException(ProjectErrorCode.PROJECT_NOT_FOUND)).requireActive();
+            try {
+                var metadata = metadataAnalysisService.getScenes(request.projectId(), request.blendFile());
+                if (metadata.scenes().stream().noneMatch(scene -> scene.name().equals(request.sceneName())))
+                    throw new BusinessException(JOB_SCENE_NOT_FOUND);
+            } catch (IOException failure) { throw new UncheckedIOException(failure); }
             Instant createdAt = Instant.now();
             Job job = jobRepository.save(new Job(request.projectId(), request.blendFile(), request.sceneName(),
                     request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null));
