@@ -41,5 +41,33 @@
   "defaultAssignmentMode": "PULL",
   "defaultMemoryIsolation": "NONE",
   "pendingLimit": null,
-  "analysisConcurrency": 1
+  "analysisConcurrency": 1,
+  "recoveryScannerReview": {
+    "baseCommit": "f11aad3",
+    "before": {
+      "postgresReproductionsFailed": 2,
+      "log": "data/issue66/review/recovery-before.log",
+      "unitReproductionsFailed": 3
+    },
+    "after": {
+      "test": {
+        "skipped": 3,
+        "tests": 262,
+        "failures": 0,
+        "errors": 0
+      },
+      "integrationTest": {
+        "skipped": 0,
+        "tests": 161,
+        "failures": 0,
+        "errors": 0
+      }
+    },
+    "newTests": {
+      "unit": 3,
+      "postgres": 3
+    },
+    "log": "data/issue66/review/recovery-regression.log",
+    "scope": "복구 실패 격리와 64건 순환 검사. 초기 실제 Blender 검증의 JAR 해시는 원본 그대로 보존."
+  }
 }

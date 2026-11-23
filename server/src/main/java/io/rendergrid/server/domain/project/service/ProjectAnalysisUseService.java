@@ -12,6 +12,8 @@ import java.util.ArrayList;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -20,11 +22,13 @@ import org.springframework.transaction.support.TransactionTemplate;
 /** 분석 결과가 아니라 원본 파일의 사용 여부만 기록한다. 분석 요청·결과는 MetadataAnalysisService에서 관리한다. */
 @Service
 public class ProjectAnalysisUseService {
+    private static final Logger log = LoggerFactory.getLogger(ProjectAnalysisUseService.class);
     private final ProjectRepository projectRepository;
     private final JdbcTemplate jdbcTemplate;
     private final TransactionTemplate transactionTemplate;
     private final ConcurrentHashMap<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, List<ProcessHandle>> orphanStops = new ConcurrentHashMap<>();
+    private UUID unlinkedRecoveryCursor;
 
     public ProjectAnalysisUseService(ProjectRepository projectRepository, JdbcTemplate jdbcTemplate,
                                      PlatformTransactionManager transactionManager) {
@@ -93,16 +97,25 @@ public class ProjectAnalysisUseService {
         return jdbcTemplate.queryForObject("SELECT count(*) FROM project_analysis_use WHERE id = ?", Long.class, id) > 0;
     }
 
-    /** 실행 접수와 사용 기록 연결 사이에 서버가 종료된 PREPARING 기록도 회수한다. */
-    public void recoverUnlinked() throws IOException {
-        for (var use : jdbcTemplate.queryForList("""
+    /** 종료 확인 정책을 유지하며 최대 64건씩 순환한다. 개별 실패도 다음 기록의 검사 기회를 막지 않는다. */
+    public synchronized void recoverUnlinked() throws IOException {
+        var uses = jdbcTemplate.queryForList("""
                 SELECT u.* FROM project_analysis_use u
                 LEFT JOIN metadata_analysis a ON a.use_id = u.id
-                WHERE a.id IS NULL ORDER BY u.id LIMIT 64
-                """)) {
-            if (!matches(((Number) use.get("owner_pid")).longValue(), ((Timestamp) use.get("owner_started_at")).toInstant()))
-                cancelUse((UUID) use.get("id"));
+                WHERE a.id IS NULL AND (?::uuid IS NULL OR u.id > ?::uuid)
+                ORDER BY u.id LIMIT 64
+                """, unlinkedRecoveryCursor, unlinkedRecoveryCursor);
+        for (var use : uses) {
+            UUID id = (UUID) use.get("id");
+            try {
+                if (!matches(((Number) use.get("owner_pid")).longValue(), ((Timestamp) use.get("owner_started_at")).toInstant()))
+                    cancelUse(id);
+            } catch (Exception failure) {
+                log.error("원본 사용 기록 복구 실패. useId={}, projectId={}", id, use.get("project_id"), failure);
+            }
         }
+        // 삭제 성공 여부가 아니라 검사한 마지막 UUID로 이동하고 끝에 도달하면 처음부터 재검사한다.
+        unlinkedRecoveryCursor = uses.size() < 64 ? null : (UUID) uses.getLast().get("id");
     }
 
     private void remove(UUID id) { jdbcTemplate.update("DELETE FROM project_analysis_use WHERE id = ?", id); }

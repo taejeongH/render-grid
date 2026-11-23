@@ -36,6 +36,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.*;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import static org.mockito.AdditionalAnswers.delegatesTo;
@@ -75,6 +76,7 @@ class MetadataAnalysisIntegrationTest {
     @AfterAll static void stop() { try { jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE"); } finally { context.close(); } }
     @BeforeEach void resetData() throws Exception {
         jdbc().execute("TRUNCATE metadata_analysis, project_analysis_use, project_deletion_file, job_deletion_file, render_output, task_attempt, task, job, project, worker CASCADE");
+        bean(ProjectAnalysisUseService.class).recoverUnlinked();
         reset(analyzer()); when(analyzer().analyze(any(), any())).thenReturn(result("Scene"));
     }
     long project() throws Exception {
@@ -207,6 +209,86 @@ class MetadataAnalysisIntegrationTest {
         bean(ProjectDeletionService.class).progress(project);
         assertEquals(0, jdbc().queryForObject("SELECT count(*) FROM metadata_analysis", Integer.class));
         assertTrue(bean(ProjectRepository.class).findById(project).isEmpty()); verifyNoInteractions(analyzer());
+    }
+
+    @Test void oneUnlinkedDeleteFailureDoesNotBlockAnotherProjectOrLinkedRecovery() throws Exception {
+        long failedProject = project(); long releasableProject = project(); long linkedProject = project(); long pendingProject = project();
+        UUID failedUse = new UUID(0, 1); UUID releasableUse = new UUID(0, 2);
+        addUnlinkedUse(failedUse, failedProject, "PREPARING");
+        addUnlinkedUse(releasableUse, releasableProject, "PREPARING");
+        var linked = service().request(linkedProject, "a.blend", false);
+        bean(MetadataAnalysisRepository.class).start(linked.id(), UUID.randomUUID());
+        var pending = service().request(pendingProject, "a.blend", false);
+        // 가장 앞 기록 하나의 삭제만 실패시키고 다른 SQL과 트랜잭션은 정상 동작시킨다.
+        jdbc().execute("""
+                CREATE FUNCTION fail_unlinked_delete() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                    IF OLD.id = '00000000-0000-0000-0000-000000000001'::uuid THEN
+                        RAISE EXCEPTION '원본 사용 기록 삭제 실패 주입';
+                    END IF;
+                    RETURN OLD;
+                END $$
+                """);
+        jdbc().execute("CREATE TRIGGER fail_unlinked_delete BEFORE DELETE ON project_analysis_use FOR EACH ROW EXECUTE FUNCTION fail_unlinked_delete()");
+        try {
+            try (var worker = new WorkerResource(new MetadataAnalysisWorker(bean(MetadataAnalysisRepository.class), service(),
+                    bean(ProjectAnalysisUseService.class), new MetadataQueueProperties(2), bean(Clock.class)))) {
+                worker.value.scan();
+                assertEquals("PENDING", service().status(linkedProject, "a.blend").status());
+                assertFalse(bean(ProjectAnalysisUseService.class).exists(releasableUse));
+                assertTrue(bean(ProjectAnalysisUseService.class).exists(failedUse));
+                long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+                while (!"READY".equals(service().status(pendingProject, "a.blend").status()) && System.nanoTime() < deadline) Thread.sleep(10);
+                assertEquals("READY", service().status(pendingProject, "a.blend").status());
+                assertEquals(1L, bean(MetadataAnalysisRepository.class).occupiedSlots(Set.of()));
+                assertEquals(pending.id(), service().status(pendingProject, "a.blend").id());
+            }
+        } finally {
+            jdbc().execute("DROP TRIGGER fail_unlinked_delete ON project_analysis_use");
+            jdbc().execute("DROP FUNCTION fail_unlinked_delete()");
+        }
+    }
+
+    @Test void unlinkedCursorReachesBeyond64UnreleasableRecordsAndWraps() throws Exception {
+        long project = project();
+        for (int id = 1; id <= 64; id++) addUnlinkedUse(new UUID(0, id), project, "LAUNCHING");
+        UUID releasable = new UUID(0, 65);
+        addUnlinkedUse(releasable, project, "PREPARING");
+        var useService = bean(ProjectAnalysisUseService.class);
+        useService.recoverUnlinked();
+        assertTrue(useService.exists(releasable));
+        useService.recoverUnlinked();
+        assertFalse(useService.exists(releasable));
+        assertEquals(64L, useService.count(project));
+        // 끝까지 도달한 뒤 앞쪽에 새로 들어온 UUID도 다음 순환에서 검사해야 한다.
+        UUID insertedBeforeCursor = new UUID(0, 0);
+        addUnlinkedUse(insertedBeforeCursor, project, "PREPARING");
+        useService.recoverUnlinked();
+        assertFalse(useService.exists(insertedBeforeCursor));
+        assertEquals(64L, useService.count(project));
+        assertEquals(64L, bean(MetadataAnalysisRepository.class).occupiedSlots(Set.of()));
+    }
+
+    @Test void unlinkedCursorAdvancesAfterFailureAndRetriesItOnNextCycle() throws Exception {
+        long project = project();
+        UUID failed = new UUID(0, 1); UUID releasable = new UUID(0, 65);
+        for (int id = 1; id <= 64; id++) addUnlinkedUse(new UUID(0, id), project, "LAUNCHING");
+        addUnlinkedUse(releasable, project, "PREPARING");
+        var useService = spy(new ProjectAnalysisUseService(bean(ProjectRepository.class), jdbc(), bean(PlatformTransactionManager.class)));
+        doThrow(new IOException("원본 사용 기록 복구 실패 주입")).when(useService).cancelUse(failed);
+        useService.recoverUnlinked();
+        assertTrue(useService.exists(releasable));
+        useService.recoverUnlinked();
+        assertFalse(useService.exists(releasable));
+        useService.recoverUnlinked();
+        verify(useService, times(2)).cancelUse(failed);
+        assertEquals(64L, useService.count(project));
+        assertEquals(64L, bean(MetadataAnalysisRepository.class).occupiedSlots(Set.of()));
+    }
+
+    private void addUnlinkedUse(UUID id, long project, String phase) {
+        jdbc().update("INSERT INTO project_analysis_use(id, project_id, owner_pid, owner_started_at, phase) VALUES (?, ?, 0, ?, ?)",
+                id, project, Timestamp.from(Instant.now()), phase);
     }
 
     @Test void rejectsInvalidPathsBeforeEnqueueAndBlender() throws Exception {

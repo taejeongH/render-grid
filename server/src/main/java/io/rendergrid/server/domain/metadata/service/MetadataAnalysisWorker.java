@@ -46,7 +46,8 @@ public class MetadataAnalysisWorker implements DisposableBean {
     public synchronized void scan() {
         if (closed) return;
         try {
-            projectAnalysisUseService.recoverUnlinked();
+            try { projectAnalysisUseService.recoverUnlinked(); }
+            catch (Exception failure) { log.error("연결 전 원본 사용 기록 조회·복구 실패", failure); }
             var recovering = metadataAnalysisRepository.running(recoveryCursor, 64);
             for (long id : recovering) {
                 if (submitted.contains(id)) continue;
