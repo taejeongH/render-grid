@@ -6,7 +6,10 @@ import io.rendergrid.server.common.exception.CommonErrorCode;
 import tools.jackson.databind.JsonNode;
 
 // 필수 값·Scene·프레임 범위의 업무 검증은 JobService가 실제 분석 결과와 함께 수행한다.
-public record CreateJobRequest(Long projectId, String blendFile, String sceneName, Integer startFrame, Integer endFrame) {
+public record CreateJobRequest(Long projectId, String blendFile, String sceneName, Integer startFrame, Integer endFrame, String outputPrefix) {
+    public CreateJobRequest(Long projectId, String blendFile, String sceneName, Integer startFrame, Integer endFrame) {
+        this(projectId, blendFile, sceneName, startFrame, endFrame, null);
+    }
     /**
      * JSON의 정수·문자열 타입과 정수 표현 범위를 검사해 암묵적 변환 없이 Job 생성 입력을 만든다.
      */
@@ -21,7 +24,15 @@ public record CreateJobRequest(Long projectId, String blendFile, String sceneNam
             throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         }
         return new CreateJobRequest(input.get("projectId").longValue(), input.get("blendFile").stringValue(),
-                input.get("sceneName").stringValue(), input.get("startFrame").intValue(), input.get("endFrame").intValue());
+                input.get("sceneName").stringValue(), input.get("startFrame").intValue(), input.get("endFrame").intValue(), readOutputPrefix(input));
+    }
+
+    /** 누락·null은 기존 입력과 호환하고 문자열 이외의 암묵적 변환은 거부한다. */
+    static String readOutputPrefix(JsonNode input) {
+        JsonNode prefix = input.get("outputPrefix");
+        if (prefix == null || prefix.isNull()) return null;
+        if (!prefix.isString()) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        return prefix.stringValue();
     }
 
     private static boolean isInteger(JsonNode value) { return value != null && value.isIntegralNumber(); }

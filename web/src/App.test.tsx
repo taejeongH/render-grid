@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
+import { validateOutputPrefix } from './api'
 
 const fetchMock = vi.fn<typeof fetch>()
 const project = { id: 7, name: 'project.zip', blendFiles: ['a.blend', '폴더/b & c.blend'] }
@@ -316,4 +317,32 @@ it('재분석 결과에서 사라진 Scene만 해제하고 남은 Scene의 수�
   expect(screen.queryByRole('checkbox', { name: 'First' })).not.toBeInTheDocument()
   expect(screen.getByRole('checkbox', { name: 'Second' })).toBeChecked()
   expect(screen.getByLabelText('Second 시작 프레임')).toHaveValue(-9)
+})
+
+it('Scene별 선택 접두사를 검증하고 중복은 안내만 하며 재분석에도 보존한다', async () => {
+  const stored = { id: 1, status: 'READY', result: metadata, resultVersion: 'v1' }
+  fetchMock.mockResolvedValueOnce(response(project)).mockResolvedValueOnce(response(stored))
+    .mockResolvedValueOnce(response({ ...stored, status: 'PENDING' }, 202))
+    .mockResolvedValueOnce(response({ jobs: [], totalTasks: 0 }, 201))
+  render(<App />)
+  const user = await analyze()
+  await user.click(screen.getByRole('checkbox', { name: 'First' }))
+  await user.type(screen.getByLabelText('Second 출력 접두사 (선택)'), 'CON')
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeDisabled()
+  await user.clear(screen.getByLabelText('Second 출력 접두사 (선택)'))
+  await user.type(screen.getByLabelText('Second 출력 접두사 (선택)'), 'EJD_001')
+  await user.type(screen.getByLabelText('First 출력 접두사 (선택)'), 'EJD_001')
+  expect(screen.getByText(/같은 출력 접두사가 있습니다/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Job 생성' })).toBeEnabled()
+  await user.click(screen.getByRole('button', { name: '다시 분석' }))
+  expect(screen.getByLabelText('Second 출력 접두사 (선택)')).toHaveValue('EJD_001')
+  await user.click(screen.getByRole('button', { name: 'Job 생성' }))
+  await screen.findByText('Job 0개 생성 완료')
+  expect(JSON.parse(fetchMock.mock.calls[3][1]?.body as string).scenes.map((scene: { outputPrefix: string }) => scene.outputPrefix)).toEqual(['EJD_001', 'EJD_001'])
+})
+
+it('빈 접두사는 기존 이름을 허용하고 공백이나 제어 문자는 그대로 거부한다', () => {
+  expect(validateOutputPrefix('')).toBeNull()
+  for (const value of [' ', ' ABC', 'ABC ', 'ABC\n', 'ABC\r', '한글', 'a/b', 'a'.repeat(65)]) expect(validateOutputPrefix(value)).not.toBeNull()
+  for (const value of ['COM0', 'COM10', 'CON_', 'a'.repeat(64)]) expect(validateOutputPrefix(value)).toBeNull()
 })

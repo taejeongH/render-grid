@@ -165,6 +165,16 @@ DB에 접수 후 `202 Accepted`와 아래 상태 객체를 반환한다. 사용�
 - 동일 요청을 다시 전송하면 새로운 Job 목록을 생성한다. 멱등키나 영속 Batch는 없다. 커밋 후 응답 유실이면 이미 생성됐을 수 있으므로 웹은 자동 재전송하지 않고 작업 목록 확인을 안내한다.
 - Project가 먼저 DELETING으로 확정되면 전체 요청을 거부한다. 생성이 먼저 커밋되면 이후 Project 삭제는 새 Job도 포함한다. 기존 생성·삭제의 Lock 계약을 유지한다.
 
+### 출력 접두사 (#68)
+
+단일 Job 생성은 `outputPrefix`, 일괄 생성은 각 `scenes[i].outputPrefix`를 선택 입력으로 받는다. 누락·null·빈 문자열은 접두사 없이 기존 이름을 유지한다. 문자열 이외의 타입은 `400 INVALID_REQUEST`이며, 공백만 있는 값도 유효한 접두사가 아니다. 자동 trim·문자 치환·Scene 이름 대체는 하지 않는다.
+
+접두사는 ASCII 영문·숫자·밑줄·하이픈 1~64자다. 대소문자를 무시한 `CON`, `PRN`, `AUX`, `NUL`, `COM1`~`COM9`, `LPT1`~`LPT9`는 거부한다. 값 위반은 `422 JOB_OUTPUT_PREFIX_INVALID`다. 일괄 요청의 뒤 Scene이 잘못되어도 전체 Job 생성을 거부하며 기존 Task 합계·Scene 수·Lock 계약은 유지한다.
+
+접두사가 있으면 `{prefix}.{frame}.{ext}`를 개별 다운로드와 ZIP 항목에 동일하게 적용한다. 숫자는 최소 4자리이며 음수 부호는 앞에 따로 둔다. 예: `EJD_001.0001.exr`, `EJD_001.-0001.exr`, `EJD_001.1048574.exr`. 접두사가 없으면 `frame-1.exr`, `frame--1.exr` 등 기존 이름을 그대로 사용한다. 확장자는 검증된 PNG/EXR 형식에서 정하며 원본 바이트를 바꾸지 않는다. ZIP 자체 이름은 `job-{jobId}.zip`이다.
+
+Job 상세·목록의 `outputPrefix`는 저장된 접두사 또는 null이다. 서로 다른 Job에서 같은 접두사를 사용할 수 있다. 내부 파일은 Attempt별로 독립적이지만 다운로드를 같은 폴더에 모으면 이름이 겹칠 수 있으므로 웹에서 안내한다. 접두사는 Worker 실행·저널·Lease·결과 복구 식별값이나 내부 저장 키에 포함하지 않는다.
+
 ### Job 관리
 
 | Method | Endpoint | 설명 |
@@ -322,7 +332,7 @@ Job 목록의 각 항목은 아래 상세 응답과 같은 형식이다. 존재�
 ]
 ```
 
-- 개별 다운로드는 `200 OK`, PNG는 `image/png`, EXR은 `image/x-exr`이며 첨부 파일 이름은 `frame-{frame}.png` 또는 `frame-{frame}.exr`이다. 원본 바이트·EXR AOV를 변환하지 않는다. 음수 프레임도 지원한다.
+- 개별 다운로드는 `200 OK`, PNG는 `image/png`, EXR은 `image/x-exr`이며 첨부 파일 이름은 위 [출력 접두사](#출력-접두사-68) 규칙을 따른다. 원본 바이트·EXR AOV를 변환하지 않는다. 음수 프레임도 지원한다.
 - ZIP은 요청 시점의 확정 결과 목록을 프레임순으로 스트리밍하며 원본 파일을 위 이름으로 포함한다. 실패·미확정 파일은 제외하고 확정 결과가 없으면 유효한 빈 ZIP을 반환한다. 응답은 `application/zip`, 첨부 이름은 `job-{jobId}.zip`이다. 시작 전에 모든 대상 파일을 확인하며 전송 중 파일 I/O 장애나 연결 종료 시 ZIP이 불완전할 수 있으므로 다시 다운로드해야 한다.
 - PNG 미리보기는 원본 PNG를 그대로 반환한다. EXR 미리보기는 서버에 설정된 Blender로 별도 PNG를 생성한다. Combined/RGB 표시용으로 Standard 뷰·sRGB·노출 0·감마 1·8비트 RGBA·원본 해상도를 사용하며 AOV 선택 UI는 제공하지 않는다. 원래 Scene의 색상 설정을 재현하지 않는다.
 - 미리보기 응답은 `image/png`, `Cache-Control: no-store`이다. EXR은 최초 조회 시 생성해 서버 디스크에 보관하고 이후 조회와 서버 재시작 후 재사용한다. HTTP 캐시는 허용하지 않는다. 캐시 누락·PNG 형식 손상 시 재생성하고, 변환 실패·시간 초과는 기존 `OUTPUT_PREVIEW_UNAVAILABLE`(503), 물리적 저장소 장애는 공통 서버 오류(500)로 반환한다. 변환 제한 시간은 60초이며 시간 초과 시 프로세스 종료를 확인한다. 변환 임시 파일은 성공·실패 후 정리하고 전송 완료·연결 중단 후에도 정상 캐시는 보관한다. 미리보기 실패는 확정 결과·원본 다운로드에 영향을 주지 않는다.
@@ -644,6 +654,7 @@ Job 오류 코드:
 | `JOB_BATCH_SCENE_LIMIT_EXCEEDED` | 422 | Scene 선택 수가 1~10개 범위를 벗어남 |
 | `JOB_BATCH_DUPLICATE_SCENE` | 422 | 동일 요청의 Scene 이름이 중복됨 |
 | `JOB_BATCH_TASK_LIMIT_EXCEEDED` | 422 | 요청 전체 Task 합계가 10,000을 초과함 |
+| `JOB_OUTPUT_PREFIX_INVALID` | 422 | 출력 접두사의 문자·길이·예약명 제한 위반 |
 | `JOB_FRAME_RANGE_INVALID` | 422 | 지원 프레임 범위, 시작·종료 순서 또는 최대 프레임 수 위반 |
 
 Worker 오류 코드는 `404 WORKER_NOT_FOUND`(해당 Worker 없음)이다. 공통 인증 오류 코드는 `401 INTERNAL_API_UNAUTHORIZED`이며 메시지는 “내부 API 인증 정보가 유효하지 않습니다.”이다.

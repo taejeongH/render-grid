@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { request, validateFrames } from './api'
+import { request, validateFrames, validateOutputPrefix } from './api'
 import type { Metadata, MetadataAnalysis, Project, BatchCreatedJobs } from './api'
 import { ArrowRightIcon, BoxIcon, CheckIcon, CircleAlertIcon, FileArchiveIcon, UploadIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -49,7 +49,7 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
   const [blendFile, setBlendFile] = useState('')
   const [analysis, setAnalysis] = useState<MetadataAnalysis | null>(null)
   const [metadata, setMetadata] = useState<Metadata | null>(null)
-  const [selectedScenes, setSelectedScenes] = useState<{ sceneName: string; startFrame: string; endFrame: string }[]>([])
+  const [selectedScenes, setSelectedScenes] = useState<{ sceneName: string; startFrame: string; endFrame: string; outputPrefix?: string }[]>([])
   const [createdJobs, setCreatedJobs] = useState<BatchCreatedJobs | null>(null)
   const [phase, setPhase] = useState<'upload' | 'analysis' | 'create' | null>(null)
   const [error, setError] = useState('')
@@ -82,7 +82,10 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
   const totalTasks = rangeErrors.some(Boolean) ? null : selectedScenes.reduce((sum, item) => sum + Number(item.endFrame) - Number(item.startFrame) + 1, 0)
   const batchError = selectedScenes.length > 10 ? '한 요청에서 Scene은 최대 10개까지 선택할 수 있습니다.'
     : totalTasks !== null && totalTasks > 10000 ? '한 요청의 전체 Task는 최대 10,000개까지 생성할 수 있습니다.' : null
-  const invalid = selectedScenes.length === 0 || rangeErrors.some(Boolean) || !!batchError
+  const prefixErrors = selectedScenes.map(item => validateOutputPrefix(item.outputPrefix ?? ''))
+  const prefixes = selectedScenes.map(item => item.outputPrefix?.toLowerCase()).filter(Boolean)
+  const duplicatePrefixes = new Set(prefixes).size < prefixes.length
+  const invalid = selectedScenes.length === 0 || rangeErrors.some(Boolean) || prefixErrors.some(Boolean) || !!batchError
 
   // 파일 선택이 바뀌면 이전 분석의 Scene과 프레임을 새 Job 입력으로 재사용하지 않는다.
   function resetSelection() {
@@ -188,7 +191,7 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
     setError('')
   }
 
-  function updateRange(name: string, field: 'startFrame' | 'endFrame', value: string) {
+  function updateRange(name: string, field: 'startFrame' | 'endFrame' | 'outputPrefix', value: string) {
     setSelectedScenes(current => current.map(item => item.sceneName === name ? { ...item, [field]: value } : item))
     setCreatedJobs(null)
   }
@@ -202,6 +205,7 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ projectId: project.id, blendFile, scenes: selectedScenes.map(item => ({
           sceneName: item.sceneName, startFrame: Number(item.startFrame), endFrame: Number(item.endFrame),
+          ...(item.outputPrefix ? { outputPrefix: item.outputPrefix } : {}),
         })) }),
       })
       if (mountedRef.current) setCreatedJobs(created)
@@ -303,10 +307,15 @@ function CreateJob({ onCreated, onChooseProject }: { onCreated: (jobId: number) 
                 <div className="space-y-2"><Label htmlFor={`start-${index}`}>{item.sceneName} 시작 프레임</Label><Input className="h-9" id={`start-${index}`} type="number" step="1" value={item.startFrame} aria-describedby={`frame-${index}`} aria-invalid={!!rangeErrors[index]} onChange={event => updateRange(item.sceneName, 'startFrame', event.target.value)} /></div>
                 <div className="space-y-2"><Label htmlFor={`end-${index}`}>{item.sceneName} 종료 프레임</Label><Input className="h-9" id={`end-${index}`} type="number" step="1" value={item.endFrame} aria-describedby={`frame-${index}`} aria-invalid={!!rangeErrors[index]} onChange={event => updateRange(item.sceneName, 'endFrame', event.target.value)} /></div>
               </div>
+              <div className="space-y-2"><Label htmlFor={`prefix-${index}`}>{item.sceneName} 출력 접두사 (선택)</Label>
+                <Input id={`prefix-${index}`} value={item.outputPrefix ?? ''} aria-invalid={!!prefixErrors[index]} aria-describedby={`prefix-help-${index}`} onChange={event => updateRange(item.sceneName, 'outputPrefix', event.target.value)} />
+                <p id={`prefix-help-${index}`} className={`text-xs ${prefixErrors[index] ? 'text-destructive' : 'text-muted-foreground'}`}>{prefixErrors[index] ?? '비워 두면 기존 frame-번호 이름을 사용합니다. 예: EJD_001 → EJD_001.0001.exr'}</p>
+              </div>
               <p className="text-xs text-muted-foreground">Scene 기본 범위: {defaults?.startFrame} ~ {defaults?.endFrame}. 기본 범위 밖의 프레임도 허용합니다.</p>
               <p id={`frame-${index}`} className={`text-sm ${rangeErrors[index] ? 'text-destructive' : 'text-muted-foreground'}`}>{rangeErrors[index] ?? `${Number(item.endFrame) - Number(item.startFrame) + 1}프레임`}</p>
             </fieldset>
           })}
+          {duplicatePrefixes && <p role="note" className="text-sm text-muted-foreground">같은 출력 접두사가 있습니다. Job별 저장은 독립적이지만 다운로드 파일을 같은 폴더에 모으면 이름이 겹칠 수 있습니다.</p>}
           <p className="text-xs leading-5 text-muted-foreground">Scene별 최대 10,000프레임이며, 선택한 모든 Scene을 합쳐 최대 10,000 Task입니다. 하나라도 생성에 실패하면 전체가 롤백됩니다.</p>
           <div className="flex flex-col gap-4 border-t pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className={`text-sm ${batchError ? 'text-destructive' : 'text-muted-foreground'}`}>{batchError ?? (selectedScenes.length ? `${selectedScenes.length}개 Scene · 총 ${totalTasks ?? '-'} Task` : 'Scene을 선택하면 기본 프레임 범위가 표시됩니다.')}</p>

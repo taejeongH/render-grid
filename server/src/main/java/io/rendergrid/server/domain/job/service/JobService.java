@@ -103,7 +103,7 @@ public class JobService {
     /** 외부 트랜잭션 안에서 기존 초기 상태의 Job과 프레임별 Task를 만든다. 여기서 별도 커밋하지 않는다. */
     private CreatedJobResponse persistJob(CreateJobRequest request, Instant createdAt) {
         Job job = jobRepository.save(new Job(request.projectId(), request.blendFile(), request.sceneName(),
-                request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null));
+                request.startFrame(), request.endFrame(), JobStatus.PENDING, createdAt, null, null, request.outputPrefix()));
         List<Task> tasks = new ArrayList<>();
         for (int frame = request.startFrame(); frame <= request.endFrame(); frame++) {
             tasks.add(new Task(job.getId(), frame, TaskStatus.PENDING, 1, 0, null, createdAt, createdAt));
@@ -122,7 +122,7 @@ public class JobService {
         long totalTasks = 0;
         for (var scene : request.scenes()) {
             if (scene == null) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
-            CreateJobRequest input = new CreateJobRequest(request.projectId(), request.blendFile(), scene.sceneName(), scene.startFrame(), scene.endFrame());
+            CreateJobRequest input = new CreateJobRequest(request.projectId(), request.blendFile(), scene.sceneName(), scene.startFrame(), scene.endFrame(), scene.outputPrefix());
             validateRequest(input);
             if (!names.add(scene.sceneName())) throw new BusinessException(JOB_BATCH_DUPLICATE_SCENE);
             totalTasks += (long) scene.endFrame() - scene.startFrame() + 1;
@@ -209,6 +209,11 @@ public class JobService {
                 || request.sceneName() == null || request.sceneName().isBlank()
                 || request.startFrame() == null || request.endFrame() == null) {
             throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
+        }
+        String prefix = request.outputPrefix();
+        if (prefix != null && !prefix.isEmpty() && (!prefix.matches("[A-Za-z0-9_-]{1,64}")
+                || prefix.toUpperCase(Locale.ROOT).matches("CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9]"))) {
+            throw new BusinessException(JOB_OUTPUT_PREFIX_INVALID);
         }
         long frameCount = (long) request.endFrame() - request.startFrame() + 1;
         if (request.startFrame() < -1048574 || request.endFrame() > 1048574 || frameCount < 1 || frameCount > 10000) {

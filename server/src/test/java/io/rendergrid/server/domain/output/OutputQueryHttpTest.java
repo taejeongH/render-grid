@@ -17,6 +17,10 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import io.rendergrid.server.domain.job.entity.Job;
+import io.rendergrid.server.domain.job.entity.JobStatus;
+import io.rendergrid.server.domain.task.entity.Task;
+import io.rendergrid.server.domain.output.service.RecoveryCredential;
 import java.util.List;
 import java.util.zip.ZipInputStream;
 import org.junit.jupiter.api.BeforeEach;
@@ -155,4 +159,46 @@ class OutputQueryHttpTest {
         assertArrayEquals(pngBytes, Files.readAllBytes(directory.resolve("png")));
         assertArrayEquals(exrBytes, Files.readAllBytes(directory.resolve("exr")));
     }
+    @Test void namedDownloadsAndZipPreserveOriginalBytes() throws Exception {
+        var named = new ConfirmedOutput(1, -2, "PNG", pngBytes.length, Instant.EPOCH, "png", "EJD_001");
+        when(outputQueryService.list(10)).thenReturn(List.of(named)); when(outputQueryService.get(10, -2)).thenReturn(named);
+        mvc.perform(get("/api/v1/jobs/10/outputs/-2/download"))
+            .andExpect(header().string("Content-Disposition", "attachment; filename=\"EJD_001.-0002.png\""))
+            .andExpect(content().bytes(pngBytes));
+        byte[] bytes = mvc.perform(get("/api/v1/jobs/10/outputs/download"))
+            .andExpect(header().string("Content-Disposition", "attachment; filename=\"job-10.zip\""))
+            .andReturn().getResponse().getContentAsByteArray();
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+            assertEquals("EJD_001.-0002.png", zip.getNextEntry().getName()); assertArrayEquals(pngBytes, zip.readAllBytes());
+        }
+    }
+    @Test void framePaddingAndLegacyNames() {
+        int[] frames = {-1048574, -1, 0, 1, 1048574};
+        String[] suffixes = {"-1048574", "-0001", "0000", "0001", "1048574"};
+        for (int i = 0; i < frames.length; i++) {
+            assertEquals("EJD_001." + suffixes[i] + ".exr", new ConfirmedOutput(1, frames[i], "EXR", 1, Instant.EPOCH, "unused", "EJD_001").fileName());
+            assertEquals("frame-" + frames[i] + ".exr", new ConfirmedOutput(1, frames[i], "EXR", 1, Instant.EPOCH, "unused").fileName());
+        }
+    }
+
+    @Test void sameDownloadNameDoesNotCollideWithAttemptStorage() throws Exception {
+        var storage = new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator());
+        Path first = storage.stage(new ByteArrayInputStream(pngBytes));
+        Path second = storage.stage(new ByteArrayInputStream(exrBytes));
+        storage.install(100, first); storage.install(101, second);
+        assertNotEquals(storage.relativePath(100), storage.relativePath(101));
+        assertArrayEquals(pngBytes, Files.readAllBytes(storage.file(100)));
+        assertArrayEquals(exrBytes, Files.readAllBytes(storage.file(101)));
+        assertEquals(new ConfirmedOutput(1, 1, "EXR", 1, Instant.EPOCH, storage.relativePath(100), "Same").fileName(),
+                new ConfirmedOutput(2, 1, "EXR", 1, Instant.EPOCH, storage.relativePath(101), "Same").fileName());
+    }
+
+    @Test void displayPrefixDoesNotChangeRecoveryFingerprint() {
+        Job legacy = new Job(1L, "main.blend", "Scene", 1, 1, JobStatus.PENDING, Instant.EPOCH, null, null);
+        Job named = new Job(1L, "main.blend", "Scene", 1, 1, JobStatus.PENDING, Instant.EPOCH, null, null, "EJD_001");
+        Task task = mock(Task.class);
+        when(task.getId()).thenReturn(42L); when(task.getFrameNumber()).thenReturn(1); when(task.getExecutionRound()).thenReturn(1);
+        assertEquals(RecoveryCredential.fingerprint(legacy, task), RecoveryCredential.fingerprint(named, task));
+    }
+
 }

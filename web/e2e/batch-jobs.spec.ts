@@ -11,7 +11,7 @@ test('여러 Scene 범위·합계 검증과 입력 순서의 생성 결과를 �
     else if (url.pathname === '/api/v1/jobs/batch') {
       creates++
       expect(route.request().postDataJSON()).toEqual({ projectId: 1, blendFile: 'main.blend', scenes: [
-        { sceneName: 'Scene B', startFrame: 5, endFrame: 7 }, { sceneName: 'Scene A', startFrame: 1, endFrame: 2 },
+        { sceneName: 'Scene B', startFrame: 5, endFrame: 7, outputPrefix: 'EJD_001' }, { sceneName: 'Scene A', startFrame: 1, endFrame: 2 },
       ] })
       await gate
       await route.fulfill({ status: 201, json: { jobs: [{ sceneName: 'Scene B', jobId: 12, status: 'PENDING', totalTasks: 3 }, { sceneName: 'Scene A', jobId: 13, status: 'PENDING', totalTasks: 2 }], totalTasks: 5 } })
@@ -23,6 +23,9 @@ test('여러 Scene 범위·합계 검증과 입력 순서의 생성 결과를 �
   await page.getByRole('button', { name: 'Scene 분석', exact: true }).click()
   await page.getByRole('checkbox', { name: 'Scene B', exact: true }).check()
   await page.getByRole('checkbox', { name: 'Scene A', exact: true }).check()
+  await page.getByLabel('Scene B 출력 접두사 (선택)').fill('NUL')
+  await expect(page.getByRole('button', { name: 'Job 생성', exact: true })).toBeDisabled()
+  await page.getByLabel('Scene B 출력 접두사 (선택)').fill('EJD_001')
   await page.getByLabel('Scene A 종료 프레임').fill('9999')
   await expect(page.getByRole('button', { name: 'Job 생성', exact: true })).toBeDisabled()
   await expect(page.getByText('한 요청의 전체 Task는 최대 10,000개까지 생성할 수 있습니다.')).toBeVisible()

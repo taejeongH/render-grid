@@ -24,6 +24,9 @@ public class Job {
     @Column(name = "scene_name", nullable = false)
     private String sceneName;
 
+    @Column(name = "output_prefix", length = 64)
+    private String outputPrefix;
+
     @Column(name = "start_frame", nullable = false)
     private int startFrame;
 
@@ -53,6 +56,13 @@ public class Job {
             Instant createdAt,
             Instant startedAt,
             Instant finishedAt) {
+        this(projectId, blendFilePath, sceneName, startFrame, endFrame, status, createdAt, startedAt, finishedAt, null);
+    }
+
+    /** 다운로드 표시 이름만 보관하며 Worker의 렌더 입력이나 저장 키에는 사용하지 않는다. */
+    public Job(Long projectId, String blendFilePath, String sceneName, int startFrame, int endFrame,
+               JobStatus status, Instant createdAt, Instant startedAt, Instant finishedAt, String outputPrefix) {
+        this.outputPrefix = outputPrefix == null || outputPrefix.isEmpty() ? null : outputPrefix;
         this.projectId = projectId;
         this.blendFilePath = blendFilePath;
         this.sceneName = sceneName;

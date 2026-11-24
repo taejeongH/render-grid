@@ -42,7 +42,7 @@ class OutputPreviewCacheServiceTest {
     final PlatformTransactionManager transactionManager = mock(PlatformTransactionManager.class);
     OutputStorage outputStorage;
     OutputPreviewCacheService outputPreviewCacheService;
-    final ConfirmedOutput output = new ConfirmedOutput(11, 3, "EXR", 4, Instant.EPOCH, "attempt-results/7/result");
+    final ConfirmedOutput output = new ConfirmedOutput(11, 3, "EXR", 4, Instant.EPOCH, "attempt-results/7/result", "EJD_001");
     byte[] png;
 
     @BeforeEach void setup() throws Exception {
