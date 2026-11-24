@@ -30,7 +30,7 @@ test('비동기 분석 접수와 상태 조회 후 저장된 결과로 Job 생�
   await page.getByRole('button', { name: '분석 상태 새로고침' }).click()
   await expect(page.getByText('백그라운드에서 분석 중입니다.')).toBeVisible()
   await page.getByRole('button', { name: '분석 상태 새로고침' }).click()
-  await expect(page.getByLabel('Scene', { exact: true })).toHaveValue('저장된 Scene')
+  await expect(page.getByRole('checkbox', { name: '저장된 Scene', exact: true })).toBeChecked()
   await expect(page.getByRole('button', { name: 'Job 생성', exact: true })).toBeEnabled()
   expect(requests).toBe(1)
 })

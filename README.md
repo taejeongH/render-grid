@@ -2,6 +2,8 @@
 
 분산 렌더링 작업 관리 시스템. 설계는 [docs/architecture.md](docs/architecture.md), 개발 규칙은 [AGENTS.md](AGENTS.md)를 참고한다.
 
+선택한 Blender 파일에서 Scene을 1~10개 선택하고 각 프레임 범위로 Job을 한 번에 생성할 수 있다. 전체 Task는 최대 10,000개이며 하나라도 생성에 실패하면 전체 요청을 롤백한다. 동일 입력을 다시 보내면 새 Job들이 생성되므로 응답 유실 시 작업 목록을 먼저 확인한다. [일괄 생성 API](docs/api-spec.md#여러-scene의-job-일괄-생성-67)
+
 ## 현재 구현 범위
 
 서버·PostgreSQL·독립 Worker 2개·웹을 연결해 프로젝트 ZIP 업로드, 다중 Blender 파일·Scene 분석, 프레임별 Job 생성, Cycles CPU 렌더링과 PNG·EXR 결과 다운로드를 제공한다. Worker 등록·Heartbeat·소유권·단일 실행 슬롯, 실패 분류·자동 재시도·수동 재실행, 취소 확인 및 종료 Job 삭제를 구현했다. 웹은 Job·프레임·Worker 현황, Attempt 이력·로그, 원본·ZIP·PNG 미리보기를 제공하며 EXR 미리보기 캐시를 재사용한다. 계약과 정책은 [API 명세](docs/api-spec.md)와 [상태 모델](docs/state-model.md)을 따른다.
