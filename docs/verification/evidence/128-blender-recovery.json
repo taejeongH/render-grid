@@ -1,0 +1,331 @@
+{
+  "scope": "실제 Blender 정상·한 번의 Worker 종료 검증; 성능 비교 아님",
+  "base": "e23b47deeb073001e50727279b3d37f778159a88",
+  "runtime": "Windows / Temurin 21.0.11 / PostgreSQL 18.6 / Blender 5.2.3 LTS",
+  "inputSha256": "75a219d20e3ac0c30b52163c4e47b7f328dd96947d918dd373a45b3df4455e3c",
+  "input": {
+    "scenes": 3,
+    "fastResolution": [
+      32,
+      24
+    ],
+    "fastSamples": 4,
+    "slowResolution": [
+      128,
+      128
+    ],
+    "slowTimeLimitSeconds": 8,
+    "slowSamples": 1000000,
+    "threads": 1
+  },
+  "defaults": {
+    "mode": "PULL",
+    "leaseSeconds": 60,
+    "heartbeatSeconds": 10,
+    "claimMillis": 2000,
+    "detectionDelaySeconds": 5
+  },
+  "scenarios": {
+    "normal": "PASS",
+    "prefix_and_legacy": "PASS",
+    "old_candidate_after_success": "PASS",
+    "worker_crash_lease_recovery": "PASS",
+    "late_and_duplicate_submission": "PASS",
+    "cancellation": "PASS",
+    "failure_classification": "NOT TESTED"
+  },
+  "runs": [
+    {
+      "run": "a",
+      "elapsedSeconds": 0.28100000000267755,
+      "rawVerdict": "BLOCKED",
+      "reviewVerdict": "BLOCKED",
+      "cause": "이벤트 기록 함수의 인자 이름 충돌; Worker/Blender 시작 전"
+    },
+    {
+      "run": "b",
+      "elapsedSeconds": 28.625,
+      "rawVerdict": "FAIL",
+      "reviewVerdict": "BLOCKED",
+      "cause": "복사한 Scene의 저장 전제 누락; 실제 PNG 정상 경로는 통과"
+    },
+    {
+      "run": "c",
+      "elapsedSeconds": 60.64100000000326,
+      "rawVerdict": "BLOCKED",
+      "reviewVerdict": "BLOCKED",
+      "cause": "기본 로그에 없는 Sample 진행행을 기다린 관측 전제; PNG/EXR/legacy 경로는 통과"
+    },
+    {
+      "run": "d",
+      "elapsedSeconds": 135.82800000000134,
+      "rawVerdict": "PASS",
+      "reviewVerdict": "PASS",
+      "cause": "최종 실제 검증 완료"
+    }
+  ],
+  "finalElapsedSeconds": 135.82800000000134,
+  "aggregateElapsedSeconds": 225.37500000000728,
+  "normalWorkerDistribution": {
+    "workerIds": [
+      1,
+      2
+    ],
+    "twoWorkerCoverage": "PASS"
+  },
+  "observedPeak": {
+    "diskBytes": 900297,
+    "peakCommitBytes": 1316515840,
+    "peakWorkingSetBytes": 955838464
+  },
+  "limits": {
+    "seconds": 180,
+    "jobCommitHardBytes": 3221225472,
+    "diskSoftStopBytes": 402653184,
+    "diskPhysicalQuota": false
+  },
+  "cleanup": "OWNED JOB TERMINATED",
+  "cleanupErrors": [],
+  "downloads": {
+    "1": {
+      "EJD_001.0001.png": "13ecd39db1c445d6582dda2de8dd75f5e466b4de61ce802f8e5ba0a58938dbf2",
+      "EJD_001.0002.png": "0a7133e6505be330ef2c375ad66a54b0a9d217f610ed791af46cd4dccee46d7e"
+    },
+    "2": {
+      "EJD_001.-0001.exr": "8e94a6813a32f85a146513702de890db2175ca4cfe10e788009ed77016b552ff"
+    },
+    "3": {
+      "frame--1.png": "6be85afa4c18c2e826e251fcc254d375f016bffe50db2c986982a377611e1b69"
+    },
+    "4": {
+      "Crash.0001.png": "281bb0d4684943f6ce893e9c7fa4f4b8368d55602f2e60a0ddd6ef4ea2f07872"
+    }
+  },
+  "attempts": {
+    "1": [
+      {
+        "id": 1,
+        "task_id": 1,
+        "worker_id": 1,
+        "status": "COMPLETED",
+        "assigned_at": "2026-11-24T07:28:18.581861+00:00",
+        "started_at": "2026-11-24T07:28:18.882344+00:00",
+        "finished_at": "2026-11-24T07:28:21.374786+00:00",
+        "lease_expires_at": "2026-11-24T07:29:18.581861+00:00",
+        "execution_duration_millis": 2321,
+        "frame_number": 1,
+        "current_attempt_id": 1,
+        "retry_count": 0
+      },
+      {
+        "id": 2,
+        "task_id": 2,
+        "worker_id": 2,
+        "status": "COMPLETED",
+        "assigned_at": "2026-11-24T07:28:18.645722+00:00",
+        "started_at": "2026-11-24T07:28:18.892287+00:00",
+        "finished_at": "2026-11-24T07:28:21.443413+00:00",
+        "lease_expires_at": "2026-11-24T07:29:18.645722+00:00",
+        "execution_duration_millis": 2414,
+        "frame_number": 2,
+        "current_attempt_id": 2,
+        "retry_count": 0
+      }
+    ],
+    "2": [
+      {
+        "id": 3,
+        "task_id": 3,
+        "worker_id": 1,
+        "status": "COMPLETED",
+        "assigned_at": "2026-11-24T07:28:23.486169+00:00",
+        "started_at": "2026-11-24T07:28:23.648222+00:00",
+        "finished_at": "2026-11-24T07:28:25.902057+00:00",
+        "lease_expires_at": "2026-11-24T07:29:23.486169+00:00",
+        "execution_duration_millis": 2158,
+        "frame_number": -1,
+        "current_attempt_id": 3,
+        "retry_count": 0
+      }
+    ],
+    "3": [
+      {
+        "id": 4,
+        "task_id": 4,
+        "worker_id": 2,
+        "status": "COMPLETED",
+        "assigned_at": "2026-11-24T07:28:27.588763+00:00",
+        "started_at": "2026-11-24T07:28:27.699645+00:00",
+        "finished_at": "2026-11-24T07:28:29.826996+00:00",
+        "lease_expires_at": "2026-11-24T07:29:27.588763+00:00",
+        "execution_duration_millis": 2056,
+        "frame_number": -1,
+        "current_attempt_id": 4,
+        "retry_count": 0
+      }
+    ],
+    "4": [
+      {
+        "id": 5,
+        "task_id": 5,
+        "worker_id": 2,
+        "status": "EXPIRED",
+        "assigned_at": "2026-11-24T07:28:31.903856+00:00",
+        "started_at": "2026-11-24T07:28:31.99811+00:00",
+        "finished_at": "2026-11-24T07:29:39.016324+00:00",
+        "lease_expires_at": "2026-11-24T07:29:36.450479+00:00",
+        "execution_duration_millis": null,
+        "frame_number": 1,
+        "current_attempt_id": 6,
+        "retry_count": 1
+      },
+      {
+        "id": 6,
+        "task_id": 5,
+        "worker_id": 1,
+        "status": "COMPLETED",
+        "assigned_at": "2026-11-24T07:29:50.746541+00:00",
+        "started_at": "2026-11-24T07:29:50.814219+00:00",
+        "finished_at": "2026-11-24T07:30:03.767364+00:00",
+        "lease_expires_at": "2026-11-24T07:30:56.655314+00:00",
+        "execution_duration_millis": 12720,
+        "frame_number": 1,
+        "current_attempt_id": 6,
+        "retry_count": 1
+      }
+    ],
+    "5": [
+      {
+        "id": 7,
+        "task_id": 6,
+        "worker_id": 1,
+        "status": "CANCELLED",
+        "assigned_at": "2026-11-24T07:30:05.83701+00:00",
+        "started_at": "2026-11-24T07:30:05.951105+00:00",
+        "finished_at": "2026-11-24T07:30:09.19153+00:00",
+        "lease_expires_at": "2026-11-24T07:31:06.731629+00:00",
+        "execution_duration_millis": null,
+        "frame_number": 1,
+        "current_attempt_id": 7,
+        "retry_count": 0
+      }
+    ]
+  },
+  "timeline": [
+    {
+      "event": "job_created",
+      "at": "2026-11-24T07:28:16.864774+00:00",
+      "elapsedSeconds": 22.53099999999904,
+      "jobId": 1,
+      "scene": "Fast PNG"
+    },
+    {
+      "event": "job_completed",
+      "at": "2026-11-24T07:28:21.600200+00:00",
+      "elapsedSeconds": 27.26599999999962,
+      "jobId": 1
+    },
+    {
+      "event": "job_created",
+      "at": "2026-11-24T07:28:22.074188+00:00",
+      "elapsedSeconds": 27.75,
+      "jobId": 2,
+      "scene": "Fast EXR"
+    },
+    {
+      "event": "job_completed",
+      "at": "2026-11-24T07:28:26.093220+00:00",
+      "elapsedSeconds": 31.76599999999962,
+      "jobId": 2
+    },
+    {
+      "event": "job_created",
+      "at": "2026-11-24T07:28:26.372856+00:00",
+      "elapsedSeconds": 32.0470000000023,
+      "jobId": 3,
+      "scene": "Fast PNG"
+    },
+    {
+      "event": "job_completed",
+      "at": "2026-11-24T07:28:29.981518+00:00",
+      "elapsedSeconds": 35.65599999999904,
+      "jobId": 3
+    },
+    {
+      "event": "job_created",
+      "at": "2026-11-24T07:28:30.254311+00:00",
+      "elapsedSeconds": 35.9220000000023,
+      "jobId": 4,
+      "scene": "Slow PNG"
+    },
+    {
+      "event": "render_progress_observed",
+      "at": "2026-11-24T07:28:35.972784+00:00",
+      "elapsedSeconds": 41.64099999999962,
+      "worker": "worker-b",
+      "attemptId": 5,
+      "renderBeginObserved": true,
+      "cpuDeltaSeconds": 1.140625,
+      "wallDeltaSeconds": 1.1409999999996217,
+      "startTimeToleranceMillis": 2,
+      "startTimeDifferenceMillis": 0.3409385681152344
+    },
+    {
+      "event": "worker_java_terminated",
+      "at": "2026-11-24T07:28:36.492908+00:00",
+      "elapsedSeconds": 42.1720000000023,
+      "name": "worker-b"
+    },
+    {
+      "event": "orphan_blender_exited",
+      "at": "2026-11-24T07:28:45.109100+00:00",
+      "elapsedSeconds": 50.78099999999904
+    },
+    {
+      "event": "job_completed",
+      "at": "2026-11-24T07:30:03.882371+00:00",
+      "elapsedSeconds": 129.56300000000192,
+      "jobId": 4
+    },
+    {
+      "event": "harness_reported_physical_stop",
+      "at": "2026-11-24T07:30:04.664610+00:00",
+      "elapsedSeconds": 130.34400000000096,
+      "attemptId": 5
+    },
+    {
+      "event": "job_created",
+      "at": "2026-11-24T07:30:04.975111+00:00",
+      "elapsedSeconds": 130.64099999999962,
+      "jobId": 5,
+      "scene": "Slow PNG"
+    },
+    {
+      "event": "job_cancelled",
+      "at": "2026-11-24T07:30:09.262672+00:00",
+      "elapsedSeconds": 134.93800000000192,
+      "jobId": 5
+    }
+  ],
+  "intentionalWorkerTerminations": 1,
+  "notTested": [
+    "렌더 오류 분류/통신 실패/서버 재시작/OOM",
+    "중앙 Long Polling",
+    "Worker 재기동에 의한 기존 원본 자동 복구",
+    "실제 장애 복구와 취소의 동시 경합",
+    "장시간/부하/통계 반복 측정"
+  ],
+  "toolSha256": {
+    "verify_blender_recovery_e2e.py": "eecd29f76d04262b50cae2b73ed5c8bca1973273ef8cc741a8bb57f04282321c",
+    "windows_e2e_scope.py": "83cf9142d664540ee756e62ef366457a19b38e46d2971f2e0ae59e990a428101",
+    "blender_recovery_e2e_fixture.py": "841e5ab68fc1e829f34e860ea44dd4d8de61b4a3ad034aefce364128861c3c5f"
+  },
+  "executionToolSha256": {
+    "verify_blender_recovery_e2e.py": "6b8cc5fd083d2133ac6496abed8fa15fbd9c5d5b4679bec3481259afd1e52098",
+    "windows_e2e_scope.py": "83cf9142d664540ee756e62ef366457a19b38e46d2971f2e0ae59e990a428101",
+    "blender_recovery_e2e_fixture.py": "841e5ab68fc1e829f34e860ea44dd4d8de61b4a3ad034aefce364128861c3c5f"
+  },
+  "postExecutionChanges": [
+    "driver의 행 끝 공백만 제거했다. 실행 시점 원본 도구와 해시는 비공개 원본 경로에 보존했다."
+  ]
+}
