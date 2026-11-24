@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.test.util.ReflectionTestUtils;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -25,7 +26,8 @@ class JobDeletionPendingStopTest {
                 jobDeletionStorage, mock(PlatformTransactionManager.class));
         var now = Instant.parse("2026-11-06T00:00:00Z");
         var job = new Job(1L, "scene.blend", "Scene", 1, 1, JobStatus.COMPLETED, now, now, now);
-        when(jobRepository.findById(1L)).thenReturn(Optional.of(job));
+        ReflectionTestUtils.setField(job, "id", 1L);
+        when(jobRepository.findProjectId(1L)).thenReturn(Optional.of(1L));
         when(jobRepository.findByIdForUpdate(1L)).thenReturn(Optional.of(job));
         when(jobDeletionRepository.currentStatus(1L)).thenReturn("COMPLETED");
         when(jobDeletionRepository.hasPendingStops(1L)).thenReturn(true);

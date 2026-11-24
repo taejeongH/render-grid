@@ -10,6 +10,7 @@ import io.rendergrid.server.domain.job.repository.JobDeletionRepository.Deletion
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -67,12 +68,15 @@ public class JobDeletionService {
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean prepareProjectDeletion(long projectId) {
         List<Long> jobIds = jobRepository.findProjectJobIds(projectId);
-        for (long jobId : jobIds) jobRepository.findByIdForUpdate(jobId);
-        for (long jobId : jobIds) {
+        List<Job> lockedJobs = new ArrayList<>();
+        for (long jobId : jobIds) lockedJobs.add(jobRepository.findByIdForUpdate(jobId).orElseThrow());
+        for (Job job : lockedJobs) {
+            long jobId = job.getId();
             if (!List.of("COMPLETED", "PARTIALLY_COMPLETED", "FAILED", "CANCELLED")
                     .contains(jobDeletionRepository.currentStatus(jobId)) || jobDeletionRepository.hasPendingStops(jobId)) return false;
         }
-        for (long jobId : jobIds) deleteDatabase(jobId);
+        // Project와 모든 Job의 Lock을 이미 유지하므로 같은 행의 잠금 조회를 반복하지 않는다.
+        for (Job job : lockedJobs) deleteLockedJob(job);
         return true;
     }
 
@@ -82,12 +86,18 @@ public class JobDeletionService {
      * Project는 마지막 Job 삭제 후에도 보존하며 파일 삭제는 이후 단계로 미룬다.
      */
     private void deleteDatabase(long jobId) {
-        Job candidate = jobRepository.findById(jobId).orElse(null);
-        if (candidate == null) return;
+        Long projectId = jobRepository.findProjectId(jobId).orElse(null);
+        if (projectId == null) return;
         // 같은 프로젝트의 생성·삭제를 직렬화한 뒤 Job 잠금 아래 재실행과 경합한다.
-        var project = projectRepository.findByIdForUpdate(candidate.getProjectId()).orElse(null);
+        projectRepository.findByIdForUpdate(projectId);
         Job job = jobRepository.findByIdForUpdate(jobId).orElse(null);
         if (job == null) return;
+        deleteLockedJob(job);
+    }
+
+    /** 이미 확보한 Project·Job Lock 안에서 최신 상태를 재검사하고 파일 목록과 DB 삭제를 함께 확정한다. */
+    private void deleteLockedJob(Job job) {
+        long jobId = job.getId();
         // 앞서 읽은 엔티티가 잠금 대기 중 변경됐을 수 있어 DB 상태를 다시 읽는다.
         String status = jobDeletionRepository.currentStatus(jobId);
         if (!List.of(JobStatus.COMPLETED.name(), JobStatus.PARTIALLY_COMPLETED.name(),
@@ -103,7 +113,6 @@ public class JobDeletionService {
         }
         for (String path : jobDeletionRepository.outputPaths(jobId)) jobDeletionRepository.remember(jobId, job.getProjectId(), "OUTPUT", path);
         jobDeletionRepository.deleteJobGraph(jobId);
-
     }
 
 }
