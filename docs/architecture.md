@@ -325,4 +325,8 @@ JobController는 기존 단일 생성 API와 별도 batch API를 제공한다. J
 
 웹은 선택한 Scene별 범위를 보관하고 총 Task를 계산한다. 선택은 최대 10개, 합계는 최대 10,000으로 서버와 동일하게 안내한다. 생성 결과는 입력 순서의 Scene–Job ID 목록으로 표시하고 명시적인 상세 이동을 제공한다. 요청 중 ref로 연속 클릭을 차단하고 성공 뒤에는 생성 버튼을 비활성화한다. 같은 선택으로 다시 생성할 때 사용자가 준비 버튼을 눌러야 하며, 응답 유실을 이유로 자동 재전송하지 않는다. 실패 시 선택과 범위를 보존한다.
 
-DB 스키마와 Job/Task/Attempt 모델은 유지한다. 영속 Batch, 멱등키, 스케줄링 그룹, DAG 및 출력 접두사는 추가하지 않는다. 제한과 재전송·삭제 계약은 [API 명세](api-spec.md#여러-scene의-job-일괄-생성-67), 생성 원자성은 [상태 모델](state-model.md#scene별-job-일괄-생성-67)을 따른다.
+#67 단계에서는 DB 스키마와 Job/Task/Attempt 모델을 유지한다. 영속 Batch, 멱등키, 스케줄링 그룹, DAG 및 출력 접두사는 추가하지 않는다. 제한과 재전송·삭제 계약은 [API 명세](api-spec.md#여러-scene의-job-일괄-생성-67), 생성 원자성은 [상태 모델](state-model.md#scene별-job-일괄-생성-67)을 따른다.
+
+## 13. 다운로드 표시 이름 (#68)
+
+Job의 출력 접두사는 서버의 다운로드 표시 정보다. 출력 조회 projection은 Job의 접두사를 결과와 함께 읽어 프레임별 추가 조회를 하지 않는다. `ConfirmedOutput.fileName()`을 개별 Content-Disposition과 ZIP 항목이 함께 사용한다. 미리보기의 확정 결과 재조회도 같은 projection을 사용한다. 원본 저장은 기존 `OutputStorage`의 Attempt별 키를 유지하며 Worker 렌더 입력과 결과 복구 fingerprint는 변경하지 않는다. 공개 형식은 [API 명세](api-spec.md#출력-접두사-68)에 정의한다.

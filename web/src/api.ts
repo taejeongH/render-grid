@@ -42,6 +42,7 @@ export interface BatchCreatedJobs {
 }
 
 export interface JobInput {
+  outputPrefix?: string | null
   projectId: number
   blendFile: string
   sceneName: string
@@ -84,4 +85,11 @@ export function validateFrames(start: string, end: string): string | null {
   if (startFrame > endFrame) return '시작 프레임은 종료 프레임 이하여야 합니다.'
   if (endFrame - startFrame + 1 > 10000) return '한 Job은 최대 10,000프레임까지 요청할 수 있습니다.'
   return null
+}
+
+// 빈 입력은 기존 파일명을 유지한다. 자동 trim이나 잘못된 문자의 치환은 하지 않는다.
+export function validateOutputPrefix(prefix: string): string | null {
+  if (prefix === '') return null
+  return /^[A-Za-z0-9_-]{1,64}$/.test(prefix) && !/^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])$/i.test(prefix)
+    ? null : '출력 접두사는 영문·숫자·밑줄·하이픈 1~64자이며 Windows 예약명은 사용할 수 없습니다.'
 }

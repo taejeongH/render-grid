@@ -12,6 +12,7 @@ import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.service.SchedulingRequested;
 import java.time.Instant;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
@@ -102,4 +103,34 @@ class BatchJobApiTest {
         verify(eventPublisher, never()).publishEvent(any(SchedulingRequested.class));
         verify(transactionManager).rollback(any());
     }
+    @Test void rejectsPrefixTypesAndValuesBeforeWriting() throws Exception {
+        for (String value : List.of("123", "true", "[]", "{}")) {
+            mvc.perform(post("/api/v1/jobs/batch").contentType(MediaType.APPLICATION_JSON)
+                .content(VALID.replace("\"sceneName\":\"First\"", "\"outputPrefix\":" + value + ",\"sceneName\":\"First\"")))
+                .andExpect(status().isBadRequest());
+        }
+        for (String value : List.of(" ", "a".repeat(65), "CON", "cOm1", "LPT9", "한글", "../x", "a/b", "a\\b", "a\n", "a\r", "a\t", "a.b")) {
+            String json = JsonMapper.builder().build().writeValueAsString(value);
+            mvc.perform(post("/api/v1/jobs/batch").contentType(MediaType.APPLICATION_JSON)
+                .content(VALID.replace("\"sceneName\":\"First\"", "\"outputPrefix\":" + json + ",\"sceneName\":\"First\"")))
+                .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("JOB_OUTPUT_PREFIX_INVALID"));
+        }
+        verifyNoInteractions(jobRepository, taskRepository, eventPublisher);
+    }
+    @Test void acceptsOptionalPrefixesAndLegalNames() throws Exception {
+        for (String json : List.of("null", "\"\"", "\"EJD_001\"", "\"COM0\"", "\"COM10\"", "\"CON_\"", "\"" + "a".repeat(64) + "\"")) {
+            mvc.perform(post("/api/v1/jobs/batch").contentType(MediaType.APPLICATION_JSON)
+                .content(VALID.replace("\"sceneName\":\"First\"", "\"outputPrefix\":" + json + ",\"sceneName\":\"First\"")))
+                .andExpect(status().isCreated());
+        }
+    }
+
+    @Test void singleApiAcceptsLegacyAndNamedRequestsAndRejectsNonStrings() throws Exception {
+        String body = "{\"projectId\":1,\"blendFile\":\"main.blend\",\"sceneName\":\"First\",\"startFrame\":1,\"endFrame\":1%s}";
+        for (String prefix : List.of("", ",\"outputPrefix\":null", ",\"outputPrefix\":\"\"", ",\"outputPrefix\":\"EJD_001\""))
+            mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON).content(body.formatted(prefix))).andExpect(status().isCreated());
+        mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON).content(body.formatted(",\"outputPrefix\":false"))).andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/jobs").contentType(MediaType.APPLICATION_JSON).content(body.formatted(",\"outputPrefix\":\" \""))).andExpect(status().isUnprocessableEntity());
+    }
+
 }

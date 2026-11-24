@@ -67,7 +67,7 @@ class OutputQueryIntegrationTest {
         long workerId = jdbcTemplate.queryForObject("""
                 INSERT INTO worker(name, status, created_at) VALUES ('fixture', 'IDLE', now()) RETURNING id
                 """, Long.class);
-        byte[] original = new byte[]{118, 47, 49, 1, 8, 9};
+        byte[] original = new byte[]{118, 47, 49, 1, 8, (byte) status.hashCode()};
         for (int frame = -1; frame <= 1; frame++) {
             long taskId = jdbcTemplate.queryForObject("""
                     INSERT INTO task(job_id, frame_number, status, execution_round, retry_count, created_at, updated_at)
@@ -107,6 +107,22 @@ class OutputQueryIntegrationTest {
             assertEquals("frame-0.exr", zip.getNextEntry().getName());
             assertArrayEquals(original, zip.readAllBytes());
             assertNull(zip.getNextEntry());
+        }
+
+        // 기존 INSERT는 NULL을 유지하며 접두사 조회는 같은 결과 projection으로 처리한다.
+        jdbcTemplate.update("UPDATE job SET output_prefix = 'EJD_001' WHERE id = ?", jobId);
+        assertEquals("EJD_001.0000.exr", outputQueryService.get(jobId, 0).fileName());
+        assertEquals("EJD_001", outputQueryService.list(jobId).getFirst().outputPrefix());
+        assertEquals("attachment; filename=\"EJD_001.0000.exr\"", outputQueryController.download(jobId, 0).getHeaders().getFirst("Content-Disposition"));
+        MockHttpServletResponse named = new MockHttpServletResponse(); outputQueryController.downloadZip(jobId, named);
+        try (var zip = new ZipInputStream(new ByteArrayInputStream(named.getContentAsByteArray()))) {
+            assertEquals("EJD_001.0000.exr", zip.getNextEntry().getName()); assertArrayEquals(original, zip.readAllBytes());
+        }
+
+        // 같은 접두사를 사용하는 다른 Job의 원본도 각 Attempt 경로에 남아 있어야 한다.
+        for (var row : jdbcTemplate.queryForList("SELECT o.storage_path, j.status FROM render_output o JOIN task t ON t.id=o.task_id JOIN job j ON j.id=t.job_id WHERE j.output_prefix='EJD_001'")) {
+            byte[] expected = new byte[]{118, 47, 49, 1, 8, (byte) row.get("status").toString().hashCode()};
+            assertArrayEquals(expected, Files.readAllBytes(directory.resolve("outputs").resolve(row.get("storage_path").toString())));
         }
         assertEquals(status, jdbcTemplate.queryForObject("SELECT status FROM job WHERE id = ?", String.class, jobId));
     }

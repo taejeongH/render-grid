@@ -223,4 +223,22 @@ class BatchJobIntegrationTest {
             if (System.nanoTime() > deadline) fail("Job INSERT 대기 지점에 도달하지 않았습니다."); Thread.sleep(10);
         }
     }
+    @Test void persistsScenePrefixesAndRejectsInvalidLaterPrefixAtomically() throws Exception {
+        long project = project();
+        var result = service().createJobs(request(project, new SceneRequest("S0", 1, 1, "Same"), new SceneRequest("S1", 1, 1, "Same")));
+        assertEquals(2, jdbc().queryForObject("SELECT count(*) FROM job WHERE output_prefix = 'Same'", Integer.class));
+        assertNotEquals(result.jobs().get(0).jobId(), result.jobs().get(1).jobId());
+        assertThrows(BusinessException.class, () -> service().createJobs(request(project, new SceneRequest("S2", 1, 1, "Valid"), new SceneRequest("S3", 1, 1, "NUL"))));
+        assertEquals(2, count("job")); assertEquals(2, count("task"));
+        service().createJobs(request(project, new SceneRequest("S2", 1, 1, null), new SceneRequest("S3", 1, 1, "")));
+        assertEquals(2, jdbc().queryForObject("SELECT count(*) FROM job WHERE output_prefix IS NULL", Integer.class));
+    }
+
+    @Test void persistsDifferentScenePrefixesInInputOrder() throws Exception {
+        long project = project();
+        var result = service().createJobs(request(project, new SceneRequest("S0", 1, 1, "Heavy"), new SceneRequest("S1", 1, 1, "Light")));
+        assertEquals(List.of("Heavy", "Light"), result.jobs().stream().map(job ->
+                jdbc().queryForObject("SELECT output_prefix FROM job WHERE id = ?", String.class, job.jobId())).toList());
+    }
+
 }

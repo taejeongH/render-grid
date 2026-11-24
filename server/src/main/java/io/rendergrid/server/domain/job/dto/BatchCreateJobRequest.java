@@ -9,7 +9,9 @@ import tools.jackson.databind.JsonNode;
 
 /** 하나의 파일에서 선택한 Scene과 각 프레임 범위를 받는다. 묶음은 별도 영속 엔티티가 아니다. */
 public record BatchCreateJobRequest(Long projectId, String blendFile, List<SceneRequest> scenes) {
-    public record SceneRequest(String sceneName, Integer startFrame, Integer endFrame) {}
+    public record SceneRequest(String sceneName, Integer startFrame, Integer endFrame, String outputPrefix) {
+        public SceneRequest(String sceneName, Integer startFrame, Integer endFrame) { this(sceneName, startFrame, endFrame, null); }
+    }
 
     /** 단일 생성과 같이 숫자 문자열·소수의 암묵적 변환을 허용하지 않는다. */
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
@@ -26,7 +28,7 @@ public record BatchCreateJobRequest(Long projectId, String blendFile, List<Scene
                     || !isInteger(scene.get("endFrame")) || !scene.get("endFrame").canConvertToInt()) {
                 throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
             }
-            scenes.add(new SceneRequest(scene.get("sceneName").stringValue(), scene.get("startFrame").intValue(), scene.get("endFrame").intValue()));
+            scenes.add(new SceneRequest(scene.get("sceneName").stringValue(), scene.get("startFrame").intValue(), scene.get("endFrame").intValue(), CreateJobRequest.readOutputPrefix(scene)));
         }
         return new BatchCreateJobRequest(input.get("projectId").longValue(), input.get("blendFile").stringValue(), List.copyOf(scenes));
     }

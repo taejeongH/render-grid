@@ -25,6 +25,7 @@ erDiagram
         BIGINT project_id FK "프로젝트 ID"
         VARCHAR blend_file_path "선택한 blend 파일의 상대 경로"
         VARCHAR scene_name "렌더링 대상 Scene"
+        VARCHAR output_prefix "선택 출력 접두사, nullable"
         INT start_frame "시작 프레임"
         INT end_frame "종료 프레임"
         VARCHAR status "Job 상태"
@@ -170,3 +171,7 @@ metadata_analysis는 id(BIGINT PK), project_id(Project FK), blend_file(TEXT)의 
 result_json은 Scene 목록·프레임 범위·에셋 진단과 Blender/분석 스크립트 버전의 마지막 성공 응답이다. result_version, completed_at은 성공 결과 출처와 시점을 나타내며 재분석 접수·실패로 지우지 않는다. error_code만 공개 실패 사유로 저장하고 내부 로그·경로·스택은 응답 모델에 저장하지 않는다. PENDING의 next_attempt_at/id 부분 인덱스로 실행 가능한 소량만 조회한다. Project 삭제에서 사용 해제 확인 후 명시적으로 제거하며 Cascade는 사용하지 않는다.
 
 #67의 일괄 생성은 기존 job/task 행만 사용한다. 별도 Batch 테이블이나 요청 멱등키, Scene별 Job의 유일 제약은 추가하지 않는다. 같은 요청 안의 Scene 중복은 서비스에서 거부하며 다른 요청의 재생성은 허용한다.
+
+## Job 출력 접두사 (#68)
+
+`job.output_prefix`는 nullable VARCHAR(64)다. V14는 기존 Job 행을 NULL로 유지한다. null은 기존 다운로드 이름 유지이며 빈 문자열 입력도 생성 시 null로 저장한다. 다른 Job과의 유일 제약은 두지 않는다. Task, Attempt와 RenderOutput 저장 경로·제약은 변경하지 않는다. 입력 및 파일명 규칙은 [API 명세](api-spec.md#출력-접두사-68)를 따른다.
