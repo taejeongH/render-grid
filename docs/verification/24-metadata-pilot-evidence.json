@@ -1,0 +1,312 @@
+{
+  "base_commit": "6be04aa15144fc00f1fae437378541f5b1f7f299",
+  "date": "2026-11-24",
+  "scope": "small-blender-only-pilot-not-server-or-queue",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "source_sha256": "dc67c85bcc5ee1579102183411842c42ebd23580236ede02ad7a69ca92e0b697",
+  "instrumented_sha256": "106f88c55e266a26446ed6e964e25df747ca8f874bf06b01b79b7e82d25073ff",
+  "runner_sha256": "ead844089d37e21ff25a034ca61ecf4aa76e8af848902aabc669a72754b19842",
+  "blender_sha256": "9d5df7a9ac2a7c5085aa0669700021bfa5c5e92de167a2510b0d0942c34deab0",
+  "blender_version": "5.2.3 LTS",
+  "hardware": {
+    "logical_processors": 12,
+    "total_memory_bytes": 66159214592,
+    "initial_available_memory_bytes": 43314024448
+  },
+  "limits": {
+    "per_process_seconds": 20,
+    "total_seconds": 240,
+    "rss_bytes": 2147483648,
+    "minimum_available_bytes": 2147483648,
+    "maximum_output_bytes": 209715200,
+    "affinity_mask": 1,
+    "blender_threads": 1,
+    "monitor_seconds": 0.1
+  },
+  "checks": {
+    "analyze_ast_preserved": true,
+    "successful_processes": 12,
+    "termination_confirmed": true,
+    "exact_json_matches": 10,
+    "one_core_affinity_verified": true,
+    "negative_stage_count": 0,
+    "interference_detected": false
+  },
+  "runner_seconds": 28.2597577000015,
+  "inputs": [
+    {
+      "path": "files/invalid.blend",
+      "bytes": 24,
+      "sha256": "f41714a394a98f59b6f6a2be3168ae9eda425ebe1f545cf6d1b5870c0899e9ed"
+    },
+    {
+      "path": "files/other.blend",
+      "bytes": 86289,
+      "sha256": "6dbd63df94675d6e30946b27f73dc311cfee65df9ad01732914b67ae08a3ab0f"
+    },
+    {
+      "path": "files/textures/present.png",
+      "bytes": 249,
+      "sha256": "3274e3ea3c8a3fdbfa218f6eb64cd37dd4631013f679fb20b3cc65414877bed6"
+    },
+    {
+      "path": "files/장면 폴더/main.blend",
+      "bytes": 87287,
+      "sha256": "bb7b30a3cbc9d39f6e1b7a91b7c3ac367fed273d261b68fd39950b1a92adc7b2"
+    },
+    {
+      "path": "outside.png",
+      "bytes": 249,
+      "sha256": "3274e3ea3c8a3fdbfa218f6eb64cd37dd4631013f679fb20b3cc65414877bed6"
+    }
+  ],
+  "cases": {
+    "other": {
+      "first_observed_uninstrumented_seconds": 5.402421499999036,
+      "instrumented_process_seconds": [
+        2.0763232999997854,
+        1.9793626999999105,
+        1.9887676000016654,
+        2.0027814999994007,
+        2.0127412999991066
+      ],
+      "instrumented_median_seconds": 2.0027814999994007,
+      "inventory": {
+        "scenes": 2,
+        "objects": 0,
+        "images": 0,
+        "packed_images": 0,
+        "libraries": 0
+      },
+      "diagnostic_codes": [],
+      "max_observed_rss_bytes": 192778240,
+      "max_observed_peak_rss_bytes": 195547136,
+      "memory_sample_counts": [
+        52,
+        20,
+        19,
+        19,
+        19,
+        19
+      ],
+      "stages": {
+        "launch_to_script": {
+          "raw_seconds": [
+            1.8358549999993556,
+            1.7924065999995946,
+            1.8301318000012543,
+            1.7971690999984276,
+            1.8337756999990233
+          ],
+          "median_seconds": 1.8301318000012543,
+          "min_seconds": 1.7924065999995946,
+          "max_seconds": 1.8358549999993556
+        },
+        "script_setup": {
+          "raw_seconds": [
+            0.0002731000004132511,
+            0.00027439999939815607,
+            0.0002735999987635296,
+            0.00028759999986505136,
+            0.0002911000010499265
+          ],
+          "median_seconds": 0.00027439999939815607,
+          "min_seconds": 0.0002731000004132511,
+          "max_seconds": 0.0002911000010499265
+        },
+        "file_loading": {
+          "raw_seconds": [
+            0.0066710999999486376,
+            0.006695699999909266,
+            0.0062254000004031695,
+            0.006533700001455145,
+            0.006955299999390263
+          ],
+          "median_seconds": 0.0066710999999486376,
+          "min_seconds": 0.0062254000004031695,
+          "max_seconds": 0.006955299999390263
+        },
+        "scene_enumeration": {
+          "raw_seconds": [
+            2.229999881819822e-05,
+            2.1699999706470408e-05,
+            2.1200001356191933e-05,
+            2.1099998775753193e-05,
+            3.04000004689442e-05
+          ],
+          "median_seconds": 2.1699999706470408e-05,
+          "min_seconds": 2.1099998775753193e-05,
+          "max_seconds": 3.04000004689442e-05
+        },
+        "asset_diagnostics": {
+          "raw_seconds": [
+            9.700001101009548e-06,
+            9.0000012278324e-06,
+            9.299999874201603e-06,
+            9.40000063565094e-06,
+            1.3799999578623101e-05
+          ],
+          "median_seconds": 9.40000063565094e-06,
+          "min_seconds": 9.0000012278324e-06,
+          "max_seconds": 1.3799999578623101e-05
+        },
+        "result_writing": {
+          "raw_seconds": [
+            0.0005932000003667781,
+            0.0005720999997720355,
+            0.0005784999993920792,
+            0.000574100000449107,
+            0.0007091999996191589
+          ],
+          "median_seconds": 0.0005784999993920792,
+          "min_seconds": 0.0005720999997720355,
+          "max_seconds": 0.0007091999996191589
+        },
+        "script_tail_and_exit": {
+          "raw_seconds": [
+            0.23289889999978186,
+            0.17938320000030217,
+            0.15152780000062194,
+            0.19818649999979243,
+            0.1709657999999763
+          ],
+          "median_seconds": 0.17938320000030217,
+          "min_seconds": 0.15152780000062194,
+          "max_seconds": 0.23289889999978186
+        }
+      }
+    },
+    "assets": {
+      "first_observed_uninstrumented_seconds": 2.0157684000005247,
+      "instrumented_process_seconds": [
+        2.0254558000015095,
+        2.1629902999993647,
+        2.170944999999847,
+        2.0594641999996384,
+        2.0642733000004228
+      ],
+      "instrumented_median_seconds": 2.0642733000004228,
+      "inventory": {
+        "scenes": 3,
+        "objects": 0,
+        "images": 5,
+        "packed_images": 1,
+        "libraries": 0
+      },
+      "diagnostic_codes": [
+        "ASSET_EXTERNAL",
+        "ASSET_MISSING",
+        "ASSET_EXTERNAL"
+      ],
+      "max_observed_rss_bytes": 195567616,
+      "max_observed_peak_rss_bytes": 195670016,
+      "memory_sample_counts": [
+        19,
+        19,
+        20,
+        20,
+        19,
+        19
+      ],
+      "stages": {
+        "launch_to_script": {
+          "raw_seconds": [
+            1.8033567000002222,
+            1.9789444999987609,
+            1.9594269999997778,
+            1.9050122999997257,
+            1.8427090999994107
+          ],
+          "median_seconds": 1.9050122999997257,
+          "min_seconds": 1.8033567000002222,
+          "max_seconds": 1.9789444999987609
+        },
+        "script_setup": {
+          "raw_seconds": [
+            0.0002796000007947441,
+            0.000291900001684553,
+            0.0004726000006485265,
+            0.0002843000002030749,
+            0.0002887999999074964
+          ],
+          "median_seconds": 0.0002887999999074964,
+          "min_seconds": 0.0002796000007947441,
+          "max_seconds": 0.0004726000006485265
+        },
+        "file_loading": {
+          "raw_seconds": [
+            0.006362099999023485,
+            0.008070699999734643,
+            0.00706499999978405,
+            0.006828499999755877,
+            0.006424300001526717
+          ],
+          "median_seconds": 0.006828499999755877,
+          "min_seconds": 0.006362099999023485,
+          "max_seconds": 0.008070699999734643
+        },
+        "scene_enumeration": {
+          "raw_seconds": [
+            2.1400001060101204e-05,
+            9.849999878497329e-05,
+            2.59000007645227e-05,
+            2.860000131477136e-05,
+            2.249999852210749e-05
+          ],
+          "median_seconds": 2.59000007645227e-05,
+          "min_seconds": 2.1400001060101204e-05,
+          "max_seconds": 9.849999878497329e-05
+        },
+        "asset_diagnostics": {
+          "raw_seconds": [
+            0.001073999999789521,
+            0.0024305000006279442,
+            0.0013824999987264164,
+            0.0012378999999782536,
+            0.0013465000010910444
+          ],
+          "median_seconds": 0.0013465000010910444,
+          "min_seconds": 0.001073999999789521,
+          "max_seconds": 0.0024305000006279442
+        },
+        "result_writing": {
+          "raw_seconds": [
+            0.0005469999996421393,
+            0.0021756999994977377,
+            0.0006056000001990469,
+            0.0005734999995183898,
+            0.0006704999996145489
+          ],
+          "median_seconds": 0.0006056000001990469,
+          "min_seconds": 0.0005469999996421393,
+          "max_seconds": 0.0021756999994977377
+        },
+        "script_tail_and_exit": {
+          "raw_seconds": [
+            0.2138150000009773,
+            0.17097850000027393,
+            0.2019663999999466,
+            0.14549909999914235,
+            0.21281160000035015
+          ],
+          "median_seconds": 0.2019663999999466,
+          "min_seconds": 0.14549909999914235,
+          "max_seconds": 0.2138150000009773
+        }
+      }
+    }
+  },
+  "unmeasured": [
+    "java_preparation",
+    "project_use_session_and_pid_database",
+    "queue_wait",
+    "database_commit",
+    "http_observation",
+    "large_input",
+    "linked_blend_library",
+    "concurrent_analysis",
+    "slow_disk",
+    "timeout_cleanup_boundary",
+    "instrumentation_overhead"
+  ]
+}
