@@ -101,3 +101,20 @@ API 토큰, 복구 비밀값을 입력하거나 Git에 커밋하지 않는다.
 정상 사용/복구 보관 파일의 오탐 여부를 확인하며 운영 전체에 대한 오탐 0건을 주장하지 않는다.
 실제 DB export, 서버/Worker/Blender 실행, 프로세스 강제 종료, #128 E2E 및 #134 대용량
 측정은 별도 승인 전 수행하지 않는다. 실행한 단위 검사와 미검증 범위는 PR에 기록한다.
+
+### 1차 실행 결과 (2026-11-25)
+
+- `python -B -m unittest discover -s scripts -p test_diagnose_file_ownership.py -q`:
+  31건 중 29 PASS, 2 SKIP. Windows symlink 생성 권한이 없어 실제 링크 2건은 미검증이다.
+  Windows reparse 판별은 대역으로 별도 검증했다. 정상 참조·복구 보관 fixture가 미참조로
+  분류되는 오탐은 해당 구성 표본에서 없었다. UNKNOWN은 처분 가능 판정이 아니다.
+- Python 파일 2개의 `compile(..., 'exec')` 구문 검사 통과. bytecode 파일은 쓰지 않았다.
+- `gradlew --offline --no-daemon --max-workers=1 :server:classes :worker:classes :server:test`
+  에 `--tests '*JobDeletionStorageTest' --tests '*ProjectStorageTest' --tests '*OutputValidatorTest'`
+  를 지정했다. 컴파일 성공, 기존 34건 중 33 PASS/1 SKIP(Linux 전용 링크 검사).
+  이 테스트는 자체 임시 디렉터리만 사용한다. PostgreSQL/Blender 통합 테스트는 실행하지 않았다.
+- 도구 개발 중 Windows `DirEntry.stat`의 0 inode/dev와 `Path.lstat`의 실제 식별자를
+  비교하면 정상 파일도 변경으로 오인하는 문제를 발견했다. 최초 관찰도 lstat로 통일하고
+  대역 회귀 테스트를 추가했다. 운영 서버 결함을 발견했다는 의미는 아니다.
+- Project/staging/분석 잔여는 임시 파일 상태를 구성해 분류만 검사했다.
+  실제 프로세스 종료·재시작·DB commit 실패를 재현하지 않았고 운영 데이터 유실도 확인하지 않았다.
