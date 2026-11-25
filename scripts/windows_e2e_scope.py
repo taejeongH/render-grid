@@ -70,12 +70,23 @@ class WindowsScope:
     def check(result):
         if not result: raise C.WinError(C.get_last_error())
 
+    def check_observation(self, result, pid, api, stage):
+        """원래 Win32 예외를 보존하면서 경로 없는 최소 관측 문맥만 붙인다."""
+        try: self.check(result)
+        except OSError as failure:
+            failure.observation_pid = pid
+            failure.observation_api = api
+            failure.observation_stage = stage
+            raise
+
     def identity(self, process):
         handle = W.HANDLE(int(process._handle))
         creation, exit_time, kernel, user = (C.c_uint64() for _ in range(4))
-        self.check(self.kernel.GetProcessTimes(handle, C.byref(creation), C.byref(exit_time), C.byref(kernel), C.byref(user)))
+        self.check_observation(self.kernel.GetProcessTimes(handle, C.byref(creation), C.byref(exit_time), C.byref(kernel), C.byref(user)),
+                               process.pid, 'GetProcessTimes', 'process_times')
         size = W.DWORD(32768); path = C.create_unicode_buffer(size.value)
-        self.check(self.kernel.QueryFullProcessImageNameW(handle, 0, path, C.byref(size)))
+        self.check_observation(self.kernel.QueryFullProcessImageNameW(handle, 0, path, C.byref(size)),
+                               process.pid, 'QueryFullProcessImageNameW', 'image_name')
         return {'pid': process.pid, 'creationFileTime': creation.value, 'image': path.value}
 
     def open_shared(self, path):
@@ -100,14 +111,15 @@ class WindowsScope:
 
     def inspect_pid(self, pid):
         handle = self.kernel.OpenProcess(0x1000, False, pid)
-        if not handle: raise C.WinError(C.get_last_error())
+        self.check_observation(handle, pid, 'OpenProcess', 'open_process')
         try:
             class Reference:
                 pass
             reference = Reference(); reference.pid = pid; reference._handle = int(handle)
             identity = self.identity(reference)
             mask, system = C.c_size_t(), C.c_size_t()
-            self.check(self.kernel.GetProcessAffinityMask(handle, C.byref(mask), C.byref(system)))
+            self.check_observation(self.kernel.GetProcessAffinityMask(handle, C.byref(mask), C.byref(system)),
+                                   pid, 'GetProcessAffinityMask', 'affinity')
             identity['cpuMask'] = mask.value
             return identity
         finally: self.kernel.CloseHandle(handle)
@@ -151,7 +163,8 @@ class WindowsScope:
 
     def members(self):
         buffer = C.create_string_buffer(65536)
-        self.check(self.kernel.QueryInformationJobObject(self.job, 3, buffer, len(buffer), None))
+        self.check_observation(self.kernel.QueryInformationJobObject(self.job, 3, buffer, len(buffer), None),
+                               None, 'QueryInformationJobObject', 'job_members')
         assigned, returned = (W.DWORD * 2).from_buffer(buffer)
         if assigned > returned: raise RuntimeError('전용 Job 프로세스 목록을 전부 읽지 못했습니다.')
         return list((C.c_size_t * returned).from_buffer(buffer, 8))

@@ -97,7 +97,7 @@ class Run:
                 self.abort = str(failure); return
 
     def guard(self):
-        if self.abort: raise GateBlocked(self.abort)
+        if self.abort: raise GateBlocked(self.abort) from getattr(self, 'image_observation_error', None)
         if time.monotonic() - self.started > self.budget: raise GateBlocked(f'전체 검증 {self.budget}초 상한을 초과했습니다.')
 
     def wait(self, condition, seconds=60):

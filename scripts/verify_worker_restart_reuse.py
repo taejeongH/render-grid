@@ -17,6 +17,22 @@ import zipfile
 from verify_blender_recovery_e2e import Run, GateBlocked, require, render_events, parse_budget, owned_root, write_json
 
 
+def observation_diagnostic(failure, pid=None, stage='inspect_pid', api='inspect_pid'):
+    """예외 본문·이미지 경로 대신 허용한 식별 정보만 진단에 남긴다."""
+    allowed_apis = {'OpenProcess', 'GetProcessTimes', 'QueryFullProcessImageNameW', 'GetProcessAffinityMask',
+                    'QueryInformationJobObject', 'inspect_pid', 'members'}
+    allowed_stages = {'open_process', 'process_times', 'image_name', 'affinity', 'job_members', 'inspect_pid', 'members'}
+    recorded_api = getattr(failure, 'observation_api', api)
+    recorded_stage = getattr(failure, 'observation_stage', stage)
+    recorded_pid = getattr(failure, 'observation_pid', pid)
+    code = getattr(failure, 'winerror', None)
+    return {'pid': recorded_pid if isinstance(recorded_pid, int) and recorded_pid >= 0 else None,
+            'api': recorded_api if isinstance(recorded_api, str) and recorded_api in allowed_apis else 'unknown',
+            'stage': recorded_stage if isinstance(recorded_stage, str) and recorded_stage in allowed_stages else 'unknown',
+            'win32Code': code if isinstance(code, int) else None,
+            'failureType': 'OSError' if isinstance(failure, OSError) else 'RuntimeError'}
+
+
 class WorkerProxy:
     """Worker 요청을 그대로 전달하되 경로·상태·허용된 판정만 보존한다. 본문·인증은 저장하지 않는다."""
     def __init__(self, run):
@@ -112,9 +128,12 @@ class RestartRun(Run):
 
     def observe_images(self):
         while not self.stop_images.wait(.2):
+            pid = None
+            stage = 'members'
             try:
                 sample = {'elapsedSeconds': time.monotonic() - self.started, 'processes': []}
                 for pid in self.scope.members():
+                    stage = 'inspect_pid'
                     try:
                         identity = self.scope.inspect_pid(pid)
                         sample['processes'].append({'pid': pid, 'creationFileTime': identity['creationFileTime'], 'image': Path(identity['image']).name})
@@ -122,7 +141,16 @@ class RestartRun(Run):
                         if failure.winerror not in (87, 1168): raise
                 with self.image_lock: self.image_samples.append(sample)
             except (OSError, RuntimeError) as failure:
-                self.abort = '전용 실행 이미지 관측 실패: ' + str(failure); return
+                diagnostic = observation_diagnostic(failure, pid, stage, 'members' if stage == 'members' else 'inspect_pid')
+                self.image_observation_error = failure
+                self.summary['imageObservationFailure'] = diagnostic
+                self.abort = ('전용 실행 이미지 관측 실패: '
+                    f"PID={diagnostic['pid']}, API={diagnostic['api']}, 단계={diagnostic['stage']}, Win32={diagnostic['win32Code']}")
+                try: self.event('image_observation_failed', **diagnostic)
+                except (OSError, RuntimeError) as recording_failure:
+                    self.summary['imageObservationFailure']['recordingFailureType'] = type(recording_failure).__name__
+                    self.image_observation_error = ExceptionGroup('관측 실패와 진단 기록 실패를 함께 보존합니다.', [failure, recording_failure])
+                return
 
     def spawn(self, name, args, env, core):
         if name.startswith('worker-'):

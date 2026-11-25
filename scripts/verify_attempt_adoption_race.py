@@ -8,6 +8,7 @@ import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 import zipfile
 
@@ -15,14 +16,64 @@ from verify_blender_recovery_e2e import Run, GateBlocked, require, render_events
 from verify_worker_restart_reuse import RestartRun
 
 
-MANAGEMENT = Path(__file__).resolve().parents[3] / 'issue128-race-management'
+REPOSITORY = Path(__file__).resolve().parents[1]
+MANAGEMENT = REPOSITORY / 'data/issue128-race-management'
+MANAGEMENT_KIND = 'rendergrid-attempt-adoption-race'
 
 
-def record_management(**values):
-    path = MANAGEMENT / 'status.json'
+def resolve_management_file(checkout=None, requested=None):
+    """체크아웃 깊이와 무관하게 해당 체크아웃의 전용 data 영역만 사용한다."""
+    checkout = Path(checkout or REPOSITORY).resolve()
+    area = checkout / 'data/issue128-race-management'
+    path = Path(requested) if requested is not None else area / 'status.json'
+    if not path.is_absolute(): path = checkout / path
+    for candidate in (checkout / 'data', area, path):
+        if candidate.is_symlink() or getattr(candidate, 'is_junction', lambda: False)():
+            raise GateBlocked('관리 기록에 심볼릭 링크나 junction을 사용할 수 없습니다.')
+    if path.resolve().parent != area or path.suffix != '.json':
+        raise GateBlocked('관리 기록은 현재 체크아웃의 전용 관리 디렉터리 안 JSON 파일이어야 합니다.')
+    return path.resolve()
+
+
+def read_management(path):
     state = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(state, dict) or state.get('harness') != MANAGEMENT_KIND:
+        raise GateBlocked('다른 용도의 파일을 관리 기록으로 덮어쓸 수 없습니다.')
+    return state
+
+
+def record_management(*, path=None, **values):
+    path = resolve_management_file(requested=path)
+    state = read_management(path)
     state.update(values, updatedUtc=datetime.now(timezone.utc).isoformat())
-    write_json(path, state)
+    descriptor, staged_name = tempfile.mkstemp(prefix='status-', suffix='.tmp', dir=path.parent)
+    staged = Path(staged_name)
+    try:
+        with os.fdopen(descriptor, 'w', encoding='utf-8') as output:
+            json.dump(state, output, ensure_ascii=False, indent=2)
+            output.flush(); os.fsync(output.fileno())
+        os.replace(staged, path)
+    except BaseException as failure:
+        try: staged.unlink(missing_ok=True)
+        except BaseException as cleanup_failure:
+            raise BaseExceptionGroup('관리 기록 쓰기와 임시 파일 정리에 실패했습니다.', [failure, cleanup_failure]) from failure
+        raise
+
+
+def prepare_management(path):
+    """Job·스레드·proxy 생성 전에 관리 파일의 소유·읽기·쓰기와 중복 실행을 확인한다."""
+    path = resolve_management_file(requested=path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        with path.open('x', encoding='utf-8') as output:
+            json.dump({'harness': MANAGEMENT_KIND, 'activeRun': None, 'status': 'initialized'}, output)
+            output.flush(); os.fsync(output.fileno())
+    except FileExistsError: pass
+    state = read_management(path)
+    if state.get('activeRun') is not None or state.get('status') == 'actual-running':
+        raise GateBlocked('관리 기록에 진행 중인 실행이 있습니다. 중복으로 시작하지 않습니다.')
+    record_management(path=path, preflightCheckedUtc=datetime.now(timezone.utc).isoformat())
+    return path
 
 
 def verify_owner(case, rows, output, old_id, replacement_id):
@@ -45,6 +96,7 @@ class AdoptionRaceRun(RestartRun):
 
     def __init__(self, args):
         super().__init__(args)
+        self.management_file = args.management_file
         self.active_names = {'worker-a': 'worker-a', 'worker-b': 'worker-b'}
         self.generations = {'worker-a': 0, 'worker-b': 0}
         self.summary.update(scope='actual-reassigned-attempt-versus-old-result',
@@ -105,7 +157,7 @@ class AdoptionRaceRun(RestartRun):
             self.started + self.budget - time.monotonic(), pre_kill=lambda: require(not self.scope.exited(handle)
             and 'render_end' not in render_events(self.scope.read_shared(log).decode('utf-8', errors='replace')), '렌더가 끝나 장애 주입을 중단합니다.'))
         self.summary['faultInjectionCount'] += 1
-        record_management(status='actual-running', faultInjectionCount=self.summary['faultInjectionCount'], currentCase=case)
+        record_management(path=self.management_file, status='actual-running', faultInjectionCount=self.summary['faultInjectionCount'], currentCase=case)
         self.event('race_original_java_terminated', case=case, worker=slot, pid=self.processes[name].pid)
         self.phase = 'RECOVERY'
         self.wait(lambda: self.scope.exited(handle) and entry['processId'] not in self.scope.members(), 25)
@@ -128,7 +180,7 @@ class AdoptionRaceRun(RestartRun):
                    'io.rendergrid.worker.WorkerApplication'], env, 1 if slot == 'worker-a' else 2)
         self.active_names[slot] = name
         self.summary['restartCount'] += 1
-        record_management(restartCount=self.summary['restartCount'])
+        record_management(path=self.management_file, restartCount=self.summary['restartCount'])
         self.event('race_java_restarted', case=case, worker=slot, pid=self.processes[name].pid)
 
     def diagnostic(self, case, entry, data, action, expected, expected_decision=None):
@@ -240,7 +292,7 @@ class AdoptionRaceRun(RestartRun):
             if case == 'B' and self.started + self.budget - time.monotonic() < 110:
                 self.summary['cases']['B'] = {'verdict': 'NOT TESTED', 'reason': '남은 시간 예산이 부족합니다.'}; break
             self.current_case = case
-            self.phase = 'EXECUTION'; record_management(currentCase=case)
+            self.phase = 'EXECUTION'; record_management(path=self.management_file, currentCase=case)
             self.run_case(case)
         dump = self.command('docker', 'exec', self.db_identity, 'pg_dump', '-U', 'rendergrid', '-d', 'rendergrid',
                             '--no-owner', '--no-privileges', '--schema=' + self.schema)
@@ -293,28 +345,46 @@ class AdoptionRaceRun(RestartRun):
         if errors: raise ExceptionGroup('경합 검증 자원 정리에 실패했습니다.', errors)
 
 
+def execute(args):
+    args.management_file = prepare_management(resolve_management_file(requested=args.management_file))
+    run = None
+    errors = []
+    try:
+        run = AdoptionRaceRun(args)
+        # 생성 이후의 관리 기록 실패도 반드시 아래 finally의 소유 자원 정리를 거친다.
+        record_management(path=args.management_file, status='actual-running', activeRun=str(args.root), faultInjectionCount=0)
+        run.run()
+    except BaseException as failure:
+        errors.append(failure)
+        if run is not None:
+            run.summary['failure'] = {'type': type(failure).__name__, 'message': str(failure), 'phase': run.phase}
+            run.summary['scenarios']['incomplete'] = 'BLOCKED' if isinstance(failure, (GateBlocked, TimeoutError)) else 'FAIL'
+            if hasattr(run, 'current_case'):
+                run.summary['cases'].setdefault(run.current_case, {})['verdict'] = run.summary['scenarios']['incomplete']
+    finally:
+        if run is not None:
+            try: run.close()
+            except BaseException as failure: errors.append(failure)
+            try:
+                record_management(path=args.management_file, status='actual-finished-needs-report',
+                    faultInjectionCount=run.summary['faultInjectionCount'], restartCount=run.summary['restartCount'], activeRun=None)
+            except BaseException as failure: errors.append(failure)
+    if len(errors) == 1: raise errors[0]
+    if errors: raise BaseExceptionGroup('경합 검증 실패와 후속 정리·기록 실패를 함께 보존합니다.', errors)
+
+
 def main():
     if sys.flags.optimize: raise RuntimeError('Python -O는 검증을 생략하므로 허용하지 않습니다.')
     parser = argparse.ArgumentParser()
     parser.add_argument('--root', type=Path, required=True); parser.add_argument('--java', required=True); parser.add_argument('--blender', required=True)
     parser.add_argument('--db-container', default='rendergrid-issue-128-race-postgres'); parser.add_argument('--db-port', type=int, default=15130)
+    parser.add_argument('--management-file', type=Path)
     parser.add_argument('--budget-seconds', type=parse_budget, default=300); parser.add_argument('--execute-approved', action='store_true')
     args = parser.parse_args()
     if not args.execute_approved:
-        print(json.dumps({'mode': 'dry-run', 'root': str(owned_root(args.root)), 'budgetSeconds': args.budget_seconds, 'cases': ['A', 'B'], 'maxFaultInjections': 2})); return
-    run = AdoptionRaceRun(args)
-    record_management(status='actual-running', activeRun=str(args.root), faultInjectionCount=0)
-    try: run.run()
-    except BaseException as failure:
-        run.summary['failure'] = {'type': type(failure).__name__, 'message': str(failure), 'phase': run.phase}
-        run.summary['scenarios']['incomplete'] = 'BLOCKED' if isinstance(failure, (GateBlocked, TimeoutError)) else 'FAIL'
-        if hasattr(run, 'current_case'):
-            run.summary['cases'].setdefault(run.current_case, {})['verdict'] = run.summary['scenarios']['incomplete']
-        raise
-    finally:
-        try: run.close()
-        finally: record_management(status='actual-finished-needs-report', faultInjectionCount=run.summary['faultInjectionCount'],
-                                   restartCount=run.summary['restartCount'], activeRun=None)
+        print(json.dumps({'mode': 'dry-run', 'root': str(owned_root(args.root)), 'managementFile': str(resolve_management_file(requested=args.management_file)),
+                          'budgetSeconds': args.budget_seconds, 'cases': ['A', 'B'], 'maxFaultInjections': 2})); return
+    execute(args)
 
 
 if __name__ == '__main__': main()

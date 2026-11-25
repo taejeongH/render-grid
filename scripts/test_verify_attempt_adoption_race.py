@@ -1,13 +1,13 @@
 """실제 장애 주입 없이 채택 경합의 소유권 판정과 진단 요청 분리를 확인한다."""
 import json
+import io
 from pathlib import Path
-import subprocess
-import sys
+from contextlib import redirect_stdout
 import unittest
 from unittest.mock import patch
 import uuid
 
-from verify_attempt_adoption_race import AdoptionRaceRun, Run, verify_owner
+from verify_attempt_adoption_race import AdoptionRaceRun, Run, verify_owner, main
 
 
 def state(case):
@@ -56,10 +56,11 @@ class AdoptionRaceTests(unittest.TestCase):
 
     def test_dry_run_does_not_create_execution_directory(self):
         root = Path(__file__).resolve().parents[1] / 'data/issue128' / ('unit-dry-' + uuid.uuid4().hex)
-        result = subprocess.run([sys.executable, str(Path(__file__).with_name('verify_attempt_adoption_race.py')),
-            '--root', str(root), '--java', sys.executable, '--blender', sys.executable],
-            capture_output=True, text=True, encoding='utf-8', check=True)
-        self.assertEqual('dry-run', json.loads(result.stdout)['mode']); self.assertFalse(root.exists())
+        output = io.StringIO()
+        with patch('sys.argv', ['verify_attempt_adoption_race.py', '--root', str(root),
+                               '--java', 'unused-java', '--blender', 'unused-blender']), redirect_stdout(output):
+            main()
+        self.assertEqual('dry-run', json.loads(output.getvalue())['mode']); self.assertFalse(root.exists())
 
 
 if __name__ == '__main__': unittest.main()

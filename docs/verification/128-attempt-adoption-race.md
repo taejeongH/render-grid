@@ -16,6 +16,8 @@
 
 [공개 근거 JSON](evidence/128-attempt-adoption-race.json)은 허용된 시각·상태·해시만 담는다. 원본 저널·복구 자격·DB 덤프·SQL 로그·이미지 표본은 Git 제외 경로에 보존한다.
 
+PR #132 리뷰 후 관리 경로·실패 시 정리·관측 진단만 수정했다. **이번 수정에서 실제 E2E·Worker 종료·DB 기동은 모두 0회**다. 원래 실험의 A BLOCKED/B NOT TESTED와 실행 증거 JSON·덤프·도구 해시는 그대로 유지했다. 현재 소스와 단위 검증 기록은 [리뷰 수정 근거](evidence/128-attempt-adoption-race-review-fixes.json)로 별도 구분한다.
+
 ## 기존 검증과 이번 범위의 차이
 
 | 검증 | 확인한 상황 |
@@ -50,7 +52,7 @@ Worker 기동은 같은 이름·작업 경로여도 새 Worker ID를 발급한�
 - native 서버·Worker 각각 논리 CPU 1개, 전용 Job Object commit 3GiB, working set 합계 2.5GiB soft guard, JVM별 Xmx384m이다. DB CPU는 1개, RAM 512MiB, tmpfs 384MiB, 로그 10MiB다. OS·Docker VM·관측 Python 전체를 포함한 물리 격리는 아니다.
 - 실행 영역 저장량 384MiB는 감시 중단 기준이며 물리 quota가 아니다.
 - 전용 DB는 `rendergrid-issue-128-race-postgres`, 프로젝트 라벨 `rendergrid-issue-128-race`, localhost 포트 15130이다. 기존 중지 자원은 유지했고 기동 후 기존 실행 컨테이너가 없는지 확인했다. 다른 컨테이너·설정·프로세스는 조작하지 않았다.
-- 생성 입력·도구 해시는 공개 JSON에 있다. toolSha256은 실제 실행한 작업 파일의 바이트 기준이며, Git LF 정규화 뒤의 reviewBlobSha256과 구분한다. 실패 후 실행 도구를 수정하지 않았으며 WinError 5를 무시하는 처리도 추가하지 않았다.
+- 생성 입력·당시 도구 해시는 원래 공개 JSON에 있다. toolSha256은 실제 실행한 작업 파일의 바이트 기준이며, Git LF 정규화 뒤의 reviewBlobSha256과 구분한다. 최초 결과 기록 시점까지 실행 도구를 수정하지 않았고, 아래 리뷰 수정 이후에도 WinError 5를 무시하는 처리는 추가하지 않았다.
 
 ## 실제 타임라인
 
@@ -129,6 +131,20 @@ python scripts/verify_attempt_adoption_race.py --root data/issue128/new-race-run
 # 별도 승인된 실제 실행에서만 --execute-approved 추가
 ```
 
-실제 실행에는 전용 DB 라벨·자원 제한과 TEST_DB_PASSWORD 환경 전달이 필요하다. 관리 파일은 이번 작업의 `data/worktrees/<검증 체크아웃>` 배치를 전제로 저장소 루트 `data/issue128-race-management/status.json`을 사용하므로, 다른 체크아웃 배치에서 실행하기 전에 위치를 확인해야 한다. 현재 A/B를 재실행하지 않는다. 다음 착수 시에는 이미지 관측의 실패 PID/API를 식별할 수 있는 계측 범위와 A 재검증·B 수행 여부를 먼저 결정해야 한다. 오류를 무조건 무시하거나 Lease·retry 값을 바꾸는 해결은 하지 않는다.
+실제 실행에는 전용 DB 라벨·자원 제한과 TEST_DB_PASSWORD 환경 전달이 필요하다. 리뷰 수정 후 기본 관리 파일은 **현재 체크아웃**의 `data/issue128-race-management/status.json`이다. main 체크아웃과 별도 worktree가 서로의 상위 경로를 추측하거나 공유하지 않는다. `--management-file`을 지정하더라도 같은 체크아웃의 전용 관리 디렉터리 안 JSON만 허용한다. 기존 형식의 중앙 관리 기록 등 용도가 확인되지 않는 파일은 덮어쓰지 않으므로 필요하면 전용 디렉터리 안의 새 파일명을 선택한다. 현재 A/B를 재실행하지 않는다. 다음 실제 검증은 별도 승인 뒤 수행하며 오류를 무조건 무시하거나 Lease·retry 값을 바꾸지 않는다.
 
 현재 근거에서는 별도 제품 버그 이슈를 제안할 정도의 정합성 결함을 확인하지 못했다. 운영 기능이나 #24/#32/#40은 착수하지 않았고 #128은 열린 상태를 유지한다. 이 PR은 실패·미검증 범위를 숨기지 않는 검증 도구와 기록이며 자동 병합하지 않는다.
+
+## PR #132 리뷰 수정 — 실제 재실행 없음
+
+관리 경로가 checkout 밖으로 계산되는 문제와, 객체 생성 후 관리 쓰기 실패 때 close가 호출되지 않는 문제를 **수정 전 테스트 2개의 실패**로 재현했다. 재현에는 Run 대역만 사용했다.
+
+- main/worktree 모두 해당 체크아웃 내부의 전용 data 디렉터리를 사용한다. 외부 경로·심볼릭 링크·junction과 용도가 다른 기존 JSON은 거부한다.
+- Job·스레드·proxy 생성 전에 관리 기록의 소유·읽기·쓰기 및 진행 중 실행 여부를 검사한다. 업데이트는 임시 파일 동기화 후 원자 교체하며 실패하면 기존 기록을 보존한다.
+- 생성 후 관리 읽기·쓰기 실패와 최종 기록 실패도 finally를 거쳐 정리한다. 실행·정리·최종 기록 오류가 함께 나면 예외 그룹으로 원인을 모두 보존한다. 최종 기록이 실패하면 자원은 정리돼도 관리 파일의 이전 상태가 남을 수 있으므로, 이를 근거 없이 유휴 상태로 덮어쓰지 않는다.
+- Windows 관측 오류에는 PID, API, 단계, Win32 code만 추가한다. OpenProcess, GetProcessTimes, QueryFullProcessImageNameW, GetProcessAffinityMask와 Job 멤버 조회를 구분한다. Job 전체 조회 실패라 PID가 없으면 null이다.
+- 이미지 경로·예외 본문·자격 정보는 진단에 넣지 않는다. AccessDenied는 여전히 abort를 기록하고 fail-closed하며 원래 예외도 cause로 보존한다. 이 변경으로 과거 실패 PID/API가 소급 복원되는 것은 아니다.
+
+최종 관련 테스트는 **32개 PASS, 실패·오류·skip 0**이다. 새 실패 경계 17개, 기존 채택 하네스 7개, #130 순수 회귀 5개, #131 순수 회귀 3개다. 실제 하위 프로세스·소켓·WinDLL·Job 생성을 금지하는 대역 guard를 적용했다. 전체 guard가 테스트의 free_port 대역 누락 1건을 찾아 보완한 뒤 통과했다. dry-run 검사도 별도 Python 프로세스 대신 같은 프로세스에서 수행한다.
+
+Win32 파일 공유 삭제 1개와 로컬 HTTP 소켓 3개는 해당 구현이 바뀌지 않았고 이번에는 대역 사용만 승인돼 실행하지 않았다. 실제 Blender·Worker·PostgreSQL 통합 검증으로 이 결과를 확대하지 않는다. 구문·공백·원래 증거 무결성과 공개 필드 검사는 별도로 수행했다.
