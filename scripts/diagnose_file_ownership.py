@@ -80,11 +80,11 @@ def signature(attributes):
     return (attributes.st_dev, attributes.st_ino, attributes.st_mode, attributes.st_size, attributes.st_mtime_ns)
 
 
-def read_snapshot(path):
+def read_snapshot(path, max_bytes=MAX_SNAPSHOT_BYTES):
     """작은 명시적 입력만 읽으며 이미지·원본 저널은 열지 않는다."""
     before = checked_path(path)
-    if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_SNAPSHOT_BYTES:
-        raise DiagnosticError("스냅샷은 4MiB 이하의 일반 파일이어야 합니다.")
+    if not stat.S_ISREG(before.st_mode) or before.st_size > max_bytes:
+        raise DiagnosticError("JSON 입력은 지정된 크기 상한 이하의 일반 파일이어야 합니다.")
     descriptor = os.open(path, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_BINARY", 0))
     try:
         opened = os.fstat(descriptor)
@@ -92,13 +92,13 @@ def read_snapshot(path):
             raise DiagnosticError("스냅샷 파일이 읽기 전에 변경됐습니다.")
         chunks = []
         size = 0
-        while size <= MAX_SNAPSHOT_BYTES:
-            chunk = os.read(descriptor, min(65536, MAX_SNAPSHOT_BYTES + 1 - size))
+        while size <= max_bytes:
+            chunk = os.read(descriptor, min(65536, max_bytes + 1 - size))
             if not chunk:
                 break
             chunks.append(chunk)
             size += len(chunk)
-        if size > MAX_SNAPSHOT_BYTES or signature(opened) != signature(os.fstat(descriptor)):
+        if size > max_bytes or signature(opened) != signature(os.fstat(descriptor)):
             raise DiagnosticError("스냅샷이 변경됐거나 크기 상한을 초과했습니다.")
         if signature(before) != signature(checked_path(path)):
             raise DiagnosticError("스냅샷 경로가 읽는 동안 변경됐습니다.")
