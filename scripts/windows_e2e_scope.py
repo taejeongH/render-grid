@@ -191,7 +191,7 @@ class WindowsScope:
 
     def close(self):
         if not self.job: return
-        errors = []; deadline = time.monotonic() + 20
+        errors = []; deadline = getattr(self, "cleanup_deadline", time.monotonic() + 20)
         try:
             try: self.check(self.kernel.TerminateJobObject(self.job, 137))
             except Exception as failure: errors.append(failure)
