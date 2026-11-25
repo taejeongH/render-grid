@@ -1,17 +1,18 @@
-# 파일 소유권 읽기 전용 진단 (#133 1차)
+# 파일 소유권 읽기 전용 진단 (#133)
 
 ## 목적과 안전 경계
 
 이 문서는 DB에 없는 파일을 삭제 대상으로 정하는 정책이 아니다. 현재 파일 목록과
 별도로 수집한 소유권 기록을 대조해 **보존해야 하는 근거와 모르는 부분**을 표시한다.
-자동 삭제, 격리 rename, 보관 기간, 프로세스 확인·종료, DB 연결·수정은 포함하지 않는다.
+진단기에는 자동 삭제, 격리 rename, 보관 기간, 프로세스 확인·종료, DB 연결·수정을 넣지 않는다.
 기존 Job/Project 삭제 작업자 및 #93 결과 복구 절차를 호출하거나 재구현하지 않는다.
 
 1차 도구는 운영 서버에 연결하지 않는 Python 표준 라이브러리 스크립트다. 저장 루트는
 호출자가 명시하고, DB/Worker 기록의 최소 projection은 별도 JSON으로 입력한다.
 DB와 파일 시스템의 원자적 스냅샷이나 현재 활성 상태를 확보하는 도구가 아니다.
 기록에 없거나 근거가 충돌하면 UNKNOWN이며, 어떤 분류도 삭제·재제출·실행 권한을 뜻하지 않는다.
-실제 시스템을 대상으로 실행하는 것은 이번 검증에 포함하지 않는다.
+1차에서는 실제 시스템을 실행하지 않았다. 후속 승인 검증은 새 disposable PostgreSQL과
+제품 메서드를 호출하는 전용 자식 JVM에 한정한다. 운영 DB·기존 파일·Worker/Blender는 사용하지 않는다.
 
 ## 파일 종류별 근거
 
@@ -58,8 +59,9 @@ Project 업로드의 커밋 결과 불확실성과 보상 삭제의 안전성은
 루트가 없거나 잘못된 스냅샷이면 기본 경로로 대체하지 않고 실패한다.
 
 스냅샷 형식(version 1)은 아래 최소 필드만 받는다. 표에 없는 필드는 거부한다.
-DB 자동 export나 실제 ResultJournal 읽기는 제공하지 않는다. 비밀값이 든 저널 원문,
-API 토큰, 복구 비밀값을 입력하거나 Git에 커밋하지 않는다.
+진단기는 DB export나 실제 ResultJournal 읽기를 하지 않는다. 후속 수집기는 아래의
+전용 disposable DB/표식된 새 복제본만 지원한다. 비밀값이 든 저널 원문,
+API 토큰, 복구 비밀값을 진단기에 입력하거나 Git에 커밋하지 않는다.
 
 | 최상위 필드 | 내용 |
 | --- | --- |
@@ -99,8 +101,8 @@ API 토큰, 복구 비밀값을 입력하거나 Git에 커밋하지 않는다.
 표준 unittest와 임시 디렉터리로 소유권 분류, 미추적 잔여, 비밀값 배제,
 경로 탈출·링크·관찰 변경·입력 오류·스캔 상한을 검사한다. 테스트 fixture에서
 정상 사용/복구 보관 파일의 오탐 여부를 확인하며 운영 전체에 대한 오탐 0건을 주장하지 않는다.
-실제 DB export, 서버/Worker/Blender 실행, 프로세스 강제 종료, #128 E2E 및 #134 대용량
-측정은 별도 승인 전 수행하지 않는다. 실행한 단위 검사와 미검증 범위는 PR에 기록한다.
+1차 당시 실제 DB export·프로세스 종료는 미검증이었다. 후속 승인의 제한적 검증은 아래에
+별도로 기록한다. 전체 서버/Worker/Blender, #128 E2E 및 #134 대용량 측정은 수행하지 않는다.
 
 ### 1차 실행 결과 (2026-11-25)
 
@@ -118,3 +120,80 @@ API 토큰, 복구 비밀값을 입력하거나 Git에 커밋하지 않는다.
   대역 회귀 테스트를 추가했다. 운영 서버 결함을 발견했다는 의미는 아니다.
 - Project/staging/분석 잔여는 임시 파일 상태를 구성해 분류만 검사했다.
   실제 프로세스 종료·재시작·DB commit 실패를 재현하지 않았고 운영 데이터 유실도 확인하지 않았다.
+
+## 후속: 최소 projection 수집
+
+`scripts/export_file_ownership.py --run-id <32자리 hex> --disposable-db`는
+`rendergrid-issue133-<run>` 컨테이너의 ID, 실행 상태, issue/run/disposable 라벨과
+tmpfs 외 마운트가 없음을 먼저 검사한다. 일반 DB URL·사용자 비밀번호·임의 컨테이너 이름은
+받지 않는다. Docker 관리자가 표식을 위조하는 상황을 방어하는 보안 경계는 아니다.
+
+확인한 컨테이너 ID로만 psql을 실행하고 `rendergrid_issue133_<run>` DB의 public 스키마를
+`REPEATABLE READ READ ONLY` 한 트랜잭션으로 조회한다. 반환된 read_only=on도 확인한다.
+Project/RenderOutput/TaskAttempt/두 정리 목록/분석 사용 기록의 위 projection만 SELECT하며
+PID·비밀값·전체 행·DB 덤프는 출력하지 않는다. statement timeout 5초/lock timeout 1초,
+목록별 1,000건·경로 4KiB·JSON 4MiB 상한을 넘거나 스키마가 빠지면 전체 export를 거부한다.
+이는 제품 저장량 제한이 아니라 이 소형 진단 수집기의 범위다.
+
+별도 `--worker-root <절대경로>`는 `.issue133-offline.json`에
+`{"issue":133,"run_id":"<동일 run>","offline_copy":true}` 표식이 있는 새 복제본만 읽는다.
+루트/부모/저널의 링크·reparse point, 큰 JSON(64KiB 초과), 디렉터리/Attempt 불일치를 거부하고
+원문은 출력하지 않는다. 이 표식을 수집기가 자동으로 만들지는 않는다. 기존 운영 저널에
+표식을 붙여 실행하지 않는다. 이번 실제 수집 입력은 전용으로 새로 만든 native-format fixture다.
+
+수집 출력은 `{source, complete, snapshot, warnings/issues}` 봉투다. 진단기 입력은 그 안의
+`snapshot`이며, 수집자는 `complete`와 경고도 함께 보존·검토해야 한다. 두 출력 봉투를
+진단기의 원자적 스냅샷으로 해석하거나 누락된 행을 부재 증거로 쓰지 않는다.
+DB 내부의 일관된 읽기도 Worker/파일 시스템 관찰까지 원자화하지 않는다. 실시간 업로드와
+metadata workspace 식별 훅은 추가하지 않았으므로 연결 근거가 없으면 계속 UNKNOWN이다.
+
+## 후속: 실제 경계 검증 결과 (2026-11-25)
+
+근거는 [허용 정보 evidence JSON](verification/file-ownership-133-evidence.json)이다.
+기존 컨테이너·볼륨·DB·원본 경로는 사용하지 않았다. 로컬 postgres:17-alpine 이미지를 재사용하고
+새 UUID 컨테이너/DB, loopback 전용 포트, tmpfs 128MiB, DB 512MiB/0.5CPU, JVM -Xmx256m을
+사용했다. 자식 JVM은 순차로 세 경계에서 각 한 번만 종료했다. 전체 20.171초, 새 파일 89,462B로
+10분/16MiB 예산 이내였다. 전용 컨테이너 제거와 포트 해제를 확인했다.
+
+| 검사 | 실제 실행한 것 | 결과와 해석 |
+| --- | --- | --- |
+| Project 저장 후 등록 전 | 실제 ProjectService/ProjectStorage를 호출하고 TransactionManager 진입 대역에서 자신이 만든 JVM 종료 | ZIP 196B·blend 51B 잔류, DB 미등록, UNKNOWN. HTTP 업로드/JPA 네트워크 장애 검증은 아니다. |
+| 수신 중 staging | 실제 OutputStorage.stage의 InputStream 대역에서 1바이트 이후 자신의 JVM 종료 | 1바이트 staging 잔류, UNKNOWN. 네트워크 전송 중단과 같은 실행이라고 주장하지 않는다. |
+| metadata 임시 공간 후 | 실제 Analyzer/ProjectAnalysisUseService, 전용 DB의 LAUNCHING 기록 직후 JDBC 호출 대역에서 JVM 종료 | analyze.py 36B와 PID 없는 사용 기록 1건 잔류, UNKNOWN. Blender는 기동하지 않았다. |
+| DB·파일 projection | 전용 DB에 EXPIRED Attempt, RenderOutput, 기존 정리 목록을 seed하고 별도 소형 파일과 대조 | 각각 ACTIVE_OR_RECOVERY_PENDING/REFERENCED/CLEANUP_PENDING. 실제 candidate/adopt 가능성 검증은 아니다. |
+| Worker 최소 projection | 새 PENDING 저널 모양의 fixture를 수집 | 비밀값·절대 경로 없이 보존 근거 표시. 실제 Worker 재시작/렌더 복구는 아니다. |
+| 기존 삭제 재시도 | 새 전용 DB의 임의 스키마에서 기존 PostgreSQL 통합 테스트 3건만 재사용 | 모두 PASS. 파일 실패 후 재시작 재시도, cleanup 목록 commit 실패, 동시 반복 삭제를 확인했다. |
+| commit 결과 불확실성 | 실제 DB commit이 성공한 직후 TransactionManager 대역이 예외를 던짐 | **모의 경계 FAIL**: DB Project 1행이 남지만 ProjectService 보상 삭제로 archive는 없어졌다. 표준 트랜잭션 매니저/JDBC가 네트워크 장애에서 같은 예외를 낸다는 증명은 아니다. |
+
+위 FAIL은 새 버그 검토 과제로 제안하며 운영 구현을 수정하지 않았다. 실제 네트워크 commit
+응답 유실·실제 JPA 매니저의 예외 종류·전원 장애는 NOT TESTED다. Project 보상 삭제의
+범위를 어떻게 제한할지는 별도 결정·재현이 필요하다. 사용자 데이터 유실이 관찰된 것은 아니다.
+
+PostgreSQL 회귀는 `JobDeletionIntegrationTest`의
+`fileFailurePersistsCleanupAcrossRestartAndRetry`,
+`cleanupDatabaseFailureKeepsListAndRetryAcceptsAlreadyDeletedFiles`,
+`concurrentRepeatedDeletesAreSuccessful`만 선택했다. 기존 정리 작업자를 다시 만들지 않았다.
+
+### 실행 도구와 최종 코드의 구분
+
+실행 종료 직후·후속 수정 전에 수집한 네 소스의 SHA-256을 evidence에 보존했다. 실행 전
+자동 기록값이라고 주장하지 않는다. 이후 재사용 하네스에서 Gradle 호출을 분리했다.
+Gradle이 만드는 별도 JVM 계층까지 큰 종료 관리 프레임워크를 추가하지 않기 위해서다.
+Worker 수집 경고 및 하네스의 실패 회수/불완전 projection 검사를 추가한 최종 코드는
+단위·구문 검사만 했으며 실제 종료 실험을 다시 실행하지 않았다.
+Java probe의 Function 타입을 import로 정리한 뒤 컴파일만 다시 확인했다.
+
+최종 `scripts/verify_file_ownership_boundaries.py`는 사전에 준비한 test runtime classpath를
+입력받아 DB와 직접 소유한 probe만 관리한다. 기존 Gradle 통합 회귀는 별도 명령이다.
+운영 실행용 CLI가 아니며 실제 재실행은 전용 자원·예산을 다시 확인하고 승인받아야 한다.
+
+최종 Python 단위 검사는 `python -B -m unittest discover -s scripts -p '*file_ownership*.py' -q`로
+44건 중 42 PASS/2 SKIP이며, 소유 컨테이너 생성 타임아웃 회수·기존 이름 충돌·ID 불일치
+대역도 포함한다. Python 6파일 구문 검사도 통과했다. 기존 링크 SKIP을 해소했다고 주장하지 않는다.
+
+probe classpath 준비에는 제품 Gradle 설정을 바꾸지 않고 임시 init script를 사용했다.
+`gradle.projectsEvaluated { rootProject.tasks.register('issue133Classpath') { doLast {
+new File(System.getenv('ISSUE133_CLASSPATH_FILE')).text = rootProject.project(':server').sourceSets.test.runtimeClasspath.asPath
+} } }`를 새 검증 디렉터리의 init script에 두고, `ISSUE133_CLASSPATH_FILE`을 새 로컬 산출물로
+지정한 뒤 `gradlew --offline --no-daemon --max-workers=1 -I <init> :server:testClasses issue133Classpath`를
+실행한다. 이 classpath 산출물과 자격증명 환경변수·원본 로그는 Git 증거에 넣지 않는다.
