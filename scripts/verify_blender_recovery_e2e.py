@@ -57,6 +57,7 @@ def require(condition, message):
 
 
 class Run:
+    expected_db_project = 'rendergrid-issue-128'
     def __init__(self, args):
         self.args = args; self.budget = args.budget_seconds; self.root = owned_root(args.root)
         self.root.mkdir(parents=True)
@@ -147,7 +148,7 @@ class Run:
     def start(self):
         inspect = json.loads(self.command('docker', 'inspect', self.args.db_container))[0]
         labels = inspect['Config'].get('Labels', {})
-        if labels.get('io.rendergrid.issue') != '128' or labels.get('com.docker.compose.project') != 'rendergrid-issue-128':
+        if labels.get('io.rendergrid.issue') != '128' or labels.get('com.docker.compose.project') != self.expected_db_project:
             raise RuntimeError('DB 컨테이너의 #128 전용 라벨을 확인하지 못했습니다.')
         if inspect['HostConfig']['Memory'] > 512 * 1024 ** 2 or inspect['HostConfig']['Memory'] == 0:
             raise RuntimeError('전용 DB 메모리 512MiB 이하 제한이 필요합니다.')
