@@ -22,9 +22,7 @@ import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionException;
-import org.springframework.transaction.support.SimpleTransactionStatus;
 import org.springframework.util.unit.DataSize;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
@@ -37,7 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ProjectApiTest {
     @TempDir Path directory;
     ProjectRepository projects;
-    PlatformTransactionManager manager;
+    ProjectUploadCompensationTest.LocalTransactionManager manager;
     ProjectStorage storage;
     MockMvc mvc;
 
@@ -45,8 +43,7 @@ class ProjectApiTest {
     void setup() {
         projects = mock(ProjectRepository.class);
         when(projects.findByIdForUpdate(anyLong())).thenAnswer(invocation -> projects.findById(invocation.getArgument(0)));
-        manager = mock(PlatformTransactionManager.class);
-        when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+        manager = spy(new ProjectUploadCompensationTest.LocalTransactionManager());
         storage = new ProjectStorage(new RenderGridProperties(directory, directory, directory, "blender"),
                 new ProjectUploadProperties(DataSize.ofBytes(10000), DataSize.ofBytes(10000), 10));
         mvc = MockMvcBuilders.standaloneSetup(new ProjectController(new ProjectService(projects, storage, manager), mock(ProjectDeletionService.class)))
@@ -156,15 +153,15 @@ class ProjectApiTest {
     }
 
     @Test
-    void cleansFilesOnDatabaseWriteAndCommitFailures() throws Exception {
+    void cleansConfirmedWriteRollbackButPreservesUncertainCommit() throws Exception {
         for (boolean commitFailure : new boolean[]{false, true}) {
             reset(projects, manager);
-            when(manager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
+            manager.commitFailure = null;
             RuntimeException expectedFailure;
             if (commitFailure) {
                 when(projects.saveAndFlush(any())).thenAnswer(invocation -> invocation.getArgument(0));
                 expectedFailure = new TransactionException("테스트 커밋 실패", new SQLException("테스트 원본 DB 오류")) {};
-                doThrow(expectedFailure).when(manager).commit(any());
+                manager.commitFailure = expectedFailure;
             } else {
                 expectedFailure = new DataAccessResourceFailureException("테스트 DB 저장 실패", new SQLException("테스트 원본 DB 오류"));
                 when(projects.saveAndFlush(any())).thenThrow(expectedFailure);
@@ -172,7 +169,7 @@ class ProjectApiTest {
             mvc.perform(multipart("/api/v1/projects").file(ProjectStorageTest.upload(ProjectStorageTest.zip("main.blend"))))
                     .andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("INTERNAL_SERVER_ERROR"))
                     .andExpect(result -> assertSame(expectedFailure, result.getResolvedException()));
-            assertEmpty();
+            try (var children = Files.list(directory)) { assertEquals(commitFailure ? 1 : 0, children.count()); }
         }
     }
 
