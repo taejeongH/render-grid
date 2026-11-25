@@ -15,6 +15,7 @@ import urllib.request
 import zipfile
 
 from verify_blender_recovery_e2e import Run, GateBlocked, require, render_events, parse_budget, owned_root, write_json
+from harness_initialization import initialization_safe, on_initialization_failure, stop_initialization_thread
 
 
 def observation_diagnostic(failure, pid=None, stage='inspect_pid', api='inspect_pid'):
@@ -35,6 +36,7 @@ def observation_diagnostic(failure, pid=None, stage='inspect_pid', api='inspect_
 
 class WorkerProxy:
     """Worker 요청을 그대로 전달하되 경로·상태·허용된 판정만 보존한다. 본문·인증은 저장하지 않는다."""
+    @initialization_safe
     def __init__(self, run):
         self.run = run; self.events = []; self.active = 0; self.connections = set(); self.lock = threading.Lock()
         proxy = self
@@ -87,10 +89,15 @@ class WorkerProxy:
                 finally:
                     if request.fileno() == -1:
                         with proxy.lock: proxy.connections.discard(request)
-        self.server = TrackedServer(('127.0.0.1', 0), Handler)
+        # 소켓 생성 뒤 bind/listen 실패도 직접 소유한 서버의 정리 경계를 거치게 한다.
+        self.server = TrackedServer(('127.0.0.1', 0), Handler, bind_and_activate=False)
+        on_initialization_failure(self, self.server.server_close)
+        self.server.server_bind(); self.server.server_activate()
         self.server.daemon_threads = True; self.server.block_on_close = False
         self.base = 'http://127.0.0.1:' + str(self.server.server_port)
-        self.thread = threading.Thread(target=lambda: self.server.serve_forever(poll_interval=.1), daemon=True); self.thread.start()
+        self.thread = threading.Thread(target=lambda: self.server.serve_forever(poll_interval=.1), daemon=True)
+        on_initialization_failure(self, lambda thread=self.thread, shutdown=self.server.shutdown: stop_initialization_thread(thread, shutdown=shutdown))
+        self.thread.start()
 
     def snapshot(self):
         with self.lock: return list(self.events)
@@ -110,12 +117,16 @@ class WorkerProxy:
 class RestartRun(Run):
     expected_db_project = 'rendergrid-issue-128-restart'
 
+    @initialization_safe
     def __init__(self, args):
         self.image_samples = []; self.image_lock = threading.Lock(); self.restart_at = None
         self.stop_images = threading.Event()
         super().__init__(args)
-        self.image_thread = threading.Thread(target=self.observe_images, daemon=True); self.image_thread.start()
+        self.image_thread = threading.Thread(target=self.observe_images, daemon=True)
+        on_initialization_failure(self, lambda thread=self.image_thread, event=self.stop_images: stop_initialization_thread(thread, event))
+        self.image_thread.start()
         self.private_environments = {}; self.proxy = WorkerProxy(self)
+        on_initialization_failure(self, self.proxy.close)
         self.summary['scope'] = 'actual-worker-startup-reuse-after-natural-lease-expiry'
         self.summary['scenarios'] = {}; self.cleanup_started = None
         self.summary['harnessCandidateApiGuard'] = {'enforced': True, 'blockedAttempts': 0}

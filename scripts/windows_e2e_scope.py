@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+from harness_initialization import initialization_safe, on_initialization_failure
 
 
 class BasicLimits(C.Structure):
@@ -28,8 +29,10 @@ class MemoryCounters(C.Structure):
 
 
 class WindowsScope:
+    @initialization_safe
     def __init__(self):
         if os.name != 'nt': raise RuntimeError('이 검증의 프로세스 제한은 Windows에서만 지원합니다.')
+        self.processes = []; self.observed = []
         self.kernel = C.WinDLL('kernel32', use_last_error=True)
         signatures = {
             'CreateJobObjectW': ([C.c_void_p, W.LPCWSTR], W.HANDLE),
@@ -58,13 +61,15 @@ class WindowsScope:
         if len(self.cores) < 4: raise RuntimeError('서버·Worker·DB 제한을 분리할 논리 CPU 4개가 필요합니다.')
         self.job = self.kernel.CreateJobObjectW(None, None)
         if not self.job: raise C.WinError(C.get_last_error())
-        try:
-            limits = ExtendedLimits(); limits.basic.flags = 0x2000 | 0x200
-            limits.job_memory = 3 * 1024 ** 3
-            self.check(self.kernel.SetInformationJobObject(self.job, 9, C.byref(limits), C.sizeof(limits)))
-        except BaseException:
-            self.kernel.CloseHandle(self.job); self.job = None; raise
-        self.processes = []; self.observed = []
+        on_initialization_failure(self, self.close_initializing_job)
+        limits = ExtendedLimits(); limits.basic.flags = 0x2000 | 0x200
+        limits.job_memory = 3 * 1024 ** 3
+        self.check(self.kernel.SetInformationJobObject(self.job, 9, C.byref(limits), C.sizeof(limits)))
+
+    def close_initializing_job(self):
+        # 프로세스를 넣기 전 생성 중인 Job 핸들만 닫는다. 없는 필드는 읽지 않는다.
+        try: self.check(self.kernel.CloseHandle(self.job))
+        finally: self.job = None
 
     @staticmethod
     def check(result):

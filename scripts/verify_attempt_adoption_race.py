@@ -14,6 +14,7 @@ import zipfile
 
 from verify_blender_recovery_e2e import Run, GateBlocked, require, render_events, parse_budget, owned_root, write_json
 from verify_worker_restart_reuse import RestartRun
+from harness_initialization import initialization_safe
 
 
 REPOSITORY = Path(__file__).resolve().parents[1]
@@ -94,6 +95,7 @@ def verify_owner(case, rows, output, old_id, replacement_id):
 class AdoptionRaceRun(RestartRun):
     expected_db_project = 'rendergrid-issue-128-race'
 
+    @initialization_safe
     def __init__(self, args):
         super().__init__(args)
         self.management_file = args.management_file

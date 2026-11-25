@@ -17,6 +17,7 @@ import zipfile
 
 from verify_result_recovery import command, free_port, http
 from windows_e2e_scope import WindowsScope
+from harness_initialization import initialization_safe, on_initialization_failure, close_initialization_handles, stop_initialization_thread
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 
@@ -58,22 +59,28 @@ def require(condition, message):
 
 class Run:
     expected_db_project = 'rendergrid-issue-128'
+    @initialization_safe
     def __init__(self, args):
         self.args = args; self.budget = args.budget_seconds; self.root = owned_root(args.root)
         self.root.mkdir(parents=True)
         (self.root / "temp").mkdir()
         self.schema = 'rg128_' + uuid.uuid4().hex[:16]
         self.port = free_port(); self.base = f'http://127.0.0.1:{self.port}'
-        self.started = time.monotonic(); self.phase = 'SETUP'; self.scope = WindowsScope()
-        self.token = secrets.token_urlsafe(32); self.auth = {'Authorization': 'Bearer ' + self.token}
+        self.started = time.monotonic(); self.phase = 'SETUP'
         self.handles = []; self.processes = {}; self.identities = {}; self.abort = None
+        on_initialization_failure(self, lambda handles=self.handles: close_initialization_handles(handles))
+        self.scope = WindowsScope()
+        on_initialization_failure(self, self.scope.close)
+        self.token = secrets.token_urlsafe(32); self.auth = {'Authorization': 'Bearer ' + self.token}
         self.stop_monitor = threading.Event(); self.events = []
         self.summary = {'scope': 'actual-blender-native-e2e', 'schema': self.schema, 'scenarios': {}, 'jobs': [],
                         'defaults': {'mode': 'PULL', 'leaseSeconds': 60, 'heartbeatSeconds': 10, 'claimMillis': 2000, 'detectionDelaySeconds': 5},
                         'limits': {'seconds': self.budget, 'jobCommitHardBytes': 3 * 1024 ** 3, 'diskSoftStopBytes': 384 * 1024 ** 2,
                                    'diskPhysicalQuota': False}, 'processes': {}}
         write_json(self.root / 'summary.json', self.summary)
-        self.monitor = threading.Thread(target=self.monitor_resources, daemon=True); self.monitor.start()
+        self.monitor = threading.Thread(target=self.monitor_resources, daemon=True)
+        on_initialization_failure(self, lambda thread=self.monitor, event=self.stop_monitor: stop_initialization_thread(thread, event))
+        self.monitor.start()
 
     def event(self, event_name, **data):
         event = {'event': event_name, 'at': datetime.now(timezone.utc).isoformat(), 'elapsedSeconds': time.monotonic() - self.started, **data}
