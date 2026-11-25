@@ -1,0 +1,886 @@
+{
+  "scope": "actual-reassigned-attempt-versus-old-result",
+  "cases": {
+    "A": {
+      "verdict": "BLOCKED",
+      "phase": "running",
+      "jobId": 1,
+      "oldAttemptId": 1,
+      "oldSha256": "9a812c4066917f1ece81651d3eb49fa0124c86952b3fd81ebd87118ebab8da3d",
+      "replacementAttemptId": 2,
+      "beforeRestart": [
+        {
+          "id": 1,
+          "worker_id": 2,
+          "status": "EXPIRED",
+          "assigned_at": "2026-11-25T01:03:42.756702+00:00",
+          "started_at": "2026-11-25T01:03:43.04985+00:00",
+          "finished_at": "2026-11-25T01:04:44.757464+00:00",
+          "lease_expires_at": "2026-11-25T01:04:42.756702+00:00",
+          "execution_stopped_at": null,
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "stop_reason": null,
+          "task_status": "RUNNING",
+          "current_attempt_id": 2,
+          "retry_count": 1,
+          "retry_available_at": null
+        },
+        {
+          "id": 2,
+          "worker_id": 1,
+          "status": "RUNNING",
+          "assigned_at": "2026-11-25T01:04:58.247925+00:00",
+          "started_at": "2026-11-25T01:04:58.520223+00:00",
+          "finished_at": null,
+          "lease_expires_at": "2026-11-25T01:06:01.828927+00:00",
+          "execution_stopped_at": null,
+          "stop_requested_at": null,
+          "stop_confirmed_at": null,
+          "stop_reason": null,
+          "task_status": "RUNNING",
+          "current_attempt_id": 2,
+          "retry_count": 1,
+          "retry_available_at": null
+        }
+      ]
+    },
+    "B": {
+      "verdict": "NOT TESTED"
+    }
+  },
+  "scenarios": {
+    "incomplete": "BLOCKED"
+  },
+  "defaults": {
+    "mode": "PULL",
+    "leaseSeconds": 60,
+    "heartbeatSeconds": 10,
+    "claimMillis": 2000,
+    "detectionDelaySeconds": 5
+  },
+  "limits": {
+    "seconds": 300,
+    "jobCommitHardBytes": 3221225472,
+    "diskSoftStopBytes": 402653184,
+    "diskPhysicalQuota": false
+  },
+  "inputSha256": "9fe046cf89d03e1fda113110892078c0403ea20365b6fec12b0f4b1e1ec16884",
+  "blenderVersionLine": "Blender 5.2.3 LTS (hash e13b728c6880 built 2026-10-22 01:37:16)",
+  "faultInjectionCount": 1,
+  "restartCount": 1,
+  "elapsedSeconds": 115.875,
+  "cleanupStartedElapsedSeconds": 115.65599999999995,
+  "totalIncludingCleanupSeconds": 116.46799999999985,
+  "cleanup": "OWNED JOB TERMINATED",
+  "cleanupErrors": [],
+  "proxyCleanup": "CLOSED",
+  "dbCleanup": "STOPPED",
+  "finalCleanupErrors": [],
+  "databaseDump": {
+    "complete": true,
+    "failureTimeSnapshot": true,
+    "bytes": 29043,
+    "sha256": "268f2cc474296c9b5ea7735d555c1cbf8dba54a36d04f6bd7a8f295e68885f35"
+  },
+  "workerProtocol": [
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/register",
+      "status": 201,
+      "elapsedSeconds": 23.875,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/register",
+      "status": 201,
+      "elapsedSeconds": 23.889999999999873,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/2/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 24.65599999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 24.67099999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/2/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 24.702999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 24.717999999999847,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/2/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 24.827999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 24.842999999999847,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 24.858999999999924,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 24.875,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 200,
+      "elapsedSeconds": 27.0,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 27.03099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/internal/projects/1/archive",
+      "status": 200,
+      "elapsedSeconds": 27.092999999999847,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/1/start",
+      "status": 204,
+      "elapsedSeconds": 27.233999999999924,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 29.077999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 31.108999999999924,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 33.15599999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 34.78099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 35.1869999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 37.233999999999924,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 39.28099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 41.3119999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 43.34299999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 44.827999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 45.38999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 47.42099999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 49.452999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 51.483999999999924,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 53.53099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 54.88999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 55.577999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 57.59299999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 59.63999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 61.67099999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 63.702999999999975,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 64.92099999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 65.73399999999992,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 67.76499999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 69.79599999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 71.84299999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 73.875,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 74.95299999999997,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 75.92099999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 77.95299999999997,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 80.0,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 82.03099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 84.0619999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 85.0,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 86.09299999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 88.13999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 90.20299999999997,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 92.25,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 94.26499999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 95.03099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 96.3119999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 98.34299999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 100.38999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 200,
+      "elapsedSeconds": 102.46799999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/internal/projects/1/archive",
+      "status": 200,
+      "elapsedSeconds": 102.54599999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/2/start",
+      "status": 204,
+      "elapsedSeconds": 102.70299999999997,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 106.03099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/register",
+      "status": 201,
+      "elapsedSeconds": 106.88999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/3/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 107.53099999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/3/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 107.5619999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/1/candidate/stopped",
+      "status": 204,
+      "elapsedSeconds": 107.65599999999995,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/1/candidate/check",
+      "status": 200,
+      "elapsedSeconds": 107.71799999999985,
+      "phase": "execution",
+      "decision": "UPLOAD"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/internal/attempts/1/candidate/output",
+      "status": 201,
+      "elapsedSeconds": 107.875,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/1/candidate/adopt",
+      "status": 200,
+      "elapsedSeconds": 108.01499999999987,
+      "phase": "execution",
+      "decision": "ACCEPTED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/3/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 108.0619999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 108.07799999999997,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 110.10899999999992,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 112.17099999999982,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 114.1869999999999,
+      "phase": "execution"
+    },
+    {
+      "method": "PUT",
+      "path": "/api/v1/internal/attempts/2/log",
+      "status": 409,
+      "elapsedSeconds": 115.59299999999985,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/2/execution",
+      "status": 409,
+      "elapsedSeconds": 115.63999999999987,
+      "phase": "execution"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/2/candidate/stopped",
+      "status": 204,
+      "elapsedSeconds": 115.67099999999982,
+      "phase": "cleanup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/attempts/2/candidate/check",
+      "status": 200,
+      "elapsedSeconds": 115.71799999999985,
+      "phase": "cleanup",
+      "decision": "ALREADY_COMPLETED"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/workers/1/heartbeat",
+      "status": 200,
+      "elapsedSeconds": 115.78099999999995,
+      "phase": "cleanup"
+    },
+    {
+      "method": "POST",
+      "path": "/api/v1/internal/tasks/claim",
+      "status": 204,
+      "elapsedSeconds": 115.8119999999999,
+      "phase": "cleanup"
+    }
+  ],
+  "harnessCandidateApiGuard": {
+    "enforced": true,
+    "blockedAttempts": 0
+  },
+  "diagnostics": [],
+  "base": "df68e9c5ba8fa1e0b05a7fdcefadb940483c0549",
+  "runDate": "2026-11-25 KST",
+  "exitCode": 1,
+  "failure": {
+    "type": "GateBlocked",
+    "phase": "RECOVERY",
+    "reason": "실행 이미지 관측 WinError 5 AccessDenied; 실패 PID와 정확한 Win32 API는 미기록"
+  },
+  "timeline": [
+    {
+      "event": "process_started",
+      "at": "2026-11-25T01:03:16.093440+00:00",
+      "elapsedSeconds": 0.28099999999994907,
+      "name": "server",
+      "pid": 12016
+    },
+    {
+      "event": "process_started",
+      "at": "2026-11-25T01:03:30.178327+00:00",
+      "elapsedSeconds": 14.358999999999924,
+      "name": "fixture",
+      "pid": 18936
+    },
+    {
+      "event": "process_started",
+      "at": "2026-11-25T01:03:38.830036+00:00",
+      "elapsedSeconds": 23.014999999999873,
+      "name": "worker-a",
+      "pid": 5580
+    },
+    {
+      "event": "process_started",
+      "at": "2026-11-25T01:03:38.840588+00:00",
+      "elapsedSeconds": 23.03099999999995,
+      "name": "worker-b",
+      "pid": 5892
+    },
+    {
+      "event": "job_created",
+      "at": "2026-11-25T01:03:41.024840+00:00",
+      "elapsedSeconds": 25.217999999999847,
+      "jobId": 1,
+      "scene": "Slow PNG"
+    },
+    {
+      "event": "race_render_gate",
+      "at": "2026-11-25T01:03:46.234264+00:00",
+      "elapsedSeconds": 30.42099999999982,
+      "attemptId": 1,
+      "worker": "worker-a",
+      "processName": "worker-a",
+      "blenderPid": 15388,
+      "cpuDeltaSeconds": 1.078125,
+      "wallDeltaSeconds": 1.155999999999949
+    },
+    {
+      "event": "race_crash_requested",
+      "at": "2026-11-25T01:03:46.334631+00:00",
+      "elapsedSeconds": 30.514999999999873,
+      "case": "A",
+      "worker": "worker-a",
+      "attemptId": 1
+    },
+    {
+      "event": "race_original_java_terminated",
+      "at": "2026-11-25T01:03:46.741756+00:00",
+      "elapsedSeconds": 30.92099999999982,
+      "case": "A",
+      "worker": "worker-a",
+      "pid": 5580
+    },
+    {
+      "event": "race_old_file_ready",
+      "at": "2026-11-25T01:03:53.762360+00:00",
+      "elapsedSeconds": 37.952999999999975,
+      "case": "A",
+      "attemptId": 1,
+      "sha256": "9a812c4066917f1ece81651d3eb49fa0124c86952b3fd81ebd87118ebab8da3d"
+    },
+    {
+      "event": "race_replacement_assigned",
+      "at": "2026-11-25T01:04:58.500012+00:00",
+      "elapsedSeconds": 102.6869999999999,
+      "case": "A",
+      "attemptId": 2,
+      "status": "ASSIGNED"
+    },
+    {
+      "event": "race_render_gate",
+      "at": "2026-11-25T01:05:01.768117+00:00",
+      "elapsedSeconds": 105.95299999999997,
+      "attemptId": 2,
+      "worker": "worker-b",
+      "processName": "worker-b",
+      "blenderPid": 3356,
+      "cpuDeltaSeconds": 1.15625,
+      "wallDeltaSeconds": 1.219000000000051
+    },
+    {
+      "event": "process_started",
+      "at": "2026-11-25T01:05:01.946821+00:00",
+      "elapsedSeconds": 106.13999999999987,
+      "name": "worker-a-generation-1",
+      "pid": 10608
+    },
+    {
+      "event": "race_java_restarted",
+      "at": "2026-11-25T01:05:01.947820+00:00",
+      "elapsedSeconds": 106.13999999999987,
+      "case": "A",
+      "worker": "worker-a",
+      "pid": 10608
+    },
+    {
+      "event": "job_completed",
+      "at": "2026-11-25T01:05:04.044254+00:00",
+      "elapsedSeconds": 108.23399999999992,
+      "jobId": 1
+    }
+  ],
+  "postmortem": {
+    "overallA": "BLOCKED",
+    "overallB": "NOT TESTED",
+    "oldResultAdoptionAndOwnership": "PASS: 자동 UPLOAD/ACCEPTED 및 DB 덤프·서버 파일 일치",
+    "replacementStopReport": "관측됨: cleanup 구간 Worker stopped 204 및 덤프 stop_confirmed_at",
+    "replacementRetainedHandleFinalCheck": "BLOCKED: 대기 루프 중단",
+    "lateAndDuplicateDiagnostics": "NOT TESTED: 실행 전 중단",
+    "individualAndZipDownloads": "NOT TESTED: 실행 전 중단",
+    "productBugConfirmed": false
+  },
+  "databaseDumpState": {
+    "task_attempt": [
+      {
+        "id": "1",
+        "task_id": "1",
+        "worker_id": "2",
+        "status": "EXPIRED",
+        "assigned_at": "2026-11-25 01:03:42.756702+00",
+        "started_at": "2026-11-25 01:03:43.04985+00",
+        "finished_at": "2026-11-25 01:04:44.757464+00",
+        "stop_requested_at": null,
+        "stop_confirmed_at": null,
+        "stop_reason": null,
+        "execution_stopped_at": "2026-11-25 01:05:03.469379+00"
+      },
+      {
+        "id": "2",
+        "task_id": "1",
+        "worker_id": "1",
+        "status": "EXPIRED",
+        "assigned_at": "2026-11-25 01:04:58.247925+00",
+        "started_at": "2026-11-25 01:04:58.520223+00",
+        "finished_at": "2026-11-25 01:05:03.731326+00",
+        "stop_requested_at": "2026-11-25 01:05:03.731326+00",
+        "stop_confirmed_at": "2026-11-25 01:05:11.484096+00",
+        "stop_reason": "RESULT_SUPERSEDED",
+        "execution_stopped_at": "2026-11-25 01:05:11.484096+00"
+      }
+    ],
+    "task": [
+      {
+        "id": "1",
+        "status": "COMPLETED",
+        "retry_count": "1",
+        "current_attempt_id": "2"
+      }
+    ],
+    "render_output": [
+      {
+        "id": "1",
+        "task_id": "1",
+        "attempt_id": "1",
+        "file_size": "10973",
+        "adopted_at": "2026-11-25 01:05:03.731326+00",
+        "sha256": "9a812c4066917f1ece81651d3eb49fa0124c86952b3fd81ebd87118ebab8da3d"
+      }
+    ],
+    "job": [
+      {
+        "id": "1",
+        "status": "COMPLETED"
+      }
+    ]
+  },
+  "fileVerification": {
+    "oldBytes": 10973,
+    "oldSha256": "9a812c4066917f1ece81651d3eb49fa0124c86952b3fd81ebd87118ebab8da3d",
+    "serverBytes": 10973,
+    "serverSha256": "9a812c4066917f1ece81651d3eb49fa0124c86952b3fd81ebd87118ebab8da3d",
+    "downloaded": false
+  },
+  "observedPeak": {
+    "diskBytes": 928092,
+    "peakCommitBytes": 1058545664,
+    "peakWorkingSetBytes": 793968640
+  },
+  "imageEvidence": {
+    "rawPreserved": true,
+    "sampleCount": 542,
+    "rawBytes": 332518,
+    "rawSha256": "018532bc30f086d28ad9fc22262c263f5e47f1b0b2d75f93afd8b6e7706b6ed4",
+    "replacementBlenderPid": 3356,
+    "replacementSamples": 59,
+    "firstElapsedSeconds": 102.84299999999985,
+    "lastElapsedSeconds": 115.20299999999997
+  },
+  "toolSha256": {
+    "verify_attempt_adoption_race.py": "d376fc2b25b000eb371a4c5f805924406e3231b789731599a744f61bd41cf0e5",
+    "test_verify_attempt_adoption_race.py": "2362c1e97a8cbf8439b434e0bed8c13b795fb115d3bf1ee7de74ccebdcfca37d",
+    "verify_worker_restart_reuse.py": "5afa29cfd3f5eb7368b635bfde24927c2eda21635ca02d9dd7878543bc1777a1",
+    "verify_blender_recovery_e2e.py": "7ba7da3bb170af1ac6712799dfa650d8e7fc7c1dadc6df0fa47b15a192aeb532",
+    "windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c",
+    "blender_recovery_e2e_fixture.py": "841e5ab68fc1e829f34e860ea44dd4d8de61b4a3ad034aefce364128861c3c5f"
+  },
+  "testExecution": {
+    "newHarness": {
+      "tests": 7,
+      "passed": 7
+    },
+    "existingTests": "기존130/131 근거 재사용; 공통·운영 코드 미변경으로 중복 실행 없음"
+  },
+  "notTested": [
+    "B: 새 Attempt 완료 후 이전 후보 제출",
+    "A/B: 명시적 중복·지연 진단 요청",
+    "이번 실행의 개별·ZIP 다운로드",
+    "중앙 배정·서버/네트워크/OOM 장애"
+  ],
+  "cpuCoreSeconds": "NOT MEASURED",
+  "toolHashBasis": "toolSha256은 실제 작업 파일 바이트, reviewBlobSha256은 Git LF 정규화 뒤 리뷰 소스 바이트",
+  "reviewBlobSha256": {
+    "verify_attempt_adoption_race.py": "d376fc2b25b000eb371a4c5f805924406e3231b789731599a744f61bd41cf0e5",
+    "test_verify_attempt_adoption_race.py": "2362c1e97a8cbf8439b434e0bed8c13b795fb115d3bf1ee7de74ccebdcfca37d",
+    "verify_worker_restart_reuse.py": "29a2c742092eeee8fdf2f6a5de7d9c5f3fd97b991984c572ee9649eb58ce90a4",
+    "verify_blender_recovery_e2e.py": "496f12a0e61b5909ca5ff0a71578f50198093806ea103180982c2a081e21d59b",
+    "windows_e2e_scope.py": "a96994608528a9a3233d73b23223596bbbcd92bc8c28de4371c126d4444f6543",
+    "blender_recovery_e2e_fixture.py": "c3defa8bcb827ad4065b8a000d2fa2dd098eaac90014c109c623ee7b0ae1f9f5"
+  }
+}
