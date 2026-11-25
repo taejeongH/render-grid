@@ -1,0 +1,151 @@
+{
+  "runId": "0c1d0ea3761845dbaf017d7f9525f8cc",
+  "startedAt": "2026-11-25T08:21:03.182942+00:00",
+  "scope": "DISPOSABLE_DB_AND_JAVA_BOUNDARY_DOUBLES",
+  "budgetSeconds": 600,
+  "dbMemoryMiB": 512,
+  "dbCpus": 0.5,
+  "dbTmpfsMiB": 128,
+  "port": 3678,
+  "cases": [
+    {
+      "name": "project",
+      "status": "PASS",
+      "fault": "OWNED_JVM_KILL_AT_TEST_DOUBLE_BARRIER",
+      "residualFiles": [
+        {
+          "storage_kind": "PROJECT",
+          "path": "b377c400-c409-4c5c-9040-07650ec3d1ba/archive.zip",
+          "type": "FILE",
+          "size_bytes": 196,
+          "classification": "UNKNOWN",
+          "evidence": [
+            "no_matching_evidence_not_a_deletion_candidate"
+          ],
+          "deletion_authorized": false
+        },
+        {
+          "storage_kind": "PROJECT",
+          "path": "b377c400-c409-4c5c-9040-07650ec3d1ba/files/fixture.blend",
+          "type": "FILE",
+          "size_bytes": 51,
+          "classification": "UNKNOWN",
+          "evidence": [
+            "no_matching_evidence_not_a_deletion_candidate"
+          ],
+          "deletion_authorized": false
+        }
+      ],
+      "analysisUseCount": 0
+    },
+    {
+      "name": "staging",
+      "status": "PASS",
+      "fault": "OWNED_JVM_KILL_AT_TEST_DOUBLE_BARRIER",
+      "residualFiles": [
+        {
+          "storage_kind": "OUTPUT",
+          "path": "attempt-results/staging/upload-9388121498972589763.tmp",
+          "type": "FILE",
+          "size_bytes": 1,
+          "classification": "UNKNOWN",
+          "evidence": [
+            "staging_has_no_attempt_identity"
+          ],
+          "deletion_authorized": false
+        }
+      ],
+      "analysisUseCount": 0
+    },
+    {
+      "name": "metadata",
+      "status": "PASS",
+      "fault": "OWNED_JVM_KILL_AT_TEST_DOUBLE_BARRIER",
+      "residualFiles": [
+        {
+          "storage_kind": "ANALYSIS",
+          "path": "metadata-457450934008420032/analyze.py",
+          "type": "FILE",
+          "size_bytes": 36,
+          "classification": "UNKNOWN",
+          "evidence": [
+            "analysis_use_does_not_identify_workspace"
+          ],
+          "deletion_authorized": false
+        }
+      ],
+      "analysisUseCount": 1
+    },
+    {
+      "name": "commit-uncertain",
+      "status": "FAIL",
+      "archiveExists": false,
+      "committedRows": 1,
+      "fault": "POST_COMMIT_EXCEPTION_DOUBLE"
+    },
+    {
+      "name": "database-file-projection",
+      "status": "PASS",
+      "scope": "SEEDED_OWNERSHIP_NOT_CANDIDATE_API",
+      "classifiedFiles": {
+        "attempt-results/7/result": "ACTIVE_OR_RECOVERY_PENDING",
+        "attempt-results/8/result": "REFERENCED",
+        "queued/result": "CLEANUP_PENDING"
+      }
+    },
+    {
+      "name": "new-worker-journal-projection",
+      "status": "PASS",
+      "scope": "NATIVE_FORMAT_FIXTURE_NOT_RENDER_RECOVERY",
+      "classified": {
+        "ACTIVE_OR_RECOVERY_PENDING": 2,
+        "UNKNOWN": 2
+      }
+    },
+    {
+      "name": "existing-cleanup-postgres",
+      "status": "PASS",
+      "selectedTests": 3
+    }
+  ],
+  "processStops": [
+    {
+      "mode": "project",
+      "pid": 9712,
+      "stoppedAt": "2026-11-25T08:21:06.568404+00:00",
+      "exitObservedAt": "2026-11-25T08:21:06.575916+00:00",
+      "returnCode": 1
+    },
+    {
+      "mode": "staging",
+      "pid": 26016,
+      "stoppedAt": "2026-11-25T08:21:07.087748+00:00",
+      "exitObservedAt": "2026-11-25T08:21:07.095258+00:00",
+      "returnCode": 1
+    },
+    {
+      "mode": "metadata",
+      "pid": 1568,
+      "stoppedAt": "2026-11-25T08:21:07.981711+00:00",
+      "exitObservedAt": "2026-11-25T08:21:07.993515+00:00",
+      "returnCode": 1
+    }
+  ],
+  "productionCodeChanged": false,
+  "ownedContainerRemoved": true,
+  "endedAt": "2026-11-25T08:21:23.364181+00:00",
+  "elapsedSeconds": 20.171,
+  "fixtureBytes": 89462,
+  "sourceHashesCollectedAfterRunBeforeEdits": {
+    "scripts/diagnose_file_ownership.py": "1509e6cbfbe875318fc4a07ca1f119e2c838748b75feabb116d504effa87e3e7",
+    "scripts/export_file_ownership.py": "27cf7477294570619d14b39f72e301c620e8b572c943e0559e1640815295aca4",
+    "scripts/verify_file_ownership_boundaries.py": "707a182b76e0957013765d5476494427f6f219a4cc5278daf5a48296dd0e016a",
+    "server/src/test/java/io/rendergrid/server/diagnostics/FileOwnershipBoundaryProbe.java": "f01f98ac549218ed179a210cf637571b3cc0589ac6e3492ef2a1bc25f644234a"
+  },
+  "sourceHashTiming": "실행 종료 직후, 후속 코드 수정 전에 수집. 실행 전 자동 측정값은 아님.",
+  "limits": [
+    "기존 cleanup PostgreSQL 테스트 3건은 이 run에서 실행됨. 최종 재사용 하네스에서는 Gradle 단계를 분리하므로 이후 코드와 실행 도구 hash가 다름.",
+    "post-commit FAIL은 실제 DB commit 후 TransactionManager 예외 대역이며 표준 JDBC 드라이버의 네트워크 장애가 아님.",
+    "전체 HTTP/Blender/Worker 결과 복구 및 전원 장애는 미검증."
+  ]
+}
