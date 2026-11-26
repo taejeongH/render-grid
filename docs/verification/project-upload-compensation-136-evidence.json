@@ -1,0 +1,92 @@
+{
+  "baseCommit": "9b41ca4cd1b24bd6f4dbdddf3a84efebfe1f36c4",
+  "beforeFix": {
+    "scope": "SPRING_CALLBACK_LIFECYCLE_WITH_RESOURCE_DOUBLE",
+    "timestamp": "2026-11-25T09:06:38.174Z",
+    "tests": 1,
+    "failures": 1,
+    "test": "preservesFilesWhenSpringAfterCommitCallbackThrows",
+    "observation": "커밋 자원 대역은 성공했지만 archive 기대1/실제0으로 실패. 실제 DB 재현은 아직 아님."
+  },
+  "firstGreenUnitRun": [
+    {
+      "suite": "io.rendergrid.server.domain.project.ProjectApiTest",
+      "tests": 8,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "io.rendergrid.server.domain.project.ProjectStorageTest",
+      "tests": 25,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "suite": "io.rendergrid.server.domain.project.ProjectUploadCompensationTest",
+      "tests": 9,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "postgresIntegration": {
+    "runId": "35239595c2514bedb5ac75b4d2a9fb3a",
+    "scope": "ACTUAL_SPRING_JPA_POSTGRES_WITH_TEST_CALLBACK",
+    "port": 13777,
+    "dbMemoryMiB": 512,
+    "dbCpuLimit": 0.5,
+    "dbTmpfsMiB": 128,
+    "maximumTestSeconds": 300,
+    "gradleReturnCode": 0,
+    "tests": 5,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "cases": [
+      {
+        "name": "realConstraintFailureRollsBackAndCleansRequestFiles()",
+        "passed": true
+      },
+      {
+        "name": "successfulUploadAllowsMetadataAndJobAccessWithoutReanalyzing()",
+        "passed": true
+      },
+      {
+        "name": "concurrentResubmissionsCreateSeparateRowsAndFiles()",
+        "passed": true
+      },
+      {
+        "name": "realJpaCommitPersistsRowAndArchiveDespiteAfterCommitException()",
+        "passed": true
+      },
+      {
+        "name": "concurrentDeletionRequestsKeepOriginalUntilExistingCleanupRuns()",
+        "passed": true
+      }
+    ],
+    "ownedContainerRemoved": true,
+    "elapsedSeconds": 14.078,
+    "privateArtifactBytes": 1085,
+    "assertedBoundaries": [
+      "실제 JpaRepository 프록시와 JpaTransactionManager, upload 서비스는 비프록시",
+      "실제 DB commit 후 테스트 afterCommit 예외 전달, Project 1행과 원본 ZIP 바이트 동등성 보존",
+      "실제 CHECK 제약 rollback 후 DB 0행과 요청 파일 정리",
+      "분석 접수/직접 구성한 저장 결과의 Job 생성, 동시 재업로드·삭제 안전성"
+    ]
+  },
+  "notTested": [
+    "실제 JDBC 네트워크 commit 응답 유실",
+    "기존 운영 DB/파일과 OS·전원 장애",
+    "Blender·Worker 실행 및 #128/#132/#134 실험"
+  ],
+  "finalCompensationUnitRun": {
+    "tests": 11,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "distinctPassingUnitTests": 44,
+  "implementationBoundary": "등록 callback 실패와 rollback 확인을 모두 요구하며, 커밋 시도 이후·응답 매핑·상태 불명은 원본 보존"
+}

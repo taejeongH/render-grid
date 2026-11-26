@@ -148,6 +148,14 @@ Lease 만료는 `lease_expires_at <= 서버 now`로 판단한다. MVP는 만료�
 - DB 커밋 후 파일을 정리한다. DB 삭제 실패 시 파일을 삭제하지 않는다. 파일 정리나 정리 목록 제거의 커밋이 실패하면 목록을 보존하며, 이미 지운 파일은 없는 상태를 허용해 같은 DELETE로 재시도한다. DB에서 삭제한 Job은 파일 정리 대기 중에도 조회할 수 없다. Project는 별도 삭제 계약을 따른다.
 - 동시에 들어온 파일 정리는 목록 행을 잠가 직렬화한다. 전체 정리 성공 후 목록을 제거한다. #65의 삭제 작업자가 이미 접수된 파일 목록을 재시도하며, 사용자 요청 없이 새 삭제를 만들지는 않는다. 반복 삭제의 HTTP 응답은 [API 명세](api-spec.md#job-관리)를 따른다.
 
+### Project 업로드의 파일 보상 (#136)
+
+- ZIP 검증·보관 이후 기존 TransactionTemplate으로 Project를 등록한다. ProjectService 업로드 메서드 자체에는 트랜잭션 프록시를 추가하지 않으며 Repository의 기존 JPA 트랜잭션 참여를 유지한다.
+- 파일 보상 삭제는 등록 callback 안에서 실패하고 해당 트랜잭션의 afterCompletion이 STATUS_ROLLED_BACK을 보고한 경우에만 수행한다. 기존 정리 실패는 원인 예외의 suppressed에 보존한다.
+- 등록 callback이 반환된 뒤에는 커밋 시도와 후처리에 진입할 수 있다. 이후 예외는 rollback 신호가 오더라도 파일 보상 삭제 근거로 삼지 않는다. DB 커밋 성공 뒤 afterCommit callback 예외나 응답 매핑 실패가 호출자에게 전달돼도 이미 참조된 파일을 보존한다.
+- DB 트랜잭션 시작 불가, rollback 실패·미보고, STATUS_UNKNOWN 또는 외부 트랜잭션 참여로 완료가 아직 확인되지 않은 경우도 파일을 보존한다. 단순 DB 재조회로 참조가 없다고 추정해 지우지 않는다. DB에 등록되지 않은 파일이 남을 수 있으며 자동 삭제·신규 상태·정리 작업자는 추가하지 않는다.
+- 업로드 검증·파일 저장 자체의 예외 정리와 기존 Project 삭제는 별도 계약을 유지한다. 보존한 파일의 소유권은 #133 진단으로 조사할 수 있지만 그 결과가 처분 승인은 아니다. 검증 범위는 [#136 보고서](verification/project-upload-compensation-136.md)를 따른다.
+
 ### Project 보관과 삭제 (#65)
 
 - 기본 ACTIVE는 원본 보관 상태이며 Job이 없어도 유지한다. 삭제 요청 시 deletion_requested_at을 최초 한 번 기록하고 DELETING으로 표시한다.
