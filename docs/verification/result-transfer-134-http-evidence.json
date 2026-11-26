@@ -1,0 +1,3363 @@
+{
+  "baseCommit": "f33b3a76f9ebb714ceaabc83b0b12714a1810b72",
+  "run": {
+    "runId": "768d16cde3574e3eba82b9352a631018",
+    "startedAt": "2026-11-26T06:18:05.344396+00:00",
+    "budgetSeconds": 900,
+    "budgetGeneratedBytes": 4294967296,
+    "dbMemoryMiB": 512,
+    "dbCpu": 0.5,
+    "dbTmpfsMiB": 256,
+    "javaHeapMiB": 768,
+    "serverClientShareJvm": true,
+    "databaseContainerRemoved": true,
+    "toolHashes": {
+      "scripts/measure_result_http.py": "209c1a03b3ffe057452c0e518f0bb050b6be2af6c3eae73f50fd7e787a964fee",
+      "server/src/test/java/io/rendergrid/server/diagnostics/HttpResultTransferProbe.java": "014a85d278fead6724113c12a80c5e938beca754a3112eb060695fbd294b1aa1"
+    },
+    "inputs": [
+      {
+        "name": "small.png",
+        "bytes": 216890,
+        "sha256": "afabfda3b9798374f2ccbb5f1e45615a6f2c677bc07fd5c55f719be298141233",
+        "width": 256,
+        "height": 256,
+        "decodedByBlender": true
+      },
+      {
+        "name": "small.exr",
+        "bytes": 1053105,
+        "sha256": "de908207a253ac1c40120e4c69ccd2d7795838d8820d8169709b1e2294ec002b",
+        "width": 256,
+        "height": 256,
+        "decodedByBlender": true
+      },
+      {
+        "name": "medium.png",
+        "bytes": 10759128,
+        "sha256": "a51e9656e0d2342d7dafa155a939b4b04d3337d1e26cfcdc9d2131dda6ca49d4",
+        "width": 2048,
+        "height": 2048,
+        "decodedByBlender": true
+      },
+      {
+        "name": "medium.exr",
+        "bytes": 16794033,
+        "sha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+        "width": 1024,
+        "height": 1024,
+        "decodedByBlender": true
+      }
+    ],
+    "conservativeLogicalGeneratedBoundBytes": 813492032,
+    "processExitCode": 0,
+    "sampledCombinedJvmRssPeakBytes": 511356928,
+    "status": "PASS_REAL_HTTP_WITH_DATABASE_FIXTURE",
+    "elapsedSeconds": 28.389999999999418,
+    "generatedBytesAtEnd": 235474139,
+    "cleanupErrorTypes": []
+  },
+  "observations": {
+    "serverAndClientShareProcess": true,
+    "fileAndDatabaseOwnershipChecked": true,
+    "outputCount": 26,
+    "lockWaitAndHoldMeasured": false,
+    "rows": [
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13515625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 54.0828,
+        "heapUsedAtEnd": 95278176
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13703125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 21.483001,
+        "heapUsedAtEnd": 98423904
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13734375000,
+        "operation": "normal_stopped",
+        "elapsedMs": 13.687199,
+        "heapUsedAtEnd": 99472480
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13750000000,
+        "operation": "normal_check",
+        "elapsedMs": 35.3348,
+        "heapUsedAtEnd": 101569632
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13796875000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 32.969901,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13796875000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.1293,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13796875000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 1.0525,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13796875000,
+        "operation": "put_first",
+        "elapsedMs": 60.079399,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13796875000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 43.1678,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13796875000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.0009,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13828125000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 0.9011,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13828125000,
+        "operation": "put_duplicate",
+        "elapsedMs": 63.7718,
+        "heapUsedAtEnd": 102618208
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13843750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 15.5236,
+        "heapUsedAtEnd": 103666784
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13875000000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.4928,
+        "heapUsedAtEnd": 103666784
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13890625000,
+        "operation": "complete",
+        "elapsedMs": 24.3213,
+        "heapUsedAtEnd": 103666784
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13906250000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.7902,
+        "heapUsedAtEnd": 103666784
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13906250000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 11.4446,
+        "heapUsedAtEnd": 103666784
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 13953125000,
+        "operation": "http_download",
+        "elapsedMs": 30.178101,
+        "heapUsedAtEnd": 106812512
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14062500000,
+        "operation": "http_zip_download",
+        "elapsedMs": 18.1793,
+        "heapUsedAtEnd": 106812512
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14109375000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 8.750299,
+        "heapUsedAtEnd": 108909664
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14109375000,
+        "operation": "candidate_check",
+        "elapsedMs": 10.1075,
+        "heapUsedAtEnd": 108909664
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14140625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 49.9894,
+        "heapUsedAtEnd": 109958240
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14140625000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.1064,
+        "heapUsedAtEnd": 109958240
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14156250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8281,
+        "heapUsedAtEnd": 111006816
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14156250000,
+        "operation": "candidate_put",
+        "elapsedMs": 77.4637,
+        "heapUsedAtEnd": 111006816
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14156250000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.0002,
+        "heapUsedAtEnd": 111006816
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14156250000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.4774,
+        "heapUsedAtEnd": 111006816
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14156250000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 24.490601,
+        "heapUsedAtEnd": 112055392
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14156250000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 9.2224,
+        "heapUsedAtEnd": 112055392
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14171875000,
+        "operation": "http_download",
+        "elapsedMs": 9.8902,
+        "heapUsedAtEnd": 113103968
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round1",
+        "processCpuNanosAtEnd": 14187500000,
+        "operation": "http_zip_download",
+        "elapsedMs": 12.4316,
+        "heapUsedAtEnd": 114152544
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14218750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 10.9546,
+        "heapUsedAtEnd": 115201120
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14281250000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 14.4288,
+        "heapUsedAtEnd": 115201120
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14296875000,
+        "operation": "normal_stopped",
+        "elapsedMs": 6.726199,
+        "heapUsedAtEnd": 116249696
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14296875000,
+        "operation": "normal_check",
+        "elapsedMs": 9.3361,
+        "heapUsedAtEnd": 116249696
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 35.0219,
+        "heapUsedAtEnd": 116249696
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.8975,
+        "heapUsedAtEnd": 116249696
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8323,
+        "heapUsedAtEnd": 116249696
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "put_first",
+        "elapsedMs": 53.7804,
+        "heapUsedAtEnd": 116249696
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 42.2941,
+        "heapUsedAtEnd": 117298272
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.0741,
+        "heapUsedAtEnd": 117298272
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 0.8242,
+        "heapUsedAtEnd": 117298272
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "put_duplicate",
+        "elapsedMs": 60.559999,
+        "heapUsedAtEnd": 117298272
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14328125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 13.377699,
+        "heapUsedAtEnd": 118346848
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14359375000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.5339,
+        "heapUsedAtEnd": 118346848
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14406250000,
+        "operation": "complete",
+        "elapsedMs": 15.6511,
+        "heapUsedAtEnd": 118346848
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14406250000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.554099,
+        "heapUsedAtEnd": 118346848
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14406250000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 8.2369,
+        "heapUsedAtEnd": 118346848
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14421875000,
+        "operation": "http_download",
+        "elapsedMs": 9.825199,
+        "heapUsedAtEnd": 119395424
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14453125000,
+        "operation": "http_zip_download",
+        "elapsedMs": 11.5745,
+        "heapUsedAtEnd": 119395424
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14453125000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 7.2507,
+        "heapUsedAtEnd": 121492576
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14468750000,
+        "operation": "candidate_check",
+        "elapsedMs": 8.262699,
+        "heapUsedAtEnd": 121492576
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14500000000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 52.0358,
+        "heapUsedAtEnd": 121492576
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14500000000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.0932,
+        "heapUsedAtEnd": 121492576
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14500000000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.633,
+        "heapUsedAtEnd": 121492576
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14500000000,
+        "operation": "candidate_put",
+        "elapsedMs": 69.744199,
+        "heapUsedAtEnd": 121492576
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14546875000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.794901,
+        "heapUsedAtEnd": 122541152
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14546875000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.3741,
+        "heapUsedAtEnd": 122541152
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14562500000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 17.876901,
+        "heapUsedAtEnd": 122541152
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14562500000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 8.347699,
+        "heapUsedAtEnd": 122541152
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14562500000,
+        "operation": "http_download",
+        "elapsedMs": 9.3198,
+        "heapUsedAtEnd": 124638304
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round2",
+        "processCpuNanosAtEnd": 14593750000,
+        "operation": "http_zip_download",
+        "elapsedMs": 11.5643,
+        "heapUsedAtEnd": 125686880
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14593750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 9.4086,
+        "heapUsedAtEnd": 126735456
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14640625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 17.3631,
+        "heapUsedAtEnd": 126735456
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14687500000,
+        "operation": "normal_stopped",
+        "elapsedMs": 8.1164,
+        "heapUsedAtEnd": 126735456
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14687500000,
+        "operation": "normal_check",
+        "elapsedMs": 8.8992,
+        "heapUsedAtEnd": 126735456
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14703125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 52.266699,
+        "heapUsedAtEnd": 126735456
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14703125000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.0348,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14703125000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 1.0709,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14703125000,
+        "operation": "put_first",
+        "elapsedMs": 72.536299,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14765625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 36.0883,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14765625000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.819899,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14765625000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 0.8307,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14765625000,
+        "operation": "put_duplicate",
+        "elapsedMs": 54.127699,
+        "heapUsedAtEnd": 127784032
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14765625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.928601,
+        "heapUsedAtEnd": 128832608
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14796875000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.4856,
+        "heapUsedAtEnd": 128832608
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14796875000,
+        "operation": "complete",
+        "elapsedMs": 13.758001,
+        "heapUsedAtEnd": 128832608
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14828125000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.4759,
+        "heapUsedAtEnd": 128832608
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14828125000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 7.3025,
+        "heapUsedAtEnd": 128832608
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14890625000,
+        "operation": "http_download",
+        "elapsedMs": 8.9833,
+        "heapUsedAtEnd": 130929760
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14890625000,
+        "operation": "http_zip_download",
+        "elapsedMs": 12.6846,
+        "heapUsedAtEnd": 131978336
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14953125000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 7.6233,
+        "heapUsedAtEnd": 133026912
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 14953125000,
+        "operation": "candidate_check",
+        "elapsedMs": 9.039601,
+        "heapUsedAtEnd": 133026912
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 45.2698,
+        "heapUsedAtEnd": 134075488
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "storage_validate",
+        "elapsedMs": 1.319,
+        "heapUsedAtEnd": 134075488
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.669399,
+        "heapUsedAtEnd": 134075488
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "candidate_put",
+        "elapsedMs": 67.037,
+        "heapUsedAtEnd": 134075488
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.911999,
+        "heapUsedAtEnd": 135124064
+      },
+      {
+        "transactionActive": true,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "storage_validate",
+        "elapsedMs": 0.4308,
+        "heapUsedAtEnd": 135124064
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15015625000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 19.0629,
+        "heapUsedAtEnd": 135124064
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15031250000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 10.0669,
+        "heapUsedAtEnd": 136172640
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15062500000,
+        "operation": "http_download",
+        "elapsedMs": 9.071601,
+        "heapUsedAtEnd": 136172640
+      },
+      {
+        "transactionActive": false,
+        "group": "small.png/round3",
+        "processCpuNanosAtEnd": 15062500000,
+        "operation": "http_zip_download",
+        "elapsedMs": 11.904499,
+        "heapUsedAtEnd": 137221216
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15140625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.0158,
+        "heapUsedAtEnd": 139318368
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15187500000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.548701,
+        "heapUsedAtEnd": 139318368
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15234375000,
+        "operation": "normal_stopped",
+        "elapsedMs": 6.8756,
+        "heapUsedAtEnd": 139318368
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15250000000,
+        "operation": "normal_check",
+        "elapsedMs": 8.3918,
+        "heapUsedAtEnd": 139318368
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15265625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 61.2931,
+        "heapUsedAtEnd": 141415520
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15265625000,
+        "operation": "storage_validate",
+        "elapsedMs": 4.2124,
+        "heapUsedAtEnd": 141415520
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15281250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 1.0632,
+        "heapUsedAtEnd": 141415520
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15281250000,
+        "operation": "put_first",
+        "elapsedMs": 81.2195,
+        "heapUsedAtEnd": 141415520
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15328125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 85.3812,
+        "heapUsedAtEnd": 142464096
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15328125000,
+        "operation": "storage_validate",
+        "elapsedMs": 5.1243,
+        "heapUsedAtEnd": 142464096
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15359375000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 2.29,
+        "heapUsedAtEnd": 142464096
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15359375000,
+        "operation": "put_duplicate",
+        "elapsedMs": 114.2468,
+        "heapUsedAtEnd": 142464096
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15375000000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 19.2111,
+        "heapUsedAtEnd": 143512672
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15390625000,
+        "operation": "storage_validate",
+        "elapsedMs": 4.157799,
+        "heapUsedAtEnd": 143512672
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15421875000,
+        "operation": "complete",
+        "elapsedMs": 23.7057,
+        "heapUsedAtEnd": 143512672
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15421875000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.267101,
+        "heapUsedAtEnd": 143512672
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15421875000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 13.767999,
+        "heapUsedAtEnd": 143512672
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15515625000,
+        "operation": "http_download",
+        "elapsedMs": 17.305401,
+        "heapUsedAtEnd": 145609824
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15546875000,
+        "operation": "http_zip_download",
+        "elapsedMs": 45.3045,
+        "heapUsedAtEnd": 146658400
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15625000000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 13.5515,
+        "heapUsedAtEnd": 147706976
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15625000000,
+        "operation": "candidate_check",
+        "elapsedMs": 14.7366,
+        "heapUsedAtEnd": 147706976
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15640625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 75.6247,
+        "heapUsedAtEnd": 148755552
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15640625000,
+        "operation": "storage_validate",
+        "elapsedMs": 5.4486,
+        "heapUsedAtEnd": 148755552
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15671875000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 1.1267,
+        "heapUsedAtEnd": 149804128
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15671875000,
+        "operation": "candidate_put",
+        "elapsedMs": 109.569001,
+        "heapUsedAtEnd": 149804128
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15687500000,
+        "operation": "storage_validate",
+        "elapsedMs": 6.466299,
+        "heapUsedAtEnd": 149804128
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15718750000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.993099,
+        "heapUsedAtEnd": 149804128
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15765625000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 38.741101,
+        "heapUsedAtEnd": 149804128
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15765625000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 12.6275,
+        "heapUsedAtEnd": 149804128
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15859375000,
+        "operation": "http_download",
+        "elapsedMs": 31.633399,
+        "heapUsedAtEnd": 152949856
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round1",
+        "processCpuNanosAtEnd": 15984375000,
+        "operation": "http_zip_download",
+        "elapsedMs": 53.1868,
+        "heapUsedAtEnd": 153998432
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16062500000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 18.2073,
+        "heapUsedAtEnd": 155047008
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16109375000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 16.037,
+        "heapUsedAtEnd": 155047008
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16140625000,
+        "operation": "normal_stopped",
+        "elapsedMs": 8.330701,
+        "heapUsedAtEnd": 156095584
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16171875000,
+        "operation": "normal_check",
+        "elapsedMs": 9.3006,
+        "heapUsedAtEnd": 156095584
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16171875000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 44.377001,
+        "heapUsedAtEnd": 157144160
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16171875000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.9227,
+        "heapUsedAtEnd": 157144160
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.850899,
+        "heapUsedAtEnd": 157144160
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "put_first",
+        "elapsedMs": 64.204499,
+        "heapUsedAtEnd": 157144160
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 84.316499,
+        "heapUsedAtEnd": 158192736
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.6426,
+        "heapUsedAtEnd": 158192736
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 1.2642,
+        "heapUsedAtEnd": 158192736
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "put_duplicate",
+        "elapsedMs": 104.1007,
+        "heapUsedAtEnd": 158192736
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16187500000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.884899,
+        "heapUsedAtEnd": 159241312
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16203125000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.3471,
+        "heapUsedAtEnd": 159241312
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16203125000,
+        "operation": "complete",
+        "elapsedMs": 17.393499,
+        "heapUsedAtEnd": 160289888
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16203125000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.8368,
+        "heapUsedAtEnd": 160289888
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16203125000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 11.169999,
+        "heapUsedAtEnd": 160289888
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16218750000,
+        "operation": "http_download",
+        "elapsedMs": 11.9325,
+        "heapUsedAtEnd": 162387040
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16281250000,
+        "operation": "http_zip_download",
+        "elapsedMs": 33.7363,
+        "heapUsedAtEnd": 163435616
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16359375000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 7.2649,
+        "heapUsedAtEnd": 164484192
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16390625000,
+        "operation": "candidate_check",
+        "elapsedMs": 8.5574,
+        "heapUsedAtEnd": 164484192
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16406250000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 55.7334,
+        "heapUsedAtEnd": 165532768
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16406250000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.3128,
+        "heapUsedAtEnd": 165532768
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16406250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.5471,
+        "heapUsedAtEnd": 165532768
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16421875000,
+        "operation": "candidate_put",
+        "elapsedMs": 76.2134,
+        "heapUsedAtEnd": 165532768
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16421875000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.720299,
+        "heapUsedAtEnd": 165532768
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16421875000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.3468,
+        "heapUsedAtEnd": 166581344
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16437500000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 20.6134,
+        "heapUsedAtEnd": 166581344
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16437500000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 7.669001,
+        "heapUsedAtEnd": 166581344
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16437500000,
+        "operation": "http_download",
+        "elapsedMs": 11.6937,
+        "heapUsedAtEnd": 168678496
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round2",
+        "processCpuNanosAtEnd": 16531250000,
+        "operation": "http_zip_download",
+        "elapsedMs": 34.613299,
+        "heapUsedAtEnd": 169727072
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16531250000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 8.7378,
+        "heapUsedAtEnd": 170775648
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16609375000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.301699,
+        "heapUsedAtEnd": 171824224
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16625000000,
+        "operation": "normal_stopped",
+        "elapsedMs": 6.380899,
+        "heapUsedAtEnd": 171824224
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16625000000,
+        "operation": "normal_check",
+        "elapsedMs": 7.0015,
+        "heapUsedAtEnd": 171824224
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16625000000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 78.0519,
+        "heapUsedAtEnd": 173921376
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16640625000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.3686,
+        "heapUsedAtEnd": 173921376
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16640625000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.959699,
+        "heapUsedAtEnd": 173921376
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16640625000,
+        "operation": "put_first",
+        "elapsedMs": 95.6742,
+        "heapUsedAtEnd": 173921376
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16656250000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 57.990701,
+        "heapUsedAtEnd": 174969952
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16671875000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.2751,
+        "heapUsedAtEnd": 174969952
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16671875000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 1.185301,
+        "heapUsedAtEnd": 174969952
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16671875000,
+        "operation": "put_duplicate",
+        "elapsedMs": 77.416,
+        "heapUsedAtEnd": 174969952
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16703125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 14.6986,
+        "heapUsedAtEnd": 174969952
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16718750000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.6589,
+        "heapUsedAtEnd": 176018528
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16718750000,
+        "operation": "complete",
+        "elapsedMs": 16.9532,
+        "heapUsedAtEnd": 176018528
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16718750000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.657201,
+        "heapUsedAtEnd": 176018528
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16718750000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 11.1142,
+        "heapUsedAtEnd": 176018528
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16734375000,
+        "operation": "http_download",
+        "elapsedMs": 10.0153,
+        "heapUsedAtEnd": 178115680
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16781250000,
+        "operation": "http_zip_download",
+        "elapsedMs": 31.8524,
+        "heapUsedAtEnd": 179164256
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16828125000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 7.756401,
+        "heapUsedAtEnd": 180212832
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16828125000,
+        "operation": "candidate_check",
+        "elapsedMs": 9.359399,
+        "heapUsedAtEnd": 180212832
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16859375000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 58.473999,
+        "heapUsedAtEnd": 181261408
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16859375000,
+        "operation": "storage_validate",
+        "elapsedMs": 3.252999,
+        "heapUsedAtEnd": 181261408
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16859375000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.582,
+        "heapUsedAtEnd": 181261408
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16875000000,
+        "operation": "candidate_put",
+        "elapsedMs": 79.5031,
+        "heapUsedAtEnd": 181261408
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16875000000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.9931,
+        "heapUsedAtEnd": 181261408
+      },
+      {
+        "transactionActive": true,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16875000000,
+        "operation": "storage_validate",
+        "elapsedMs": 2.4173,
+        "heapUsedAtEnd": 182309984
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16890625000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 23.1438,
+        "heapUsedAtEnd": 182309984
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16906250000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 11.4389,
+        "heapUsedAtEnd": 182309984
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 16953125000,
+        "operation": "http_download",
+        "elapsedMs": 24.8902,
+        "heapUsedAtEnd": 73747328
+      },
+      {
+        "transactionActive": false,
+        "group": "small.exr/round3",
+        "processCpuNanosAtEnd": 17031250000,
+        "operation": "http_zip_download",
+        "elapsedMs": 38.0733,
+        "heapUsedAtEnd": 74795904
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17093750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 18.951899,
+        "heapUsedAtEnd": 76893056
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17171875000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.3541,
+        "heapUsedAtEnd": 77941632
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17203125000,
+        "operation": "normal_stopped",
+        "elapsedMs": 7.978,
+        "heapUsedAtEnd": 77941632
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17203125000,
+        "operation": "normal_check",
+        "elapsedMs": 8.5182,
+        "heapUsedAtEnd": 77941632
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17218750000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 310.8681,
+        "heapUsedAtEnd": 89475968
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17234375000,
+        "operation": "storage_validate",
+        "elapsedMs": 15.071001,
+        "heapUsedAtEnd": 90524544
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17234375000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8257,
+        "heapUsedAtEnd": 90524544
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17234375000,
+        "operation": "put_first",
+        "elapsedMs": 341.297101,
+        "heapUsedAtEnd": 90524544
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17328125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 328.159501,
+        "heapUsedAtEnd": 101010304
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17343750000,
+        "operation": "storage_validate",
+        "elapsedMs": 16.701599,
+        "heapUsedAtEnd": 101010304
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17359375000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 9.8828,
+        "heapUsedAtEnd": 101010304
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17359375000,
+        "operation": "put_duplicate",
+        "elapsedMs": 371.032,
+        "heapUsedAtEnd": 101010304
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17375000000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 14.1353,
+        "heapUsedAtEnd": 101010304
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17421875000,
+        "operation": "storage_validate",
+        "elapsedMs": 14.942001,
+        "heapUsedAtEnd": 102058880
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17421875000,
+        "operation": "complete",
+        "elapsedMs": 31.223401,
+        "heapUsedAtEnd": 102058880
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17453125000,
+        "operation": "storage_validate",
+        "elapsedMs": 14.0682,
+        "heapUsedAtEnd": 102058880
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17453125000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 23.57,
+        "heapUsedAtEnd": 102058880
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 17531250000,
+        "operation": "http_download",
+        "elapsedMs": 34.9001,
+        "heapUsedAtEnd": 115690368
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18062500000,
+        "operation": "http_zip_download",
+        "elapsedMs": 259.0328,
+        "heapUsedAtEnd": 128273280
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18109375000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 7.8593,
+        "heapUsedAtEnd": 130370432
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18109375000,
+        "operation": "candidate_check",
+        "elapsedMs": 8.858201,
+        "heapUsedAtEnd": 130370432
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18171875000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 308.952,
+        "heapUsedAtEnd": 140856192
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18171875000,
+        "operation": "storage_validate",
+        "elapsedMs": 14.563201,
+        "heapUsedAtEnd": 140856192
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18187500000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.7155,
+        "heapUsedAtEnd": 141904768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18187500000,
+        "operation": "candidate_put",
+        "elapsedMs": 346.282801,
+        "heapUsedAtEnd": 141904768
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18234375000,
+        "operation": "storage_validate",
+        "elapsedMs": 13.302801,
+        "heapUsedAtEnd": 141904768
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18250000000,
+        "operation": "storage_validate",
+        "elapsedMs": 11.9594,
+        "heapUsedAtEnd": 141904768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18250000000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 48.4416,
+        "heapUsedAtEnd": 141904768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18250000000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 7.8953,
+        "heapUsedAtEnd": 142953344
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18375000000,
+        "operation": "http_download",
+        "elapsedMs": 42.4461,
+        "heapUsedAtEnd": 155536256
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round1",
+        "processCpuNanosAtEnd": 18843750000,
+        "operation": "http_zip_download",
+        "elapsedMs": 243.262701,
+        "heapUsedAtEnd": 169167744
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 18875000000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 8.1074,
+        "heapUsedAtEnd": 169167744
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 18953125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.4168,
+        "heapUsedAtEnd": 170216320
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 18968750000,
+        "operation": "normal_stopped",
+        "elapsedMs": 6.9358,
+        "heapUsedAtEnd": 170216320
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 18968750000,
+        "operation": "normal_check",
+        "elapsedMs": 8.497899,
+        "heapUsedAtEnd": 170216320
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19062500000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 327.0179,
+        "heapUsedAtEnd": 181750656
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19062500000,
+        "operation": "storage_validate",
+        "elapsedMs": 14.789999,
+        "heapUsedAtEnd": 181750656
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19062500000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.9396,
+        "heapUsedAtEnd": 181750656
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19062500000,
+        "operation": "put_first",
+        "elapsedMs": 358.441999,
+        "heapUsedAtEnd": 181750656
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19109375000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 305.3513,
+        "heapUsedAtEnd": 78118912
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19125000000,
+        "operation": "storage_validate",
+        "elapsedMs": 14.7335,
+        "heapUsedAtEnd": 78118912
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19156250000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 9.846501,
+        "heapUsedAtEnd": 78118912
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19156250000,
+        "operation": "put_duplicate",
+        "elapsedMs": 345.9841,
+        "heapUsedAtEnd": 79167488
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19156250000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 16.4731,
+        "heapUsedAtEnd": 80216064
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19171875000,
+        "operation": "storage_validate",
+        "elapsedMs": 12.435101,
+        "heapUsedAtEnd": 80216064
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19171875000,
+        "operation": "complete",
+        "elapsedMs": 24.7445,
+        "heapUsedAtEnd": 80216064
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19187500000,
+        "operation": "storage_validate",
+        "elapsedMs": 12.4942,
+        "heapUsedAtEnd": 81264640
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19187500000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 19.4894,
+        "heapUsedAtEnd": 81264640
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19265625000,
+        "operation": "http_download",
+        "elapsedMs": 33.069301,
+        "heapUsedAtEnd": 93847552
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19765625000,
+        "operation": "http_zip_download",
+        "elapsedMs": 246.7543,
+        "heapUsedAtEnd": 106430464
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19796875000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 10.1743,
+        "heapUsedAtEnd": 108527616
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19812500000,
+        "operation": "candidate_check",
+        "elapsedMs": 8.179501,
+        "heapUsedAtEnd": 108527616
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19906250000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 283.5839,
+        "heapUsedAtEnd": 120061952
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19921875000,
+        "operation": "storage_validate",
+        "elapsedMs": 15.3407,
+        "heapUsedAtEnd": 120061952
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19921875000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8661,
+        "heapUsedAtEnd": 121110528
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19921875000,
+        "operation": "candidate_put",
+        "elapsedMs": 320.2254,
+        "heapUsedAtEnd": 121110528
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19968750000,
+        "operation": "storage_validate",
+        "elapsedMs": 12.8434,
+        "heapUsedAtEnd": 121110528
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19984375000,
+        "operation": "storage_validate",
+        "elapsedMs": 13.4158,
+        "heapUsedAtEnd": 121110528
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 19984375000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 48.047,
+        "heapUsedAtEnd": 121110528
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 20015625000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 8.392099,
+        "heapUsedAtEnd": 121110528
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 20109375000,
+        "operation": "http_download",
+        "elapsedMs": 33.908899,
+        "heapUsedAtEnd": 133693440
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round2",
+        "processCpuNanosAtEnd": 20375000000,
+        "operation": "http_zip_download",
+        "elapsedMs": 227.5806,
+        "heapUsedAtEnd": 147324928
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20375000000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 8.762199,
+        "heapUsedAtEnd": 147324928
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20390625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.005099,
+        "heapUsedAtEnd": 148373504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20406250000,
+        "operation": "normal_stopped",
+        "elapsedMs": 8.4089,
+        "heapUsedAtEnd": 148373504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20406250000,
+        "operation": "normal_check",
+        "elapsedMs": 8.0505,
+        "heapUsedAtEnd": 148373504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20453125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 308.0218,
+        "heapUsedAtEnd": 159907840
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20468750000,
+        "operation": "storage_validate",
+        "elapsedMs": 16.421699,
+        "heapUsedAtEnd": 159907840
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20468750000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.843899,
+        "heapUsedAtEnd": 159907840
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20468750000,
+        "operation": "put_first",
+        "elapsedMs": 339.256,
+        "heapUsedAtEnd": 159907840
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20515625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 294.862199,
+        "heapUsedAtEnd": 170393600
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20531250000,
+        "operation": "storage_validate",
+        "elapsedMs": 15.2107,
+        "heapUsedAtEnd": 171442176
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20546875000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 8.839399,
+        "heapUsedAtEnd": 171442176
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20546875000,
+        "operation": "put_duplicate",
+        "elapsedMs": 333.175401,
+        "heapUsedAtEnd": 171442176
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20546875000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.3767,
+        "heapUsedAtEnd": 171442176
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20562500000,
+        "operation": "storage_validate",
+        "elapsedMs": 12.5677,
+        "heapUsedAtEnd": 172490752
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20562500000,
+        "operation": "complete",
+        "elapsedMs": 25.7641,
+        "heapUsedAtEnd": 172490752
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20593750000,
+        "operation": "storage_validate",
+        "elapsedMs": 13.906601,
+        "heapUsedAtEnd": 172490752
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20593750000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 21.7581,
+        "heapUsedAtEnd": 172490752
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20703125000,
+        "operation": "http_download",
+        "elapsedMs": 35.8428,
+        "heapUsedAtEnd": 185073664
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 20968750000,
+        "operation": "http_zip_download",
+        "elapsedMs": 236.535599,
+        "heapUsedAtEnd": 77152768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21000000000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 6.652201,
+        "heapUsedAtEnd": 79249920
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21031250000,
+        "operation": "candidate_check",
+        "elapsedMs": 7.479701,
+        "heapUsedAtEnd": 79249920
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21093750000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 288.3229,
+        "heapUsedAtEnd": 89735680
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21125000000,
+        "operation": "storage_validate",
+        "elapsedMs": 15.325399,
+        "heapUsedAtEnd": 89735680
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21140625000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.638999,
+        "heapUsedAtEnd": 89735680
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21140625000,
+        "operation": "candidate_put",
+        "elapsedMs": 323.412101,
+        "heapUsedAtEnd": 89735680
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21187500000,
+        "operation": "storage_validate",
+        "elapsedMs": 15.081499,
+        "heapUsedAtEnd": 90784256
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21203125000,
+        "operation": "storage_validate",
+        "elapsedMs": 12.4456,
+        "heapUsedAtEnd": 90784256
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21218750000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 50.225,
+        "heapUsedAtEnd": 90784256
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21234375000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 9.2661,
+        "heapUsedAtEnd": 91832832
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21296875000,
+        "operation": "http_download",
+        "elapsedMs": 35.0492,
+        "heapUsedAtEnd": 103367168
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.png/round3",
+        "processCpuNanosAtEnd": 21656250000,
+        "operation": "http_zip_download",
+        "elapsedMs": 241.880999,
+        "heapUsedAtEnd": 116998656
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21687500000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 8.295699,
+        "heapUsedAtEnd": 118047232
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21718750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.0554,
+        "heapUsedAtEnd": 118047232
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21734375000,
+        "operation": "normal_stopped",
+        "elapsedMs": 7.537501,
+        "heapUsedAtEnd": 118047232
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21750000000,
+        "operation": "normal_check",
+        "elapsedMs": 8.2161,
+        "heapUsedAtEnd": 119095808
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21812500000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 381.3919,
+        "heapUsedAtEnd": 135873024
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21812500000,
+        "operation": "storage_validate",
+        "elapsedMs": 11.7282,
+        "heapUsedAtEnd": 135873024
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21828125000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.846,
+        "heapUsedAtEnd": 135873024
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21828125000,
+        "operation": "put_first",
+        "elapsedMs": 407.3277,
+        "heapUsedAtEnd": 135873024
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21890625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 388.0831,
+        "heapUsedAtEnd": 153698816
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21906250000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.7581,
+        "heapUsedAtEnd": 153698816
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21921875000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 15.004601,
+        "heapUsedAtEnd": 153698816
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21921875000,
+        "operation": "put_duplicate",
+        "elapsedMs": 428.555,
+        "heapUsedAtEnd": 153698816
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21968750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.5133,
+        "heapUsedAtEnd": 153698816
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 21984375000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.7035,
+        "heapUsedAtEnd": 154747392
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22000000000,
+        "operation": "complete",
+        "elapsedMs": 20.313099,
+        "heapUsedAtEnd": 154747392
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22015625000,
+        "operation": "storage_validate",
+        "elapsedMs": 9.371201,
+        "heapUsedAtEnd": 154747392
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22015625000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 16.0153,
+        "heapUsedAtEnd": 154747392
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22140625000,
+        "operation": "http_download",
+        "elapsedMs": 47.8105,
+        "heapUsedAtEnd": 173621760
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22640625000,
+        "operation": "http_zip_download",
+        "elapsedMs": 394.5519,
+        "heapUsedAtEnd": 188301824
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22671875000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 7.3513,
+        "heapUsedAtEnd": 189350400
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22687500000,
+        "operation": "candidate_check",
+        "elapsedMs": 7.540801,
+        "heapUsedAtEnd": 189350400
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22828125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 486.5663,
+        "heapUsedAtEnd": 74847184
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22843750000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.7122,
+        "heapUsedAtEnd": 74847184
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22859375000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.6892,
+        "heapUsedAtEnd": 74847184
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22875000000,
+        "operation": "candidate_put",
+        "elapsedMs": 525.0543,
+        "heapUsedAtEnd": 75895760
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22890625000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.8574,
+        "heapUsedAtEnd": 75895760
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22906250000,
+        "operation": "storage_validate",
+        "elapsedMs": 9.2658,
+        "heapUsedAtEnd": 76944336
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22906250000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 44.1909,
+        "heapUsedAtEnd": 76944336
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 22906250000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 7.408101,
+        "heapUsedAtEnd": 76944336
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 23031250000,
+        "operation": "http_download",
+        "elapsedMs": 53.147701,
+        "heapUsedAtEnd": 95818704
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round1",
+        "processCpuNanosAtEnd": 23562500000,
+        "operation": "http_zip_download",
+        "elapsedMs": 393.3984,
+        "heapUsedAtEnd": 110498768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23593750000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 7.815101,
+        "heapUsedAtEnd": 110498768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23609375000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.192001,
+        "heapUsedAtEnd": 111547344
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23625000000,
+        "operation": "normal_stopped",
+        "elapsedMs": 6.702299,
+        "heapUsedAtEnd": 111547344
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23656250000,
+        "operation": "normal_check",
+        "elapsedMs": 7.099299,
+        "heapUsedAtEnd": 111547344
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23703125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 390.093,
+        "heapUsedAtEnd": 129373136
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23703125000,
+        "operation": "storage_validate",
+        "elapsedMs": 15.543,
+        "heapUsedAtEnd": 129373136
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23718750000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 15.9082,
+        "heapUsedAtEnd": 130421712
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23750000000,
+        "operation": "put_first",
+        "elapsedMs": 438.172399,
+        "heapUsedAtEnd": 130421712
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23859375000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 412.6274,
+        "heapUsedAtEnd": 147198928
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23859375000,
+        "operation": "storage_validate",
+        "elapsedMs": 11.090599,
+        "heapUsedAtEnd": 147198928
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23890625000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 14.062001,
+        "heapUsedAtEnd": 147198928
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23890625000,
+        "operation": "put_duplicate",
+        "elapsedMs": 459.9937,
+        "heapUsedAtEnd": 147198928
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23890625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 15.860701,
+        "heapUsedAtEnd": 147198928
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23921875000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.5769,
+        "heapUsedAtEnd": 148247504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23921875000,
+        "operation": "complete",
+        "elapsedMs": 27.9648,
+        "heapUsedAtEnd": 148247504
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23937500000,
+        "operation": "storage_validate",
+        "elapsedMs": 9.3729,
+        "heapUsedAtEnd": 148247504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 23968750000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 19.6131,
+        "heapUsedAtEnd": 148247504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24078125000,
+        "operation": "http_download",
+        "elapsedMs": 52.3953,
+        "heapUsedAtEnd": 168170448
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24671875000,
+        "operation": "http_zip_download",
+        "elapsedMs": 417.442501,
+        "heapUsedAtEnd": 63283928
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24718750000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 8.1249,
+        "heapUsedAtEnd": 64332504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24750000000,
+        "operation": "candidate_check",
+        "elapsedMs": 7.7348,
+        "heapUsedAtEnd": 64332504
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24812500000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 370.439801,
+        "heapUsedAtEnd": 81109720
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24812500000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.6744,
+        "heapUsedAtEnd": 81109720
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24828125000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.7451,
+        "heapUsedAtEnd": 81109720
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24859375000,
+        "operation": "candidate_put",
+        "elapsedMs": 404.5204,
+        "heapUsedAtEnd": 81109720
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24859375000,
+        "operation": "storage_validate",
+        "elapsedMs": 9.1634,
+        "heapUsedAtEnd": 82158296
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24890625000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.8291,
+        "heapUsedAtEnd": 82158296
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24890625000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 41.9287,
+        "heapUsedAtEnd": 82158296
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 24906250000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 7.1668,
+        "heapUsedAtEnd": 82158296
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 25000000000,
+        "operation": "http_download",
+        "elapsedMs": 50.5448,
+        "heapUsedAtEnd": 102081240
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round2",
+        "processCpuNanosAtEnd": 25578125000,
+        "operation": "http_zip_download",
+        "elapsedMs": 416.2119,
+        "heapUsedAtEnd": 115712728
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25625000000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 7.9391,
+        "heapUsedAtEnd": 115712728
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25687500000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.2256,
+        "heapUsedAtEnd": 116761304
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25703125000,
+        "operation": "normal_stopped",
+        "elapsedMs": 7.4652,
+        "heapUsedAtEnd": 116761304
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25703125000,
+        "operation": "normal_check",
+        "elapsedMs": 7.489301,
+        "heapUsedAtEnd": 116761304
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25765625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 379.1685,
+        "heapUsedAtEnd": 134587096
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25781250000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.8354,
+        "heapUsedAtEnd": 134587096
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25781250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8319,
+        "heapUsedAtEnd": 134587096
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25781250000,
+        "operation": "put_first",
+        "elapsedMs": 404.436201,
+        "heapUsedAtEnd": 134587096
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25843750000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 375.9476,
+        "heapUsedAtEnd": 152412888
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25859375000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.4814,
+        "heapUsedAtEnd": 152412888
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25875000000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 13.458401,
+        "heapUsedAtEnd": 152412888
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25875000000,
+        "operation": "put_duplicate",
+        "elapsedMs": 415.7861,
+        "heapUsedAtEnd": 152412888
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25875000000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 14.0665,
+        "heapUsedAtEnd": 152412888
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25890625000,
+        "operation": "storage_validate",
+        "elapsedMs": 9.137,
+        "heapUsedAtEnd": 153461464
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25890625000,
+        "operation": "complete",
+        "elapsedMs": 23.1272,
+        "heapUsedAtEnd": 153461464
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25906250000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.702701,
+        "heapUsedAtEnd": 153461464
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 25906250000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 16.0959,
+        "heapUsedAtEnd": 153461464
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 26062500000,
+        "operation": "http_download",
+        "elapsedMs": 49.253499,
+        "heapUsedAtEnd": 173384408
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 26921875000,
+        "operation": "http_zip_download",
+        "elapsedMs": 442.0361,
+        "heapUsedAtEnd": 64776320
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 26953125000,
+        "operation": "candidate_stopped",
+        "elapsedMs": 6.8594,
+        "heapUsedAtEnd": 65824896
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 26953125000,
+        "operation": "candidate_check",
+        "elapsedMs": 7.7466,
+        "heapUsedAtEnd": 65824896
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27000000000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 459.639801,
+        "heapUsedAtEnd": 82602112
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27015625000,
+        "operation": "storage_validate",
+        "elapsedMs": 12.3281,
+        "heapUsedAtEnd": 82602112
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27031250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.790101,
+        "heapUsedAtEnd": 83650688
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27031250000,
+        "operation": "candidate_put",
+        "elapsedMs": 495.6772,
+        "heapUsedAtEnd": 83650688
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27046875000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.9908,
+        "heapUsedAtEnd": 83650688
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27078125000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.5957,
+        "heapUsedAtEnd": 83650688
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27093750000,
+        "operation": "candidate_adopt",
+        "elapsedMs": 42.8273,
+        "heapUsedAtEnd": 84699264
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27093750000,
+        "operation": "candidate_adopt_duplicate",
+        "elapsedMs": 7.2674,
+        "heapUsedAtEnd": 84699264
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27250000000,
+        "operation": "http_download",
+        "elapsedMs": 50.1257,
+        "heapUsedAtEnd": 103573632
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/round3",
+        "processCpuNanosAtEnd": 27953125000,
+        "operation": "http_zip_download",
+        "elapsedMs": 420.2883,
+        "heapUsedAtEnd": 117205120
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28015625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 8.272,
+        "heapUsedAtEnd": 118253696
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28015625000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 9.5428,
+        "heapUsedAtEnd": 118253696
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28078125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 11.3895,
+        "heapUsedAtEnd": 120350848
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28078125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.337999,
+        "heapUsedAtEnd": 120350848
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28125000000,
+        "operation": "normal_stopped",
+        "elapsedMs": 7.022499,
+        "heapUsedAtEnd": 120350848
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28125000000,
+        "operation": "normal_stopped",
+        "elapsedMs": 8.159699,
+        "heapUsedAtEnd": 120350848
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28140625000,
+        "operation": "normal_check",
+        "elapsedMs": 7.781,
+        "heapUsedAtEnd": 120350848
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28140625000,
+        "operation": "normal_check",
+        "elapsedMs": 8.985799,
+        "heapUsedAtEnd": 121399424
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28265625000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 572.6988,
+        "heapUsedAtEnd": 156002432
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28265625000,
+        "operation": "storage_validate",
+        "elapsedMs": 11.3419,
+        "heapUsedAtEnd": 156002432
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28281250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8222,
+        "heapUsedAtEnd": 156002432
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28281250000,
+        "operation": "put_first",
+        "elapsedMs": 600.0904,
+        "heapUsedAtEnd": 156002432
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28500000000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 771.8998,
+        "heapUsedAtEnd": 173828224
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28531250000,
+        "operation": "storage_validate",
+        "elapsedMs": 13.771,
+        "heapUsedAtEnd": 173828224
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28531250000,
+        "operation": "storage_atomic_install",
+        "elapsedMs": 0.8179,
+        "heapUsedAtEnd": 173828224
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28562500000,
+        "operation": "put_first",
+        "elapsedMs": 804.2599,
+        "heapUsedAtEnd": 173828224
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28750000000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 497.4853,
+        "heapUsedAtEnd": 71078192
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28765625000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.874301,
+        "heapUsedAtEnd": 71078192
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28796875000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 12.490701,
+        "heapUsedAtEnd": 71078192
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28796875000,
+        "operation": "put_duplicate",
+        "elapsedMs": 541.7979,
+        "heapUsedAtEnd": 72126768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28828125000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 15.375499,
+        "heapUsedAtEnd": 72126768
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28859375000,
+        "operation": "storage_validate",
+        "elapsedMs": 11.6791,
+        "heapUsedAtEnd": 72126768
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28890625000,
+        "operation": "complete",
+        "elapsedMs": 26.491,
+        "heapUsedAtEnd": 73175344
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28937500000,
+        "operation": "storage_validate",
+        "elapsedMs": 11.822,
+        "heapUsedAtEnd": 73175344
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 28937500000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 20.9699,
+        "heapUsedAtEnd": 73175344
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29171875000,
+        "operation": "http_download",
+        "elapsedMs": 50.4525,
+        "heapUsedAtEnd": 92049712
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29453125000,
+        "operation": "storage_stage_force",
+        "elapsedMs": 595.768999,
+        "heapUsedAtEnd": 96244016
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29500000000,
+        "operation": "storage_validate",
+        "elapsedMs": 10.9739,
+        "heapUsedAtEnd": 96244016
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29562500000,
+        "operation": "storage_mismatch_install",
+        "elapsedMs": 14.941599,
+        "heapUsedAtEnd": 97292592
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29562500000,
+        "operation": "put_duplicate",
+        "elapsedMs": 638.3881,
+        "heapUsedAtEnd": 97292592
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29609375000,
+        "operation": "http_heartbeat",
+        "elapsedMs": 12.557299,
+        "heapUsedAtEnd": 98341168
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29687500000,
+        "operation": "storage_validate",
+        "elapsedMs": 9.804699,
+        "heapUsedAtEnd": 99389744
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29687500000,
+        "operation": "complete",
+        "elapsedMs": 22.935,
+        "heapUsedAtEnd": 99389744
+      },
+      {
+        "transactionActive": true,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29734375000,
+        "operation": "storage_validate",
+        "elapsedMs": 8.8514,
+        "heapUsedAtEnd": 100438320
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29734375000,
+        "operation": "complete_duplicate",
+        "elapsedMs": 16.0435,
+        "heapUsedAtEnd": 100438320
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 29937500000,
+        "operation": "http_download",
+        "elapsedMs": 47.4775,
+        "heapUsedAtEnd": 121409840
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 30328125000,
+        "operation": "http_zip_download",
+        "elapsedMs": 445.8788,
+        "heapUsedAtEnd": 129798448
+      },
+      {
+        "transactionActive": false,
+        "group": "medium.exr/concurrency2",
+        "processCpuNanosAtEnd": 30640625000,
+        "operation": "http_zip_download",
+        "elapsedMs": 413.289,
+        "heapUsedAtEnd": 139235632
+      },
+      {
+        "transactionActive": false,
+        "group": "pending-cancel",
+        "processCpuNanosAtEnd": 30703125000,
+        "operation": "http_pending_cancel",
+        "elapsedMs": 28.0658,
+        "heapUsedAtEnd": 139235632
+      }
+    ],
+    "workerApplicationAndBlenderExecuted": false,
+    "processCpuTotalNanos": 30703125000,
+    "scope": "REAL_HTTP_PG_WORKER_CLIENT_WITH_DATABASE_FIXTURE"
+  },
+  "httpRequestsBySuccessfulCodePathCountNotWireCapture": 307,
+  "uploadBodyBytesBySuccessfulCodePathNotNetworkCapture": 326584536,
+  "individualDownloadLogicalBytesByCodePath": 206527002,
+  "ownedDatabaseAndHttpPortsClosed": true
+}
