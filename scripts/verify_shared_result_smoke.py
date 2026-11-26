@@ -107,10 +107,10 @@ def main(arguments=None):
                 time.sleep(0.2)
         else:
             raise RuntimeError("전용 DB 준비 실패입니다.")
-        values = ["-Xmx512m", "-XX:ActiveProcessorCount=2", "-cp", args.classpath_file.read_text().strip(),
+        values = ["-Xmx512m", "-XX:ActiveProcessorCount=2", "-cp", args.classpath_file.read_text(encoding="utf-8").strip(),
                   "io.rendergrid.server.diagnostics.SharedResultSmoke", str(root), args.run_id]
         argfile = root / "java.args"
-        argfile.write_text("\n".join('"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"' for value in values))
+        argfile.write_text("\n".join('"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"' for value in values), encoding="utf-8")
         with (root / "private-process.log").open("wb") as log:
             process = subprocess.Popen([shutil.which("java") or "java", "@" + str(argfile)], stdout=log, stderr=subprocess.STDOUT, env=env)
             peak = 0

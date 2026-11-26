@@ -110,7 +110,8 @@ ready는 오류 뒤 보존됐다가 정상 publish에서 같은 바이트를 설
 ## 자료와 후속 판단
 
 [허용 정보 증거](shared-result-141-evidence.json)에 실행 도구 SHA·원시 HTTP/phase 값·회수 결과를 보존했다.
-실행 당시 도구와 커밋 소스 hash를 대조했다. 이 report 이후 실제 smoke를 반복하지 않았다.
+실행 당시 도구 hash는 첫 도구 커밋 `5d2ba56`과 일치한다. 후속으로 클래스패스/Java argfile의 UTF-8을 명시해
+Windows 기본 문자셋 의존성을 줄였다. 이 두 줄의 변경은 Python 단위·구문만 확인했고 실제 smoke는 반복하지 않았다.
 새 root는 이 worktree의 `data/issue141/510693f69321493f8684c1e7580fc755`다.
 실제 저널에는 복구 비밀값이 있으므로 journal 원문·argfile·private log·바이너리는 커밋하지 않는다.
 
