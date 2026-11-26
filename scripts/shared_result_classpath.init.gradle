@@ -1,0 +1,11 @@
+// 운영 모듈 설정을 바꾸지 않고 TEST 전용 adapter와 원래 Worker 클래스의 실행 경로를 만든다.
+gradle.projectsEvaluated {
+    def target = gradle.rootProject.project(':server')
+    target.tasks.register('issue141Classpath') {
+        doLast {
+            def output = new File(gradle.rootProject.projectDir, 'data/issue141/classpath.txt')
+            output.parentFile.mkdirs()
+            output.text = target.sourceSets.test.runtimeClasspath.asPath + File.pathSeparator + gradle.rootProject.project(':worker').sourceSets.main.runtimeClasspath.asPath
+        }
+    }
+}

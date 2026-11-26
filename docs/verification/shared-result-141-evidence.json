@@ -1,0 +1,137 @@
+{
+  "baseCommit": "0dac3267be37f2bc1f4e4ec1bb37cefa8314dcf6",
+  "run": {
+    "runId": "510693f69321493f8684c1e7580fc755",
+    "startedAt": "2026-11-26T08:21:27.702838+00:00",
+    "budgetSeconds": 900,
+    "budgetGeneratedBytes": 4294967296,
+    "dbMemoryMiB": 512,
+    "dbCpu": 0.5,
+    "dbTmpfsMiB": 128,
+    "inputBytes": 16794033,
+    "inputSha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+    "containerRemoved": true,
+    "conservativeLogicalGeneratedBoundBytes": 268569992,
+    "toolHashes": {
+      "scripts/verify_shared_result_smoke.py": "40972e83a8f6360bdcff6e7a1452de7d61bdb42552ec2e6d61c5f77c353cba02",
+      "server/src/test/java/io/rendergrid/server/diagnostics/SharedResultAdapter.java": "44a2960ab1debe67faf2885b6ed94a3026829293c367eae3ebe6a282a2e47a17",
+      "server/src/test/java/io/rendergrid/server/diagnostics/SharedResultSmoke.java": "dd5a020bda9a5caaac1255272e9c7ecb88fadb9b385f9cebc053b75732ed983f"
+    },
+    "processExitCode": 0,
+    "sampledCombinedRssPeakBytes": 484564992,
+    "status": "PASS_TRUSTED_LOCAL_SHARED_POC",
+    "elapsedSeconds": 10.43699999999808,
+    "generatedBytesAtEnd": 50417303,
+    "cleanupErrorTypes": []
+  },
+  "smoke": {
+    "copyIncludingForceMs": 318.3393,
+    "sourceJournalAndOutputRetainedAfterConfirmation": true,
+    "databaseOutputCount": 1,
+    "forceMs": 308.509,
+    "status": "PASS_TRUSTED_LOCAL_DIRECTORY_ONLY",
+    "sha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+    "metadataBodyBytes": [
+      269,
+      282,
+      332,
+      332,
+      332,
+      332,
+      332,
+      332,
+      269
+    ],
+    "oldAttemptDisposition": "ALREADY_COMPLETED",
+    "readyPublishMs": 0.4287,
+    "currentAttemptOwnsOutput": true,
+    "httpCases": [
+      {
+        "actualHttp": 200,
+        "expectedHttp": 200,
+        "action": "prepare"
+      },
+      {
+        "actualHttp": 400,
+        "expectedHttp": 400,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 409,
+        "expectedHttp": 409,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 409,
+        "expectedHttp": 409,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 409,
+        "expectedHttp": 409,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 409,
+        "expectedHttp": 409,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 200,
+        "expectedHttp": 200,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 200,
+        "expectedHttp": 200,
+        "action": "finish"
+      },
+      {
+        "actualHttp": 200,
+        "expectedHttp": 200,
+        "action": "prepare"
+      }
+    ],
+    "inputBytes": 16794033,
+    "serverPhases": [
+      {
+        "outerTransactionActive": true,
+        "elapsedMs": 21.3633,
+        "operation": "verify"
+      },
+      {
+        "outerTransactionActive": true,
+        "elapsedMs": 0.5042,
+        "operation": "publish"
+      },
+      {
+        "outerTransactionActive": true,
+        "elapsedMs": 29.3476,
+        "operation": "existing_complete_or_adopt"
+      },
+      {
+        "operation": "transaction_with_commit",
+        "elapsedMs": 68.7955
+      },
+      {
+        "operation": "transaction_with_commit",
+        "elapsedMs": 19.2937
+      }
+    ],
+    "largeHttpPutAttempts": 0
+  },
+  "metadataTotalBodyBytes": 2812,
+  "metadataMaxBodyBytes": 332,
+  "ownDatabaseAndHttpPortsClosed": true,
+  "caseMeaningInSourceOrder": [
+    "prepare NORMAL",
+    "reject traversal",
+    "reject wrong size",
+    "reject wrong SHA",
+    "reject wrong format",
+    "reject wrong secret",
+    "normal complete",
+    "duplicate accepted",
+    "old attempt ALREADY_COMPLETED"
+  ]
+}
