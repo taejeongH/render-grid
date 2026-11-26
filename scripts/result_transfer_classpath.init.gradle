@@ -1,0 +1,11 @@
+// 운영 빌드 설정을 바꾸지 않고 독립 측정 probe의 로컬 클래스패스만 만든다.
+gradle.projectsEvaluated {
+    def target = gradle.rootProject.project(':server')
+    target.tasks.register('issue134Classpath') {
+        doLast {
+            def output = new File(gradle.rootProject.projectDir, 'data/issue134/classpath.txt')
+            output.parentFile.mkdirs()
+            output.text = target.sourceSets.test.runtimeClasspath.asPath
+        }
+    }
+}
