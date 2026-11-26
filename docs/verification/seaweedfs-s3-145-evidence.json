@@ -1,0 +1,60 @@
+{
+  "observedDate": "2026-11-27",
+  "scope": "OFFICIAL_REMOTE_METADATA_AND_READ_ONLY_LOCAL_PREFLIGHT",
+  "baseCommit": "6065a43455b7c6325f22b203893ef6f9c7425b9b",
+  "status": "BLOCKED_BEFORE_DOWNLOAD",
+  "release": {
+    "version": "4.55",
+    "publishedAt": "2026-11-23T03:01:13Z",
+    "tagObjectSha": "a98c9e27185cf1003eca095761a39973c60734db",
+    "license": "Apache-2.0",
+    "licenseBlobSha": "c9c58bb50326065bd516d433f284cc865b97362a",
+    "url": "https://github.com/seaweedfs/seaweedfs/releases/tag/4.55"
+  },
+  "image": {
+    "repository": "docker.io/chrislusf/seaweedfs",
+    "tag": "4.55",
+    "platform": "linux/amd64",
+    "platformManifestDigest": "sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "compressedLayerBytes": 290789622,
+    "uncompressedBytes": null,
+    "installationPeakBytes": null,
+    "signatureVerified": false,
+    "pulled": false
+  },
+  "preflight": {
+    "dockerEngine": "29.1.2",
+    "dockerPlatform": "linux/amd64",
+    "existingContainers": 176,
+    "existingVolumes": 139,
+    "runningContainers": 0,
+    "existingSeaweedfsImages": 0,
+    "cFreeBytes": 23101513728,
+    "eFreeBytes": 463837839360,
+    "freePhysicalMemoryKiB": 40075668,
+    "totalAdditionalBudgetBytes": 536870912,
+    "budgetSatisfied": null,
+    "budgetReason": "IMAGE_EXPANSION_AND_CACHE_PLUS_SDK_AND_RUNTIME_DATA_PEAK_UNKNOWN"
+  },
+  "execution": {
+    "sdkDownloaded": false,
+    "containerCreated": false,
+    "credentialsGenerated": false,
+    "inputFilesGenerated": false,
+    "actualApiCalls": 0,
+    "actualApiPasses": 0,
+    "actualTestElapsedSeconds": 0,
+    "ownedRuntimeResourcesToCleanup": 0,
+    "existingResourcesModified": false,
+    "apiResults": {
+      "bucket": "BLOCKED",
+      "putHeadGetDelete": "BLOCKED",
+      "presignedPut": "BLOCKED",
+      "multipartCompleteAbortRetry": "BLOCKED",
+      "overwriteConditionalWrite": "BLOCKED",
+      "checksum": "BLOCKED",
+      "credentialAndKeyBoundaries": "BLOCKED",
+      "concurrency": "BLOCKED"
+    }
+  }
+}

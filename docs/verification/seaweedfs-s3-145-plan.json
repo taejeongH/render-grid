@@ -1,0 +1,24 @@
+{
+  "issue": 145,
+  "status": "BLOCKED_BEFORE_DOWNLOAD",
+  "executionEnabled": false,
+  "reason": "TOTAL_INSTALL_AND_DATA_PEAK_WITHIN_512_MIB_NOT_PROVEN",
+  "release": "4.55",
+  "platform": "linux/amd64",
+  "image": "docker.io/chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+  "sdkVersion": null,
+  "proposedOnly": {
+    "bindHost": "127.0.0.1",
+    "port": "FRESH_EPHEMERAL_PORT",
+    "run": "FRESH_UUID_REQUIRED",
+    "credentials": "GENERATE_LOCALLY_NEVER_COMMIT",
+    "region": "us-east-1",
+    "pathStyle": true,
+    "containerCpu": 1,
+    "containerMemoryMiB": 512,
+    "dataTmpfsMiB": 128,
+    "logicalInputAndUploadBudgetMiB": 64,
+    "deadlineSeconds": 900,
+    "multipartPartBytes": [5242880, 1048576]
+  }
+}
