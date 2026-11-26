@@ -5,7 +5,7 @@ gradle.projectsEvaluated {
         doLast {
             def output = new File(gradle.rootProject.projectDir, 'data/issue134/classpath.txt')
             output.parentFile.mkdirs()
-            output.text = target.sourceSets.test.runtimeClasspath.asPath
+            output.text = target.sourceSets.test.runtimeClasspath.asPath + File.pathSeparator + gradle.rootProject.project(':worker').sourceSets.main.runtimeClasspath.asPath
         }
     }
 }
