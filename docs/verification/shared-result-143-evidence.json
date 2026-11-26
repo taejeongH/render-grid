@@ -1,0 +1,213 @@
+{
+  "actualRun": {
+    "runId": "d1cfc1533ddd4fd98835948b6e78cf58",
+    "startedAt": "2026-11-26T09:42:18.105500+00:00",
+    "budgetSeconds": 900,
+    "budgetGeneratedBytes": 4294967296,
+    "dbMemoryMiB": 512,
+    "dbCpu": 0.5,
+    "dbTmpfsMiB": 128,
+    "inputBytes": 16794033,
+    "inputSha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+    "containerRemoved": true,
+    "conservativeLogicalGeneratedBoundBytes": 268569992,
+    "toolHashes": {
+      "scripts/verify_shared_result_recovery.py": "cbd56e571ff95ee5f08057205e9f0667046edccd8b15d213beb98446c6ad2891",
+      "server/src/test/java/io/rendergrid/server/diagnostics/SharedResultAdapter.java": "9586fd7e96abba9be8a70ec870d2a3e33ba21d518f5c366ad507c4c2d6f9f006",
+      "server/src/test/java/io/rendergrid/server/diagnostics/SharedResultRecoveryProbe.java": "03f5623a9c7d16215e95d8e91d1aac1ff3b5ccc8db1f31c29eda46d130a2cd62"
+    },
+    "priorAttemptSeconds": 0.7029999999977008,
+    "priorAttemptConservativeGeneratedBoundBytes": 151011793,
+    "processExitCode": 0,
+    "sampledCombinedRssPeakBytes": 561172480,
+    "status": "PASS_TRUSTED_LOCAL_SHARED_POC",
+    "elapsedSeconds": 14.045999999998457,
+    "generatedBytesAtEnd": 50435474,
+    "cleanupErrorTypes": []
+  },
+  "actualChecks": {
+    "largeHttpPutAttempts": 0,
+    "outsideSharedDamage": 0,
+    "unintendedDatabaseResults": 0,
+    "scope": "REAL_HTTP_PG_WITH_SQL_FIXTURES_STREAM_FAULT_AND_LATCHES",
+    "ownershipChecks": [
+      {
+        "taskId": 1,
+        "outputCount": 1,
+        "actualSha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+        "expectedSha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+        "currentAttemptId": 2,
+        "outputAttemptId": 1
+      },
+      {
+        "taskId": 2,
+        "outputCount": 1,
+        "actualSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "expectedSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "currentAttemptId": 4,
+        "outputAttemptId": 4
+      },
+      {
+        "taskId": 3,
+        "outputCount": 1,
+        "actualSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "expectedSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "currentAttemptId": 6,
+        "outputAttemptId": 6
+      },
+      {
+        "taskId": 4,
+        "outputCount": 1,
+        "actualSha256": "af38bef3c6d2ada0cfae95ccc773363b921815a5d55be571f10e274f1b03b4c4",
+        "expectedSha256": "af38bef3c6d2ada0cfae95ccc773363b921815a5d55be571f10e274f1b03b4c4",
+        "currentAttemptId": 8,
+        "outputAttemptId": 8
+      },
+      {
+        "taskId": 5,
+        "outputCount": 1,
+        "actualSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "expectedSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "currentAttemptId": 10,
+        "outputAttemptId": 9
+      },
+      {
+        "taskId": 7,
+        "outputCount": 1,
+        "actualSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "expectedSha256": "2499666eb98246d3db17b2580d705e4e85e98e5fabce29c99ea432c6e2182899",
+        "currentAttemptId": 14,
+        "outputAttemptId": 14
+      }
+    ],
+    "cases": [
+      {
+        "observed": {
+          "sourceStoppedViaHttp": true,
+          "status": "PASS",
+          "replacementStopConfirmed": true,
+          "copiedBytes": 16794033,
+          "oldLeaseUnchanged": true
+        },
+        "case": "candidate_upload_adopt",
+        "at": "2026-11-26T09:42:27.606545Z"
+      },
+      {
+        "observed": {
+          "fault": "INPUT_STREAM_EXCEPTION_NOT_PROCESS_KILL",
+          "status": "PASS",
+          "retainedPartBytes": 16
+        },
+        "case": "partial_stream_retry",
+        "at": "2026-11-26T09:42:27.938102300Z"
+      },
+      {
+        "observed": {
+          "additionalCopy": false,
+          "status": "PASS_DOUBLE_ONLY",
+          "tcpResponseLossTested": false
+        },
+        "case": "notify_ack_recording_loss_double",
+        "at": "2026-11-26T09:42:28.202408Z"
+      },
+      {
+        "observed": {
+          "status": "PASS",
+          "differentResultBytes": true
+        },
+        "case": "new_success_precedes_old",
+        "at": "2026-11-26T09:42:28.594423700Z"
+      },
+      {
+        "observed": {
+          "status": "PASS_CONTEXT_ONLY",
+          "oldReadyRetained": true,
+          "freshJournalRead": true,
+          "processRestarted": false
+        },
+        "case": "context_restart_reprepare",
+        "at": "2026-11-26T09:42:29.915477800Z"
+      },
+      {
+        "observed": {
+          "writerClosedBeforeStopAck": true,
+          "status": "PASS_LATCH",
+          "deleteBeforeAckHttp": 409
+        },
+        "case": "cancel_and_delete_during_copy",
+        "at": "2026-11-26T09:42:30.212953300Z"
+      },
+      {
+        "observed": {
+          "cancelTotalMs": 1153.3209,
+          "heldGateLowerBoundMs": 1136.951,
+          "status": "PASS_WITH_BLOCKER_OBSERVATION",
+          "blockerPid": 110,
+          "observedWaitWindowLowerBoundMs": 108.1139,
+          "claimTotalMs": 12.7878,
+          "heartbeatTotalMs": 1161.7709,
+          "observedWaiters": [
+            {
+              "pid": 111,
+              "wait_event_type": "Lock",
+              "wait_event": "transactionid"
+            }
+          ]
+        },
+        "case": "job_lock_competition",
+        "at": "2026-11-26T09:42:31.627149800Z"
+      }
+    ],
+    "combinedProcessCpuNanos": 17125000000,
+    "otherConfirmedBytesChanged": 0,
+    "contextRestartsNotProcessRestarts": 1
+  },
+  "earlierHarnessStartupFailure": {
+    "runId": "e24ad06231cf44d7b02af7a7085ad7ca",
+    "startedAt": "2026-11-26T09:38:07.906463+00:00",
+    "budgetSeconds": 900,
+    "budgetGeneratedBytes": 4294967296,
+    "dbMemoryMiB": 512,
+    "dbCpu": 0.5,
+    "dbTmpfsMiB": 128,
+    "inputBytes": 16794033,
+    "inputSha256": "478dacf717ab199f08d882b50e298baae5f7f86686b60a2feba2951a3a126f85",
+    "containerRemoved": false,
+    "conservativeLogicalGeneratedBoundBytes": 268569992,
+    "toolHashes": {
+      "scripts/verify_shared_result_recovery.py": "23c4b6287c4a8a1e3fd7705f0fc4b05b401aede62c5fc713f747caaedb77eae8",
+      "server/src/test/java/io/rendergrid/server/diagnostics/SharedResultAdapter.java": "9586fd7e96abba9be8a70ec870d2a3e33ba21d518f5c366ad507c4c2d6f9f006",
+      "server/src/test/java/io/rendergrid/server/diagnostics/SharedResultRecoveryProbe.java": "2da2bf2088fbe7c72c934fedebac366e635515136b7ec7b2a37da81ea8925f08"
+    },
+    "status": "FAIL_OR_BLOCKED",
+    "errorType": "RuntimeError",
+    "elapsedSeconds": 0.7029999999977008,
+    "generatedBytesAtEnd": 16794065,
+    "cleanupErrorTypes": [
+      "RuntimeError"
+    ]
+  },
+  "earlierFailureResolution": {
+    "cause": "CREATION_ISSUE_LABEL_141_VS_GUARD_143",
+    "productJvmStarted": false,
+    "manualCleanup": "EXACT_ID_NAME_RUN_CREATED_TMPFS_DISPOSABLE_CHECKED_THEN_REMOVED",
+    "originalEvidenceUnchanged": true
+  },
+  "threatUnitChecks": {
+    "beforeVerifyOpenWriter": "DETECTED",
+    "postVerifyReplacement": "IMMUTABILITY_FAIL_OUTSIDE_T_COMPLETION_DOUBLE_NO_DB",
+    "hardlinkAlias": "IMMUTABILITY_FAIL_OUTSIDE_T_COMPLETION_DOUBLE_NO_DB"
+  },
+  "regression": {
+    "java": {
+      "tests": 38,
+      "passed": 37,
+      "skipped": 1,
+      "failed": 0
+    },
+    "python": {
+      "tests": 3,
+      "passed": 3
+    }
+  }
+}

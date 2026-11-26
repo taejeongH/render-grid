@@ -1,0 +1,11 @@
+// 별도 TEST driver를 실행하기 위한 경로만 만들며 운영 빌드는 변경하지 않는다.
+gradle.projectsEvaluated {
+    def target = gradle.rootProject.project(':server')
+    target.tasks.register('issue143Classpath') {
+        doLast {
+            def output = new File(gradle.rootProject.projectDir, 'data/issue143/classpath.txt')
+            output.parentFile.mkdirs()
+            output.text = target.sourceSets.test.runtimeClasspath.asPath + File.pathSeparator + gradle.rootProject.project(':worker').sourceSets.main.runtimeClasspath.asPath
+        }
+    }
+}
