@@ -205,8 +205,19 @@ result_json은 Scene 목록·프레임 범위·에셋 진단과 Blender/분석 �
 
 V15는 기존 `render_output.storage_path NOT NULL`과 Task당 UNIQUE·결과 생성 Attempt 복합 FK를 유지한다. `storage_backend`는 기본 DISK로 기존 행을 보존하며 CHECK로 **DISK만 허용**한다. 기존 생성자·HTTP 업로드/완료/후보·조회·ZIP·preview·삭제 흐름은 바꾸지 않았다. 아직 S3 reader/cleanup이 없는 상태에서 S3 Output 행을 허용하지 않기 위한 단계적 제약이다. 후속 S3 결과 연결에는 별도 migration과 reader/cleanup 호환 작업이 필요하다.
 
-`result_transfer`는 현재 HTTP 경로가 생성하지 않는 비활성 영속 기반이다. UUID PK, `(task_id,attempt_id)` 복합 FK(ON DELETE RESTRICT), `(bucket,object_key)` UNIQUE, attempt 인덱스와 row_version 낙관 잠금을 둔다. 참조 Attempt를 자동 연쇄 삭제하지 않아 미확정 객체 소유 증거를 버리지 않는다. **미래 전송 생성 경로를 활성화하기 전에는 기존 Job/Project 삭제가 이 FK에 막히지 않도록 영속 cleanup에 소유권을 넘기는 작업이 먼저 필요하다.** 이번에는 삭제 서비스를 수정하거나 이력을 자동 삭제하지 않는다.
+`result_transfer`는 현재 HTTP 경로가 생성하지 않는 비활성 영속 기반이다. UUID PK, `(task_id,attempt_id)` 복합 FK(ON DELETE RESTRICT), `(bucket,object_key)` UNIQUE, attempt 인덱스와 row_version 낙관 잠금을 둔다. 참조 Attempt를 자동 연쇄 삭제하지 않아 미확정 객체 소유 증거를 버리지 않는다. V16의 도메인 삭제는 아래 HELD 보존 목록으로 소유 근거를 인계한 뒤 원 전송과 Attempt를 삭제한다. 그 외 Attempt 직접 삭제는 계속 FK가 막는다. 객체 삭제/GC 실행은 연결하지 않는다.
 
 모델은 허가 예정 입력과 검증 기록을 보관할 뿐 인증·Lease/round/fingerprint 일치·HEAD/Complete·Task 완료를 수행하지 않는다. execution_round는 양수 스냅샷이고 fingerprint/Worker 전체 SHA는64자리 hex 형식만 검사한다. 실제 값의 자격 검사는 후속 서비스 책임이다. VERIFIED는 외부 검증자가 전달한 근거를 기록한 상태이며 독립 S3 검증·결과 확정의 증명이 아니다. versionId가 없거나 빈 값/`null`이면 HELD로 보존하며 latest를 추측하지 않는다. HELD는 이미 저장한 버전/체크섬/uploadId를 지우지 않고 자동 재개/정리하지 않는다.
 
 정확 버전과 저장소 SHA256의 algorithm/type/value는 함께 기록한다. Worker 전체 SHA와 storage COMPOSITE를 분리하며 기존 `render_output.sha256`의 의미를 바꾸지 않는다. 저장소 값은 비어 있지 않은 문자열인지 확인하는 기반일 뿐 실제 바이트/서명/체크섬 비교는 이번 범위가 아니다. 상태 변화가 Task/Attempt/Job에 전파되지 않는다. 세부 검증과 미구현 범위는 [#157 검증 기록](verification/result-transfer-foundation-157.md)을 따른다.
+
+
+## 삭제된 전송의 HELD 소유권 (#159 / V16)
+
+`held_result_transfer`는 transfer_id(UUID PK), job_id/project_id(원 소유 도메인의 역사적 ID), snapshot_schema_version(현재1), source_snapshot(JSONB), state(HELD), reason(DOMAIN_DELETION), held_at을 저장한다. 삭제된 도메인과 독립적으로 살아야 하므로 Job/Project/Attempt FK를 두지 않는다. snapshot은 원 result_transfer의 모든 필드(id·row_version·Task/Attempt/회차/fingerprint·목적·bucket/key·예상 형식/크기·Worker whole SHA·uploadId·정확 version·storage checksum·원 state·시각)를 보존한다. 원 state와 새 보존 목록의 HELD 상태는 별개다. snapshot.id와 transfer_id 일치를 CHECK로 제한한다.
+
+`JobDeletionRepository.retainResultTransfers`는 기존 Project→Job Lock과 종료/중단 검사를 마친 삭제 TX 안에서만 호출한다. 단일 CTE의 DELETE RETURNING→INSERT로 원행을 인계한다. 삽입 실패·PK 충돌·후속 그래프 삭제 실패는 원 전송 제거와 보존 기록 모두 롤백한다. ON CONFLICT 무시나 원 snapshot 덮어쓰기는 없다. 이후 기존 명시 삭제 순서를 따른다. V15 FK를 CASCADE로 변경하지 않는다.
+
+이 목록은 **객체 삭제 실행 큐가 아니라 미확정 소유권의 영속 HELD 보관**이다. 기존 job_deletion_file/project_deletion_file 및 DISK 정리 작업자는 이를 조회·삭제하지 않는다. Job/Project 삭제는 완료될 수 있지만 S3 객체의 늦은 전송·정리 완료는 선언하지 않는다. 자동 만료·prefix 삭제·S3 DELETE나 전송 중단 실행은 없다. 후속 정리에는 정확한 버전과 실제 live RenderOutput 참조·남은 URL/진행 전송·소유권을 별도로 재검사하는 승인된 기능이 필요하다.
+
+JSON 원장은 필드를 빠뜨리지 않는 대신 typed cleanup 모델이 아니며, 후속 독자는 스냅샷 버전과 당시 스키마를 검토해야 한다. 현재 원 전송에는 credential/URL/복구 secret이 없다. 향후 원 테이블 필드 변경 시 민감정보와 snapshot 버전 호환을 함께 검토한다. 범용 보관 프레임워크/공개 조회 API는 도입하지 않았다. 현재 HTTP는 여전히 전송 행을 생성하지 않는다.
