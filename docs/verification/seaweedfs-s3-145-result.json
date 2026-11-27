@@ -1,0 +1,264 @@
+{
+  "scope": "LOCAL_SINGLE_INSTANCE_S3_SDK_FUNCTIONAL_NOT_RENDERGRID_INTEGRATION",
+  "newAuthorization": "OFFICIAL_IMAGE_AND_SDK_INSTALL_APPROVED_SEPARATELY_FROM_TEST_DATA_BUDGET",
+  "imageInstallation": {
+    "elapsedSeconds": 12.1403063,
+    "startedAt": "2026-11-27T04:49:43.7559656Z",
+    "exitCode": 0
+  },
+  "runtimeDependencyJarBytes": 15618152,
+  "runtimeDependencyJarCount": 47,
+  "installationPhysicalPeakBytes": null,
+  "firstAttempt": {
+    "run": {
+      "runId": "a45090e08f914c1fbd48c5442c22dd7f",
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "imageReportedSizeBytes": 290807607,
+      "runtimeDeadlineSeconds": 900,
+      "testDataBudgetBytes": 536870912,
+      "containerMemoryMiB": 768,
+      "dataTmpfsMiB": 256,
+      "cpuLimit": 1,
+      "containerRemoved": true,
+      "credentialsRemoved": true,
+      "status": "FAIL_OR_BLOCKED",
+      "javaExitCode": 1,
+      "discardedProcessOutputBytes": 567,
+      "logicalClientBodyBytes": 102400,
+      "ownedDataUsedKiB": 412,
+      "errorType": "RuntimeError",
+      "elapsedSeconds": 9.859000000000378,
+      "cleanupErrorTypes": [],
+      "toolSha256": "ffe8391919eca37c69e624d0a175456f64a781950bae268b6b64cccfd6804368"
+    },
+    "api": {
+      "cases": [
+        {
+          "case": "bucket_create_head",
+          "status": "PASS",
+          "http": 200
+        },
+        {
+          "case": "put_head_get_sha",
+          "status": "PASS",
+          "bytes": 32768,
+          "headHttp": 200,
+          "sha256": "7ab1bacb9524840fa2d525f8f48f8849c3c428104d73e6c3e361168a58e4c2b1",
+          "etag": "\"c6b43a807d55e85fb464a5c90f32f735\""
+        },
+        {
+          "case": "same_key_overwrite",
+          "status": "PASS",
+          "sha256After": "4bc73101efe1dbbf61e3aa41f74b734a007a2cf60d1e9460ada7123da2f15825",
+          "immutable": false
+        },
+        {
+          "case": "conditional_existing",
+          "status": "PASS",
+          "errorCode": "PreconditionFailed",
+          "http": 412
+        },
+        {
+          "case": "deleted_head",
+          "status": "PASS",
+          "errorCode": "NoSuchKey",
+          "http": 404
+        },
+        {
+          "case": "presigned_put",
+          "status": "PASS",
+          "http": 200,
+          "sha256": "e3ebc574ed59e2df217d240446e45bbcbde39c5d49feee0b3efad855f357e511"
+        },
+        {
+          "case": "presigned_key_tamper",
+          "status": "PASS",
+          "http": 403
+        },
+        {
+          "case": "presigned_expired",
+          "status": "PASS",
+          "http": 403
+        }
+      ],
+      "sdk": "2.59.10",
+      "automaticSdkRetries": 0,
+      "logicalClientBodyBytes": 102400
+    }
+  },
+  "correctedAttempt": {
+    "run": {
+      "runId": "7fc87294c06d4817b181f485fd1c91da",
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "imageReportedSizeBytes": 290807607,
+      "runtimeDeadlineSeconds": 900,
+      "testDataBudgetBytes": 536870912,
+      "containerMemoryMiB": 768,
+      "dataTmpfsMiB": 256,
+      "cpuLimit": 1,
+      "containerRemoved": true,
+      "credentialsRemoved": true,
+      "status": "EXECUTED",
+      "priorAttemptSeconds": 9.859000000000378,
+      "priorAttemptLogicalBodyBytes": 102400,
+      "javaExitCode": 0,
+      "discardedProcessOutputBytes": 213,
+      "logicalClientBodyBytes": 13785088,
+      "ownedDataUsedKiB": 12748,
+      "elapsedSeconds": 9.811999999999898,
+      "cleanupErrorTypes": [],
+      "toolSha256": "e55ea98c7ec7b7f837ab7f159d45ec05e3b402d93a40a0ce1525cb7913292e10",
+      "probeSha256": "c83a8ebd4195c52237e66468a8bcc5e045e211a28765676abb6c622d44c148cc"
+    },
+    "api": {
+      "automaticSdkRetries": 0,
+      "sdk": "2.59.10",
+      "cases": [
+        {
+          "case": "bucket_create_head",
+          "status": "PASS",
+          "http": 200
+        },
+        {
+          "case": "put_head_get_sha",
+          "status": "PASS",
+          "sha256": "7ab1bacb9524840fa2d525f8f48f8849c3c428104d73e6c3e361168a58e4c2b1",
+          "headHttp": 200,
+          "bytes": 32768,
+          "etag": "\"c6b43a807d55e85fb464a5c90f32f735\""
+        },
+        {
+          "case": "same_key_overwrite",
+          "status": "PASS",
+          "sha256After": "4bc73101efe1dbbf61e3aa41f74b734a007a2cf60d1e9460ada7123da2f15825",
+          "immutable": false
+        },
+        {
+          "case": "conditional_existing",
+          "status": "PASS",
+          "http": 412,
+          "errorCode": "PreconditionFailed"
+        },
+        {
+          "case": "deleted_head",
+          "status": "PASS",
+          "http": 404,
+          "errorCode": "NoSuchKey"
+        },
+        {
+          "case": "presigned_put",
+          "status": "PASS",
+          "sha256": "e3ebc574ed59e2df217d240446e45bbcbde39c5d49feee0b3efad855f357e511",
+          "http": 200
+        },
+        {
+          "case": "presigned_key_tamper",
+          "status": "PASS",
+          "http": 403
+        },
+        {
+          "case": "presigned_expired",
+          "status": "PASS",
+          "http": 403
+        },
+        {
+          "case": "wrong_secret",
+          "status": "PASS",
+          "http": 403,
+          "errorCode": "UNKNOWN"
+        },
+        {
+          "case": "readonly_write",
+          "status": "PASS",
+          "http": 403,
+          "errorCode": "AccessDenied"
+        },
+        {
+          "case": "multipart_part_auth_failure",
+          "status": "PASS",
+          "http": 403,
+          "errorCode": "SignatureDoesNotMatch"
+        },
+        {
+          "case": "multipart_complete_retry",
+          "status": "PASS",
+          "etag": "\"5199ef2592eb1363968aa26ae351f315-2\"",
+          "replacedPartEtagChanged": true,
+          "bytes": 6291456,
+          "etagIsSha256": false,
+          "sha256": "fb86fe8681ccdbd9f002664532e135fab15e4c69921859580e660506deaaf5af"
+        },
+        {
+          "case": "aborted_list_parts",
+          "status": "PASS",
+          "http": 404,
+          "errorCode": "NoSuchUpload"
+        },
+        {
+          "case": "multipart_abort_list",
+          "status": "PASS",
+          "listed": false
+        },
+        {
+          "case": "parallel_three",
+          "status": "PASS",
+          "objects": 3
+        },
+        {
+          "case": "conditional_create_race",
+          "status": "PASS",
+          "http": [
+            412,
+            200
+          ]
+        },
+        {
+          "case": "checksum_correct",
+          "status": "PASS",
+          "headSha256Present": true,
+          "responseSha256Present": true,
+          "http": 200
+        },
+        {
+          "case": "checksum_wrong",
+          "status": "PASS",
+          "http": 400,
+          "errorCode": "BadDigest"
+        },
+        {
+          "case": "abort_complete_race",
+          "status": "OBSERVED",
+          "abortHttp": 204,
+          "completeHttp": 404,
+          "getExists": false,
+          "listed": false
+        },
+        {
+          "case": "iam_prefix_policy",
+          "status": "NOT_TESTED",
+          "reason": "PRESIGNED_KEY_BINDING_IS_NOT_IAM_PREFIX_POLICY"
+        }
+      ],
+      "logicalClientBodyBytes": 13785088
+    }
+  },
+  "diagnosticFailure": {
+    "nullErrorCodeUnitReproduced": true,
+    "originalRuntimeExceptionType": "NOT_CAPTURED",
+    "nullHandlingFixed": true,
+    "firstAttemptMissingPresignedLogicalBodyCounterBytes": 8192
+  },
+  "unitTests": {
+    "javaPassed": 4,
+    "pythonPassed": 4
+  },
+  "unexecuted": [
+    "IAM_PREFIX_POLICY",
+    "PERSISTENT_RESTART_DURABILITY",
+    "MULTI_NODE",
+    "RENDERGRID_ATTEMPT_FENCING_INTEGRATION",
+    "TRANSPORT_NETWORK_FAILURE",
+    "DISK_FULL",
+    "LARGE_FILE_BENCHMARK"
+  ]
+}
