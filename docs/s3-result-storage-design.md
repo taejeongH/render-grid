@@ -8,6 +8,15 @@
 2. Worker에 장기 S3 credential을 배포하지 않는다. Server가 key/transferId/uploadId와 Create/Complete/Abort를 관리하고, Worker에는 checksum/header에 묶인 presigned PUT/UploadPart만 발급한다. 정확한 응답 versionId 검증과 pin도 Server 책임이다.
 3. **HTTP_DISK를 기본값으로 병행 유지한다.** 이후 별도 구현하는 TEST 플래그로 신규 전송만 S3_DIRECT를 선택한다. S3 신규 전송을 꺼도 기존 S3 결과의 version-specific reader/preview/cleanup과 기존 DISK 결과·저널·복구는 유지해야 한다. 이는 저장소 전송 선택이며 기존 배정 기본값 PULL을 바꾸지 않는다.
 
+### 초기 보존·삭제의 최소 불변식 (#157 확정)
+
+1. Worker의 장기 S3 credential은 없다. Server는 checksum/header/key/part/uploadId가 제한된 업로드 URL만 발급하며 DeleteObject/DeleteObjectVersion·관리 API의 URL은 발급하지 않는다.
+2. 확정 결과는 정확한 bucket/key/versionId로만 참조하고 읽는다. Server가 versioning 지원·설정 상태를 확인하지 못하면 신규 S3 업로드를 비활성화한다. latest로 대체하지 않는다.
+3. 살아 있는 RenderOutput이 참조하는 version은 삭제하지 않는다. 권한 있는 Job 삭제 등의 도메인 처리만 참조 해제와 영속 정리 대상을 기록한다. 삭제 전 DB 참조·정리 소유권을 다시 확인하고 특정 versionId만 삭제하며, 완료를 영속 기록해 재시도한다. prefix 일괄 삭제는 하지 않는다.
+4. 업로드·DB commit·취소/재시작·소유권·late writer가 불명확하면 HELD로 보존한다. age/listing/DB 행 부재만으로 GC하지 않는다. 전송 종료와 남은 URL/진행 요청의 경합·버전 소유권/참조 해소를 증명하지 못하면 정리를 멈춘다.
+
+이 네 계약은 초기 개발부터 적용한다. Object Lock/WORM·다중 역할 관리·자동 TTL 삭제·고급 보관 수치는 지금 확정하지 않는다. 앞선 권한·버전 삭제 검증은 플랫폼 BLOCKED/요청0 그대로이며 재시도·우회하지 않는다. 관리 credential 사고·실제 삭제/late writer·버전 보존 지속성은 미검증 gate로 남는다. #157이 별도 승인한 첫 구현은 **비활성 locator와 영속 transfer의 호환 기반**뿐이다. S3 업로드·서명·확정·정리 실행이나 운영 기본값 변경을 승인한 것이 아니다.
+
 ## 1. 목표와 근거
 
 Worker의 큰 결과 본문을 RenderGrid 업로드 HTTP로 중계하지 않고 SeaweedFS에 직접 보낸다. 서버는 허가, 검증, Task/Attempt 소유권과 DB 결과 확정을 담당한다. **서버가 본문을 중계하지 않는 것과 서버가 결과를 전혀 읽지 않는 것은 다른 목표다.** S3_DIRECT 확정의 서버 full GET 생략은 위 사용자 확정 정책이다. 현재 제품 구현에서 서버 독립 검증이 이미 제거됐다는 뜻은 아니며, 다운로드·ZIP·preview의 서버 GET까지 없앤다는 뜻도 아니다.
@@ -204,7 +213,7 @@ S3 신규 업로드를 꺼도 기존 S3 결과의 version-specific 조회·삭�
 | 단계 | 범위·완료 조건 | 차단 조건·승인 경계 |
 |---|---|---|
 | Phase 0 권한·보존 gate | 관리자 credential 보관, versioning/버전 보존, 제한된 URL 범위·만료/재사용, 서버 version-specific 삭제와 DB 소유권·미확정 보존을 검토. 합법적으로 허용되는 검증 방법과 근거 정리 | 플랫폼 차단 권한·DeleteObjectVersion·관리 설정 요청은 BLOCKED/요청0 유지, 우회 금지. 불충족이면 운영 기본값 전환 불가. 관리자 credential 보호만으로 영속성 보장 주장 금지 |
-| Phase 1 TEST 작은 vertical slice | 작은 유효 결과1개부터 durable transfer·backend locator→허가/presign→Server Complete·정확 version HEAD→짧은 Job Lock 재검사/Task당 RenderOutput UNIQUE→Worker Journal→DISK/S3 조회·ZIP·preview·영속 cleanup 연결 | Phase 0 검토와 별도 구현 승인 필요. 기존 HTTP_DISK 기본·PULL·레거시 행/저널 유지. 정상+candidate 최소 경로가 통과해도 운영 채택으로 확대하지 않음 |
+| Phase 1 TEST 작은 vertical slice | 작은 유효 결과1개부터 durable transfer·backend locator→허가/presign→Server Complete·정확 version HEAD→짧은 Job Lock 재검사/Task당 RenderOutput UNIQUE→Worker Journal→DISK/S3 조회·ZIP·preview·영속 cleanup 연결 | 최소 보존 계약은 #157에서 확정. #157의 locator/transfer 기반만 별도 승인됐으며 실제 전송 연결은 추가 승인 필요. 기존 HTTP_DISK 기본·PULL·레거시 행/저널 유지. 정상+candidate 최소 경로가 통과해도 운영 채택으로 확대하지 않음 |
 | Phase 2 장애·경합 | 응답/notify 유실, Worker·서버 재시작, MP part/Complete/Abort, Lease·candidate·round·cancel/delete·late writer, commit unknown·cleanup 재시도 | 일회용 자원·자기 프로세스와 별도 실행 승인. 기존 성공 불변·Task당 결과1개·잘못된 확정0·불명확 보존을 DB/해시로 확인. 플랫폼 차단 항목은 계속 BLOCKED |
 | Phase 3 HTTP 대 S3 AB/BA | 동일 결과/자원/유입으로 전송 종료→DB 확정과 전체 자원·재전송/단계 지연 비교. 작은 기능·장애 확인 뒤256MiB 총10프레임/2 Worker,512MiB 총20프레임/3 Worker 단계 검토 | 기능 안전성과 보존 gate 충족 후 별도 예산·실행 승인. 로컬과 원격 결과 분리. 미래 측정 제안이며 이번 실행 없음 |
 
@@ -242,4 +251,4 @@ AB/BA 대응 순서로 같은 파일 크기/해시/format/압축 구조와 Worke
 
 위 세 사용자 정책은 확정됐으며 다시 승인 대기로 표시하지 않는다. 아직 결정할 항목은 URL TTL/clock skew·재발급, 단일 PUT/MP 임계값과 part 크기, endpoint/배포·HTTPS, 최대 크기/동시성/자원 quota, transfer 만료/보관, finish 동기/비동기, 최소 영속 필드·migration 상세, cleanup 백오프·보관/영구 삭제 승인, presigned GET 별도 제공 여부다. 수치·만료에 의한 자동 처분을 임의 확정하지 않는다. 전송 수명은 기존 렌더 stopped와 별도 추적하는 안을 권고한다.
 
-이번 #156은 **설계 문서1개와 기존 PR #148 설명 갱신**이다. 문서 링크·표·fence·diff만 정적으로 확인하며 컴파일/단위 테스트/DB/S3/컨테이너/Blender/권한·부하 실험은 실행하지 않는다. #147/#153/#154/#156 상태와 #150/#152/#155 자료는 변경하지 않는다. #148은 Draft·미병합으로 유지한다. 다음 구현이나 실제 검증 착수는 별도 승인 대상이다.
+이번 #157 문서 단계는 **기존 설계 문서1개에 네 최소 정책 반영**이다. #156의 PR 설명은 유지한다. 문서 링크·표·fence·diff만 정적으로 확인하며 컴파일/단위 테스트/DB/S3/컨테이너/Blender/권한·부하 실험은 실행하지 않는다. #147/#153/#154/#156 상태와 #150/#152/#155 자료는 변경하지 않는다. #148은 Draft·미병합으로 유지한다. 다음 구현이나 실제 검증 착수는 별도 승인 대상이다.
