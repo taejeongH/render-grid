@@ -93,9 +93,19 @@ public class ResultTransfer {
         multipartUploadId = uploadId; updatedAt = now;
     }
 
-    /** 외부 검증자가 전달할 근거의 기록만 담당하며 실제 HEAD나 권한 재검사는 후속 구현이다. */
+    /**
+     * 외부 검증 근거만 기록한다. VERIFIED 재요청은 완전히 동일한 근거만 멱등 허용한다.
+     * ISSUED의 버전 불명은 보존하지만 이미 기록된 근거를 재요청으로 HELD로 바꾸지는 않는다.
+     * 실제 HEAD와 권한 검사는 후속 구현이며 의도적인 보류는 hold를 별도로 호출한다.
+     */
     public void recordVerification(String exactVersionId, String algorithm, String type, String value, Instant now) {
         Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
+        if (state == State.VERIFIED) {
+            if (Objects.equals(exactVersionId, versionId) && Objects.equals(algorithm, storageChecksumAlgorithm)
+                    && Objects.equals(type, storageChecksumType) && Objects.equals(value, storageChecksumValue)) return;
+            throw new IllegalStateException("기록한 객체 버전과 검증 근거를 바꿀 수 없습니다.");
+        }
+        requireIssued();
         if (exactVersionId == null || exactVersionId.isBlank() || "null".equals(exactVersionId)) {
             hold(now);
             return;
@@ -104,18 +114,12 @@ public class ResultTransfer {
         if (!"SHA256".equals(algorithm) || (!"FULL_OBJECT".equals(type) && !"COMPOSITE".equals(type)))
             throw new IllegalArgumentException("지원하는 저장소 체크섬 종류가 필요합니다.");
         requireText(value);
-        if (state == State.VERIFIED) {
-            if (exactVersionId.equals(versionId) && algorithm.equals(storageChecksumAlgorithm)
-                    && type.equals(storageChecksumType) && value.equals(storageChecksumValue)) return;
-            throw new IllegalStateException("기록한 객체 버전과 검증 근거를 바꿀 수 없습니다.");
-        }
-        requireIssued();
         versionId = exactVersionId; storageChecksumAlgorithm = algorithm;
         storageChecksumType = type; storageChecksumValue = value;
         state = State.VERIFIED; updatedAt = now;
     }
 
-    /** 결과 불명확 시 기록을 지우지 않는다. 재검증·확정·삭제 권한을 부여하지 않는다. */
+    /** 명시적인 보류 요청은 VERIFIED도 HELD로 바꾸되 근거를 보존한다. 재검증·확정·삭제 권한은 없다. */
     public void hold(Instant now) {
         Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
         state = State.HELD; updatedAt = now;

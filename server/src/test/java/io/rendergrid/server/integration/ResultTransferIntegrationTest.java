@@ -107,6 +107,33 @@ class ResultTransferIntegrationTest {
         assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
     }
 
+    @Test void verifiedRetriesAndRejectedEvidenceDoNotDirtyPersistedRow() {
+        ResultTransfer transfer = transfer(fixture(jdbcTemplate));
+        Instant verifiedAt = Instant.parse("2026-11-27T00:00:00Z");
+        transfer.recordVerification("version-stable", "SHA256", "COMPOSITE", "checksum-stable", verifiedAt);
+        transactionTemplate.executeWithoutResult(status -> resultTransferRepository.saveAndFlush(transfer));
+        long originalRowVersion = resultTransferRepository.findById(transfer.getId()).orElseThrow().getRowVersion();
+        transactionTemplate.executeWithoutResult(status -> {
+            ResultTransfer managed = resultTransferRepository.findById(transfer.getId()).orElseThrow();
+            managed.recordVerification("version-stable", "SHA256", "COMPOSITE", "checksum-stable", verifiedAt.plusSeconds(1));
+            for (String invalidVersion : new String[]{null, "", " ", "null", "different"}) {
+                assertThrows(IllegalStateException.class, () -> managed.recordVerification(invalidVersion,
+                        "SHA256", "COMPOSITE", "checksum-stable", verifiedAt.plusSeconds(2)));
+            }
+            assertThrows(IllegalStateException.class, () -> managed.recordVerification("version-stable",
+                    "SHA256", "COMPOSITE", "different", verifiedAt.plusSeconds(2)));
+            resultTransferRepository.flush();
+        });
+        ResultTransfer restored = resultTransferRepository.findById(transfer.getId()).orElseThrow();
+        assertEquals(ResultTransfer.State.VERIFIED, restored.getState());
+        assertEquals("version-stable", restored.getVersionId());
+        assertEquals("SHA256", restored.getStorageChecksumAlgorithm());
+        assertEquals("COMPOSITE", restored.getStorageChecksumType());
+        assertEquals("checksum-stable", restored.getStorageChecksumValue());
+        assertEquals(verifiedAt, restored.getUpdatedAt());
+        assertEquals(originalRowVersion, restored.getRowVersion());
+    }
+
     @Test void databaseRejectsCrossTaskReferenceDeletionAndIncompleteVerification() {
         long[] owner = fixture(jdbcTemplate); long[] other = fixture(jdbcTemplate);
         ResultTransfer transfer = transfer(owner);
