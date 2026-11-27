@@ -3,6 +3,8 @@ package io.rendergrid.server.domain.job.repository;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JobDeletionRepository {
@@ -39,6 +41,26 @@ public class JobDeletionRepository {
         return jdbcTemplate.queryForList("""
                 SELECT o.storage_path FROM render_output o JOIN task t ON t.id = o.task_id WHERE t.job_id = ?
                 """, String.class, jobId);
+    }
+
+    /**
+     * Project·Job Lock을 가진 삭제 TX에서 전체 전송 근거를 별도 HELD 소유권으로 인계한다.
+     * 삽입 충돌이나 후속 그래프 삭제 실패는 원본 제거까지 함께 롤백한다. 덮어쓰기나 S3 삭제는 하지 않는다.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void retainResultTransfers(long jobId, long projectId) {
+        jdbcTemplate.update("""
+                WITH moved AS (
+                    DELETE FROM result_transfer transfer
+                    USING task
+                    WHERE transfer.task_id = task.id AND task.job_id = ?
+                    RETURNING transfer.*
+                )
+                INSERT INTO held_result_transfer(
+                    transfer_id, job_id, project_id, source_snapshot, state, reason, held_at)
+                SELECT moved.id, ?, ?, to_jsonb(moved), 'HELD', 'DOMAIN_DELETION', CURRENT_TIMESTAMP
+                FROM moved
+                """, jobId, jobId, projectId);
     }
 
     /**

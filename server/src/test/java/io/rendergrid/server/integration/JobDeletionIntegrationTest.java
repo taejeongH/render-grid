@@ -4,6 +4,10 @@ import io.rendergrid.server.ServerApplication;
 import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.service.JobDeletionService;
+import io.rendergrid.server.domain.project.service.ProjectDeletionService;
+import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.repository.ResultTransferRepository;
+import java.time.Instant;
 import io.rendergrid.server.domain.job.service.JobDeletionStorage;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
 import io.rendergrid.server.domain.job.service.JobService;
@@ -454,4 +458,93 @@ class JobDeletionIntegrationTest {
             assertNotEquals(deletion.get(10, TimeUnit.SECONDS), retry.get(10, TimeUnit.SECONDS));
         }
     }
+    private UUID transfer(long attemptId, String state) {
+        long taskId = jdbc().queryForObject("SELECT task_id FROM task_attempt WHERE id=?", Long.class, attemptId);
+        var transfer = new ResultTransfer(UUID.randomUUID(), taskId, attemptId, 1, "b".repeat(64),
+                ResultTransfer.Purpose.CANDIDATE, "fixture-bucket", "attempt/" + attemptId + "/" + UUID.randomUUID(),
+                100, "EXR", "a".repeat(64), Instant.now());
+        transfer.bindMultipartUpload("fixture-upload-" + transfer.getId(), Instant.now());
+        if (!"ISSUED".equals(state)) transfer.recordVerification("version-1", "SHA256", "COMPOSITE", "fixture-checksum-2", Instant.now());
+        if ("HELD".equals(state)) transfer.hold(Instant.now());
+        context.getBean(ResultTransferRepository.class).saveAndFlush(transfer);
+        return transfer.getId();
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"ISSUED", "VERIFIED", "HELD"})
+    void deletionRetainsEveryTransferFieldWithoutSchedulingS3Cleanup(String state) throws Exception {
+        long projectId = project(), jobId = job(projectId, "COMPLETED");
+        UUID transferId = transfer(attempts(jobId), state);
+        String snapshot = jdbc().queryForObject("SELECT to_jsonb(r)::text FROM result_transfer r WHERE id=?", String.class, transferId);
+        service().delete(jobId);
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job WHERE id=?", Long.class, jobId));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transferId));
+        assertTrue(jdbc().queryForObject("SELECT source_snapshot=CAST(? AS jsonb) FROM held_result_transfer WHERE transfer_id=?", Boolean.class, snapshot, transferId));
+        var retained = jdbc().queryForMap("SELECT job_id,project_id,state,reason FROM held_result_transfer WHERE transfer_id=?", transferId);
+        assertEquals(jobId, retained.get("job_id")); assertEquals(projectId, retained.get("project_id"));
+        assertEquals("HELD", retained.get("state")); assertEquals("DOMAIN_DELETION", retained.get("reason"));
+        service().delete(jobId); service().cleanupFiles(jobId);
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+    }
+
+    @Test void deletionFailureRollsBackHandoffAndAllowsSafeRetry() throws Exception {
+        long jobId = job(project(), "COMPLETED"), attemptId = attempts(jobId);
+        UUID transferId = transfer(attemptId, "VERIFIED");
+        String snapshot = jdbc().queryForObject("SELECT to_jsonb(r)::text FROM result_transfer r WHERE id=?", String.class, transferId);
+        jdbc().execute("CREATE FUNCTION reject_transfer_attempt_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '검증용 Attempt 삭제 실패'; END $$");
+        jdbc().execute("CREATE TRIGGER reject_transfer_attempt_delete BEFORE DELETE ON task_attempt FOR EACH ROW EXECUTE FUNCTION reject_transfer_attempt_delete()");
+        try {
+            assertThrows(RuntimeException.class, () -> service().delete(jobId));
+            assertTrue(jdbc().queryForObject("SELECT to_jsonb(r)=CAST(? AS jsonb) FROM result_transfer r WHERE id=?", Boolean.class, snapshot, transferId));
+            assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+            assertTrue(Files.exists(directory.resolve("outputs/attempt-results/" + attemptId + "/result")));
+        } finally {
+            jdbc().execute("DROP TRIGGER reject_transfer_attempt_delete ON task_attempt");
+            jdbc().execute("DROP FUNCTION reject_transfer_attempt_delete()");
+        }
+        service().delete(jobId);
+        assertTrue(jdbc().queryForObject("SELECT source_snapshot=CAST(? AS jsonb) FROM held_result_transfer WHERE transfer_id=?", Boolean.class, snapshot, transferId));
+    }
+
+    @Test void conflictingRetentionCannotOverwriteEvidenceOrLoseLiveTransfer() throws Exception {
+        long projectId = project(), jobId = job(projectId, "COMPLETED");
+        UUID transferId = transfer(attempts(jobId), "ISSUED");
+        jdbc().update("INSERT INTO held_result_transfer(transfer_id,job_id,project_id,source_snapshot,state,reason,held_at) SELECT id,?,?,to_jsonb(r) || jsonb_build_object('object_key','already-owned'),'HELD','DOMAIN_DELETION',now() FROM result_transfer r WHERE id=?", jobId, projectId, transferId);
+        assertThrows(RuntimeException.class, () -> service().delete(jobId));
+        assertEquals("already-owned", jdbc().queryForObject("SELECT source_snapshot->>'object_key' FROM held_result_transfer WHERE transfer_id=?", String.class, transferId));
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transferId));
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM job WHERE id=?", Long.class, jobId));
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+    }
+
+    @Test void concurrentDeletesKeepOneRetentionRecord() throws Exception {
+        long jobId = job(project(), "COMPLETED"); UUID transferId = transfer(attempts(jobId), "VERIFIED");
+        CountDownLatch go = new CountDownLatch(1);
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> { go.await(); service().delete(jobId); return true; });
+            var second = executor.submit(() -> { go.await(); service().delete(jobId); return true; });
+            go.countDown(); assertTrue(first.get(10, TimeUnit.SECONDS)); assertTrue(second.get(10, TimeUnit.SECONDS));
+        }
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+    }
+
+    @Test void projectDeletionKeepsDetachedTransferEvidence() throws Exception {
+        long projectId = project(), jobId = job(projectId, "COMPLETED");
+        UUID transferId = transfer(attempts(jobId), "HELD");
+        var projectDeletionService = context.getBean(ProjectDeletionService.class);
+        assertTrue(projectDeletionService.request(projectId)); projectDeletionService.progress(projectId);
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM project WHERE id=?", Long.class, projectId));
+        assertEquals(projectId, jdbc().queryForObject("SELECT project_id FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+        assertEquals("version-1", jdbc().queryForObject("SELECT source_snapshot->>'version_id' FROM held_result_transfer WHERE transfer_id=?", String.class, transferId));
+    }
+
+    @Test void unfinishedStopCannotDetachTransferOwnership() throws Exception {
+        long jobId = job(project(), "COMPLETED"), attemptId = attempts(jobId);
+        UUID transferId = transfer(attemptId, "VERIFIED");
+        jdbc().update("UPDATE task_attempt SET stop_requested_at=now(),stop_reason='RESULT_SUPERSEDED' WHERE id=?", attemptId);
+        assertEquals("JOB_EXECUTION_STOP_PENDING", assertThrows(BusinessException.class,
+                () -> service().delete(jobId)).getErrorCode().getCode());
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transferId));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+    }
+
 }
