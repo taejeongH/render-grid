@@ -1252,5 +1252,12 @@
   "unitTests": {
     "javaPassed": 3,
     "pythonPassed": 4
+  },
+  "postRunFormatting": {
+    "executedImplementationCommit": "19e17ee",
+    "change": "REMOVE_EXTRA_BLANK_LINE_AT_EOF_IN_PYTHON_FILES_ONLY",
+    "originalRunnerSha256": "3b9f061ad4fa41e6caca3f23c802bf2c306dbe308b8971fe7948d14d88fea21c",
+    "finalRunnerSha256": "043d88b6ce94d8d65c6bfcffe64d83bfb760b9c74fa5bfc66432cc179b9381de",
+    "actualRunRepeated": false
   }
 }

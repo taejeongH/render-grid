@@ -118,7 +118,7 @@ B/C 비용 표본에서 HEAD checksum은9회 모두 입력 전체 SHA와 같았�
 
 ## 재현과 정적 검증
 
-독립 Java 안전3개(허용 헤더·composite 구분·endpoint), Python4개(정확한 ID/run/issue/image/name/volume 소유권) PASS. 컴파일 성공, JSON 구문/비밀 필드 제외·diff 검사 수행. 기존145 파일은 수정하지 않았고148의 설계 문서도 건드리지 않았다.
+독립 Java 안전3개(허용 헤더·composite 구분·endpoint), Python4개(정확한 ID/run/issue/image/name/volume 소유권) PASS. 컴파일 성공, JSON 구문/비밀 필드 제외·diff 검사 수행. 실행 뒤 staged diff 검사에서 Python 파일의 EOF 빈 줄2개를 정리했다. 동작 변경/재실행은 없으며 실제 도구 hash는 실행 버전(`19e17ee`) 기준으로 증거에 보존했다. 기존145 파일은 수정하지 않았고148의 설계 문서도 건드리지 않았다.
 
 ```powershell
 ./gradlew.bat -p spikes/seaweedfs149 probeClasspath test --no-daemon
