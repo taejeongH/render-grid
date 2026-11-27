@@ -1,14 +1,20 @@
 # SeaweedFS 직접 업로드와 결과 확정 설계안 (#147)
 
-상태: **B+versionId를 우선 연구 후보로 검토 / B 운영 채택 BLOCKED**. #153에서 #149·#151 실측을 반영했다. 기준 main은 `688ad95e1b6878fa1a7ed0750f75a3be1799ed4d` (#146)이며, 운영 코드·API·DB·설정·배포 변경은 없다. 기존 Draft #148의 이 문서만 갱신한다. 후속 [#154](https://github.com/taejeongH/render-grid/issues/154)는 이미 생성돼 있으며 **문서 갱신·검토 이후 별도 착수 승인**이 필요하다. 이번 작업은 실제 S3 검증 승인이 아니다.
+상태: **사용자 확정 정책에 따라 B+versionId를 우선 통합 연구 방향으로 선택 / B 운영 채택 BLOCKED**. #156은 기존 Draft #148의 문서와 PR 설명만 갱신한다. 기준 main은 `688ad95e1b6878fa1a7ed0750f75a3be1799ed4d` (#146)이다. #154/PR #155의 정상 Multipart 기능 관측을 반영하지만 해당 PR은 미병합이다. 제품 코드·API·DB·설정 변경이나 실제 실행은 이번 작업에 포함하지 않는다.
+
+### 사용자 확정 정책 (#156)
+
+1. 관리되는 Worker가 렌더 종료 후 PNG/EXR 형식과 whole-file SHA-256을 검사한다. **S3_DIRECT 확정에서 Server full GET/EXR 재검증을 생략한다.** 기존 서버 독립 검증을 Worker에 위임하는 신뢰 모델 변경이며, 악의적으로 변조된 Worker의 형식·전체 SHA 주장은 독립 보장하지 않는다.
+2. Worker에 장기 S3 credential을 배포하지 않는다. Server가 key/transferId/uploadId와 Create/Complete/Abort를 관리하고, Worker에는 checksum/header에 묶인 presigned PUT/UploadPart만 발급한다. 정확한 응답 versionId 검증과 pin도 Server 책임이다.
+3. **HTTP_DISK를 기본값으로 병행 유지한다.** 이후 별도 구현하는 TEST 플래그로 신규 전송만 S3_DIRECT를 선택한다. S3 신규 전송을 꺼도 기존 S3 결과의 version-specific reader/preview/cleanup과 기존 DISK 결과·저널·복구는 유지해야 한다. 이는 저장소 전송 선택이며 기존 배정 기본값 PULL을 바꾸지 않는다.
 
 ## 1. 목표와 근거
 
-Worker의 큰 결과 본문을 RenderGrid 업로드 HTTP로 중계하지 않고 SeaweedFS에 직접 보낸다. 서버는 허가, 검증, Task/Attempt 소유권과 DB 결과 확정을 담당한다. **서버가 본문을 중계하지 않는 것과 서버가 결과를 전혀 읽지 않는 것은 다른 목표다.** B의 서버 full GET 생략은 Worker의 EXR 형식 검사를 신뢰하는 계약 변경을 요구한다. 현재 서버 독립 검증을 이미 제거했거나 이 변경을 승인받은 것은 아니다.
+Worker의 큰 결과 본문을 RenderGrid 업로드 HTTP로 중계하지 않고 SeaweedFS에 직접 보낸다. 서버는 허가, 검증, Task/Attempt 소유권과 DB 결과 확정을 담당한다. **서버가 본문을 중계하지 않는 것과 서버가 결과를 전혀 읽지 않는 것은 다른 목표다.** S3_DIRECT 확정의 서버 full GET 생략은 위 사용자 확정 정책이다. 현재 제품 구현에서 서버 독립 검증이 이미 제거됐다는 뜻은 아니며, 다운로드·ZIP·preview의 서버 GET까지 없앤다는 뜻도 아니다.
 
 [#145 실제 결과](verification/seaweedfs-s3-145-result.md)와 [증거](verification/seaweedfs-s3-145-result.json)는 SeaweedFS4.55 고정 digest의 로컬 단일 인스턴스에서 기본 PUT/HEAD/GET/DELETE, presigned PUT, Multipart part 재전송·complete/abort, 조건부 생성, BadDigest를 확인했다. PASS18개는 전체 S3 호환성이나 운영 통합의 보증이 아니다. 일반 PUT은 덮어썼고 Multipart ETag는 SHA256과 달랐다. abort/complete는 한 번 abort 승리를 관측했을 뿐이다.
 
-추가 근거는 미병합 [#149/PR #150 보고서](https://github.com/taejeongH/render-grid/blob/32203473bc7f2cb8d09c01b0f9099f15aef86bce/docs/verification/seaweedfs-integrity-149.md)와 [#151/PR #152 보고서](https://github.com/taejeongH/render-grid/blob/40deb6a29c3750da1d0a447c7cc31ceab659df35/docs/verification/seaweedfs-version-pin-151.md)다. 해당 실험 코드가 현재 main이나 운영에 포함됐다는 뜻은 아니다.
+추가 근거는 미병합 [#149/PR #150 보고서](https://github.com/taejeongH/render-grid/blob/32203473bc7f2cb8d09c01b0f9099f15aef86bce/docs/verification/seaweedfs-integrity-149.md)와 [#151/PR #152 보고서](https://github.com/taejeongH/render-grid/blob/40deb6a29c3750da1d0a447c7cc31ceab659df35/docs/verification/seaweedfs-version-pin-151.md)다. 추가로 미병합 [#154/PR #155 보고서](https://github.com/taejeongH/render-grid/blob/78e2ef1cf6a27aefadc1504b408754ae83212c9c/docs/verification/seaweedfs-multipart-154.md)와 [원시 증거](https://github.com/taejeongH/render-grid/blob/78e2ef1cf6a27aefadc1504b408754ae83212c9c/docs/verification/seaweedfs-multipart-154-evidence.json)를 대조했다. 이들 실험 코드가 현재 main이나 운영에 포함됐다는 뜻은 아니다.
 
 | 근거 | 실제 관측 | 한계·현재 판정 |
 |---|---|---|
@@ -18,9 +24,12 @@ Worker의 큰 결과 본문을 RenderGrid 업로드 HTTP로 중계하지 않고 
 | #151 단일 정상 흐름 | PUT 응답 versionId→명시 버전 HEAD/size/checksum→인메모리 pin. **새 정상 URL**의 새 버전 이후 원래 pin 유지 | 실제 DB 아님. 기존 URL 다른 bytes 재사용 검증이 아님 |
 | #151 응답·경합 모델 | 응답 기록 유실은 HELD, 동일 전송 재요청의 첫 pin 유지. HEAD_V1→정상 V2→모의 확정 V1 | 실제 TCP 유실/자연 동시성/DB Lock 아님. 판단 GET0은 단일 PUT과 보류 경로이며 진단 GET3은 별도 |
 | #151 strict MP | ListParts와 manifest 대조에서 HELD | 실제 불일치 필드 미수집. Complete/version pin은 NOT TESTED |
+| #154 ListParts 진단 | 5MiB+1MiB의 번호·크기·ETag 일치, 두 SHA 필드는 null | 이 실행의 strict HELD 원인 확인. #151 미수집 필드를 사후 추측해 바꾸지 않음 |
+| #154 Complete 무결성 | part SHA 누락400 InvalidRequest, 잘못된 part SHA·COMPOSITE 각각400 BadDigest, 정상200 | 구성한 SHA256/COMPOSITE 경로의 관측이며 모든 S3 요청의 일반 보장은 아님 |
+| #154 정확한 버전 pin | Complete 응답 versionId=명시 version HEAD, size6,291,456·COMPOSITE 일치, 새 정상 허가로 새 버전 생성 후 원래 pin 유지 | 인메모리 확정 모델. 판단 GET0·사후 진단 GET2. 기존 URL 재사용/실제 DB/EXR/권한 검증 아님 |
 | #151 버전 삭제·권한·관리 설정·GC | 플랫폼 안전 제약으로 BLOCKED, 요청0 |403 거부나 미지원 관측으로 바꾸지 않음. 해결 전 B 운영 채택 BLOCKED |
 
-**미검증 결합:** MP 완료·version pin, 버전 삭제/보존·버전관리 변경 보호, 기발급 URL 취소, 실제 DB/Lease/Candidate, 내구성. 공식 Wiki의 지원 설명과 부품 실험을 운영 불변식의 보증으로 대체하지 않는다. [#139/#141 공유 디스크 자료](shared-result-storage-poc-design.md)는 참고이며 S3에 이식하지 않는다. #143/PR #144는 미병합 종료 자료다.
+**미검증 결합:** 실제 DB/Lease/Candidate와 내구성, 버전 삭제/보존·버전관리 변경 보호, 기발급 URL 취소. #154의 기능 모델 성공은 이 운영 결합을 검증하지 않았다. 공식 Wiki의 지원 설명과 부품 실험을 운영 불변식의 보증으로 대체하지 않는다. [#139/#141 공유 디스크 자료](shared-result-storage-poc-design.md)는 참고이며 S3에 이식하지 않는다. #143/PR #144는 미병합 종료 자료다.
 
 ## 2. 현재 코드와 책임 매핑
 
@@ -44,13 +53,13 @@ Worker의 큰 결과 본문을 RenderGrid 업로드 HTTP로 중계하지 않고 
 
 ## 3. 인증·키·불변성: B/C/A 후보 비교
 
-**권고안(승인 필요): 서버 발급 presigned 업로드, Worker에 장기 스토리지 키 미배포.** 서버가 인증된 Attempt에서 bucket/key를 계산하고 전용 전송 UUID를 부여한다. 요청 body의 임의 bucket/key/endpoint를 채택하지 않는다. 내부 worker token·workerId·복구 secret의 역할은 기존대로이며 S3 서명은 Task 권한을 대체하지 않는다.
+**확정 정책: 서버 발급 checksum-bound presigned 업로드, Worker에 장기 스토리지 키 미배포.** 서버가 인증된 Attempt에서 bucket/key를 계산하고 전용 전송 UUID를 부여한다. 요청 body의 임의 bucket/key/endpoint를 채택하지 않는다. 내부 worker token·workerId·복구 secret의 역할은 기존대로이며 S3 서명은 Task 권한을 대체하지 않는다.
 
 | 대안 | 장점 | 제약·선택 판단 |
 |---|---|---|
-| Worker 제한 스토리지 자격증명 | SDK Multipart·복구 단순 | #149는 정적 prefix 쓰기 범위만 실측. 버전 삭제·관리 권한은 BLOCKED/미검증이므로 최소 권한 완성으로 보지 않음 |
+| Worker 제한 스토리지 자격증명 | SDK Multipart·복구 단순 | 사용자 정책으로 미선택. #149 정적 prefix 관측은 버전 삭제·관리 권한 보장이 아님 |
 | presigned PUT/part | 요청별 key/유효기간·checksum 바인딩, 장기 키 비배포 | #149의 서명 경계 부품 확인. URL 수명·정상 재발급/중단·보존을 함께 검증해야 함 |
-| B: 직접 업로드 후 정확한 versionId 고정 | 추가 Copy/full GET를 줄일 연구 가능성 | **우선 연구 후보**. Worker 형식 검사 신뢰 승인·MP 증거·버전 삭제 보호·DB 재검사가 미완료여서 운영 채택 BLOCKED |
+| B: 직접 업로드 후 정확한 versionId 고정 | 추가 Copy/full GET를 줄일 연구 가능성 | **우선 통합 연구 방향**. Worker 신뢰 위임은 확정, MP 기능 모델은 #154 관측. 버전 보존 권한·실제 DB 통합은 미충족이므로 운영 채택 BLOCKED |
 | C: incoming→서버 전용 final Copy+HEAD | Worker와 final writer 분리 가능성 | **대안**. Copy·스토리지 I/O와 조건부 게시·source/final identity 검증 필요. MP Copy도 COMPOSITE를 유지했으며 전체 SHA를 새로 증명하지 않음 |
 | A: C+서버 full GET/형식·SHA 검사 | 기존 서버 독립 검증을 유지하는 보수안 | **보수적 대안**. 전체 읽기/cache 비용이 남고 삭제 권한 구멍은 full GET만으로 해결되지 않음 |
 
@@ -88,14 +97,14 @@ sequenceDiagram
 
 B의 단일 PUT은 storage가 검증한 SHA/size와 명시 version을 대조하는 안이다. versionId 문자열만 신뢰하지 않고 서버가 계산한 key 및 발급 Transfer와 결합한다. #151의 GET0은 이 정상 단일 PUT의 인메모리 판단과 보류 경로에 한하며, 실제 DB·MP 확정·형식 검증 완료가 아니다.
 
-### Multipart 대체 검증 계약: #154에서 검증할 가설
+### Multipart 검증 계약: #154 기능 관측과 남은 통합 범위
 
 | 정보 | 제안 근거 | 미보장 범위 |
 |---|---|---|
-| Worker 전체 SHA·EXR 유효성 | 신뢰 Worker의 로컬 검사 주장 | 서버가 독립 검증한 값으로 표시하지 않음 |
+| Worker 전체 SHA·EXR 유효성 | 사용자 확정 정책에 따른 관리 Worker의 로컬 검사 주장 | 서버가 독립 검증한 값으로 표시하지 않음 |
 | ordered manifest | partNumber/size/SHA/ETag/uploadId/total과 attempt/round/fingerprint·transferId 결합 | ETag는 내용 SHA가 아니며 metadata 문자열도 검증 증거가 아님 |
 | part 바이트 무결성 | signed SHA UploadPart 요청·응답 및 storage 검증 | 요청 서명만으로 수신 성공/완료를 보장하지 않음 |
-| Complete/HEAD | 서버가 각 part checksum과 composite를 대조하도록 요청, 정확한 Complete 응답 versionId의 HEAD(COMPOSITE/size) 고정 | COMPOSITE≠전체 파일 SHA. 이 결합 경로는 미완료 |
+| Complete/HEAD | 서버가 각 part checksum과 composite를 대조하도록 요청, 정확한 Complete 응답 versionId의 HEAD(COMPOSITE/size) 고정 | COMPOSITE≠전체 파일 SHA. #154 기능 모델은 관측했지만 운영 DB 결합은 미구현 |
 
 ```mermaid
 sequenceDiagram
@@ -114,17 +123,19 @@ sequenceDiagram
     Note over R,S: 동등한 무결성 근거가 입증돼야 최종 DB 재검사로 진행
 ```
 
-#151은 strict ListParts checksum 비교에서 HELD였고 실제 불일치 필드를 못 남겼다. 공식4.55 [`listObjectParts`](https://github.com/seaweedfs/seaweedfs/blob/4.55/weed/s3api/filer_multipart.go#L1636-L1645)는 part SHA를 채우지 않는 것으로 보인다. 이는 제품 bug/MP 불가의 증명이 아니다. [`Complete`](https://github.com/seaweedfs/seaweedfs/blob/4.55/weed/s3api/filer_multipart.go#L590-L626)의 저장 part checksum·composite 대조는 대체 증거 후보다. **UploadPart 응답 + ListParts 지원 필드 + 서버 Complete 검증 + 정확한 version HEAD**가 같은 보장인지 #154에서 먼저 검증한다. 지원 안 되는 ListParts 필드를 그냥 생략해 PASS로 만들지 않는다. 누락·불일치·완료 응답 불명확은 FAILED/HELD로 남기고 확정/삭제하지 않는다.
+#151은 strict ListParts 비교에서 HELD였고 실제 불일치 필드를 남기지 못했다. #154는 자신의 실행에서 번호·크기·ETag 일치와 SHA 필드 null을 직접 기록했다. 공식4.55 [`listObjectParts`](https://github.com/seaweedfs/seaweedfs/blob/4.55/weed/s3api/filer_multipart.go#L1636-L1645)의 SHA 미설정 코드와 일치하지만 제품 bug/MP 불가로 단정하지 않는다. [`Complete`](https://github.com/seaweedfs/seaweedfs/blob/4.55/weed/s3api/filer_multipart.go#L590-L626) 소스와 함께, #154는 **UploadPart 응답 SHA + ListParts 지원 필드 + 서버 Complete의 잘못된 checksum 거부 + 정확한 version HEAD**를 실제 정상 작은 경로에서 확인했다. 지원하지 않는 SHA 필드 비교만 삭제해 PASS를 만든 것이 아니다.
+
+#154의 정상 Complete는 version-specific HEAD와 size6,291,456 및 COMPOSITE가 일치해 모의 pin으로 진행했다. 단, presigned 요청의 SHA/header 바인딩은 도구 구성·서명 header 확인 범위이며 TCP 캡처가 아니다. whole-file SHA는 관리 Worker의 별도 주장이고 COMPOSITE와 대체 불가능하다. 판단 GET0과 진단 GET2를 구분한다. 실제 RenderGrid DB·PNG/EXR 검사·Lease/Candidate·보존 권한은 검증하지 않았다. 응답 versionId 누락·불일치와 불충분한 근거는 HELD로 보존하고 latest로 보완하지 않는다.
 
 C/A는 검증한 source version 또는 source 조건으로 서버 전용 새 final에 Copy하고 **실제로 참조할 final identity**를 검증해야 한다. source IfMatch는 대상 no-replace와 다른 조건이다. #149의 부품 관측은 동시 게시 원자성/버전 삭제 보호/Copy의 checksum 재계산을 입증하지 않았다. copy 응답 불명확은 보존하며 임의 덮어쓰기/삭제하지 않는다. 로컬 rename 의미를 S3에 적용하지 않는다.
 
 정상 확정은 현재 Attempt/worker 일치, RUNNING Task/Attempt, 실행 가능한 Job과 유효 Lease를 마지막 TX에서 검사한다. 중복 완료는 같은 확정 결과 identity/SHA이면 멱등 응답한다. 기존 다른 성공은 덮지 않는다. expired 후보는 기존 secret/fingerprint/round/started·physical stopped 검사와 새 결과 우선 규칙을 유지하며 old Lease를 복원하지 않는다. 후보가 먼저 확정되면 DB 등록·집계와 대체 Attempt의 `requestSupersededStop`를 함께 커밋한다. currentAttempt를 결과 생성 Attempt로 바꾸지 않는다. 현재 코드의 fencing은 Attempt ID/currentAttempt 참조와 실행 회차 검사로 이뤄지며, 이 설계에서 별도의 fencing 토큰을 새로 도입하지 않는다. 실제 중단 전 슬롯을 반환하지 않는다.
 
-현재 서버 PNG/EXR 검증은 유지돼 있다. B/C의 Worker 위임은 이를 포기하는 **신뢰 모델 변경**이므로 DECISION NEEDED다. A는 참조할 final을 full GET하여 기존 OutputValidator/전체 SHA를 검증하는 보수안이며 서버 다운로드·임시 cache 비용이 남는다. streaming SHA만으로 랜덤 접근 EXR 검증까지 끝났다고 가정하지 않는다. HEAD checksum은 형식·올바른 씬을 보장하지 않으며 user metadata/ETag/COMPOSITE/전체 SHA를 같은 증거로 취급하지 않는다. #149의 synthetic 비용 표본은 이 계약 선택을 대신하지 않는다.
+현재 HTTP_DISK의 서버 PNG/EXR 검증은 유지한다. S3_DIRECT는 사용자 확정 정책에 따라 관리 Worker에 형식/whole SHA 검사를 위임한다. 이는 **독립 검증을 줄이는 신뢰 모델 변경**이며 보안 완성을 뜻하지 않는다. A는 참조할 final을 full GET하여 기존 OutputValidator/전체 SHA를 검증하는 보수안이며 서버 다운로드·임시 cache 비용이 남는다. streaming SHA만으로 랜덤 접근 EXR 검증까지 끝났다고 가정하지 않는다. HEAD checksum은 형식·올바른 씬을 보장하지 않으며 user metadata/ETag/COMPOSITE/전체 SHA를 같은 증거로 취급하지 않는다. #149의 synthetic 비용 표본은 이 계약 선택을 대신하지 않는다.
 
 ## 5. API·DB·저널·설정 변경 제안 (미구현)
 
-기존 HTTP upload/complete/candidate 경로와 오류 계약은 유지한다. S3 실험 경로는 별도 TEST 설정에서만 켜는 순서를 권고한다. 다음 이름은 초안이다.
+기존 HTTP upload/complete/candidate 경로와 오류 계약은 유지한다. S3 신규 전송은 사용자 확정 정책에 따라 별도 TEST 플래그에서만 켠다. 다음 이름은 초안이다.
 
 | 제안 인터페이스 | 책임 |
 |---|---|
@@ -134,7 +145,7 @@ C/A는 검증한 source version 또는 source 조건으로 서버 전용 새 fin
 | `POST .../{transferId}/finish` | PUT 응답 versionId 또는 서버 Complete의 versionId로 pin. MP manifest·checksum 종류를 결합하고 중복은 첫 확정 identity 유지. latest 추측 금지 |
 | `POST .../{transferId}/abort` | 해당 업로드 중단 요청. abort 성공만으로 Task 취소 완료/로컬 삭제 승인하지 않음 |
 
-MP의 Create/Complete/Abort는 서버가 조정하고 Worker에는 part 업로드만 위임하는 방안을 권고한다. 기존5초 RenderGrid HTTP timeout 안에 긴 검증을 강제로 넣지 않는다. **DECISION NEEDED:** finish가 검증 작업을 접수해202와 상태 조회를 줄지, 제한 동기 처리할지. 초기16MiB smoke의 짧은 응답만으로 큰 파일을 동기 처리 가능하다고 정하지 않는다. 새로운 무한 대기/무한 retry는 도입하지 않는다.
+MP의 Create/Complete/Abort는 서버가 조정하고 Worker에는 서명된 part 업로드만 위임한다(확정 정책). 기존5초 RenderGrid HTTP timeout 안에 긴 검증을 강제로 넣지 않는다. **DECISION NEEDED:** finish가 검증 작업을 접수해202와 상태 조회를 줄지, 제한 동기 처리할지. 초기16MiB smoke의 짧은 응답만으로 큰 파일을 동기 처리 가능하다고 정하지 않는다. 새로운 무한 대기/무한 retry는 도입하지 않는다.
 
 DB 제안: `RenderOutput`에 DISK/S3 backend, bucket/key/**versionId**, size/format, verified checksum의 algorithm/type/value, Worker claimed whole SHA를 구분한다. 기존 sha256 필드에 MP composite나 미검증 whole SHA를 넣어 뜻을 바꾸지 않는다. 기존 storage_path는 DISK 행에 그대로 남기고 endpoint/secret을 섞지 않는다. task당 UNIQUE·결과 생성 Attempt FK·adopted_at 유지. 기존 sha256=null 로컬 fallback과 S3 후보 중복 판정은 별도 처리 제안이며 #93의 정상 권한을 완화하지 않는다.
 
@@ -153,7 +164,7 @@ stateDiagram-v2
 
 상태는 **전송 관리 제안**이지 Task/Attempt 상태 변경이 아니다. HELD에서 Task의 종료 판정을 무시하고 확정할 수 없으며 기존 candidate 규칙을 다시 적용한다.
 
-설정 초안: 신규 업로드 선택 `DISK_HTTP|S3_DIRECT`, S3 endpoint/region/pathStyle/bucket/서버 자격증명 주입, presign TTL/part 크기/전송·검증 자원 한도. 비밀값은 서버 환경/비밀 저장소에만 두며 Worker에 관리자 키를 전달하지 않는다. HTTPS·원격 노출은 별도 배포 승인 대상이다. **현재 HTTP 디스크/PULL 동작은 그대로**이며 DISK_HTTP/S3_DIRECT는 아직 없는 설정 제안이다. 전환은 신규 전송만 선택하고 이미 저장된 결과 backend는 행에 고정한다.
+설정 초안: 신규 업로드 선택 `HTTP_DISK|S3_DIRECT`, S3 endpoint/region/pathStyle/bucket/서버 자격증명 주입, presign TTL/part 크기/전송·검증 자원 한도. 비밀값은 서버 환경/비밀 저장소에만 두며 Worker에 관리자 키를 전달하지 않는다. HTTPS·원격 노출은 별도 배포 승인 대상이다. **현재 HTTP 디스크/PULL 동작은 그대로**이며 HTTP_DISK/S3_DIRECT는 아직 없는 설정 제안이다. 전환은 신규 전송만 선택하고 이미 저장된 결과 backend는 행에 고정한다.
 
 ## 6. 실패·경합·정리 매트릭스
 
@@ -186,18 +197,30 @@ DB 삭제와 객체 삭제는 원자적이지 않다. 기존 cleanup 목록을 �
 
 S3 신규 업로드를 꺼도 기존 S3 결과의 version-specific 조회·삭제·후보 중복 판정을 지원해야 한다. key-only DeleteObject의 marker와 version-specific 삭제/버전 보관·GC는 다르며 후자는 권한 검증 BLOCKED 상태다. DISK/S3 혼재 migration은 nullable 확장과 기존 DISK backfill로 시작하고 파일을 옮기지 않는다. 롤백은 S3 reader/cleanup을 제거한 구버전 복귀가 아니며 기존 S3 pin을 계속 제공할 호환 버전/복원 계획이 필요하다. 구형 HTTP 저널과 새 S3 저널의 복구 호환성을 검증해야 한다.
 
-## 8. 후속 개발 이슈 초안과 완료 조건
+## 8. 단계별 구현 계획과 수용 기준
 
-새 이슈를 발행하지 않는다. 즉시 다음 검증은 이미 생성된 **[#154](https://github.com/taejeongH/render-grid/issues/154) 한 건**이다. #153 문서 갱신·검토 뒤 **별도 실행 승인**을 받은 다음, 정상적인 작은 MP(예:5MiB+1MiB)의 HELD 진단→동등한 checksum 근거→Complete/version HEAD→모의 pin을 검증한다. 권한·DeleteObjectVersion 관련 플랫폼 BLOCKED 요청은 절대 우회하지 않으며 실행 승인/플랫폼 정책 확인 전 계속 BLOCKED다.
+이번에는 구현하거나 새 이슈를 발행하지 않는다. [#154](https://github.com/taejeongH/render-grid/issues/154)/PR #155의 작은 기능 검증은 이미 수행됐으며 반복 실행하지 않는다. 다음 순서는 **계획**이고 Phase 1 이후 구현·실행은 별도 승인이 필요하다.
 
-| 순서 | 범위·완료 조건 | 의존·검증 |
+| 단계 | 범위·완료 조건 | 차단 조건·승인 경계 |
 |---|---|---|
-| S1: #154 정상 기능 검증 | strict HELD의 실제 필드 진단, UploadPart/ordered manifest/Complete 검증과 정확한 version HEAD 결합, 응답 불명확 HELD·멱등 모의 pin | 이 문서 검토+별도 착수 승인 후만. 정상 기능 성공과 운영 채택 BLOCKED를 분리 |
-| S2 최소 통합 초안 | TEST 단일16MiB 결과, durable transfer·저널·짧은 TX·version locator·기존 complete/candidate·다운로드 해시 | S1 외에 버전 삭제/보존 권한 gate, EXR 신뢰 승인, API/DB 정책 확정 필요. 현재 착수 승인 아님 |
-| S3 실패 검증 | notify 유실, part 실패, complete/abort, old/new·cancel/delete 경합, DB commit unknown, final 변경 시도, cleanup 실패 | 일회용 PG/Storage/루트·자기 프로세스만. 잘못된확정/덮어쓰기0을 해시·DB로 검증. 불명확은 보존 |
-| S4 HTTP 대 S3 대응 비교 | HTTP_DISK 대 S3_DIRECT로 같은 유효 결과/CPU·메모리/유입/재시도조건 비교, 로컬과 원격 분리 | S2/S3 통과 후 별도 실행 승인·예산 확인. 정책/입력 유리하게 변경 금지 |
+| Phase 0 권한·보존 gate | 관리자 credential 보관, versioning/버전 보존, 제한된 URL 범위·만료/재사용, 서버 version-specific 삭제와 DB 소유권·미확정 보존을 검토. 합법적으로 허용되는 검증 방법과 근거 정리 | 플랫폼 차단 권한·DeleteObjectVersion·관리 설정 요청은 BLOCKED/요청0 유지, 우회 금지. 불충족이면 운영 기본값 전환 불가. 관리자 credential 보호만으로 영속성 보장 주장 금지 |
+| Phase 1 TEST 작은 vertical slice | 작은 유효 결과1개부터 durable transfer·backend locator→허가/presign→Server Complete·정확 version HEAD→짧은 Job Lock 재검사/Task당 RenderOutput UNIQUE→Worker Journal→DISK/S3 조회·ZIP·preview·영속 cleanup 연결 | Phase 0 검토와 별도 구현 승인 필요. 기존 HTTP_DISK 기본·PULL·레거시 행/저널 유지. 정상+candidate 최소 경로가 통과해도 운영 채택으로 확대하지 않음 |
+| Phase 2 장애·경합 | 응답/notify 유실, Worker·서버 재시작, MP part/Complete/Abort, Lease·candidate·round·cancel/delete·late writer, commit unknown·cleanup 재시도 | 일회용 자원·자기 프로세스와 별도 실행 승인. 기존 성공 불변·Task당 결과1개·잘못된 확정0·불명확 보존을 DB/해시로 확인. 플랫폼 차단 항목은 계속 BLOCKED |
+| Phase 3 HTTP 대 S3 AB/BA | 동일 결과/자원/유입으로 전송 종료→DB 확정과 전체 자원·재전송/단계 지연 비교. 작은 기능·장애 확인 뒤256MiB 총10프레임/2 Worker,512MiB 총20프레임/3 Worker 단계 검토 | 기능 안전성과 보존 gate 충족 후 별도 예산·실행 승인. 로컬과 원격 결과 분리. 미래 측정 제안이며 이번 실행 없음 |
 
-S2 이후 표는 미래 단계 초안이며 새 실행 이슈/승인이 아니다. A를 택하면 전체 GET/cache, C는 Copy, B는 버전 보존 비용을 숨기지 않는다. 비동기 finish/큰 검증 작업 한도는 별도 결정하며 초기 범용 plugin/큐 서버를 만들지 않는다.
+Phase 1의 작은 구현 순서는 (1) 최소 전송 영속 이력·DISK/S3 locator와 기존 데이터 읽기 호환, (2) 기존 normal/candidate 인증·transfer 바인딩과 서명 발급, (3) Server 소유 MP 완료·version HEAD 및 최종 짧은 TX, (4) Worker 로컬 검사·저널·제한 재시도, (5) 사용자 조회·ZIP·preview와 영속 정리/롤백 연결이다. 데이터 모델 변경만 끝내고 S3 전송을 먼저 노출하지 않는다. 범용 큐/플러그인이나 별도 Task 상태는 만들지 않는다.
+
+수용 기준은 다음과 같다. 체크되지 않은 항목은 제품 구현/검증이 남아 있다는 뜻이다.
+
+- [ ] Worker 형식/whole SHA 주장과 storage-verified algorithm/type/value를 분리 저장하고 metadata/ETag로 대체하지 않는다.
+- [ ] 허가·재발급·finish가 attempt/round/fingerprint/transfer/uploadId/ordered manifest에 결합된다. Worker 장기 credential과 임의 key 입력이 없다.
+- [ ] 정확한 응답 versionId가 없으면 HELD이며 latest HEAD 추측·보상 삭제·기존 pin 변경이 없다.
+- [ ] S3 I/O는 긴 Job Lock 밖, 확정 직전 기존 Lease/취소/후보 자격을 재검사하고 UNIQUE로 중복 결과를 막는다.
+- [ ] commit 결과 불명확과 응답 유실/재시작에도 원본·저널·미확정 버전을 보존하고 같은 transfer 상태를 재확인한다.
+- [ ] 기존 #93 secret/round/physical stopped·새 성공 우선·슬롯 반환 규칙이 유지된다. MP abort는 physical stop 증거가 아니다.
+- [ ] DISK/S3 혼재 개별/ZIP/preview와 다운로드 해시, 신규 S3 비활성화 후 기존 pin 읽기·정리까지 회귀 확인한다.
+- [ ] cleanup은 영속 locator와 DB 소유권 재검사에 따르며 UNKNOWN·진행 요청·late writer가 불명확하면 보존한다. 자동 TTL 삭제를 도입하지 않는다.
+- [ ] 권한/버전 삭제 보존 gate가 미충족이면 운영 기본값을 바꾸지 않고, 검증 불가 항목을 PASS로 표시하지 않는다.
 
 ### 측정 단계와 자원 예산 초안
 
@@ -215,14 +238,8 @@ AB/BA 대응 순서로 같은 파일 크기/해시/format/압축 구조와 Worke
 
 지표는 렌더 종료→DB 확정, 전송·게시copy·HEAD/GET/형식/SHA·최종TX 단계, 실제 전송량/재전송, Server/Storage/Worker 각각 CPU·RSS·디스크·네트워크, DB Lock 대기/유지, Heartbeat/claim/cancel 지연, Job Flow/P95/Makespan, 다운로드 해시다. 단일 PUT 대 MP 튜닝은 구조 A/B 이후 별도 비교한다. 같은 PC S3는 서버 프로세스 비용을 저장소 프로세스로 옮길 수 있으며 전체 자원 감소나 별도 호스트 효과를 자동으로 뜻하지 않는다.
 
-## 9. 설계 검토 체크리스트
+## 9. 남은 결정과 이번 변경 범위
 
-- [ ] B 우선 연구/C 대안/A 보수안의 차이와 **B 운영 채택 BLOCKED**를 확인
-- [ ] #153 문서 검토 후 #154 정상 소형 MP 실행을 별도 승인, 검증 누락으로 PASS 금지
-- [ ] MP checksum/version 근거와 버전 삭제·보존 권한을 입증. 플랫폼 BLOCKED 우회 금지
-- [ ] transfer 영속성/API·finish 비동기 여부·MP 임계값/part 크기·TTL/동시성/최대크기 승인
-- [ ] full GET 형식 검증 유지와 비용, SHA/HEAD 신뢰 수준 결정
-- [ ] 취소/삭제·late writer·정리 지연/보존·롤백 reader 계약 승인
-- [ ] 실제 실행 전 단계별 격리/자원/증거 보존/회수 범위 승인
+위 세 사용자 정책은 확정됐으며 다시 승인 대기로 표시하지 않는다. 아직 결정할 항목은 URL TTL/clock skew·재발급, 단일 PUT/MP 임계값과 part 크기, endpoint/배포·HTTPS, 최대 크기/동시성/자원 quota, transfer 만료/보관, finish 동기/비동기, 최소 영속 필드·migration 상세, cleanup 백오프·보관/영구 삭제 승인, presigned GET 별도 제공 여부다. 수치·만료에 의한 자동 처분을 임의 확정하지 않는다. 전송 수명은 기존 렌더 stopped와 별도 추적하는 안을 권고한다.
 
-이번 #153은 기존 실측을 반영한 **문서1개 갱신**이다. 링크·diff만 정적으로 확인하며 컴파일/단위/DB/S3/컨테이너/Blender/보안·부하 실험은 실행하지 않는다. #147/#153 OPEN 및 #148 Draft 유지, #150/#152 미변경, 자동 병합 없음.
+이번 #156은 **설계 문서1개와 기존 PR #148 설명 갱신**이다. 문서 링크·표·fence·diff만 정적으로 확인하며 컴파일/단위 테스트/DB/S3/컨테이너/Blender/권한·부하 실험은 실행하지 않는다. #147/#153/#154/#156 상태와 #150/#152/#155 자료는 변경하지 않는다. #148은 Draft·미병합으로 유지한다. 다음 구현이나 실제 검증 착수는 별도 승인 대상이다.
