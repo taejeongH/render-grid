@@ -146,7 +146,7 @@ public final class VersionPinProbe {
         var storage = server.listParts(r -> r.bucket(bucket).key(key).uploadId(id)).parts().stream()
                 .map(p -> new PinModel.PartRecord(p.partNumber(), p.size(), p.checksumSHA256(), p.eTag())).toList();
         boolean valid = PinModel.validManifest(manifest, manifest, storage);
-        if (!valid) { record("multipart_storage_part_manifest", "HELD", Map.of("reason", "STORAGE_PARTS_DID_NOT_MATCH")); return; }
+        if (!valid) { record("multipart_storage_part_manifest", "HELD", Map.of("reason", "STORAGE_PARTS_DID_NOT_MATCH", "manifestPartCount", parts.size(), "storagePartCount", storage.size(), "diagnostic", PinModel.partDiagnostics(parts, storage))); return; }
         String composite = PinModel.composite(parts);
         var completed = server.completeMultipartUpload(r -> r.bucket(bucket).key(key).uploadId(id).checksumType(ChecksumType.COMPOSITE).checksumSHA256(composite)
                 .multipartUpload(m -> m.parts(parts.stream().map(p -> CompletedPart.builder().partNumber(p.number()).eTag(p.etag()).checksumSHA256(p.sha256()).build()).toList())));

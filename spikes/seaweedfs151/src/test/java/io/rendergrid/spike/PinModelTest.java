@@ -64,4 +64,12 @@ class PinModelTest {
         var pin = new PinModel().confirm(transfer, transfer, "v1", new PinModel.Head("v1", transfer.size(), composite), composite, "SHA256_COMPOSITE");
         assertEquals("CONFIRMED", pin.status()); assertEquals(sha, pin.pin().transfer().claimedFullSha256());
     }
+    @Test void missingStorageChecksumIsHeldAndDiagnosedWithoutRelaxingValidation() {
+        var missing = List.of(new PinModel.PartRecord(1, parts.getFirst().size(), null, "\"etag1\""), parts.get(1));
+        assertFalse(PinModel.validManifest(manifest(), manifest(), missing));
+        var row = PinModel.partDiagnostics(parts, missing).getFirst();
+        assertEquals(false, row.get("storageChecksumPresent"));
+        assertEquals(false, row.get("checksumMatches"));
+        assertEquals(true, row.get("etagQuoteOnlyDifference"));
+    }
 }
