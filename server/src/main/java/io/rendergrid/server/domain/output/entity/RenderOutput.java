@@ -1,6 +1,8 @@
 package io.rendergrid.server.domain.output.entity;
 
 import jakarta.persistence.*;
+import io.rendergrid.server.domain.output.model.ResultLocator;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import java.time.Instant;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -30,6 +32,11 @@ public class RenderOutput {
     @Column(name = "attempt_id", nullable = false)
     private Long attemptId;
 
+    // S3 reader와 정리 계약이 연결되기 전에는 확정 결과를 DISK로만 제한한다.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "storage_backend", nullable = false)
+    private ResultStorageBackend storageBackend = ResultStorageBackend.DISK;
+
     @Column(name = "storage_path", nullable = false)
     private String storagePath;
 
@@ -56,5 +63,7 @@ public class RenderOutput {
         this.fileSize = fileSize;
         this.createdAt = createdAt;
     }
+
+    public ResultLocator locator() { return ResultLocator.disk(storagePath); }
 
 }

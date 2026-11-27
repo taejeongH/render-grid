@@ -1,0 +1,138 @@
+package io.rendergrid.server.domain.output.entity;
+
+import io.rendergrid.server.domain.output.model.ResultLocator;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/** 비활성 전송 기반이다. 이력 저장은 S3 검증이나 Task 완료를 실행하지 않는다. */
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@Entity
+@Table(name = "result_transfer")
+public class ResultTransfer {
+    public enum Purpose { NORMAL, CANDIDATE }
+    public enum State { ISSUED, VERIFIED, HELD }
+
+    @Id
+    private UUID id;
+    @Version
+    @Column(name = "row_version", nullable = false)
+    private Long rowVersion;
+    @Column(name = "task_id", nullable = false)
+    private long taskId;
+    @Column(name = "attempt_id", nullable = false)
+    private long attemptId;
+    @Column(name = "execution_round", nullable = false)
+    private int executionRound;
+    @Column(name = "input_fingerprint", nullable = false, length = 64)
+    private String inputFingerprint;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Purpose purpose;
+    @Column(nullable = false)
+    private String bucket;
+    @Column(name = "object_key", nullable = false)
+    private String objectKey;
+    @Column(name = "expected_size", nullable = false)
+    private long expectedSize;
+    @Column(name = "file_format", nullable = false)
+    private String fileFormat;
+    @Column(name = "worker_whole_sha256", nullable = false, length = 64)
+    private String workerWholeSha256;
+    @Column(name = "multipart_upload_id")
+    private String multipartUploadId;
+    @Column(name = "version_id")
+    private String versionId;
+    @Column(name = "storage_checksum_algorithm")
+    private String storageChecksumAlgorithm;
+    @Column(name = "storage_checksum_type")
+    private String storageChecksumType;
+    @Column(name = "storage_checksum_value")
+    private String storageChecksumValue;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private State state;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    public ResultTransfer(UUID id, long taskId, long attemptId, int executionRound,
+                          String inputFingerprint, Purpose purpose, String bucket, String objectKey,
+                          long expectedSize, String fileFormat, String workerWholeSha256, Instant now) {
+        if (id == null || taskId <= 0 || attemptId <= 0 || executionRound <= 0 || expectedSize <= 0
+                || purpose == null || now == null)
+            throw new IllegalArgumentException("전송 소유권과 크기 및 생성 시각이 필요합니다.");
+        requireSha(inputFingerprint); requireSha(workerWholeSha256);
+        requireText(bucket); requireText(objectKey);
+        if (!"PNG".equals(fileFormat) && !"EXR".equals(fileFormat))
+            throw new IllegalArgumentException("지원하는 결과 형식이 필요합니다.");
+        this.id = id; this.taskId = taskId; this.attemptId = attemptId; this.executionRound = executionRound;
+        this.inputFingerprint = inputFingerprint; this.purpose = purpose; this.bucket = bucket;
+        this.objectKey = objectKey; this.expectedSize = expectedSize; this.fileFormat = fileFormat;
+        this.workerWholeSha256 = workerWholeSha256;
+        this.state = State.ISSUED; this.createdAt = now; this.updatedAt = now;
+    }
+
+    public void bindMultipartUpload(String uploadId, Instant now) {
+        requireIssued(); requireText(uploadId); Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
+        if (multipartUploadId != null && !multipartUploadId.equals(uploadId))
+            throw new IllegalStateException("기존 Multipart 식별자를 바꿀 수 없습니다.");
+        multipartUploadId = uploadId; updatedAt = now;
+    }
+
+    /** 외부 검증자가 전달할 근거의 기록만 담당하며 실제 HEAD나 권한 재검사는 후속 구현이다. */
+    public void recordVerification(String exactVersionId, String algorithm, String type, String value, Instant now) {
+        Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
+        if (exactVersionId == null || exactVersionId.isBlank() || "null".equals(exactVersionId)) {
+            hold(now);
+            return;
+        }
+        ResultLocator.s3(bucket, objectKey, exactVersionId);
+        if (!"SHA256".equals(algorithm) || (!"FULL_OBJECT".equals(type) && !"COMPOSITE".equals(type)))
+            throw new IllegalArgumentException("지원하는 저장소 체크섬 종류가 필요합니다.");
+        requireText(value);
+        if (state == State.VERIFIED) {
+            if (exactVersionId.equals(versionId) && algorithm.equals(storageChecksumAlgorithm)
+                    && type.equals(storageChecksumType) && value.equals(storageChecksumValue)) return;
+            throw new IllegalStateException("기록한 객체 버전과 검증 근거를 바꿀 수 없습니다.");
+        }
+        requireIssued();
+        versionId = exactVersionId; storageChecksumAlgorithm = algorithm;
+        storageChecksumType = type; storageChecksumValue = value;
+        state = State.VERIFIED; updatedAt = now;
+    }
+
+    /** 결과 불명확 시 기록을 지우지 않는다. 재검증·확정·삭제 권한을 부여하지 않는다. */
+    public void hold(Instant now) {
+        Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
+        state = State.HELD; updatedAt = now;
+    }
+
+    public Optional<ResultLocator> recordedLocator() {
+        return versionId == null ? Optional.empty() : Optional.of(ResultLocator.s3(bucket, objectKey, versionId));
+    }
+
+    private void requireIssued() {
+        if (state != State.ISSUED) throw new IllegalStateException("허가 상태의 전송만 변경할 수 있습니다.");
+    }
+    private static void requireText(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("전송 식별자와 검증 값이 필요합니다.");
+    }
+    private static void requireSha(String value) {
+        if (value == null || !value.matches("[0-9a-fA-F]{64}"))
+            throw new IllegalArgumentException("64자리 SHA-256 값이 필요합니다.");
+    }
+}
