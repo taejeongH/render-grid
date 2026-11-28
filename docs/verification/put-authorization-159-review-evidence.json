@@ -1,0 +1,133 @@
+{
+  "issue": 159,
+  "pr": 161,
+  "baseHead": "9482dd0559b5e0e459de506cd6c1f98f6534d569",
+  "productChanges": false,
+  "results": {
+    "test": [
+      {
+        "class": "io.rendergrid.server.domain.output.ResultTransferPutHttpTest",
+        "tests": 4,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.domain.output.S3PutGatewayTest",
+        "tests": 4,
+        "failures": 0,
+        "skipped": 0
+      }
+    ],
+    "integrationTest": [
+      {
+        "class": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+        "tests": 4,
+        "failures": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "run": {
+    "finishedAt": "2026-11-28T06:10:35.9182730+00:00",
+    "readOnlyCredentialMount": true,
+    "runId": "b2ca7cdd00ba4a72bb73985af9a99c60",
+    "s3DataUsedKiB": 344,
+    "command": [
+      "mini",
+      "-dir=/data",
+      "-ip=127.0.0.1",
+      "-ip.bind=0.0.0.0",
+      "-s3.config=/config/s3.json",
+      "-volume.max=1",
+      "-master.volumeSizeLimitMB=64"
+    ],
+    "cmdVerified": true,
+    "dbPort": 3845,
+    "testExitCode": 0,
+    "s3Port": 3848,
+    "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "startedAt": "2026-11-28T06:10:12.5616939+00:00",
+    "containers": [
+      {
+        "name": "rg-issue161-review-pg-b2ca7cdd00ba4a72bb73985af9a99c60",
+        "id": "fa3c39038e7b34dc2e32af98b3a78131ab9ddc4238e442b3a757d1c1b9a1055b"
+      },
+      {
+        "name": "rg-issue161-review-s3-b2ca7cdd00ba4a72bb73985af9a99c60",
+        "id": "7a3635b31fd668c04f9e70aab799da834a5644c07575d72b5f58737a17830534"
+      }
+    ],
+    "elapsedSeconds": 23.35658,
+    "credentialsRemoved": true
+  },
+  "observed": {
+    "ownUrlBinding": [
+      {
+        "storageCode": "NONE_OR_UNRECOGNIZED",
+        "case": "normal",
+        "bodyBytes": 68,
+        "httpStatus": 200
+      },
+      {
+        "storageCode": "SignatureDoesNotMatch",
+        "case": "changedChecksumHeader",
+        "bodyBytes": 68,
+        "httpStatus": 403
+      },
+      {
+        "storageCode": "SignatureDoesNotMatch",
+        "case": "changedContentType",
+        "bodyBytes": 68,
+        "httpStatus": 403
+      },
+      {
+        "storageCode": "BadDigest",
+        "case": "changedBodySameLength",
+        "bodyBytes": 68,
+        "httpStatus": 400
+      },
+      {
+        "storageCode": "SignatureDoesNotMatch",
+        "case": "changedBodyAndAutomaticLength",
+        "bodyBytes": 67,
+        "httpStatus": 403
+      }
+    ],
+    "contentLengthHeaderOnly": "NOT_TESTED: JDK 자동 길이 관리, 제한 헤더 우회 설정 없음",
+    "concurrentDomainChange_cancel": {
+      "blockedBackendObserved": true,
+      "laterReissueHttp": 409,
+      "issuanceFirstHttp": 200
+    },
+    "concurrentDomainChange_delete": {
+      "blockedBackendObserved": true,
+      "laterReissueHttp": 409,
+      "issuanceFirstHttp": 200
+    },
+    "concurrentReissue": {
+      "fixedDomainClock": "2026-11-28T06:10:34.216277Z",
+      "maximumExpirationPreserved": true,
+      "afterRowVersion": 1,
+      "firstTtlSeconds": 120,
+      "blockedBackendObserved": true,
+      "sdkClock": "실제 SDK 시각",
+      "beforeRowVersion": 0,
+      "jobNowaitSqlState": "55P03",
+      "secondTtlSeconds": 30
+    }
+  },
+  "limitations": {
+    "headerOnlyContentLength": "NOT_TESTED",
+    "sdkClock": "실제 SDK 시각; test 조립 서비스의 domain Clock만 고정",
+    "entryPoint": "binding은실제HTTP, 동시재발급은test 조립 production service+실제TransactionTemplate/PG 직접호출",
+    "blockingRelation": "blocker PID 관계와 Job NOWAIT55P03만 실관측; 대기relation/총Lock시간 미측정",
+    "exactExpirationTimestamps": "실시간 값의 비교 assertion은 통과, 원시 시각값 별도보존은 없음",
+    "expiryAfterTtlHttp": "NOT_TESTED",
+    "storagePermissionAttackRequests": 0,
+    "managementOrVersionDeleteAttackRequests": 0,
+    "productHeadFinishWorkerGC": "미구현/실행0",
+    "cancelDeleteEntryPoint": "재발급은 실제 HTTP, 상대 취소·삭제는 도메인 서비스 직접 호출",
+    "ttlVariation": "테스트 signer hook의120/30초 구성; Worker TTL 선택 API 아님"
+  },
+  "testSourceSha256": "2f341cce42e586a4b8d9b9983332dde7aab5bb62d736274300ab09cac51b8b64"
+}

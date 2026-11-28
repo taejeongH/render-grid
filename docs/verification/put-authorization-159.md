@@ -59,3 +59,29 @@ NORMAL은 현재 RUNNING/Lease/Worker/회차/fingerprint가 일치해야 하며 
 미리 발급한 URL은 취소/Lease 만료/도메인 삭제 직후에도 수명 내 PUT를 할 수 있다. 재발급은 거부하지만 기존 URL을 즉시 회수하지 못하며 HELD 보존 근거는 정리 승인이 아니다. versioning 확인 뒤 관리자 설정 변경, 악의적 Worker/자격 유출·버전 삭제, 진짜 DB commit unknown·네트워크/프로세스 장애는 미검증이다. storage 보안 완료/운영 전환을 주장하지 않는다.
 
 후속은 별도 검토 후 Server MP/정확 version HEAD·checksum 근거→최종 Lease/Candidate·RenderOutput 확정→Worker 전송/저널→DISK/S3 reader/ZIP/preview·영속 cleanup 순서다. 실제 metadata 바인딩 전체 조합·경쟁 순서를 완전 검증한 것은 아니다. 여러 미확정 기록/과거 기초 행/HELD/VERIFIED는 자동 재개하지 않는다. bindMultipartUpload의 같은 ID 재시도 시 updatedAt 갱신 문제는 이번에 고치지 않았다. 다른 이슈·PR을 자동 착수/병합하지 않았으며 #159는 OPEN, 새 PR은 Draft다.
+
+
+## PR #161 보완: 실제 binding 거부와 동시 재발급 (2026-11-28)
+
+이번 변경은 테스트와 보고뿐이며 제품 코드/설정/정책을 수정하지 않았다. 앞선 원시 증거 JSON은 그대로 보존하고 [별도 review 증거](put-authorization-159-review-evidence.json)를 추가했다. 이번 실행은 관련 단위/HTTP8건과 새 실제 PG/S3 통합4건 모두 PASS, 실패·SKIP0이다. 이전51단위/49PG 결과는 재사용 근거이며 이번에 다시 실행했다고 세지 않는다.
+
+| 자기 소유 정상 URL의 변경 | 실제 HTTP/S3 Code | 확인한 의미 |
+|---|---|---|
+| 정상 PNG68바이트 |200 |정상 checksum/header-bound PUT와 정확 응답 버전의 진단 GET 원본 일치 |
+| checksum header 변경 |403 SignatureDoesNotMatch |서명된 header 변경 거부. body checksum 검증 성공과 혼동하지 않음 |
+| Content-Type 변경 |403 SignatureDoesNotMatch |서명된 형식 header 변경 거부 |
+| 동일68바이트 길이의 본문 변조 |400 BadDigest |원래 SHA header로 바뀐 본문을 제출해 바이트 digest 검증 거부 |
+|67바이트 본문+클라이언트 자동 Content-Length 변경 |403 SignatureDoesNotMatch |본문/자동 길이가 함께 바뀐 요청 거부. header만 독립 변경한 실험은 아님 |
+| Content-Length header만 강제 |NOT TESTED |JDK 자동 길이 관리. 제한 헤더 허용 property나 우회 client는 사용하지 않음 |
+
+서로 다른 TTL120초/30초의 재발급을 동일 transferId로 두 thread에서 실행했다. TTL 차이는 테스트 signer hook으로 구성했으며 Worker가 TTL을 고르는 API를 추가한 것이 아니다. 테스트 조립 production service의 **domain Clock만 고정**했으며 SDK signer는 실제 시각을 사용했다. 이 동시 테스트는 HTTP 진입 대신 실제 TransactionTemplate/JPA/PG를 가진 service 직접 호출이다. 서명 binding 검증과 취소/삭제 경합의 재발급 요청은 실제 loopback HTTP API를 사용했고, 상대 취소·삭제는 기존 도메인 서비스를 직접 호출했다. SDK URL 만료 후 HTTP 거부는 이번에 기다려 검증하지 않았다.
+
+첫 thread가 서명 직전 실제 TX 안에서 latch로 멈춘 동안 같은 blocker PID에 대한 `pg_blocking_pids` 대기를 관측했다. 별도 연결의 Job `FOR UPDATE NOWAIT`도55P03을 반환해 Job Lock 유지를 확인했다. 그 뒤 latch를 풀어 두 응답을 완료했다. 두번째 요청이 정확히 어느 relation에서 기다렸는지/총 Lock 유지시간은 수집하지 않았다. 소스는 Project→Job 진입 순서이므로 이를 Job 행 대기만의 관측으로 표현하지 않는다.
+
+DB flush·재조회 결과 전송1개, 원 bucket/key/size/whole SHA/target fingerprint 유지, 첫 긴 응답 expiry>둘째 짧은 응답 expiry, 영속 최대기한=첫 expiry(PG 시각 정밀도1µs 이내), rowVersion0→1이었다. 고정 domain updatedAt와 유지된 최대기한 때문에 두번째 짧은 재발급은 추가 dirty UPDATE가 없었다. 정확 expiry 시각값은 별도 저장하지 않았으나 실제 값 비교 assertion은 통과했으며 값을 추정해서 채우지 않는다.
+
+취소/삭제2건도 첫 발급 TX에서 상대 요청이 blocker를 기다리는 것을 확인하고 latch를 풀었다. 발급200→취소/삭제 완료→후속 재발급409 순서였다. 삭제는 동일 transfer의 HELD 보존1건을 확인했다. 이 테스트는 정해진 상대 순서의 경합이며 모든 스케줄 순서·이미 발급한 URL의 즉시 회수까지 보장하지 않는다.
+
+전용 run `b2ca7cdd00ba4a72bb73985af9a99c60`은23.357초, 실제 실행1회다. 기존과 같은 공식4.55 digest/SDK2.59.10, loopback·새 버킷/DB/schema, PG CPU1/512MiB/tmpfs192MiB와 S3 CPU1/768MiB/data256MiB/tmp16MiB, JVM512MiB/CPU2를 사용했다. Docker Config.Cmd 정확 일치/readonly credential mount를 기동 전에 확인했다. S3 data는344KiB였으며 물리 전체 비용으로 해석하지 않는다. 생성 ID/이름/이슈·phase/run 라벨이 일치하는 컨테이너2개와 credential 파일2개만 회수했고 남지 않은 것을 확인했다. 과거 자료/기존 자원은 변경하지 않았다.
+
+입력은 같은 유효2x2 PNG이고 새 기능의 관리/버전 삭제·보존 권한 공격 요청은0이다. 이 부정 입력은 자기 정상 URL의 header/body binding 기능 검사이며 다른 주체의 권한을 침해하는 시험이 아니다. 제품 HEAD/finish/Worker/reader/GC·운영 활성화는 여전히 미구현이다. 새 실제 실행이나 기능 확장은 더 하지 않았다.

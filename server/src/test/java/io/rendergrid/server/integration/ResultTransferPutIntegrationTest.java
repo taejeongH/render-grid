@@ -1,6 +1,26 @@
 package io.rendergrid.server.integration;
 
 import io.rendergrid.server.ServerApplication;
+import io.rendergrid.server.domain.output.service.ResultTransferPutService;
+import io.rendergrid.server.domain.output.service.OutputService;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.task.repository.TaskRepository;
+import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.transaction.PlatformTransactionManager;
+
 import io.rendergrid.server.common.config.S3PutProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.service.JobDeletionService;
@@ -254,4 +274,139 @@ class ResultTransferPutIntegrationTest {
         doCallRealMethod().when(gateway).presign(any());
         assertEquals(retained, authorized(ResultTransfer.Purpose.NORMAL).transferId());
     }
+    private HttpResponse<String> signedPut(ResultTransferPutResponse authorization, byte[] body, String overrideHeader, String overrideValue) throws Exception {
+        var put = HttpRequest.newBuilder(authorization.uploadUrl()).timeout(Duration.ofSeconds(10));
+        authorization.requiredHeaders().forEach((name, values) -> {
+            if (!name.equalsIgnoreCase("host") && !name.equalsIgnoreCase("content-length")) {
+                if (name.equalsIgnoreCase(overrideHeader)) put.header(name, overrideValue);
+                else values.forEach(value -> put.header(name, value));
+            }
+        });
+        return HTTP.send(put.PUT(HttpRequest.BodyPublishers.ofByteArray(body)).build(), HttpResponse.BodyHandlers.ofString());
+    }
+    private Map<String, Object> putOutcome(String label, HttpResponse<String> response, int bodyLength) {
+        var code = Pattern.compile("<Code>([A-Za-z0-9_-]{1,64})</Code>").matcher(response.body());
+        return Map.of("case", label, "httpStatus", response.statusCode(), "storageCode", code.find() ? code.group(1) : "NONE_OR_UNRECOGNIZED", "bodyBytes", bodyLength);
+    }
+    @Test void ownPresignedPutRejectsHeaderAndBodyChanges() throws Exception {
+        var authorization = authorized(ResultTransfer.Purpose.NORMAL);
+        var outcomes = new ArrayList<Map<String, Object>>();
+        OBSERVED.put("ownUrlBinding", outcomes);
+        var valid = signedPut(authorization, png, "", "");
+        outcomes.add(putOutcome("normal", valid, png.length)); assertEquals(200, valid.statusCode());
+        var checksum = signedPut(authorization, png, "x-amz-checksum-sha256", Base64.getEncoder().encodeToString(new byte[32]));
+        outcomes.add(putOutcome("changedChecksumHeader", checksum, png.length)); assertTrue(checksum.statusCode() >= 400 && checksum.statusCode() < 500, "서버 장애가 아닌4xx 거부가 필요합니다.");
+        var contentType = signedPut(authorization, png, "content-type", "application/octet-stream");
+        outcomes.add(putOutcome("changedContentType", contentType, png.length)); assertTrue(contentType.statusCode() >= 400 && contentType.statusCode() < 500, "서버 장애가 아닌4xx 거부가 필요합니다.");
+        byte[] changedBody = png.clone(); changedBody[changedBody.length-1] ^= 1;
+        var body = signedPut(authorization, changedBody, "", "");
+        outcomes.add(putOutcome("changedBodySameLength", body, changedBody.length)); assertTrue(body.statusCode() >= 400 && body.statusCode() < 500, "서버 장애가 아닌4xx 거부가 필요합니다.");
+        byte[] shortened = Arrays.copyOf(png, png.length-1);
+        var length = signedPut(authorization, shortened, "", "");
+        outcomes.add(putOutcome("changedBodyAndAutomaticLength", length, shortened.length)); assertTrue(length.statusCode() >= 400 && length.statusCode() < 500, "서버 장애가 아닌4xx 거부가 필요합니다.");
+        OBSERVED.put("contentLengthHeaderOnly", "NOT_TESTED: JDK 자동 길이 관리, 제한 헤더 우회 설정 없음");
+        var transfer = context.getBean(ResultTransferRepository.class).findById(authorization.transferId()).orElseThrow();
+        String version = valid.headers().firstValue("x-amz-version-id").orElseThrow();
+        assertArrayEquals(png, fixtureClient.getObjectAsBytes(b -> b.bucket(transfer.getBucket()).key(transfer.getObjectKey()).versionId(version)).asByteArray());
+        assertEquals(ResultTransfer.State.ISSUED, transfer.getState());
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+    }
+
+    private ResultTransferPutService serviceWithClock(Clock clock) {
+        return new ResultTransferPutService(context.getBean(ProjectRepository.class), context.getBean(JobRepository.class),
+                context.getBean(TaskRepository.class), context.getBean(TaskAttemptRepository.class), context.getBean(ResultTransferRepository.class),
+                context.getBean(OutputService.class), context.getBean(ResultCandidateService.class), context.getBean(S3PutProperties.class),
+                context.getBeanProvider(S3PutGateway.class), clock, context.getBean(PlatformTransactionManager.class));
+    }
+    private ResultTransferPutResponse signedWithTtl(ResultTransfer transfer, long seconds) {
+        S3PutProperties configured = context.getBean(S3PutProperties.class);
+        S3PutGateway signer = new S3PutGateway(new S3PutProperties(true, configured.endpoint(), configured.region(), configured.bucket(),
+                configured.accessKey(), configured.secretKey(), Duration.ofSeconds(seconds), configured.maxFileSize()));
+        try { return signer.presign(transfer); } finally { signer.close(); }
+    }
+    private boolean observesBlockedBackend(int blocker) throws Exception {
+        for (int attempt = 0; attempt < 100; attempt++) {
+            if (jdbcTemplate.queryForObject("SELECT count(*) FROM pg_stat_activity WHERE ? = ANY(pg_blocking_pids(pid))", Long.class, blocker) > 0) return true;
+            Thread.sleep(20);
+        }
+        return false;
+    }
+    private void assertJobLockedWithNowait() throws Exception {
+        try (var connection = DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USERNAME"), System.getenv("TEST_DB_PASSWORD"))) {
+            connection.setAutoCommit(false);
+            try (var statement = connection.createStatement()) {
+                statement.execute("SET search_path TO " + SCHEMA);
+                SQLException blocked = assertThrows(SQLException.class,
+                        () -> statement.executeQuery("SELECT id FROM job WHERE id=" + jobId + " FOR UPDATE NOWAIT"));
+                assertEquals("55P03", blocked.getSQLState());
+            } finally { connection.rollback(); }
+        }
+    }
+    @Test void concurrentReissuesKeepBindingAndMaximumExpirationWithRealDatabaseLocks() throws Exception {
+        var initial = authorized(ResultTransfer.Purpose.NORMAL);
+        var repository = context.getBean(ResultTransferRepository.class);
+        var original = repository.findById(initial.transferId()).orElseThrow();
+        Instant fixedNow = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        var service = serviceWithClock(Clock.fixed(fixedNow, ZoneOffset.UTC));
+        CountDownLatch signing = new CountDownLatch(1), release = new CountDownLatch(1);
+        AtomicInteger calls = new AtomicInteger(), blocker = new AtomicInteger();
+        doAnswer(invocation -> {
+            int index = calls.getAndIncrement();
+            if (index == 0) {
+                blocker.set(jdbcTemplate.queryForObject("SELECT pg_backend_pid()", Integer.class)); signing.countDown();
+                assertTrue(release.await(10, TimeUnit.SECONDS));
+            }
+            return signedWithTtl(invocation.getArgument(0), index == 0 ? 120 : 30);
+        }).when(gateway).presign(any());
+        ResultTransferPutResponse first, second;
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var firstRequest = executor.submit(() -> service.issue(claim.attemptId(), workerId, null, request(ResultTransfer.Purpose.NORMAL), initial.transferId()));
+            try {
+                assertTrue(signing.await(5, TimeUnit.SECONDS)); assertJobLockedWithNowait();
+                var secondRequest = executor.submit(() -> service.issue(claim.attemptId(), workerId, null, request(ResultTransfer.Purpose.NORMAL), initial.transferId()));
+                assertTrue(observesBlockedBackend(blocker.get())); release.countDown();
+                first = firstRequest.get(10, TimeUnit.SECONDS); second = secondRequest.get(10, TimeUnit.SECONDS);
+            } finally { release.countDown(); }
+        }
+        var persisted = repository.findById(initial.transferId()).orElseThrow();
+        assertEquals(initial.transferId(), first.transferId()); assertEquals(initial.transferId(), second.transferId());
+        assertTrue(first.expiresAt().isAfter(second.expiresAt()));
+        assertTrue(Duration.between(first.expiresAt(), persisted.getUploadAuthorizedUntil()).abs().toNanos() <= 1000);
+        assertEquals(fixedNow, persisted.getUpdatedAt()); assertEquals(original.getRowVersion()+1, persisted.getRowVersion());
+        assertEquals(original.getObjectKey(), persisted.getObjectKey()); assertEquals(original.getBucket(), persisted.getBucket());
+        assertEquals(original.getWorkerWholeSha256(), persisted.getWorkerWholeSha256()); assertEquals(original.getExpectedSize(), persisted.getExpectedSize());
+        assertEquals(original.getStorageTargetFingerprint(), persisted.getStorageTargetFingerprint());
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, initial.transferId()));
+        OBSERVED.put("concurrentReissue", Map.of("firstTtlSeconds", 120, "secondTtlSeconds", 30, "fixedDomainClock", fixedNow.toString(),
+                "sdkClock", "실제 SDK 시각", "beforeRowVersion", original.getRowVersion(), "afterRowVersion", persisted.getRowVersion(),
+                "jobNowaitSqlState", "55P03", "blockedBackendObserved", true, "maximumExpirationPreserved", true));
+    }
+    @ParameterizedTest @ValueSource(strings = {"cancel", "delete"})
+    void concurrentDomainChangeWaitsForIssuanceAndBlocksLaterReissue(String operation) throws Exception {
+        var initial = authorized(ResultTransfer.Purpose.NORMAL);
+        CountDownLatch signing = new CountDownLatch(1), release = new CountDownLatch(1);
+        AtomicInteger blocker = new AtomicInteger();
+        doAnswer(invocation -> {
+            blocker.set(jdbcTemplate.queryForObject("SELECT pg_backend_pid()", Integer.class)); signing.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS)); return invocation.callRealMethod();
+        }).when(gateway).presign(any());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var reissue = executor.submit(() -> post(request(ResultTransfer.Purpose.NORMAL), initial.transferId(), workerId, null));
+            try {
+                assertTrue(signing.await(5, TimeUnit.SECONDS));
+                var change = executor.submit(() -> {
+                    var cancellation = context.getBean(TaskCancellationService.class); cancellation.cancel(jobId);
+                    if ("delete".equals(operation)) { cancellation.confirm(claim.attemptId(), workerId); context.getBean(JobDeletionService.class).delete(jobId); }
+                    return true;
+                });
+                assertTrue(observesBlockedBackend(blocker.get())); release.countDown();
+                assertEquals(200, reissue.get(10, TimeUnit.SECONDS).statusCode()); assertTrue(change.get(10, TimeUnit.SECONDS));
+            } finally { release.countDown(); }
+        }
+        assertEquals(409, post(request(ResultTransfer.Purpose.NORMAL), initial.transferId(), workerId, null).statusCode());
+        if ("delete".equals(operation)) assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, initial.transferId()));
+        else assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, initial.transferId()));
+        OBSERVED.put("concurrentDomainChange_" + operation, Map.of("blockedBackendObserved", true, "issuanceFirstHttp", 200, "laterReissueHttp", 409));
+    }
+
 }
