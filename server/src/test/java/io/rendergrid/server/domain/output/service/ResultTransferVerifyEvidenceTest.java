@@ -39,6 +39,16 @@ class ResultTransferVerifyEvidenceTest {
     @Test void requiresExactVersionFullObjectSizeAndVerifiedSha() {
         assertTrue(ResultTransferVerifyService.matchesEvidence(transfer(), "v1", valid()));
     }
+    @Test void missingTypeRequiresServerAuthorizedSinglePutProvenance() {
+        var head = valid().toBuilder().checksumType((String)null).build();
+        var transfer = transfer();
+        assertFalse(ResultTransferVerifyService.matchesEvidence(transfer, "v1", head));
+        transfer.recordPutAuthorization("b".repeat(64), Instant.now().plusSeconds(60), Instant.now());
+        assertTrue(ResultTransferVerifyService.matchesEvidence(transfer, "v1", head));
+        assertFalse(ResultTransferVerifyService.matchesEvidence(transfer, "v1", head.toBuilder().checksumType("").build()));
+        assertFalse(ResultTransferVerifyService.matchesEvidence(transfer, "v1", head.toBuilder().checksumType("UNKNOWN").build()));
+        assertFalse(ResultTransferVerifyService.matchesEvidence(transfer, "v1", head.toBuilder().checksumType("COMPOSITE").build()));
+    }
     static Stream<Arguments> invalidEvidence() {
         return Stream.of(
                 Arguments.of("null response", null),

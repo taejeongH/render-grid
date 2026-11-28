@@ -453,9 +453,11 @@ class ResultTransferPutIntegrationTest {
         actual.put("versionId", verified.getVersionId()); actual.put("checksumType", verified.getStorageChecksumType());
         actual.put("checksumValue", verified.getStorageChecksumValue()); actual.put("rowVersion", verified.getRowVersion());
         actual.put("reason", MAPPER.readTree(response.body()).get("reason").stringValue());
+        actual.put("proof", verified.getVerificationProof() == null ? null : verified.getVerificationProof().name());
         OBSERVED.put("verifyActualResult", actual);
         assertEquals("VERIFIED", MAPPER.readTree(response.body()).get("state").stringValue());
-        assertEquals(uploaded.version(), verified.getVersionId()); assertEquals("FULL_OBJECT", verified.getStorageChecksumType());
+        assertEquals(uploaded.version(), verified.getVersionId()); assertNull(verified.getStorageChecksumType());
+        assertEquals(ResultTransfer.VerificationProof.AUTHORIZED_SINGLE_PUT, verified.getVerificationProof());
         assertEquals(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)), verified.getStorageChecksumValue());
         assertEquals("SHA256", verified.getStorageChecksumAlgorithm());
         assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
@@ -470,14 +472,16 @@ class ResultTransferPutIntegrationTest {
                 .checksumSHA256(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)));
         builder.sdkHttpResponse(SdkHttpResponse.builder().statusCode(200).build()); return builder.build();
     }
-    @ParameterizedTest @ValueSource(strings = {"size", "checksum", "missingType", "composite", "missingChecksum", "version"})
+    @ParameterizedTest @ValueSource(strings = {"size", "checksum", "blankType", "nullType", "unknownType", "composite", "missingChecksum", "version"})
     void incompleteHeadFixtureIsHeldAndCannotAutomaticallyResume(String mode) throws Exception {
         UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
         var builder = fixtureHead("fixture-v").toBuilder();
         switch (mode) {
             case "size" -> builder.contentLength(1L);
             case "checksum" -> builder.checksumSHA256(Base64.getEncoder().encodeToString(new byte[32]));
-            case "missingType" -> builder.checksumType((String)null);
+            case "blankType" -> builder.checksumType("");
+            case "nullType" -> builder.checksumType("null");
+            case "unknownType" -> builder.checksumType("UNKNOWN");
             case "composite" -> builder.checksumType("COMPOSITE");
             case "missingChecksum" -> builder.checksumSHA256((String)null);
             case "version" -> builder.versionId("different");
@@ -511,6 +515,8 @@ class ResultTransferPutIntegrationTest {
         assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
         var repository = context.getBean(ResultTransferRepository.class); var before = repository.findById(id).orElseThrow();
         assertEquals(409, verifyPut(id, "different-version").statusCode());
+        doReturn(fixtureHead(uploaded.version())).when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(409, verifyPut(id, uploaded.version()).statusCode());
         doReturn(fixtureHead(uploaded.version()).toBuilder().checksumSHA256(Base64.getEncoder().encodeToString(new byte[32])).build())
                 .when(gateway).headVersion(anyString(), anyString(), anyString());
         assertEquals(409, verifyPut(id, uploaded.version()).statusCode());

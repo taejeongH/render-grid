@@ -68,7 +68,11 @@ public class ResultTransferVerifyService {
                     current.hold(clock.instant()); resultTransferRepository.saveAndFlush(current);
                     return response(current, observedFailure == null ? "HEAD_EVIDENCE_INVALID" : "HEAD_UNAVAILABLE");
                 }
-                current.recordVerification(versionId, "SHA256", "FULL_OBJECT", observed.checksumSHA256(), clock.instant());
+                if (current.getState() == ResultTransfer.State.VERIFIED
+                        && !Objects.equals(current.getStorageChecksumType(), observed.checksumTypeAsString())) throw conflict();
+                if (observed.checksumTypeAsString() == null)
+                    current.recordAuthorizedPutVerification(versionId, observed.checksumSHA256(), clock.instant());
+                else current.recordVerification(versionId, "SHA256", "FULL_OBJECT", observed.checksumSHA256(), clock.instant());
                 resultTransferRepository.saveAndFlush(current);
                 // 짧은 처리 중에도 Lease가 끝났다면 기록을 롤백한다. 기존 VERIFIED 멱등성도 유지한다.
                 resultTransferPutService.requireTransferSource(attemptId, workerId, secret,
@@ -105,7 +109,9 @@ public class ResultTransferVerifyService {
                 || !Objects.equals(requestedVersion, head.versionId()) || head.versionId() == null
                 || head.versionId().isBlank() || "null".equals(head.versionId())
                 || head.contentLength() == null || head.contentLength() != transfer.getExpectedSize()
-                || !"FULL_OBJECT".equals(head.checksumTypeAsString()) || head.checksumSHA256() == null) return false;
+                || !("FULL_OBJECT".equals(head.checksumTypeAsString())
+                    || head.checksumTypeAsString() == null && transfer.hasPutAuthorization())
+                || head.checksumSHA256() == null) return false;
         try {
             byte[] verified = Base64.getDecoder().decode(head.checksumSHA256());
             return verified.length == 32 && Base64.getEncoder().encodeToString(verified).equals(head.checksumSHA256())
