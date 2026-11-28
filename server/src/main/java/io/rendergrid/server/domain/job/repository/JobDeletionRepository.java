@@ -39,7 +39,8 @@ public class JobDeletionRepository {
      */
     public List<String> outputPaths(long jobId) {
         return jdbcTemplate.queryForList("""
-                SELECT o.storage_path FROM render_output o JOIN task t ON t.id = o.task_id WHERE t.job_id = ?
+                SELECT o.storage_path FROM render_output o JOIN task t ON t.id = o.task_id
+                WHERE t.job_id = ? AND o.storage_backend = 'DISK'
                 """, String.class, jobId);
     }
 
@@ -58,7 +59,11 @@ public class JobDeletionRepository {
                 )
                 INSERT INTO held_result_transfer(
                     transfer_id, job_id, project_id, source_snapshot, state, reason, held_at)
-                SELECT moved.id, ?, ?, to_jsonb(moved), 'HELD', 'DOMAIN_DELETION', CURRENT_TIMESTAMP
+                SELECT moved.id, ?, ?, CASE WHEN EXISTS (
+                    SELECT 1 FROM render_output output WHERE output.result_transfer_id = moved.id)
+                    THEN to_jsonb(moved) || jsonb_build_object('confirmed_output', (
+                        SELECT to_jsonb(output) FROM render_output output WHERE output.result_transfer_id = moved.id))
+                    ELSE to_jsonb(moved) END, 'HELD', 'DOMAIN_DELETION', CURRENT_TIMESTAMP
                 FROM moved
                 """, jobId, jobId, projectId);
     }

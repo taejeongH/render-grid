@@ -1,0 +1,54 @@
+{
+  "postgresFail": 0,
+  "taskJobTransitionsImplemented": false,
+  "sourceSha256": {
+    "server/src/main/resources/db/migration/V19__output_object_locator.sql": "e505ee0ea0e17adb6708fe766fdf9a077415cc80c059bc91b3f2482b471228a0",
+    "server/src/main/java/io/rendergrid/server/domain/job/repository/JobDeletionRepository.java": "750c5a9300d243390a765dbb0eef6483c172f66c6a18fd7ade92a17558ea283d",
+    "server/src/main/java/io/rendergrid/server/domain/output/entity/RenderOutput.java": "854cbfe1c007b184b47d94e782d08d8df90676bfd1fc99515a5e1134b4bd19e2"
+  },
+  "receipt": {
+    "elapsedSeconds": 23.905304,
+    "startedAt": "2026-11-28T19:20:40.9238058+09:00",
+    "exitCode": 0,
+    "containerId": "e5bf12fdb73b57407625dde4a6016e0aad089816c6c68b26983485a96cfe7918",
+    "runId": "096e9cc5ddfc49f3b58867697077acd1",
+    "finishedAt": "2026-11-28T19:21:04.8279217+09:00",
+    "containerName": "rg159-locator-pg-096e9cc5ddfc49f3b58867697077acd1"
+  },
+  "ownedContainerRemaining": 0,
+  "postgresSuites": [
+    {
+      "skipped": 0,
+      "tests": 32,
+      "failures": 0,
+      "name": "io.rendergrid.server.integration.JobDeletionIntegrationTest"
+    },
+    {
+      "skipped": 0,
+      "tests": 6,
+      "failures": 0,
+      "name": "io.rendergrid.server.integration.JobDeletionQueryIntegrationTest"
+    },
+    {
+      "skipped": 0,
+      "tests": 3,
+      "failures": 0,
+      "name": "io.rendergrid.server.integration.OutputQueryIntegrationTest"
+    },
+    {
+      "skipped": 0,
+      "tests": 6,
+      "failures": 0,
+      "name": "io.rendergrid.server.integration.ResultTransferIntegrationTest"
+    }
+  ],
+  "credentialFileRemoved": true,
+  "s3RuntimeExecuted": false,
+  "s3RowsAreDatabaseFixtures": true,
+  "postgresPass": 47,
+  "finalizationApiImplemented": false,
+  "postgresSkip": 0,
+  "unitPass": 53,
+  "scope": "단계1 저장·조회·삭제 보호 기반. 최종 확정 API와 상태 전이는 미구현",
+  "permissionAttackRequests": 0
+}

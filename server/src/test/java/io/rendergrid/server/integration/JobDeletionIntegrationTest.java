@@ -6,7 +6,13 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.service.JobDeletionService;
 import io.rendergrid.server.domain.project.service.ProjectDeletionService;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.entity.RenderOutput;
+import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
+import io.rendergrid.server.domain.job.repository.JobDeletionRepository;
 import io.rendergrid.server.domain.output.repository.ResultTransferRepository;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.time.Instant;
 import io.rendergrid.server.domain.job.service.JobDeletionStorage;
 import io.rendergrid.server.domain.task.service.TaskFailureService;
@@ -52,6 +58,57 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class JobDeletionIntegrationTest {
+    private UUID s3OutputFixture(long jobId) throws Exception {
+        long attemptId = attempts(jobId);
+        jdbc().update("DELETE FROM render_output WHERE attempt_id=?", attemptId);
+        long taskId = jdbc().queryForObject("SELECT task_id FROM task_attempt WHERE id=?", Long.class, attemptId);
+        Instant now = Instant.now();
+        var transfer = new ResultTransfer(UUID.randomUUID(), taskId, attemptId, 1, "b".repeat(64),
+                ResultTransfer.Purpose.NORMAL, "fixture-bucket", "objects/" + UUID.randomUUID(), 68, "PNG", "a".repeat(64), now);
+        transfer.recordPutAuthorization("c".repeat(64), now.plusSeconds(60), now);
+        transfer.recordAuthorizedPutVerification("exact-s3-version", Base64.getEncoder().encodeToString(HexFormat.of().parseHex("a".repeat(64))), now);
+        context.getBean(ResultTransferRepository.class).saveAndFlush(transfer);
+        context.getBean(RenderOutputRepository.class).saveAndFlush(RenderOutput.verifiedS3(transfer, now));
+        return transfer.getId();
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"job", "project"})
+    void s3OwnershipFixtureDeletionRetainsExactOutputAndNeverQueuesObjectKey(String target) throws Exception {
+        long projectId = project(), jobId = job(projectId, "COMPLETED"); UUID transferId = s3OutputFixture(jobId);
+        assertTrue(context.getBean(JobDeletionRepository.class).outputPaths(jobId).isEmpty());
+        assertEquals(ResultStorageBackend.S3, context.getBean(OutputQueryService.class).get(jobId, 1).storageBackend());
+        if ("project".equals(target)) {
+            var deletion = context.getBean(ProjectDeletionService.class); assertTrue(deletion.request(projectId)); deletion.progress(projectId);
+        } else service().delete(jobId);
+        var snapshot = jdbc().queryForMap("""
+                SELECT source_snapshot->>'bucket' AS bucket, source_snapshot->>'version_id' AS version,
+                    source_snapshot->'confirmed_output'->>'storage_version_id' AS output_version,
+                    source_snapshot->'confirmed_output'->>'result_transfer_id' AS output_transfer,
+                    source_snapshot->'confirmed_output'->>'verification_proof' AS proof,
+                    source_snapshot->>'attempt_id' AS source_attempt
+                FROM held_result_transfer WHERE transfer_id=?
+                """, transferId);
+        assertEquals("fixture-bucket", snapshot.get("bucket")); assertEquals("exact-s3-version", snapshot.get("version"));
+        assertEquals("exact-s3-version", snapshot.get("output_version")); assertEquals(transferId.toString(), snapshot.get("output_transfer"));
+        assertEquals("AUTHORIZED_SINGLE_PUT", snapshot.get("proof")); assertNotNull(snapshot.get("source_attempt"));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transferId));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM render_output WHERE result_transfer_id=?", Long.class, transferId));
+        assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file WHERE relative_path LIKE 'objects/%'", Long.class));
+    }
+
+    @Test void failedS3OwnershipFixtureDeletionRollsBackDeferredReferenceAndHandoff() throws Exception {
+        long jobId = job(project(), "COMPLETED"); UUID transferId = s3OutputFixture(jobId);
+        jdbc().execute("CREATE FUNCTION reject_s3_owner_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '검증용 삭제 실패'; END $$");
+        jdbc().execute("CREATE TRIGGER reject_s3_owner_delete BEFORE DELETE ON task_attempt FOR EACH ROW EXECUTE FUNCTION reject_s3_owner_delete()");
+        try {
+            assertThrows(RuntimeException.class, () -> service().delete(jobId));
+            assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transferId));
+            assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM render_output WHERE result_transfer_id=?", Long.class, transferId));
+            assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+        } finally { jdbc().execute("DROP TRIGGER reject_s3_owner_delete ON task_attempt"); jdbc().execute("DROP FUNCTION reject_s3_owner_delete()"); }
+        service().delete(jobId);
+        assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transferId));
+    }
     private static final String SCHEMA = "rg_delete_" + UUID.randomUUID().toString().replace("-", "");
     private static ConfigurableApplicationContext context;
     private static Path directory;

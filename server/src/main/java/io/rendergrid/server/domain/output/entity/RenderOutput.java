@@ -4,6 +4,9 @@ import jakarta.persistence.*;
 import io.rendergrid.server.domain.output.model.ResultLocator;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -32,13 +35,22 @@ public class RenderOutput {
     @Column(name = "attempt_id", nullable = false)
     private Long attemptId;
 
-    // S3 reader와 정리 계약이 연결되기 전에는 확정 결과를 DISK로만 제한한다.
+    // S3 읽기는 아직 지원하지 않는다. locator를 디스크 경로로 해석하지 않는다.
     @Enumerated(EnumType.STRING)
     @Column(name = "storage_backend", nullable = false)
     private ResultStorageBackend storageBackend = ResultStorageBackend.DISK;
 
-    @Column(name = "storage_path", nullable = false)
+    @Column(name = "storage_path")
     private String storagePath;
+
+    @Column(name = "storage_bucket") private String storageBucket;
+    @Column(name = "storage_object_key") private String storageObjectKey;
+    @Column(name = "storage_version_id") private String storageVersionId;
+    @Column(name = "result_transfer_id") private UUID resultTransferId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_proof") private ResultTransfer.VerificationProof verificationProof;
+    @Column(name = "storage_checksum_type") private String storageChecksumType;
+    @Column(name = "storage_checksum_value") private String storageChecksumValue;
 
     @Column(name = "file_format", nullable = false)
     private String fileFormat;
@@ -64,6 +76,31 @@ public class RenderOutput {
         this.createdAt = createdAt;
     }
 
-    public ResultLocator locator() { return ResultLocator.disk(storagePath); }
+    /** 저장 모델만 구성한다. 권한 검사·Task 완료·결과 채택은 별도 최종 확정 서비스의 책임이다. */
+    public static RenderOutput verifiedS3(ResultTransfer transfer, Instant now) {
+        if (transfer.getState() != ResultTransfer.State.VERIFIED || !transfer.hasPutAuthorization()
+                || !"SHA256".equals(transfer.getStorageChecksumAlgorithm())
+                || !(transfer.getVerificationProof() == ResultTransfer.VerificationProof.AUTHORIZED_SINGLE_PUT
+                        && transfer.getStorageChecksumType() == null
+                    || transfer.getVerificationProof() == ResultTransfer.VerificationProof.STORAGE_CHECKSUM
+                        && "FULL_OBJECT".equals(transfer.getStorageChecksumType()))
+                || !Base64.getEncoder().encodeToString(HexFormat.of().parseHex(transfer.getWorkerWholeSha256()))
+                    .equals(transfer.getStorageChecksumValue()))
+            throw new IllegalArgumentException("단일 PUT 검증 근거가 있는 전송만 결과 위치로 기록할 수 있습니다.");
+        ResultLocator locator = transfer.recordedLocator().orElseThrow();
+        RenderOutput output = new RenderOutput(transfer.getTaskId(), transfer.getAttemptId(), null,
+                transfer.getFileFormat(), transfer.getExpectedSize(), now);
+        output.storageBackend = ResultStorageBackend.S3;
+        output.storageBucket = locator.bucket(); output.storageObjectKey = locator.objectKey();
+        output.storageVersionId = locator.versionId(); output.resultTransferId = transfer.getId();
+        output.sha256 = transfer.getWorkerWholeSha256(); output.verificationProof = transfer.getVerificationProof();
+        output.storageChecksumType = transfer.getStorageChecksumType(); output.storageChecksumValue = transfer.getStorageChecksumValue();
+        return output;
+    }
+
+    public ResultLocator locator() {
+        return storageBackend == ResultStorageBackend.DISK ? ResultLocator.disk(storagePath)
+                : ResultLocator.s3(storageBucket, storageObjectKey, storageVersionId);
+    }
 
 }

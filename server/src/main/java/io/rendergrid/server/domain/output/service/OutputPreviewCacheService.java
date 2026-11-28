@@ -44,6 +44,7 @@ public class OutputPreviewCacheService {
      */
     @Transactional(propagation = Propagation.NEVER)
     public InputStream open(long jobId, ConfirmedOutput requestedOutput) throws IOException {
+        requestedOutput.requireDiskReader();
         GenerationLock generationLock = generationLocks.compute(requestedOutput.id(), (key, current) -> {
             GenerationLock selected = current == null ? new GenerationLock() : current;
             selected.users++;
@@ -84,6 +85,7 @@ public class OutputPreviewCacheService {
         ConfirmedOutput current = renderOutputRepository.findConfirmedByJobIdAndFrame(jobId, requestedOutput.frameNumber())
                 .filter(requestedOutput::equals)
                 .orElseThrow(() -> new BusinessException(OutputErrorCode.OUTPUT_NOT_FOUND));
+        current.requireDiskReader();
         long attemptId = renderOutputRepository.findById(current.id())
                 .orElseThrow(() -> new BusinessException(OutputErrorCode.OUTPUT_NOT_FOUND)).getAttemptId();
         try {

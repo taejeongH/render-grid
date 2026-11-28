@@ -232,3 +232,11 @@ V17은 result_transfer에 upload_mode(PUT/MULTIPART), nullable storage_target_fi
 V18은 `verification_proof`를 추가해 Storage 명시 타입(`STORAGE_CHECKSUM`)과 서버 단일 PUT 허가에 근거한 타입 미제공(`AUTHORIZED_SINGLE_PUT`)을 구분한다. 후자는 storage_checksum_type을 null 그대로 보존하고 PUT mode/Multipart ID 없음/대상 fingerprint/허가 이력이 있는 경우만 CHECK로 허용한다. 전자는 기존 FULL_OBJECT/COMPOSITE 타입을 유지한다. 기존 version 근거가 있는 행은 HELD를 포함해 STORAGE_CHECKSUM으로 이관한다. 근거 없는 행은 proof도 null이다. V16 JSON 인계는 이 필드도 보존한다. 타입 null을 FULL_OBJECT로 backfill하지 않는다.
 
 필수 HEAD 값 불명은 ISSUED→HELD로 남기고 미검증 HEAD 값을 verified 필드에 넣지 않는다. 기존 VERIFIED의 재검증 실패는 저장 근거를 변경하지 않는다. 이 기능은 V15 DISK-only RenderOutput 제약과 Task 상태를 바꾸지 않는다. 단일 PUT 호환성 근거와 검증 범위는 [실측 보고서](verification/s3-put-verification-159.md)를 따른다.
+
+## S3 출력 위치 선행 기반 (#159 / V19, 최종 확정 미구현)
+
+V19는 V15의 DISK-only CHECK를 backend별 locator CHECK로 대체한다. 기존 DISK 행과 생성자는 storage_path를 그대로 사용하고 새 객체 필드는 모두 null이다. S3는 storage_path가 null이며 storage_bucket/storage_object_key/storage_version_id가 정확한 위치다. result_transfer_id, sha256, verification_proof, storage_checksum_type/value를 별도 보존한다. null 타입의 AUTHORIZED_SINGLE_PUT와 명시 FULL_OBJECT의 STORAGE_CHECKSUM만 출력 모델에 허용하며 COMPOSITE를 whole SHA로 확장하지 않는다. Task당 UNIQUE와 기존 `(task_id,attempt_id)` FK는 유지한다.
+
+새 `(result_transfer_id,task_id,attempt_id)` FK는 result_transfer의 동일 소유자를 참조한다. 기본 NO ACTION이며 DEFERRABLE INITIALLY DEFERRED다. 살아 있는 출력의 전송만 따로 인계·삭제하고 커밋하는 것은 금지한다. 기존 Project→Job 삭제 TX는 transfer snapshot에 `confirmed_output` 전체 행을 함께 보존하고 이후 output/Attempt를 제거하므로 커밋할 수 있다. 기존 V15 transfer→Attempt RESTRICT는 변경하지 않는다. output이 없는 transfer snapshot 형식도 그대로다. 인계 실패/그래프 실패는 전체 롤백한다.
+
+S3 factory는 VERIFIED PUT의 검증 근거를 복사하는 저장 모델일 뿐 도메인 권한·완료를 수행하지 않는다. 호출하는 운영 API는 아직 없다. S3 행의 메타데이터 조회는 가능하지만 파일 읽기는503으로 거부하며 Disk cleanup 목록은 DISK만 조회한다. S3 객체는 삭제하지 않고 HELD 소유권으로 남긴다. [검증·제한](verification/s3-output-foundation-159.md)을 따른다.

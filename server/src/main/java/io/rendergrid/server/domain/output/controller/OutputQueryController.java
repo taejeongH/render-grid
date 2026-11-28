@@ -49,6 +49,7 @@ public class OutputQueryController {
     @GetMapping("/{frame}/download")
     public ResponseEntity<Resource> download(@PathVariable long jobId, @PathVariable int frame) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
+        output.requireDiskReader();
         Resource resource = outputStorage.confirmedResource(output.storagePath());
         return FileDownloadResponse.attachment(resource, mediaType(output), output.fileName(), null);
     }
@@ -59,6 +60,7 @@ public class OutputQueryController {
     @GetMapping("/{frame}/preview")
     public void preview(@PathVariable long jobId, @PathVariable int frame, HttpServletResponse response) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
+        output.requireDiskReader();
         // 전송 전에 확정 결과를 확인하고 캐시 또는 원본 스트림을 연다.
         try (InputStream input = "PNG".equals(output.fileFormat())
                 ? outputStorage.openConfirmed(output.storagePath())
@@ -76,6 +78,8 @@ public class OutputQueryController {
     @GetMapping("/download")
     public void downloadZip(@PathVariable long jobId, HttpServletResponse response) throws IOException {
         List<ConfirmedOutput> outputs = outputQueryService.list(jobId);
+        // 서로 다른 저장소가 섞인 ZIP도 전송 시작 전에 거부한다. S3 key를 로컬 경로로 해석하지 않는다.
+        for (ConfirmedOutput output : outputs) output.requireDiskReader();
         List<Resource> files = new ArrayList<>();
         for (ConfirmedOutput output : outputs) files.add(outputStorage.confirmedResource(output.storagePath()));
         response.setContentType("application/zip");
