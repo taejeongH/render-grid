@@ -4,6 +4,7 @@ java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
 application { mainClass = "io.rendergrid.worker.WorkerApplication" }
 
 dependencies {
+    implementation(project(":output-validation"))
     implementation(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
     implementation("tools.jackson.core:jackson-databind")
     implementation("org.apache.commons:commons-compress:1.28.0")

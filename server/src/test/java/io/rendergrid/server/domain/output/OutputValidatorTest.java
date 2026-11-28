@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.io.EOFException;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -97,6 +98,16 @@ class OutputValidatorTest {
             Files.write(file, original);
             assertThrows(BusinessException.class, () -> validator.validate(file));
         }
+    }
+
+    @Test void sharedValidatorKeepsServerBusinessCodeAndEofCauseWhileIoStillPropagates() throws Exception {
+        Path file=directory.resolve("compat");Files.write(file,new byte[0]);
+        var invalid=assertThrows(BusinessException.class,()->validator.validate(file));
+        assertEquals("OUTPUT_INVALID",invalid.getErrorCode().getCode());assertNull(invalid.getCause());
+        Files.write(file,new byte[]{(byte)137,80,78,71,13,10,26,10,0});
+        var truncated=assertThrows(BusinessException.class,()->validator.validate(file));
+        assertEquals("OUTPUT_INVALID",truncated.getErrorCode().getCode());assertInstanceOf(EOFException.class,truncated.getCause());
+        assertThrows(IOException.class,()->validator.validate(directory.resolve("missing")));
     }
 
     @Test void interruptedUploadKeepsOriginalCauseAndRemovesPartialFile() throws Exception {
