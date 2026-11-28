@@ -18,5 +18,11 @@ public record S3PutProperties(boolean testEnabled, URI endpoint, String region, 
         }
     }
     private static boolean blank(String value) { return value == null || value.isBlank(); }
+    public void requireStorageAccess() {
+        if (endpoint == null || endpoint.getHost() == null || endpoint.getUserInfo() != null || endpoint.getQuery() != null
+                || endpoint.getFragment() != null || !("http".equals(endpoint.getScheme()) || "https".equals(endpoint.getScheme()))
+                || blank(region) || blank(bucket) || blank(accessKey) || blank(secretKey))
+            throw new IllegalArgumentException("TEST S3 읽기에는 명시한 endpoint·region·bucket·서버 자격이 필요합니다.");
+    }
     @Override public String toString() { return "S3PutProperties[testEnabled=" + testEnabled + ", 비밀 설정 생략]"; }
 }

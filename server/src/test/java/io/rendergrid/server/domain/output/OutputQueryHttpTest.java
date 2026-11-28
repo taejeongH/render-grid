@@ -10,6 +10,11 @@ import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
 import io.rendergrid.server.domain.output.service.OutputQueryService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.service.OutputReadService;
+import io.rendergrid.server.domain.output.service.S3PutGateway;
+import io.rendergrid.server.common.config.S3PutProperties;
+import io.rendergrid.server.common.config.S3ReadProperties;
+import org.springframework.beans.factory.ObjectProvider;
 import io.rendergrid.server.domain.output.service.OutputValidator;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.ServletOutputStream;
@@ -37,6 +42,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class OutputQueryHttpTest {
+    private OutputReadService reader(OutputStorage outputStorage) {
+        @SuppressWarnings("unchecked") ObjectProvider<S3PutGateway> provider=mock(ObjectProvider.class);
+        return new OutputReadService(outputQueryService,outputStorage,provider,new S3PutProperties(false,null,null,null,null,null,null,0),new S3ReadProperties(false));
+    }
     @Test void refusesS3DownloadPreviewAndMixedZipBeforeOpeningLocalFiles() throws Exception {
         var s3 = new ConfirmedOutput(3, 4, "PNG", 68, Instant.EPOCH, null, null,
                 ResultStorageBackend.S3);
@@ -67,7 +76,7 @@ class OutputQueryHttpTest {
         when(outputQueryService.get(10, -2)).thenReturn(png);
         when(outputQueryService.get(10, 3)).thenReturn(exr);
         mvc = MockMvcBuilders.standaloneSetup(new OutputQueryController(outputQueryService,
-                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator()), outputPreviewCacheService))
+                reader(new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator())), outputPreviewCacheService))
                 .setControllerAdvice(new GlobalExceptionHandler()).build();
     }
 
@@ -139,7 +148,7 @@ class OutputQueryHttpTest {
         when(response.getOutputStream()).thenReturn(stream);
         doThrow(new IOException("클라이언트 연결이 종료되었습니다.")).when(stream).write(any(byte[].class), anyInt(), anyInt());
         OutputQueryController controller = new OutputQueryController(outputQueryService,
-                new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator()), outputPreviewCacheService);
+                reader(new OutputStorage(new RenderGridProperties(directory, directory, directory, "blender"), new OutputValidator())), outputPreviewCacheService);
         assertThrows(IOException.class, () -> controller.preview(10, 3, response));
         verify(input).close();
         assertArrayEquals(exrBytes, Files.readAllBytes(directory.resolve("exr")));
@@ -155,7 +164,7 @@ class OutputQueryHttpTest {
         var exrInput = spy(new ByteArrayInputStream(exrBytes));
         when(pngResource.getInputStream()).thenReturn(pngInput);
         when(exrResource.getInputStream()).thenReturn(exrInput);
-        var controller = new OutputQueryController(outputQueryService, outputStorage, outputPreviewCacheService);
+        var controller = new OutputQueryController(outputQueryService, reader(outputStorage), outputPreviewCacheService);
         controller.downloadZip(10, new MockHttpServletResponse());
         verify(pngInput).close();
         verify(exrInput).close();
