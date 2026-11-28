@@ -837,7 +837,7 @@ DELETE /projects/{projectId}는 관련 Job과 결과를 포함하는 삭제를 �
 
 ## TEST 단일 PUT 전송 허가 (#159 단계2 첫 구간)
 
-기존 HTTP_DISK 업로드/완료 및 PULL은 그대로다. `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`를 모두 지정한 전용 TEST에서만 새 허가를 사용할 수 있다. 기본값은 비활성이며 S3 client/credential/network를 요구하지 않는다. 이 구간에는 Multipart·S3 검증/결과 확정·Worker 전송/저널·reader/cleanup이 없다.
+기존 HTTP_DISK 업로드/완료 및 PULL은 그대로다. `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`를 모두 지정한 전용 TEST에서만 새 허가를 사용할 수 있다. 기본값은 비활성이며 S3 client/credential/network를 요구하지 않는다. 허가 API는 Multipart·결과 확정·Worker 전송/저널·reader/cleanup을 수행하지 않는다. 별도 검증 API의 범위와 현재 저장소 지원 제한은 아래를 따른다.
 
 | 메서드·경로 | 의미 |
 |---|---|
@@ -859,3 +859,13 @@ Project→Job Lock으로 첫 자격을 검사하고 TX 종료 뒤 S3 GetBucketVe
 TEST 활성 설정은 endpoint/region/bucket/server access-key/secret-key와 `url-ttl`, `max-file-size`를 명시해야 한다. 수명은 SDK 기술 범위1초~7일 안이어야 하고 상한 크기는 양수다. 제품 운영 기본 TTL/part 크기/보관 정책을 정한 것이 아니다. 작은 검증에서만30초/1024바이트를 사용한다. 운영 S3 전환 승인이나 권한·버전 삭제 안전성 완료를 뜻하지 않는다.
 
 새 오류는503 RESULT_TRANSFER_DISABLED(이중 TEST 조건 미충족),503 RESULT_TRANSFER_UNAVAILABLE(versioning/저장소 준비 확인 불가)다. 기존400 INVALID_REQUEST·413 UPLOAD_LIMIT_EXCEEDED·409 TASK_OWNERSHIP_INVALID/RESULT_INPUT_MISMATCH/OUTPUT_CONFLICT·PROJECT_DELETING 및 공통 내부 오류 계약을 유지한다. 응답 expiresAt은 이번 URL의 실제 수명이고, 영속 upload_authorized_until은 과거 발급 URL까지 포함한 최대 만료 상한이다. 짧은 재발급으로 이 상한을 줄이지 않는다. 최종 결과 검증·pin·Task 완료는 이 API의 책임이 아니며 저장소에 파일이 존재해도 RenderOutput을 만들지 않는다.
+
+### 별도 단일 PUT 검증 API (지원 조건 미충족 Draft)
+
+POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/verify`는 공통 Bearer 인증과 위 NORMAL/CANDIDATE 자격을 그대로 사용한다. 본문은 `{"versionId":"업로드 응답의 정확한 버전"}`만 허용한다. null·빈 값·문자열 `null`·추가 필드는400이다. bucket/key/endpoint 및 purpose는 입력받지 않고 영속 전송에서 읽는다. URL 재발급과 동일한 이중 TEST 조건이 필요하다.
+
+Project→Job Lock 아래 첫 자격 검사 후 TX를 종료한다. 서버가 명시한 versionId로 ChecksumMode ENABLED HEAD를 TX 밖에서 호출한다. 두번째 짧은 TX에서 동일 권한·결합·상태를 다시 읽고 검증한다. 최신 버전 HEAD나 GET으로 대체하지 않는다. 응답 버전·크기·`FULL_OBJECT` 타입·canonical Base64 SHA256이 모두 일치해야 기존 `recordVerification`으로 VERIFIED를 기록한다. ETag·사용자 metadata·COMPOSITE는 전체 SHA의 대체 근거가 아니다. 이 상태는 전송 검증 기록일 뿐 Task 완료나 RenderOutput 생성이 아니다.
+
+성공200/no-store 응답은 `transferId`, `state`, `versionId`, `reason`이다. 증거 누락/불일치는 ISSUED만 HELD로 보존하고 `HEAD_EVIDENCE_INVALID`를 반환한다. HEAD404·timeout 등은 최종 권한 재검사 후 HELD를 먼저 커밋하고503 RESULT_TRANSFER_UNAVAILABLE를 반환한다. 무자격/취소/만료/삭제 요청은 기존 오류로 거부하며 그 요청 때문에 행을 HELD로 바꾸지 않는다. HELD는 자동 재검증하지 않는다(`ALREADY_HELD`). 기존 VERIFIED는 정확히 같은 증거만 멱등 처리하고 다른 버전/증거는409로 거부한다. 저장소 장애도 VERIFIED 근거를 지우지 않는다.
+
+**현재 SeaweedFS4.55 실측에서는 단일 PUT의 HEAD에 SHA256은 있으나 checksumType이 null이었다. 따라서 이 API는 해당 입력을 HELD로 남겼고 정상 VERIFIED 경로는 검증되지 않았다.** 누락 타입을 FULL_OBJECT로 추론하거나 기존 증거를 완화하지 않는다. 구현·미실행 경합 테스트와 실제 관측은 [검증 보고서](verification/s3-put-verification-159.md)로 구분한다.

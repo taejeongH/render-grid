@@ -228,3 +228,5 @@ JSON 원장은 필드를 빠뜨리지 않는 대신 typed cleanup 모델이 아�
 V17은 result_transfer에 upload_mode(PUT/MULTIPART), nullable storage_target_fingerprint(64자리 SHA256), nullable upload_authorized_until을 추가한다. 기존 행은 PUT으로 시작하되 기존 multipart_upload_id가 있으면 MULTIPART로 구분한다. 기존 필드/근거는 변경하지 않는다. target fingerprint는 endpoint/region/bucket의 결합이며 credential/URL을 저장하지 않는다. 발급 이력은 target fingerprint와 만료 상한이 함께 있거나 둘 다 없어야 한다. 만료 상한은 이미 발급된 모든 URL의 최댓값을 보존하며 이번 응답 URL의 expiresAt과 구분한다. 신규 PUT 허가는 이 근거를 영속화한 뒤 응답한다.
 
 이 구간은 새 S3 RenderOutput·완료 상태를 추가하지 않으며 V15 DISK-only와 기존 HTTP 데이터는 그대로다. V16의 JSON 인계는 새 mode/대상 fingerprint/발급 시각 근거도 전체 보존한다. 기존 HELD snapshot에 없던 필드를 추측해서 채우지 않으며 향후 독자는 스키마 차이를 고려해야 한다. Multipart session/manifest/최종 checksum·정확한 버전 pin은 이 migration으로 완성되지 않는다.
+
+별도 PUT 검증 API는 새 migration 없이 기존 ResultTransfer의 version/checksum 근거를 사용한다. 실제 version-specific HEAD가 모든 필수 증거를 반환한 경우에만 VERIFIED를 기록한다. 누락/불명확은 ISSUED→HELD로 남기고 미검증 HEAD 값을 verified 필드에 넣지 않는다. 기존 VERIFIED의 재검증 실패는 저장 근거를 변경하지 않는다. 이 기능은 V15 DISK-only RenderOutput 제약과 Task 상태를 바꾸지 않는다. SeaweedFS4.55의 checksumType 누락 때문에 실제 VERIFIED 경로는 현재 차단됐다([실측](verification/s3-put-verification-159.md)).

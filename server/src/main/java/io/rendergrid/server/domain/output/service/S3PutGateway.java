@@ -4,6 +4,7 @@ import io.rendergrid.server.common.config.S3PutProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutResponse;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.model.ResultLocator;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import jakarta.annotation.PreDestroy;
 import java.nio.charset.StandardCharsets;
@@ -24,6 +25,8 @@ import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.ChecksumMode;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -68,6 +71,12 @@ public class S3PutGateway {
         var signed = s3Presigner.presignPutObject(PutObjectPresignRequest.builder()
                 .signatureDuration(s3PutProperties.urlTtl()).putObjectRequest(request).build());
         return new ResultTransferPutResponse(transfer.getId(), "PUT", URI.create(signed.url().toString()), signed.signedHeaders(), signed.expiration());
+    }
+
+    /** Server credential로 지정한 버전만 HEAD한다. latest 대체나 본문 GET은 없다. */
+    public HeadObjectResponse headVersion(String bucket, String objectKey, String versionId) {
+        ResultLocator.s3(bucket, objectKey, versionId);
+        return s3Client.headObject(b -> b.bucket(bucket).key(objectKey).versionId(versionId).checksumMode(ChecksumMode.ENABLED));
     }
 
     public String targetFingerprint() {
