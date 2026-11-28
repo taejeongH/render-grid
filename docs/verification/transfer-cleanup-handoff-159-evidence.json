@@ -1,0 +1,107 @@
+{
+  "issue": 159,
+  "scope": "단계1 삭제 소유권 인계, 단계2 미착수",
+  "baseMain": "20b4204a8ce7549da7b43cd7e7e6518b6263d63b",
+  "red": {
+    "cases": 3,
+    "failures": 3,
+    "constraint": "fk_transfer_attempt"
+  },
+  "results": {
+    "test": [
+      {
+        "class": "io.rendergrid.server.domain.job.JobDeletionHttpTest",
+        "tests": 1,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.domain.output.OutputHttpTest",
+        "tests": 3,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+        "tests": 11,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.domain.output.ResultTransferTest",
+        "tests": 25,
+        "failures": 0,
+        "skipped": 0
+      }
+    ],
+    "integrationTest": [
+      {
+        "class": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+        "tests": 29,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.integration.JobDeletionQueryIntegrationTest",
+        "tests": 6,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+        "tests": 3,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.integration.ProjectLifecycleIntegrationTest",
+        "tests": 13,
+        "failures": 0,
+        "skipped": 0
+      },
+      {
+        "class": "io.rendergrid.server.integration.ResultTransferIntegrationTest",
+        "tests": 4,
+        "failures": 0,
+        "skipped": 0
+      }
+    ]
+  },
+  "runs": [
+    {
+      "startedAt": "2026-11-27T15:10:11.4317663+00:00",
+      "port": 3224,
+      "exitCode": 1,
+      "runId": "1764ee6a7ccc43c3a1af84d2ab720dac",
+      "containerId": "787bc28f68a09916f37dd7acbcc74728942d638e31ac0bf950ed583888890044",
+      "finishedAt": "2026-11-27T15:10:32.5671440+00:00",
+      "elapsedSeconds": 21.135,
+      "credentialFileRemoved": true
+    },
+    {
+      "finishedAt": "2026-11-27T15:12:26.6684251+00:00",
+      "startedAt": "2026-11-27T15:12:01.2812175+00:00",
+      "exitCode": 0,
+      "runId": "96d824eb5a7844fb8ac8bc01221ad722",
+      "port": 4112,
+      "containerId": "c9d756f3f061ee744072638c5c976aaaaafb83381afacc1f8a48ee7e887d3fff",
+      "elapsedSeconds": 25.387,
+      "credentialFileRemoved": true
+    }
+  ],
+  "safety": {
+    "onlyOwnedContainersRemoved": true,
+    "existingResourcesModified": false,
+    "s3Requests": 0,
+    "workerOrBlenderStarted": false,
+    "processCrashInjected": false,
+    "databaseFailureInjection": "전용 테스트 schema의 AFTER-HANDOFF Attempt DELETE trigger",
+    "actualObjectDeletion": false
+  },
+  "sourceSha256": {
+    "server/src/main/java/io/rendergrid/server/domain/job/repository/JobDeletionRepository.java": "3f91067ec71bab5e41294ddedf60cc8a9b274343b13b65fd152e7fd42b9b8716",
+    "server/src/main/java/io/rendergrid/server/domain/job/service/JobDeletionService.java": "460a0cd48d12aadbbf879f1e7a927e22f8589e2fca8a2e3a6ae51ad2955bfc63",
+    "server/src/main/resources/db/migration/V16__held_result_transfer.sql": "b35823feff8ad1983b90171c8faaed4b17f78f43a09b2225d97414413c3b2c12",
+    "server/src/test/java/io/rendergrid/server/integration/JobDeletionIntegrationTest.java": "453c6df93828b5ce5010b74ac2210083b30c0a8343643ce8ab3b96152dc44b74"
+  }
+}

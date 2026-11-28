@@ -112,6 +112,7 @@ public class JobDeletionService {
             } catch (IOException failure) { throw new UncheckedIOException(failure); }
         }
         for (String path : jobDeletionRepository.outputPaths(jobId)) jobDeletionRepository.remember(jobId, job.getProjectId(), "OUTPUT", path);
+        jobDeletionRepository.retainResultTransfers(jobId, job.getProjectId());
         jobDeletionRepository.deleteJobGraph(jobId);
     }
 
