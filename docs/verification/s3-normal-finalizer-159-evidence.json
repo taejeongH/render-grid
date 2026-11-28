@@ -1,0 +1,141 @@
+{
+  "ownedContainersRemaining": 0,
+  "jobCompletionTimestampReplayDirectlyCompared": false,
+  "sourceSha256": {
+    "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferFinalizeService.java": "166409cb822fed68ac94862fc2459448e251fc945aa0d1022aa8e4c775e5fcea",
+    "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "8ae6efcb1f2a005294bcc60a48e3b55f1bec290a560e422d7fc177c0a2bbc6b9",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/OutputService.java": "0a58b73cdcffc729452f3c51262815097f70ef950e540b13606c8ccccdbf3e3c",
+    "server/src/main/java/io/rendergrid/server/domain/output/controller/ResultTransferFinalizeController.java": "36f6c4e2acce5237af97323d114b1cc96df82276e5c11793844426b44957d7fb"
+  },
+  "unitPass": 47,
+  "blenderExecuted": false,
+  "fail": 0,
+  "skip": 0,
+  "actualNormalRaw": {
+    "normalFinalizeActualHead": {
+      "requestedVersion": "6713cda9ec45209ca9fda57c6d606b9e",
+      "responseVersion": "6713cda9ec45209ca9fda57c6d606b9e",
+      "checksumType": null,
+      "checksumSHA256": "0oCSEfZDFAN9b+PLe7eEtqGcmG+jWFCgyq9a2P1Ll9Q=",
+      "size": 68,
+      "headHttp": 200,
+      "txActive": false
+    },
+    "normalFinalizeActual": {
+      "outputId": 1,
+      "exactVersion": "6713cda9ec45209ca9fda57c6d606b9e",
+      "proof": "AUTHORIZED_SINGLE_PUT",
+      "remoteGatewayCallsDuringFinalizeAndReplay": 0,
+      "replayHttp": 200,
+      "verifyHttp": 200,
+      "finalizeHttp": 200,
+      "putHttp": 200,
+      "sha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "taskAttemptJobCompleted": true
+    },
+    "normalFinalizeActualDeletion": "DISK 경로 큐0/S3 출력 snapshot 보존/삭제 후 재요청409"
+  },
+  "fixtureRaw": {
+    "normalFinalizeChangedVersion": "영속 근거 변경 DB fixture:409/기존출력 불변",
+    "normalFinalizeRace_cancel": "latch/pg_blocking_pids로 확정 TX 대기 후 기존 도메인 처리 확인",
+    "normalFinalizeRace_delete": "latch/pg_blocking_pids로 확정 TX 대기 후 기존 도메인 처리 확인",
+    "normalFinalizeDenied_ISSUED": "409/출력0; DB fixture",
+    "normalFinalizeDenied_HELD": "409/출력0; DB fixture",
+    "normalFinalizeDenied_CANDIDATE": "409/출력0; DB fixture",
+    "normalFinalizeDenied_worker": "409/출력0; DB fixture",
+    "normalFinalizeDenied_round": "409/출력0; DB fixture",
+    "normalFinalizeDenied_fingerprint": "409/출력0; DB fixture",
+    "normalFinalizeDenied_current": "409/출력0; DB fixture",
+    "normalFinalizeDenied_task": "409/출력0; DB fixture",
+    "normalFinalizeDenied_attempt": "409/출력0; DB fixture",
+    "normalFinalizeDenied_lease": "409/출력0; DB fixture",
+    "normalFinalizeDenied_stop": "409/출력0; DB fixture",
+    "normalFinalizeDenied_cancel": "409/출력0; DB fixture",
+    "normalFinalizeDenied_project": "409/출력0; DB fixture",
+    "normalFinalizeRollbackAndResponseFailure": "저장 trigger rollback 후 afterCommit 예외 대역; 같은 결과 재요청200/출력1",
+    "normalFinalizeFinalLeaseCheck": "제어Clock: 집계 후 Lease 경계에서 전체 rollback",
+    "normalFinalizeConcurrent": "2개 요청/Job NOWAIT55P03/최종 출력1"
+  },
+  "permissionAttackRequests": 0,
+  "postgresPass": 41,
+  "normalJobTaskWereSqlFixtures": true,
+  "receipt": {
+    "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "elapsedSeconds": 46.0665362,
+    "containers": [
+      {
+        "name": "rg159-normal-pg-f423c7f2958e4b24b83e13f084511362",
+        "id": "ab4bb5e247b5deb9b53179a90d1a37e3075fec9b1902b836ed2fe47da7a28094"
+      },
+      {
+        "name": "rg159-normal-s3-f423c7f2958e4b24b83e13f084511362",
+        "id": "9d7501b95dbe0d762468a41ce9206256a80fa229d997a341739e15003ca571b1"
+      }
+    ],
+    "finishedAt": "2026-11-28T20:35:22.711301+09:00",
+    "cmdVerified": true,
+    "phases": [
+      {
+        "phase": "normal",
+        "exitCode": 0,
+        "elapsedSeconds": 21.6507625
+      },
+      {
+        "phase": "fixtures",
+        "exitCode": 0,
+        "elapsedSeconds": 45.9851511
+      }
+    ],
+    "startedAt": "2026-11-28T20:34:36.6454933+09:00",
+    "runId": "f423c7f2958e4b24b83e13f084511362"
+  },
+  "actualWorkerApplicationExecuted": false,
+  "finalizerRemoteGatewayCallsSpy": 0,
+  "credentialsRemoved": true,
+  "fullGetEvidence": "제품 finalize 소스와 gateway spy 경계 근거, TCP 계측 아님",
+  "schemaVersion": 1,
+  "postgresSuites": [
+    {
+      "name": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+      "tests": 1,
+      "phase": "normal",
+      "skipped": 0,
+      "failures": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+      "tests": 9,
+      "phase": "fixtures",
+      "skipped": 0,
+      "failures": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+      "tests": 3,
+      "phase": "fixtures",
+      "skipped": 0,
+      "failures": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.ResultTransferIntegrationTest",
+      "tests": 6,
+      "phase": "fixtures",
+      "skipped": 0,
+      "failures": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+      "tests": 19,
+      "phase": "fixtures",
+      "skipped": 0,
+      "failures": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+      "tests": 3,
+      "phase": "fixtures",
+      "skipped": 0,
+      "failures": 0
+    }
+  ]
+}

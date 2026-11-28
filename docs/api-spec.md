@@ -872,8 +872,20 @@ SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실�
 
 ### S3 출력 위치 선행 기반 (#159 / V19)
 
-이 단계는 **최종 확정 API를 추가하지 않는다.** 기존 PUT 허가/검증은 계속 ResultTransfer만 기록하고 Task/Attempt/Job과 RenderOutput을 완료하지 않는다. 새 S3 결과 모델은 후속 확정 연결에 필요한 저장/조회/삭제 경계를 준비한 것이며 운영 API 유입은 없다.
+V19 선행 단계 자체는 최종 확정 API를 추가하지 않았다. PUT 허가/검증 API는 계속 ResultTransfer만 기록하며 Task/Attempt/Job과 RenderOutput을 완료하지 않는다. 이후 별도 NORMAL 최종 확정 경로는 아래와 같이 연결한다.
 
 S3 행이 있는 경우 기존 결과 목록 응답의 공개 필드는 그대로 유지한다. 개별 다운로드, PNG/EXR preview, S3가 섞인 ZIP은 파일/응답 스트림을 열기 전에503 `OUTPUT_STORAGE_UNAVAILABLE`로 거부한다. bucket/key/version을 로컬 경로로 해석하거나 latest 버전을 추측하지 않는다. ZIP은 S3 포함 여부를 먼저 검사해 DISK 항목만 일부 전송하지 않는다. 기존 DISK 바이트/파일명/ZIP/preview 계약은 유지한다.
 
-Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC/reader/Worker/최종 채택은 미구현이다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 자세한 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.
+Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC/reader/Worker 및 CANDIDATE 채택 연결은 미구현이다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 선행 단계 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.
+
+### S3 NORMAL 최종 확정 (#159)
+
+POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/finalize`는 공통 Bearer 인증과 `X-Worker-Id`가 필요하다. 본문은 없거나 `{}`만 허용한다. Worker가 version/size/sha/bucket/key를 지정할 수 없으며 추가 입력은400이다. 기존 S3 이중 TEST 조건이 필요하고 비활성은503 RESULT_TRANSFER_DISABLED다.
+
+서버는 Project→Job 잠금 후 영속 전송과 현재 실행을 읽는다. NORMAL·VERIFIED·단일 PUT 허가, 설정 bucket/대상 fingerprint, 현재 Task/Attempt·Worker·실행 회차·입력 fingerprint, 중단 요청 없음과 Job/Project 비취소·비삭제를 검사한다. 기존 검증된 exact locator/size/format/whole SHA/proof/raw checksum을 사용하며 HEAD/GET/presign 등 외부 I/O를 추가하지 않는다. CANDIDATE/ISSUED/HELD/다른 결합은409다.
+
+새 결과는 RUNNING Task와 현재 RUNNING Attempt·유효 Lease에서만 확정한다. RenderOutput 저장, 기존 Task.complete/Attempt.complete, Job 집계는 같은 TX이며 집계 후에도 Lease를 다시 검사한다. 실패하면 모두 롤백하고 기존 VERIFIED 전송/객체는 보존한다. 기존 Job 집계의 커밋 후 스케줄링 이벤트 경계를 재사용한다. 다른 Attempt 중단이나 후보 채택을 NORMAL에 추가하지 않는다.
+
+성공200/no-store 응답은 기존 `{taskId,status:"COMPLETED"}`다. 완료된 동일 현재 Attempt는 Lease가 만료돼도 기존 출력의 transfer/locator/size/format/whole SHA/proof/raw checksum과 완료 상태가 모두 일치할 때만 같은 응답을 돌려준다. 이 경로는 새 출력·집계·시각 갱신을 하지 않는다. 다른 transfer/version, HELD 전송, 다른 회차·Worker, 취소/삭제 상태는 거부한다. 권한 오류는 기존409 TASK_OWNERSHIP_INVALID/RESULT_INPUT_MISMATCH/PROJECT_DELETING, 결합 오류는409 OUTPUT_CONFLICT를 사용한다.
+
+이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker 업로드/저널 자동 연결·Multipart·CANDIDATE 확정은 미구현이다. S3 다운로드/ZIP/preview503 및 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.

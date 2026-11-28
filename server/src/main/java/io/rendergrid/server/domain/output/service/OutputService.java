@@ -25,6 +25,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
@@ -111,9 +113,35 @@ public class OutputService {
             return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
         }
         // 파일은 업로드 단계에서 변경 불가능하게 보관한다. DB 실패 시에도 재요청에 사용한다.
-        Instant now = clock.instant();
-        renderOutputRepository.save(new RenderOutput(owned.task().getId(), attemptId,
-                storedOutput.storagePath(), format, storedOutput.fileSize(), now));
+        return finishOwned(owned, new RenderOutput(owned.task().getId(), attemptId,
+                storedOutput.storagePath(), format, storedOutput.fileSize(), clock.instant()));
+    }
+
+    /** 상위 서비스가 Project→Job 잠금과 전송 검증을 마친 S3 NORMAL 결과만 기존 완료 전이에 연결한다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CompleteOutputResponse completeVerifiedS3(long attemptId, long workerId, RenderOutput expected) {
+        Owned owned = lockOwned(attemptId, workerId);
+        if (expected.getStorageBackend() != ResultStorageBackend.S3 || !expected.getTaskId().equals(owned.task().getId())
+                || !expected.getAttemptId().equals(attemptId)) throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
+        if (owned.attempt().getStopRequestedAt() != null) throw invalidOwnership();
+        if (owned.output() != null) {
+            RenderOutput existing = owned.output();
+            if (existing.getStorageBackend() != ResultStorageBackend.S3 || !existing.locator().equals(expected.locator())
+                    || !Objects.equals(existing.getResultTransferId(), expected.getResultTransferId())
+                    || !Objects.equals(existing.getSha256(), expected.getSha256())
+                    || !existing.getFileFormat().equals(expected.getFileFormat()) || existing.getFileSize() != expected.getFileSize()
+                    || existing.getVerificationProof() != expected.getVerificationProof()
+                    || !Objects.equals(existing.getStorageChecksumType(), expected.getStorageChecksumType())
+                    || !Objects.equals(existing.getStorageChecksumValue(), expected.getStorageChecksumValue()))
+                throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
+            return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
+        }
+        return finishOwned(owned, expected);
+    }
+
+    private CompleteOutputResponse finishOwned(Owned owned, RenderOutput output) {
+        Instant now = output.getCreatedAt();
+        renderOutputRepository.save(output);
         owned.task().complete(owned.attempt(), now);
         owned.attempt().complete(now);
         jobService.aggregateJobStatus(owned.task().getJobId());
