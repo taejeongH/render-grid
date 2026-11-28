@@ -49,4 +49,4 @@ PostgreSQL17-alpine(1CPU/512MiB/tmpfs192MiB), SeaweedFS(1CPU/768MiB/data tmpfs25
 
 ## 남은 검토
 
-FULL_OBJECT 타입을 명시하지 않는 서버에 대해 SHA 값만으로 동등한 검증을 인정할지 별도 근거/계약 검토가 필요하다. 이번 변경에서 완화하지 않는다. 그 결정 전 정상 VERIFIED·멱등·후속 경합/롤백은 미검증이다. 저장소 권한·버전 삭제·관리 공격은0회이며 과거 BLOCKED를 재시도하지 않았다. 실제 네트워크 유실, commit 결과 불명확, 운영 Worker/Blender, MP/Output 완료/읽기/GC는 범위 밖이다. #159는 OPEN, PR은 Draft로 유지한다.
+FULL_OBJECT 타입을 명시하지 않는 서버에 대해 SHA 값만으로 동등한 검증을 인정할지 별도 근거/계약 검토가 필요하다. SHA 값이 존재한다는 사실은 확인됐고, 타입 미노출 상태에서 전체 객체 checksum 보장으로 판정할지는 미확정이다. Storage의 모든 SHA 검증이 불가능하다는 결론이 아니다. 단일 PUT mode와 정확한 version을 추가 근거로 사용하는 대체 계약도 이번에는 미승인·미구현 검토안이다. 이번 변경에서 완화하지 않는다. 그 결정 전 정상 VERIFIED·멱등·후속 경합/롤백은 미검증이다. 저장소 권한·버전 삭제·관리 공격은0회이며 과거 BLOCKED를 재시도하지 않았다. 실제 네트워크 유실, commit 결과 불명확, 운영 Worker/Blender, MP/Output 완료/읽기/GC는 범위 밖이다. #159는 OPEN, PR은 Draft로 유지한다.
