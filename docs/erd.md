@@ -221,3 +221,10 @@ V15는 기존 `render_output.storage_path NOT NULL`과 Task당 UNIQUE·결과 �
 이 목록은 **객체 삭제 실행 큐가 아니라 미확정 소유권의 영속 HELD 보관**이다. 기존 job_deletion_file/project_deletion_file 및 DISK 정리 작업자는 이를 조회·삭제하지 않는다. Job/Project 삭제는 완료될 수 있지만 S3 객체의 늦은 전송·정리 완료는 선언하지 않는다. 자동 만료·prefix 삭제·S3 DELETE나 전송 중단 실행은 없다. 후속 정리에는 정확한 버전과 실제 live RenderOutput 참조·남은 URL/진행 전송·소유권을 별도로 재검사하는 승인된 기능이 필요하다.
 
 JSON 원장은 필드를 빠뜨리지 않는 대신 typed cleanup 모델이 아니며, 후속 독자는 스냅샷 버전과 당시 스키마를 검토해야 한다. 현재 원 전송에는 credential/URL/복구 secret이 없다. 향후 원 테이블 필드 변경 시 민감정보와 snapshot 버전 호환을 함께 검토한다. 범용 보관 프레임워크/공개 조회 API는 도입하지 않았다. 현재 HTTP는 여전히 전송 행을 생성하지 않는다.
+
+
+## TEST 단일 PUT 허가 근거 (#159 / V17)
+
+V17은 result_transfer에 upload_mode(PUT/MULTIPART), nullable storage_target_fingerprint(64자리 SHA256), nullable upload_authorized_until을 추가한다. 기존 행은 PUT으로 시작하되 기존 multipart_upload_id가 있으면 MULTIPART로 구분한다. 기존 필드/근거는 변경하지 않는다. target fingerprint는 endpoint/region/bucket의 결합이며 credential/URL을 저장하지 않는다. 발급 이력은 target fingerprint와 만료 상한이 함께 있거나 둘 다 없어야 한다. 만료 상한은 이미 발급된 모든 URL의 최댓값을 보존하며 이번 응답 URL의 expiresAt과 구분한다. 신규 PUT 허가는 이 근거를 영속화한 뒤 응답한다.
+
+이 구간은 새 S3 RenderOutput·완료 상태를 추가하지 않으며 V15 DISK-only와 기존 HTTP 데이터는 그대로다. V16의 JSON 인계는 새 mode/대상 fingerprint/발급 시각 근거도 전체 보존한다. 기존 HELD snapshot에 없던 필드를 추측해서 채우지 않으며 향후 독자는 스키마 차이를 고려해야 한다. Multipart session/manifest/최종 checksum·정확한 버전 pin은 이 migration으로 완성되지 않는다.

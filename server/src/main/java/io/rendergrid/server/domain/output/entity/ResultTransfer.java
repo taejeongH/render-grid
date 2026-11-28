@@ -23,6 +23,7 @@ import lombok.NoArgsConstructor;
 @Table(name = "result_transfer")
 public class ResultTransfer {
     public enum Purpose { NORMAL, CANDIDATE }
+    public enum UploadMode { PUT, MULTIPART }
     public enum State { ISSUED, VERIFIED, HELD }
 
     @Id
@@ -51,6 +52,13 @@ public class ResultTransfer {
     private String fileFormat;
     @Column(name = "worker_whole_sha256", nullable = false, length = 64)
     private String workerWholeSha256;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "upload_mode", nullable = false)
+    private UploadMode uploadMode = UploadMode.PUT;
+    @Column(name = "storage_target_fingerprint", length = 64)
+    private String storageTargetFingerprint;
+    @Column(name = "upload_authorized_until")
+    private Instant uploadAuthorizedUntil;
     @Column(name = "multipart_upload_id")
     private String multipartUploadId;
     @Column(name = "version_id")
@@ -90,7 +98,19 @@ public class ResultTransfer {
         requireIssued(); requireText(uploadId); Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
         if (multipartUploadId != null && !multipartUploadId.equals(uploadId))
             throw new IllegalStateException("기존 Multipart 식별자를 바꿀 수 없습니다.");
-        multipartUploadId = uploadId; updatedAt = now;
+        multipartUploadId = uploadId; uploadMode = UploadMode.MULTIPART; updatedAt = now;
+    }
+
+    public void recordPutAuthorization(String targetFingerprint, Instant expiresAt, Instant now) {
+        requireIssued(); requireSha(targetFingerprint);
+        if (uploadMode != UploadMode.PUT || expiresAt == null || now == null || !expiresAt.isAfter(now))
+            throw new IllegalArgumentException("단일 PUT 허가에는 유효한 만료 시각이 필요합니다.");
+        if (storageTargetFingerprint != null && !storageTargetFingerprint.equals(targetFingerprint))
+            throw new IllegalStateException("기존 저장소 대상을 바꿀 수 없습니다.");
+        storageTargetFingerprint = targetFingerprint;
+        // 짧은 재발급으로 기존 URL의 더 긴 권한 수명을 잊지 않는다.
+        if (uploadAuthorizedUntil == null || expiresAt.isAfter(uploadAuthorizedUntil)) uploadAuthorizedUntil = expiresAt;
+        updatedAt = now;
     }
 
     /**

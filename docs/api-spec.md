@@ -833,3 +833,29 @@ Project 업로드·목록·상세 응답의 기존 필드는 유지하며 status
 DELETE /projects/{projectId}는 관련 Job과 결과를 포함하는 삭제를 접수한다. 양수 ID가 아니면 400 INVALID_REQUEST다. 존재하면 202 Accepted, 이미 삭제됐다면 204 No Content다. DELETING 상태의 재요청도 202이며 별도 요청을 중복 생성하지 않는다. GET /projects/{projectId}는 파일 정리 완료까지 DELETING을 반환하고, 완료 후에는 404 PROJECT_NOT_FOUND다. 오류 응답이나 통신 단절을 이유로 새 Project 또는 Job을 자동 생성하지 않는다.
 
 삭제 중에는 신규 분석·Job 생성·수동 재실행 및 원본 재사용을 409 PROJECT_DELETING으로 거부한다. 분석 접수는 비동기이며 삭제 중의 상태 조회·신규 접수와 결과 사용도 같은 오류로 거부한다. 개별 Job DELETE는 기존 종료 상태·HTTP 계약을 유지하되 원본 Project를 삭제하지 않는다. 정리 및 취소 규칙은 [상태 모델](state-model.md#project-보관과-삭제-65)을 따른다.
+
+
+## TEST 단일 PUT 전송 허가 (#159 단계2 첫 구간)
+
+기존 HTTP_DISK 업로드/완료 및 PULL은 그대로다. `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`를 모두 지정한 전용 TEST에서만 새 허가를 사용할 수 있다. 기본값은 비활성이며 S3 client/credential/network를 요구하지 않는다. 이 구간에는 Multipart·S3 검증/결과 확정·Worker 전송/저널·reader/cleanup이 없다.
+
+| 메서드·경로 | 의미 |
+|---|---|
+| POST `/api/v1/internal/attempts/{attemptId}/result-transfers` | 단일 PUT 전송을 생성하거나 동일 활성 전송을 재사용해 새 URL 발급 |
+| POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/put-url` | 동일 입력·저장소·활성 권한을 다시 검사해 해당 전송의 URL 재발급 |
+
+공통 Bearer 인증을 유지한다. NORMAL에는 기존 `X-Worker-Id`, CANDIDATE에는 기존 `X-Recovery-Secret`이 필요하다. 이 인증은 기존 관리 Worker 신뢰 계약이며 새로운 Worker별 암호 자격을 추가한 것이 아니다.
+
+본문은 `purpose`(NORMAL/CANDIDATE), `inputFingerprint`, `executionRound`, `fileFormat`(PNG/EXR), `fileSize`(양수), `sha256`(64자리 소문자 hex)다. 기존 후보 메타데이터 검증을 재사용한다. bucket/key/endpoint/URL 등 추가 필드는400으로 거부한다. key와 transfer UUID는 서버가 생성하고 bucket/endpoint는 서버 TEST 설정만 사용한다.
+
+성공200 응답은 `transferId`, `mode=PUT`, `uploadUrl`, `requiredHeaders`, `expiresAt`이며 `Cache-Control: no-store`다. URL/서버 credential을 로그나 영속 응답 기록에 남기지 않는다. Worker는 서명된 checksum·Content-Type·Content-Length를 정확히 맞춰야 하며 Host/길이는 HTTP client의 실제 전송 값과 일치해야 한다. 응답은 외부 S3 쓰기 권한이므로 URL을 가진 주체는 만료까지 같은 허가를 사용할 수 있다. DELETE/관리/Complete URL은 발급하지 않는다.
+
+NORMAL은 기존 활성 업로드 판정을 재사용하되 이미 완료된 Attempt의 새 S3 허가는 거부한다. CANDIDATE는 기존 check가 **UPLOAD일 때만** 허용한다. NORMAL/ACCEPTED/ALREADY_COMPLETED/CANCELLED/ROUND_CHANGED를 UPLOAD로 확대하지 않으며 기존 Lease·회차·fingerprint·복구 secret·실제 중단 조건을 완화하지 않는다. 기존 HTTP의 완료 중복 허용은 변경하지 않는다.
+
+Project→Job Lock으로 첫 자격을 검사하고 TX 종료 뒤 S3 GetBucketVersioning으로 ENABLED를 확인한다. 두번째 짧은 TX에서 자격 재검사→동일 전송/입력 결합→로컬 presign→영속 저장→마지막 자격 검사 후 커밋하고 응답한다. 외부 저장소 I/O는 Job Lock TX 밖이다. versioning 상태를 확인하지 못하면 발급하지 않는다. DB 커밋 이후 응답 실패는 기존 전송을 보존해 동일 요청이 재사용할 수 있게 한다. 실제 JDBC 커밋 결과 불명확을 일반 성공으로 해석하지 않는다.
+
+같은 Attempt·purpose·PUT에 하나의 ISSUED 전송이 있으면 회차/fingerprint/size/format/whole SHA와 저장소 대상 fingerprint를 모두 대조한다. 다른 입력·여러 기록·다른 storage/ID·HELD/VERIFIED는409 OUTPUT_CONFLICT이며 기존 근거를 바꾸지 않는다. 기존 허가 이력이 없는 과거 기초 기록을 임의 재발급하지 않는다. 취소/삭제/Lease 만료 후에는 재발급할 수 없다. **이미 발급한 URL을 취소 즉시 회수하는 기능은 없다.** late writer/불명확은 기존 HELD 소유권 보존을 따르며 URL 만료만으로 GC하지 않는다.
+
+TEST 활성 설정은 endpoint/region/bucket/server access-key/secret-key와 `url-ttl`, `max-file-size`를 명시해야 한다. 수명은 SDK 기술 범위1초~7일 안이어야 하고 상한 크기는 양수다. 제품 운영 기본 TTL/part 크기/보관 정책을 정한 것이 아니다. 작은 검증에서만30초/1024바이트를 사용한다. 운영 S3 전환 승인이나 권한·버전 삭제 안전성 완료를 뜻하지 않는다.
+
+새 오류는503 RESULT_TRANSFER_DISABLED(이중 TEST 조건 미충족),503 RESULT_TRANSFER_UNAVAILABLE(versioning/저장소 준비 확인 불가)다. 기존400 INVALID_REQUEST·413 UPLOAD_LIMIT_EXCEEDED·409 TASK_OWNERSHIP_INVALID/RESULT_INPUT_MISMATCH/OUTPUT_CONFLICT·PROJECT_DELETING 및 공통 내부 오류 계약을 유지한다. 응답 expiresAt은 이번 URL의 실제 수명이고, 영속 upload_authorized_until은 과거 발급 URL까지 포함한 최대 만료 상한이다. 짧은 재발급으로 이 상한을 줄이지 않는다. 최종 결과 검증·pin·Task 완료는 이 API의 책임이 아니며 저장소에 파일이 존재해도 RenderOutput을 만들지 않는다.

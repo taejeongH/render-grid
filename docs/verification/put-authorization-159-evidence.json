@@ -1,0 +1,242 @@
+{
+  "issue": 159,
+  "scope": "단계2 첫 소형 PR: 단일 PUT 허가/생성/재발급만",
+  "baseMain": "038ee2eabdae99fdb16ae1a57306e707577af161",
+  "unitLatest": [
+    {
+      "class": "io.rendergrid.server.domain.output.OutputHttpTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "class": "io.rendergrid.server.domain.output.OutputQueryHttpTest",
+      "tests": 11,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "class": "io.rendergrid.server.domain.output.ResultCandidateHttpTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "class": "io.rendergrid.server.domain.output.ResultTransferPutHttpTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "class": "io.rendergrid.server.domain.output.ResultTransferTest",
+      "tests": 25,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "class": "io.rendergrid.server.domain.output.S3PutGatewayTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    }
+  ],
+  "firstRunTests": [
+    {
+      "name": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+      "tests": 29,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+      "tests": 3,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.ProjectLifecycleIntegrationTest",
+      "tests": 13,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.ResultTransferIntegrationTest",
+      "tests": 4,
+      "failures": 0,
+      "skipped": 0
+    },
+    {
+      "name": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+      "tests": 9,
+      "failures": 1,
+      "skipped": 0
+    }
+  ],
+  "diagnosticRunTests": {
+    "tests": 9,
+    "failures": 1
+  },
+  "correctedNormalRunTests": {
+    "tests": 1,
+    "failures": 0
+  },
+  "runs": [
+    {
+      "testExitCode": 1,
+      "dbPort": 8367,
+      "finishedAt": "2026-11-28T03:10:59.3702884+00:00",
+      "s3DataUsedKiB": 332,
+      "startedAt": "2026-11-28T03:10:26.1290003+00:00",
+      "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containers": [
+        {
+          "id": "a7485e973f94cacc763fac5fdba96509053c5e1a182544509e87e7a2cca22f6e",
+          "name": "rg-issue159-put-pg-c4dc139d3ab9460f91358a56480a935f"
+        },
+        {
+          "id": "0567f7532be66d66fa891554cba571af274fb429a41bca28d5605bc8b381c35b",
+          "name": "rg-issue159-put-s3-c4dc139d3ab9460f91358a56480a935f"
+        }
+      ],
+      "runId": "c4dc139d3ab9460f91358a56480a935f",
+      "s3Port": 8369,
+      "elapsedSeconds": 33.241288,
+      "credentialsRemoved": true,
+      "observed": {}
+    },
+    {
+      "dbPort": 11277,
+      "containers": [
+        {
+          "name": "rg-issue159-put-pg-7c19d4c3f8ed46f5bfc8ba6e253a66fb",
+          "id": "3de62fe96082b5d6df8a45a0be8777085e2c7465950eb5086f4645c8d6a5f5b0"
+        },
+        {
+          "name": "rg-issue159-put-s3-7c19d4c3f8ed46f5bfc8ba6e253a66fb",
+          "id": "3f633a4d7a20cbfe52990942162a998eaa67f4a4c127be78a87236e67ca5cc21"
+        }
+      ],
+      "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "s3DataUsedKiB": 332,
+      "startedAt": "2026-11-28T03:13:37.3249425+00:00",
+      "finishedAt": "2026-11-28T03:14:01.0921055+00:00",
+      "s3Port": 11279,
+      "testExitCode": 1,
+      "runId": "7c19d4c3f8ed46f5bfc8ba6e253a66fb",
+      "elapsedSeconds": 23.767163,
+      "credentialsRemoved": true,
+      "observed": {
+        "putDiagnostic": {
+          "inputBytes": 68,
+          "httpStatus": 500,
+          "storageErrorCode": "InternalError",
+          "inputSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4"
+        }
+      }
+    },
+    {
+      "testExitCode": 0,
+      "finishedAt": "2026-11-28T03:18:03.5775181+00:00",
+      "runId": "233cf839bfb948f086d0c8173af48061",
+      "s3Port": 6319,
+      "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "dbPort": 8405,
+      "s3DataUsedKiB": 344,
+      "command": [
+        "mini",
+        "-dir=/data",
+        "-ip=127.0.0.1",
+        "-ip.bind=0.0.0.0",
+        "-s3.config=/config/s3.json",
+        "-volume.max=1",
+        "-master.volumeSizeLimitMB=64"
+      ],
+      "containers": [
+        {
+          "name": "rg-issue159-put-pg-233cf839bfb948f086d0c8173af48061",
+          "id": "2a566bbd8eeb646f151160e4b256b506467f370834d05875bdeeb854049d9c82"
+        },
+        {
+          "name": "rg-issue159-put-s3-233cf839bfb948f086d0c8173af48061",
+          "id": "91b28c658af8ce7184cfb59b1fdd311394ad589c7ff86692680add1918e9c622"
+        }
+      ],
+      "startedAt": "2026-11-28T03:17:41.9348171+00:00",
+      "readOnlyCredentialMount": true,
+      "cmdVerified": true,
+      "elapsedSeconds": 21.642701,
+      "credentialsRemoved": true,
+      "observed": {
+        "putDiagnostic": {
+          "inputSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+          "storageErrorCode": "NONE_OR_UNRECOGNIZED",
+          "httpStatus": 200,
+          "inputBytes": 68
+        },
+        "normalPut": {
+          "diagnosticVersionGetMatches": true,
+          "inputBytes": 68,
+          "responseVersionId": "6713e8c7b95f5789529bc6bef8801086",
+          "inputSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+          "httpStatus": 200,
+          "productResultConfirmation": false,
+          "transferState": "ISSUED"
+        },
+        "heldHandoffPreservesAuthorization": true
+      }
+    }
+  ],
+  "totalRuntimeSeconds": 78.651152,
+  "inputOrigin": "테스트 ImageIO가 생성한 유효2x2 PNG, Blender 산출 아님",
+  "argvDiagnostic": {
+    "unquotedObserved": [
+      "-ip=127",
+      ".0.0.1",
+      "-ip",
+      ".bind=0.0.0.0",
+      "-s3",
+      ".config=/config/s3.json",
+      "-volume",
+      ".max=1",
+      "-master",
+      ".volumeSizeLimitMB=64"
+    ],
+    "quotedObserved": [
+      "-ip=127.0.0.1",
+      "-ip.bind=0.0.0.0",
+      "-s3.config=/config/s3.json",
+      "-volume.max=1",
+      "-master.volumeSizeLimitMB=64"
+    ],
+    "storageErrorCode": "InternalError",
+    "storageCause": "filer에서 volume host 127 DNS lookup 실패",
+    "configurationDiffOnly": "PowerShell native argv 문자열 보존"
+  },
+  "safety": {
+    "ownContainerCleanupVerified": true,
+    "existingResourcesModified": false,
+    "storagePermissionAttackRequests": 0,
+    "clientObjectDeleteRequests": 0,
+    "multipartOperations": 0,
+    "productHeadOrFinishRequests": 0,
+    "workerOrBlenderStarted": false,
+    "bucketVersioningProvisioning": "자기 신규 버킷 정상 초기 설정, 권한 공격 검증 아님",
+    "storageInternalCleanup": "실패한 chunk의 내부 cleanup 로그 관측; 클라이언트 version-delete 실험 아님"
+  },
+  "measuredSourceSha256": {
+    "server/src/main/java/io/rendergrid/server/domain/output/entity/ResultTransfer.java": "dc140f6acd8aafad86b69b8a8e07328d8044c0a08ae94d3d318cfe3688cecad9",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferPutService.java": "3850b22e38478c108ec78431234cac160357a11489d6094134727b4d20ca0943",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/S3PutGateway.java": "92f4e7e64e304d8874beb1fc8b346aada286ebc9d21c5c74a7d35027c6601579",
+    "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "dfb911b42a5996a681f3c3970387ecf9e9427c8fe465345f5e7e1090d15a6eae"
+  },
+  "postRuntimeUnitOnlyChanges": [
+    "과거 발급 URL 만료 최댓값 보존",
+    "NORMAL Worker 헤더 누락400 guard"
+  ],
+  "finalSourceSha256": {
+    "server/src/main/java/io/rendergrid/server/domain/output/entity/ResultTransfer.java": "737d9ab9f08c23a30f71d5a86705ec7b50e39975a5a25921c811e8693504d5f2",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferPutService.java": "3850b22e38478c108ec78431234cac160357a11489d6094134727b4d20ca0943",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/S3PutGateway.java": "92f4e7e64e304d8874beb1fc8b346aada286ebc9d21c5c74a7d35027c6601579",
+    "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "dfb911b42a5996a681f3c3970387ecf9e9427c8fe465345f5e7e1090d15a6eae"
+  }
+}
