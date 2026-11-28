@@ -6,6 +6,7 @@ import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.output.controller.ResultTransferFinalizeController;
 import io.rendergrid.server.domain.output.dto.CompleteOutputResponse;
 import io.rendergrid.server.domain.output.service.ResultTransferFinalizeService;
+import io.rendergrid.server.domain.output.service.ResultCandidateService;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
 import java.time.Duration;
 import java.util.UUID;
@@ -18,6 +19,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class ResultTransferFinalizeHttpTest {
+    @Test void candidateRequiresRecoverySecretAndWorkerHeaderCannotReplaceIt() throws Exception {
+        String adopt=path.replace("/finalize","/adopt");
+        mvc.perform(post(adopt).servletPath(adopt).header("Authorization","Bearer test-token").header("X-Worker-Id","2"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(resultTransferFinalizeService);
+        when(resultTransferFinalizeService.finalizeCandidate(anyLong(),any(),eq("test-secret"))).thenReturn(new ResultCandidateService.Decision("ACCEPTED"));
+        mvc.perform(post(adopt).servletPath(adopt).header("Authorization","Bearer test-token").header("X-Recovery-Secret","test-secret"))
+                .andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andExpect(jsonPath("$.status").value("ACCEPTED"));
+    }
     private final ResultTransferFinalizeService resultTransferFinalizeService = mock(ResultTransferFinalizeService.class);
     private final String path = "/api/v1/internal/attempts/1/result-transfers/" + UUID.randomUUID() + "/finalize";
     private MockMvc mvc;

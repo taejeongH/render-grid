@@ -25,7 +25,6 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
-import java.util.Objects;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -126,13 +125,7 @@ public class OutputService {
         if (owned.attempt().getStopRequestedAt() != null) throw invalidOwnership();
         if (owned.output() != null) {
             RenderOutput existing = owned.output();
-            if (existing.getStorageBackend() != ResultStorageBackend.S3 || !existing.locator().equals(expected.locator())
-                    || !Objects.equals(existing.getResultTransferId(), expected.getResultTransferId())
-                    || !Objects.equals(existing.getSha256(), expected.getSha256())
-                    || !existing.getFileFormat().equals(expected.getFileFormat()) || existing.getFileSize() != expected.getFileSize()
-                    || existing.getVerificationProof() != expected.getVerificationProof()
-                    || !Objects.equals(existing.getStorageChecksumType(), expected.getStorageChecksumType())
-                    || !Objects.equals(existing.getStorageChecksumValue(), expected.getStorageChecksumValue()))
+            if (!existing.sameS3Identity(expected))
                 throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
             return new CompleteOutputResponse(owned.task().getId(), TaskStatus.COMPLETED);
         }

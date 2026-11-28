@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.UUID;
+import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -101,6 +102,16 @@ public class RenderOutput {
     public ResultLocator locator() {
         return storageBackend == ResultStorageBackend.DISK ? ResultLocator.disk(storagePath)
                 : ResultLocator.s3(storageBucket, storageObjectKey, storageVersionId);
+    }
+
+    /** DB 식별자/시각을 제외한 동일 S3 결과 근거만 비교한다. */
+    public boolean sameS3Identity(RenderOutput expected) {
+        return storageBackend == ResultStorageBackend.S3 && expected.storageBackend == ResultStorageBackend.S3
+                && Objects.equals(taskId, expected.taskId) && Objects.equals(attemptId, expected.attemptId)
+                && locator().equals(expected.locator()) && Objects.equals(resultTransferId, expected.resultTransferId)
+                && Objects.equals(sha256, expected.sha256) && fileFormat.equals(expected.fileFormat) && fileSize == expected.fileSize
+                && verificationProof == expected.verificationProof && Objects.equals(storageChecksumType, expected.storageChecksumType)
+                && Objects.equals(storageChecksumValue, expected.storageChecksumValue);
     }
 
 }

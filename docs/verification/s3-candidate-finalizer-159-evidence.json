@@ -1,0 +1,271 @@
+{
+  "actualWorkerAndBlenderExecuted": false,
+  "initialReceipt": {
+    "finishedAt": "2026-11-28T22:27:36.0937528+09:00",
+    "elapsedSeconds": 51.3816527,
+    "containers": [
+      {
+        "id": "9d3b90803d2d1a12a690364f50f654d05cca8da06f323d06f82bd3311ede0c26",
+        "name": "rg159-candidate-pg-ec2a213b004744abacdb32a9fdee59f0"
+      },
+      {
+        "id": "b2c8c1c32ac8fe1627cba526b884e9d182c899f3ba805cded745cbde7d3cc7c7",
+        "name": "rg159-candidate-s3-ec2a213b004744abacdb32a9fdee59f0"
+      }
+    ],
+    "phases": [
+      {
+        "elapsedSeconds": 23.2293663,
+        "exitCode": 0,
+        "phase": "candidate"
+      },
+      {
+        "elapsedSeconds": 51.2871079,
+        "exitCode": 1,
+        "phase": "fixtures"
+      }
+    ],
+    "runId": "ec2a213b004744abacdb32a9fdee59f0",
+    "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "cmdVerified": true,
+    "startedAt": "2026-11-28T22:26:44.7127721+09:00"
+  },
+  "credentialFilesRemoved": true,
+  "fixtureFailure": {
+    "suppliedSecretLength": 28,
+    "productChangedForRetry": false,
+    "reason": "기존 복구 비밀값 형식에 맞지 않는 fixture를 issue()로 수정; 제품 권한은 불변",
+    "requiredSecretLength": 43
+  },
+  "actualCandidateRaw": {
+    "candidateActualHead": {
+      "requestedVersion": "6713c78b0d4224c65e4e656e40a89b3e",
+      "responseVersion": "6713c78b0d4224c65e4e656e40a89b3e",
+      "checksumType": null,
+      "checksumSHA256": "0oCSEfZDFAN9b+PLe7eEtqGcmG+jWFCgyq9a2P1Ll9Q=",
+      "size": 68,
+      "http": 200,
+      "txActive": false
+    },
+    "candidateActual": {
+      "oldLeaseAndStateUnchanged": true,
+      "exactVersion": "6713c78b0d4224c65e4e656e40a89b3e",
+      "replayStatus": "ACCEPTED",
+      "replacementStopConfirmed": false,
+      "sha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "putHttp": 200,
+      "adoptStatus": "ACCEPTED",
+      "verifyHttp": 200,
+      "remoteGatewayCallsDuringAdoption": 0,
+      "replacementStopRequested": true
+    }
+  },
+  "replacementStopConfirmed": false,
+  "unitPass": 25,
+  "permissionAttackRequests": 0,
+  "runtimeSeconds": 74.2796032,
+  "uniquePostgresFinalPass": 56,
+  "postgresExecutions": [
+    {
+      "run": "initial",
+      "name": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+      "skipped": 0,
+      "tests": 1,
+      "failures": 0,
+      "phase": "candidate"
+    },
+    {
+      "run": "initial",
+      "name": "io.rendergrid.server.integration.JobDeletionIntegrationTest",
+      "skipped": 0,
+      "tests": 9,
+      "failures": 0,
+      "phase": "fixtures"
+    },
+    {
+      "run": "initial",
+      "name": "io.rendergrid.server.integration.OutputQueryIntegrationTest",
+      "skipped": 0,
+      "tests": 3,
+      "failures": 0,
+      "phase": "fixtures"
+    },
+    {
+      "run": "initial",
+      "name": "io.rendergrid.server.integration.ResultTransferIntegrationTest",
+      "skipped": 0,
+      "tests": 6,
+      "failures": 0,
+      "phase": "fixtures"
+    },
+    {
+      "run": "initial",
+      "name": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+      "skipped": 0,
+      "tests": 34,
+      "failures": 1,
+      "phase": "fixtures"
+    },
+    {
+      "run": "initial",
+      "name": "io.rendergrid.server.integration.TaskAssignmentIntegrationTest",
+      "skipped": 0,
+      "tests": 3,
+      "failures": 0,
+      "phase": "fixtures"
+    },
+    {
+      "failures": 0,
+      "run": "diagnostic",
+      "name": "io.rendergrid.server.integration.ResultTransferPutIntegrationTest",
+      "tests": 1,
+      "skipped": 0
+    }
+  ],
+  "sourceSha256": {
+    "server/src/main/java/io/rendergrid/server/domain/output/service/ResultCandidateService.java": "5db7ffb520c79b30845ce3b7c3d2fe9ca5383f3c171311997e725208150766bb",
+    "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "ccf04e25ffdd3890e5c2c6264ec94289164a52daf4f24260c767ec97fb8bf3e7",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferFinalizeService.java": "4bf6086ea9008941fb918efdae0af9dc18434ba4d63250c08e76548ee3106cb5",
+    "server/src/main/java/io/rendergrid/server/domain/output/entity/RenderOutput.java": "5c5933fa665be87349dae42267758eff6bb78a8549d89cec2700cc892bc082db"
+  },
+  "diagnosticRaw": {
+    "candidateCompetingFixtures": {
+      "winnerTransferMatches": true,
+      "first": "ALREADY_COMPLETED",
+      "outputCount": 1,
+      "second": "ACCEPTED"
+    }
+  },
+  "sourceStoppedIsProtocolReport": true,
+  "schemaVersion": 1,
+  "postgresPassExecutions": 56,
+  "diagnosticReceipt": {
+    "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "phases": [
+      {
+        "elapsedSeconds": 22.8213139,
+        "exitCode": 0,
+        "phase": "fixtures"
+      }
+    ],
+    "runId": "a43986826ec943db9cf1ffe0049e9c65",
+    "cmdVerified": true,
+    "containers": [
+      {
+        "name": "rg159-candidate-pg-a43986826ec943db9cf1ffe0049e9c65",
+        "id": "a46e7ab8b1840a9005f0447c78d3a9959f2bee38601706fc5f56530b780e990f"
+      },
+      {
+        "name": "rg159-candidate-s3-a43986826ec943db9cf1ffe0049e9c65",
+        "id": "6d11fe34a9a14df1612ef0d3e1c37573fabe564a18d339d0716b49d0205ea58b"
+      }
+    ],
+    "startedAt": "2026-11-28T22:28:55.3620125+09:00",
+    "finishedAt": "2026-11-28T22:29:18.2592326+09:00",
+    "elapsedSeconds": 22.8979505
+  },
+  "postgresFailExecutions": 1,
+  "ownedContainersRemaining": 0,
+  "remoteGatewayCallsDuringAdoptAndReplaySpy": 0,
+  "initialFixtureRaw": {
+    "candidateRollbackAndResponseFixture": "trigger rollback/afterCommit 예외 후 exact replay ACCEPTED; 네트워크 장애 아님",
+    "candidateChangedVersion": "DB fixture 변경:409/기존 locator 보존",
+    "normalFinalizeChangedVersion": "영속 근거 변경 DB fixture:409/기존출력 불변",
+    "normalFinalizeRace_cancel": "latch/pg_blocking_pids로 확정 TX 대기 후 기존 도메인 처리 확인",
+    "normalFinalizeRace_delete": "latch/pg_blocking_pids로 확정 TX 대기 후 기존 도메인 처리 확인",
+    "normalFinalizeActualHead": {
+      "requestedVersion": "6713c7859048798247bbb5fd7987ac89",
+      "responseVersion": "6713c7859048798247bbb5fd7987ac89",
+      "checksumType": null,
+      "checksumSHA256": "0oCSEfZDFAN9b+PLe7eEtqGcmG+jWFCgyq9a2P1Ll9Q=",
+      "size": 68,
+      "headHttp": 200,
+      "txActive": false
+    },
+    "normalFinalizeActual": {
+      "taskAttemptJobCompleted": true,
+      "sha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "putHttp": 200,
+      "finalizeHttp": 200,
+      "verifyHttp": 200,
+      "replayHttp": 200,
+      "remoteGatewayCallsDuringFinalizeAndReplay": 0,
+      "proof": "AUTHORIZED_SINGLE_PUT",
+      "exactVersion": "6713c7859048798247bbb5fd7987ac89",
+      "outputId": 7
+    },
+    "normalFinalizeActualDeletion": "DISK 경로 큐0/S3 출력 snapshot 보존/삭제 후 재요청409",
+    "normalFinalizeDenied_ISSUED": "409/출력0; DB fixture",
+    "normalFinalizeDenied_HELD": "409/출력0; DB fixture",
+    "normalFinalizeDenied_CANDIDATE": "409/출력0; DB fixture",
+    "normalFinalizeDenied_worker": "409/출력0; DB fixture",
+    "normalFinalizeDenied_round": "409/출력0; DB fixture",
+    "normalFinalizeDenied_fingerprint": "409/출력0; DB fixture",
+    "normalFinalizeDenied_current": "409/출력0; DB fixture",
+    "normalFinalizeDenied_task": "409/출력0; DB fixture",
+    "normalFinalizeDenied_attempt": "409/출력0; DB fixture",
+    "normalFinalizeDenied_lease": "409/출력0; DB fixture",
+    "normalFinalizeDenied_stop": "409/출력0; DB fixture",
+    "normalFinalizeDenied_cancel": "409/출력0; DB fixture",
+    "normalFinalizeDenied_project": "409/출력0; DB fixture",
+    "normalFinalizeRollbackAndResponseFailure": "저장 trigger rollback 후 afterCommit 예외 대역; 같은 결과 재요청200/출력1",
+    "normalFinalizeFinalLeaseCheck": "제어Clock: 집계 후 Lease 경계에서 전체 rollback",
+    "normalFinalizeConcurrent": "2개 요청/Job NOWAIT55P03/최종 출력1",
+    "candidateDenied_secret": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_stopped": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_started": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_ISSUED": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_HELD": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_NORMAL": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_round": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 200
+    },
+    "candidateDenied_fingerprint": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_hash": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    },
+    "candidateDenied_cancel": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 200
+    },
+    "candidateDenied_project": {
+      "fixture": true,
+      "outputCount": 0,
+      "http": 409
+    }
+  },
+  "firstFailedTestClassSha256": "f8a40f727e437488b2f1ef7738cd47c17931e0086df1b453c868f947af4ce623"
+}

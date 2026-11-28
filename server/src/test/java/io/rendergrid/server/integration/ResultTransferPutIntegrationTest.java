@@ -7,6 +7,9 @@ import io.rendergrid.server.domain.output.service.ResultTransferFinalizeService;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import io.rendergrid.server.domain.task.entity.TaskStatus;
+import io.rendergrid.server.domain.task.entity.TaskAttempt;
+import io.rendergrid.server.domain.task.entity.AttemptStatus;
+import io.rendergrid.server.domain.output.service.RecoveryCredential;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
@@ -64,6 +67,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
@@ -99,6 +103,133 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class ResultTransferPutIntegrationTest {
+    private void prepareCandidateSource() throws Exception {
+        jdbcTemplate.update("UPDATE task_attempt SET status='EXPIRED',lease_expires_at=now()-interval '1 second',finished_at=now() WHERE id=?",claim.attemptId());
+        jdbcTemplate.update("UPDATE task SET status='PENDING' WHERE id=?",claim.taskId());
+        var stopped=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+claim.attemptId()+"/candidate/stopped"))
+                .header("Authorization","Bearer temporary-internal-token").header("X-Recovery-Secret",claim.recoverySecret())
+                .POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding());
+        assertEquals(204,stopped.statusCode());
+    }
+    private ClaimTaskResponse replacementAttempt() {
+        var workers=context.getBean(WorkerService.class);long replacement=workers.register(new RegisterWorkerRequest("replacement-fixture",1,1024L));
+        workers.heartbeat(replacement,new HeartbeatRequest(1,null,null,List.of()));
+        var next=context.getBean(TaskAssignmentService.class).claim(replacement).orElseThrow();
+        context.getBean(TaskAssignmentService.class).start(next.attemptId(),replacement);return next;
+    }
+    private HttpResponse<String> adoptPut(UUID id,String secret) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+claim.attemptId()+"/result-transfers/"+id+"/adopt"))
+                .timeout(Duration.ofSeconds(10)).header("Authorization","Bearer temporary-internal-token").header("X-Recovery-Secret",secret)
+                .POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+    }
+    private UUID candidateVerifiedFixture() throws Exception {
+        prepareCandidateSource();UUID id=authorized(ResultTransfer.Purpose.CANDIDATE).transferId();
+        var repository=context.getBean(ResultTransferRepository.class);var transfer=repository.findById(id).orElseThrow();
+        transfer.recordAuthorizedPutVerification("fixture-candidate-v",Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)),Instant.now());
+        repository.saveAndFlush(transfer);return id;
+    }
+    @Test void realCandidatePutVerifyAdoptKeepsOldLeaseAndRequestsUnconfirmedReplacementStop() throws Exception {
+        prepareCandidateSource();var replacement=replacementAttempt();
+        var sourceBefore=jdbcTemplate.queryForMap("SELECT status,lease_expires_at,finished_at,execution_stopped_at FROM task_attempt WHERE id=?",claim.attemptId());
+        Uploaded uploaded=uploaded(ResultTransfer.Purpose.CANDIDATE);UUID id=uploaded.authorization().transferId();
+        doAnswer(invocation->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());var head=(HeadObjectResponse)invocation.callRealMethod();
+            var raw=new LinkedHashMap<String,Object>();raw.put("requestedVersion",invocation.getArgument(2));raw.put("responseVersion",head.versionId());
+            raw.put("checksumType",head.checksumTypeAsString());raw.put("checksumSHA256",head.checksumSHA256());raw.put("size",head.contentLength());raw.put("http",head.sdkHttpResponse().statusCode());raw.put("txActive",false);OBSERVED.put("candidateActualHead",raw);return head;
+        }).when(gateway).headVersion(anyString(),anyString(),anyString());
+        assertEquals(200,verifyPut(id,uploaded.version()).statusCode());
+        var transfers=context.getBean(ResultTransferRepository.class);var transferBefore=transfers.findById(id).orElseThrow();clearInvocations(gateway);
+        var adopted=adoptPut(id,claim.recoverySecret());assertEquals(200,adopted.statusCode());assertEquals("ACCEPTED",MAPPER.readTree(adopted.body()).get("status").stringValue());
+        var output=context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow();
+        assertEquals(ResultStorageBackend.S3,output.getStorageBackend());assertNull(output.getStoragePath());assertEquals(id,output.getResultTransferId());
+        assertEquals(uploaded.version(),output.locator().versionId());assertEquals(transferBefore.getObjectKey(),output.locator().objectKey());assertEquals(sha,output.getSha256());
+        var other=context.getBean(TaskAttemptRepository.class).findById(replacement.attemptId()).orElseThrow();
+        assertEquals(AttemptStatus.EXPIRED,other.getStatus());assertNotNull(other.getStopRequestedAt());assertNull(other.getStopConfirmedAt());assertNull(other.getExecutionStoppedAt());
+        assertEquals("COMPLETED",jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?",String.class,claim.taskId()));
+        assertEquals(replacement.attemptId(),jdbcTemplate.queryForObject("SELECT current_attempt_id FROM task WHERE id=?",Long.class,claim.taskId()));
+        var taskBefore=jdbcTemplate.queryForMap("SELECT status,updated_at,current_attempt_id FROM task WHERE id=?",claim.taskId());
+        var jobBefore=jdbcTemplate.queryForMap("SELECT status,finished_at FROM job WHERE id=?",jobId);assertEquals("COMPLETED",jobBefore.get("status"));
+        var repeated=adoptPut(id,claim.recoverySecret());assertEquals("ACCEPTED",MAPPER.readTree(repeated.body()).get("status").stringValue());
+        assertEquals(sourceBefore,jdbcTemplate.queryForMap("SELECT status,lease_expires_at,finished_at,execution_stopped_at FROM task_attempt WHERE id=?",claim.attemptId()));
+        assertEquals(taskBefore,jdbcTemplate.queryForMap("SELECT status,updated_at,current_attempt_id FROM task WHERE id=?",claim.taskId()));
+        assertEquals(jobBefore,jdbcTemplate.queryForMap("SELECT status,finished_at FROM job WHERE id=?",jobId));
+        var after=transfers.findById(id).orElseThrow();assertEquals(transferBefore.getRowVersion(),after.getRowVersion());assertEquals(transferBefore.getUpdatedAt(),after.getUpdatedAt());
+        assertEquals(output.getAdoptedAt(),context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow().getAdoptedAt());
+        assertEquals("JOB_EXECUTION_STOP_PENDING",assertThrows(BusinessException.class,()->context.getBean(JobDeletionService.class).delete(jobId)).getErrorCode().getCode());
+        verify(gateway,times(2)).targetFingerprint();verifyNoMoreInteractions(gateway);
+        OBSERVED.put("candidateActual",Map.of("putHttp",200,"verifyHttp",200,"adoptStatus","ACCEPTED","replayStatus","ACCEPTED",
+                "exactVersion",uploaded.version(),"sha256",sha,"oldLeaseAndStateUnchanged",true,"replacementStopRequested",true,"replacementStopConfirmed",false,"remoteGatewayCallsDuringAdoption",0));
+    }
+    @ParameterizedTest @ValueSource(strings={"secret","stopped","started","ISSUED","HELD","NORMAL","round","fingerprint","hash","cancel","project"})
+    void candidateS3AdoptionRejectsOrReturnsExistingDispositionWithoutOutput(String condition) throws Exception {
+        UUID id=candidateVerifiedFixture();
+        switch(condition){
+            case "stopped"->jdbcTemplate.update("UPDATE task_attempt SET execution_stopped_at=NULL WHERE id=?",claim.attemptId());
+            case "started"->jdbcTemplate.update("UPDATE task_attempt SET started_at=NULL WHERE id=?",claim.attemptId());
+            case "ISSUED"->jdbcTemplate.update("UPDATE result_transfer SET state='ISSUED',version_id=NULL,storage_checksum_algorithm=NULL,storage_checksum_type=NULL,storage_checksum_value=NULL,verification_proof=NULL WHERE id=?",id);
+            case "HELD"->jdbcTemplate.update("UPDATE result_transfer SET state='HELD' WHERE id=?",id);
+            case "NORMAL"->jdbcTemplate.update("UPDATE result_transfer SET purpose='NORMAL' WHERE id=?",id);
+            case "round"->jdbcTemplate.update("UPDATE task SET execution_round=2 WHERE id=?",claim.taskId());
+            case "fingerprint"->jdbcTemplate.update("UPDATE result_transfer SET input_fingerprint=? WHERE id=?","a".repeat(64),id);
+            case "hash"->jdbcTemplate.update("UPDATE result_transfer SET worker_whole_sha256=? WHERE id=?","a".repeat(64),id);
+            case "cancel"->context.getBean(TaskCancellationService.class).cancel(jobId);
+            case "project"->jdbcTemplate.update("UPDATE project SET deletion_requested_at=now()");
+            case "secret"->{ }
+            default->throw new IllegalArgumentException("검증 조건이 없습니다.");
+        }
+        var response=adoptPut(id,"secret".equals(condition)?"wrong-secret":claim.recoverySecret());
+        if("round".equals(condition)||"cancel".equals(condition)){
+            assertEquals(200,response.statusCode());assertEquals("round".equals(condition)?"ROUND_CHANGED":"CANCELLED",MAPPER.readTree(response.body()).get("status").stringValue());
+        }else assertEquals(409,response.statusCode());
+        assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("candidateDenied_"+condition,Map.of("http",response.statusCode(),"outputCount",0,"fixture",true));
+    }
+    @Test void candidateDifferentVersionReplayIsConflictAndExistingSuccessIsNeverReplaced() throws Exception {
+        UUID id=candidateVerifiedFixture();assertEquals("ACCEPTED",MAPPER.readTree(adoptPut(id,claim.recoverySecret()).body()).get("status").stringValue());
+        var repository=context.getBean(RenderOutputRepository.class);var before=repository.findByTaskId(claim.taskId()).orElseThrow();
+        jdbcTemplate.update("UPDATE result_transfer SET version_id='different-fixture-version' WHERE id=?",id);
+        assertEquals(409,adoptPut(id,claim.recoverySecret()).statusCode());
+        assertEquals(before.locator(),repository.findByTaskId(claim.taskId()).orElseThrow().locator());
+        OBSERVED.put("candidateChangedVersion","DB fixture 변경:409/기존 locator 보존");
+    }
+    @Test void candidateStorageFailureRollsBackStopAndAfterCommitFailureAllowsExactReplay() throws Exception {
+        UUID id=candidateVerifiedFixture();var replacement=replacementAttempt();
+        jdbcTemplate.execute("CREATE FUNCTION reject_candidate_s3() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '검증용 후보 저장 실패'; END $$");
+        jdbcTemplate.execute("CREATE TRIGGER reject_candidate_s3 BEFORE INSERT ON render_output FOR EACH ROW EXECUTE FUNCTION reject_candidate_s3()");
+        try{assertEquals(500,adoptPut(id,claim.recoverySecret()).statusCode());}
+        finally{jdbcTemplate.execute("DROP TRIGGER reject_candidate_s3 ON render_output");jdbcTemplate.execute("DROP FUNCTION reject_candidate_s3()");}
+        var other=context.getBean(TaskAttemptRepository.class).findById(replacement.attemptId()).orElseThrow();assertEquals(AttemptStatus.RUNNING,other.getStatus());assertNull(other.getStopRequestedAt());
+        assertEquals("RUNNING",jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?",String.class,claim.taskId()));
+        var transactions=new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        assertThrows(IllegalStateException.class,()->transactions.executeWithoutResult(status->{context.getBean(ResultTransferFinalizeService.class).finalizeCandidate(claim.attemptId(),id,claim.recoverySecret());
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){throw new IllegalStateException("검증용 커밋 후 응답 실패");}});
+        }));
+        assertEquals("ACCEPTED",MAPPER.readTree(adoptPut(id,claim.recoverySecret()).body()).get("status").stringValue());
+        assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("candidateRollbackAndResponseFixture","trigger rollback/afterCommit 예외 후 exact replay ACCEPTED; 네트워크 장애 아님");
+    }
+    @Test void competingCandidateAttemptsKeepFirstCommittedSuccessAndOneExactOutput() throws Exception {
+        UUID first=candidateVerifiedFixture();Instant now=Instant.now();String secondSecret=RecoveryCredential.issue();
+        assertEquals(43,secondSecret.length());assertTrue(RecoveryCredential.matches(secondSecret,RecoveryCredential.hash(secondSecret)));
+        var secondSource=new TaskAttempt(claim.taskId(),workerId,1,2,AttemptStatus.EXPIRED,now.minusSeconds(1),now.minusSeconds(20),now.minusSeconds(10),now.minusSeconds(1),null,null);
+        secondSource.initializeRecovery(RecoveryCredential.hash(secondSecret),claim.inputFingerprint());secondSource.recordPhysicalStop(now);
+        context.getBean(TaskAttemptRepository.class).saveAndFlush(secondSource);
+        var transfer=new ResultTransfer(UUID.randomUUID(),claim.taskId(),secondSource.getId(),1,claim.inputFingerprint(),ResultTransfer.Purpose.CANDIDATE,
+                context.getBean(S3PutProperties.class).bucket(),"candidate-fixtures/"+UUID.randomUUID(),png.length,"PNG",sha,now);
+        transfer.recordPutAuthorization(gateway.targetFingerprint(),now.plusSeconds(60),now);
+        transfer.recordAuthorizedPutVerification("second-fixture-version",Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)),now);
+        context.getBean(ResultTransferRepository.class).saveAndFlush(transfer);
+        CountDownLatch go=new CountDownLatch(1);String firstStatus,secondStatus;
+        try(var executor=Executors.newFixedThreadPool(2)){
+            var a=executor.submit(()->{go.await();return context.getBean(ResultTransferFinalizeService.class).finalizeCandidate(claim.attemptId(),first,claim.recoverySecret()).status();});
+            var b=executor.submit(()->{go.await();return context.getBean(ResultTransferFinalizeService.class).finalizeCandidate(secondSource.getId(),transfer.getId(),secondSecret).status();});
+            go.countDown();firstStatus=a.get(10,TimeUnit.SECONDS);secondStatus=b.get(10,TimeUnit.SECONDS);
+        }
+        assertEquals(Set.of("ACCEPTED","ALREADY_COMPLETED"),Set.of(firstStatus,secondStatus));
+        var output=context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow();
+        assertEquals("ACCEPTED".equals(firstStatus)?first:transfer.getId(),output.getResultTransferId());
+        assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("candidateCompetingFixtures",Map.of("first",firstStatus,"second",secondStatus,"outputCount",1,"winnerTransferMatches",true));
+    }
     private HttpResponse<String> finalizePut(UUID transferId, long requestingWorker) throws Exception {
         return HTTP.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/internal/attempts/" + claim.attemptId()
                 + "/result-transfers/" + transferId + "/finalize")).timeout(Duration.ofSeconds(10))
