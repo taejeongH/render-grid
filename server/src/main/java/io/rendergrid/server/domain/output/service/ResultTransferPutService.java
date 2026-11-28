@@ -59,24 +59,26 @@ public class ResultTransferPutService {
         if (!s3PutProperties.testEnabled() || gateway == null)
             throw new BusinessException(OutputErrorCode.RESULT_TRANSFER_DISABLED);
         if (request.fileSize() > s3PutProperties.maxFileSize()) throw new BusinessException(CommonErrorCode.UPLOAD_LIMIT_EXCEEDED);
-        transactionTemplate.executeWithoutResult(status -> lockSource(attemptId, workerId, secret, request));
+        transactionTemplate.executeWithoutResult(status -> requireTransferSource(attemptId, workerId, secret, request));
         try { gateway.requireVersioning(); }
         catch (BusinessException failure) { throw failure; }
         catch (RuntimeException failure) { throw new BusinessException(OutputErrorCode.RESULT_TRANSFER_UNAVAILABLE, failure); }
         return transactionTemplate.execute(status -> {
-            TaskAttempt source = lockSource(attemptId, workerId, secret, request);
+            TaskAttempt source = requireTransferSource(attemptId, workerId, secret, request);
             String target = gateway.targetFingerprint();
             ResultTransfer transfer = findOrCreate(source, request, transferId, target);
             ResultTransferPutResponse response = gateway.presign(transfer);
             transfer.recordPutAuthorization(target, response.expiresAt(), clock.instant());
             resultTransferRepository.saveAndFlush(transfer);
             // 로컬 서명/저장 도중 권한 만료도 최종 커밋 전에 검사한다. 저장소 요청은 여기 없다.
-            lockSource(attemptId, workerId, secret, request);
+            requireTransferSource(attemptId, workerId, secret, request);
             return response;
         });
     }
 
-    private TaskAttempt lockSource(long attemptId, Long workerId, String secret, ResultTransferPutRequest request) {
+    /** 기존 전송 기능이 같은 Project→Job 순서와 normal/candidate 자격을 재사용한다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public TaskAttempt requireTransferSource(long attemptId, Long workerId, String secret, ResultTransferPutRequest request) {
         List<Long> jobs = taskAttemptRepository.findJobIds(List.of(attemptId));
         if (jobs.isEmpty()) throw invalidOwnership();
         long jobId = jobs.getFirst();

@@ -1,0 +1,152 @@
+{
+  "schemaVersion": 1,
+  "priorFailureEvidenceSha256": "746264c0ca216824ff484a303c48e9ba702744e1fb0bd3dc220be97dc5f63329",
+  "firstRunReceipt": {
+    "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "startedAt": "2026-11-28T17:48:09.8273669+09:00",
+    "finishedAt": "2026-11-28T17:48:52.3060868+09:00",
+    "cmdVerified": true,
+    "elapsedSeconds": 42.4796907,
+    "phases": [
+      {
+        "phase": "normal",
+        "elapsedTotalSeconds": 21.3888448,
+        "exitCode": 0
+      },
+      {
+        "phase": "fixtures",
+        "elapsedTotalSeconds": 42.4782845,
+        "exitCode": 1
+      }
+    ],
+    "containers": [
+      {
+        "id": "0c7d7a5743584ca7c91ffa3bdb3d7d151a24518a035cdd4643e0d959de396f90",
+        "name": "rg159-verify-pg-f8ccf24d45394332a15ec506561becd2"
+      },
+      {
+        "id": "8039380bb06117bab2d1765fdb11a68fb11f135bc5161ac393598ac7ff73c33b",
+        "name": "rg159-verify-s3-f8ccf24d45394332a15ec506561becd2"
+      }
+    ],
+    "runId": "f8ccf24d45394332a15ec506561becd2"
+  },
+  "normalRaw": {
+    "verifyActualHead": {
+      "requestVersion": "6713d6bf376e802a9ea873d5c14090b0",
+      "responseVersion": "6713d6bf376e802a9ea873d5c14090b0",
+      "httpStatus": 200,
+      "size": 68,
+      "checksumType": null,
+      "checksumSHA256": "0oCSEfZDFAN9b+PLe7eEtqGcmG+jWFCgyq9a2P1Ll9Q=",
+      "workerWholeSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "checksumMode": "ENABLED",
+      "txActive": false
+    },
+    "verifyActualResult": {
+      "state": "VERIFIED",
+      "versionId": "6713d6bf376e802a9ea873d5c14090b0",
+      "checksumType": null,
+      "checksumValue": "0oCSEfZDFAN9b+PLe7eEtqGcmG+jWFCgyq9a2P1Ll9Q=",
+      "rowVersion": 1,
+      "reason": "VERIFIED",
+      "proof": "AUTHORIZED_SINGLE_PUT",
+      "duplicateUnchanged": true,
+      "renderOutputs": 0,
+      "taskState": "RUNNING",
+      "productGetInvocations": 0
+    }
+  },
+  "firstFixtureRaw": {
+    "putDiagnostic": {
+      "storageErrorCode": "InternalError",
+      "inputSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "inputBytes": 68,
+      "httpStatus": 500
+    },
+    "verifyFailureFixture_404": "HELD/503: SDK 예외 대역, 실제 네트워크 장애 아님",
+    "verifyFailureFixture_timeout": "HELD/503: SDK 예외 대역, 실제 네트워크 장애 아님",
+    "verifyFixture_size": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_checksum": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_blankType": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_nullType": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_unknownType": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_composite": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_missingChecksum": "HELD: Gateway 응답 대역, 실제 storage 오류 아님",
+    "verifyFixture_version": "HELD: Gateway 응답 대역, 실제 storage 오류 아님"
+  },
+  "diagnosticReceipt": {
+    "imageDigest": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "startedAt": "2026-11-28T17:51:06.0695341+09:00",
+    "containers": [
+      {
+        "name": "rg159-verify-pg-47046b0f821d4ccfb3cbd6bf01a25c80",
+        "id": "543caebdb08b5ac3b3c65f822d346b9f9495cd82d63cac58d81154ac0e2e6293"
+      },
+      {
+        "name": "rg159-verify-s3-47046b0f821d4ccfb3cbd6bf01a25c80",
+        "id": "d41750b512d6eccf3bb44ef2e19e6f35972a952a47ffddd0970e3ede467063e3"
+      }
+    ],
+    "cmdVerified": true,
+    "runId": "47046b0f821d4ccfb3cbd6bf01a25c80",
+    "finishedAt": "2026-11-28T17:51:33.9460621+09:00",
+    "phases": [
+      {
+        "elapsedTotalSeconds": 27.7914287,
+        "exitCode": 0,
+        "phase": "fixtures"
+      }
+    ],
+    "elapsedSeconds": 27.8771906
+  },
+  "diagnosticRaw": {
+    "putDiagnostic": {
+      "httpStatus": 200,
+      "storageErrorCode": "NONE_OR_UNRECOGNIZED",
+      "inputSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "inputBytes": 68
+    },
+    "normalPut": {
+      "productResultConfirmation": false,
+      "httpStatus": 200,
+      "inputSha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "responseVersionId": "6713d69504a93ca9db10e30a73739ae1",
+      "inputBytes": 68,
+      "diagnosticVersionGetMatches": true,
+      "transferState": "ISSUED"
+    },
+    "heldHandoffPreservesAuthorization": true,
+    "verifyRace_hold": "Job NOWAIT 성공·HEAD TX 없음·재검사 거부/보존 확인",
+    "verifyRace_cancel": "Job NOWAIT 성공·HEAD TX 없음·재검사 거부/보존 확인",
+    "verifyRace_delete": "Job NOWAIT 성공·HEAD TX 없음·재검사 거부/보존 확인",
+    "verifyRace_expire": "Job NOWAIT 성공·HEAD TX 없음·재검사 거부/보존 확인"
+  },
+  "interpretation": {
+    "pgExecutions": 38,
+    "productGetInvocations": "raw literal0: 소스상 GET 경로 없음, wire/spy 실측 계수 아님",
+    "fixtureFailures": "첫 fixture29 중 verify 전 PUT500 8건; 다음 진단에서 해당8만 PASS",
+    "runtimeSeconds": 70.3568813,
+    "pgFailExecutions": 8,
+    "volumeFailureCause": "2버킷/volume.max1 할당 부족 유력, 첫 S3 로그 미보존으로 확정 아님",
+    "remainingRunContainers": 0,
+    "credentialsRemoved": true,
+    "diagnosticGet": "기존 정상 PUT 회귀의 사후 진단 GET1",
+    "permissionAttackRequests": 0,
+    "pgPassExecutions": 30,
+    "uniquePgTests": 30,
+    "unitTests": 50
+  },
+  "firstRunSourceHashes": {
+    "ResultTransferPutIntegrationTest": "9ed0f7fa22ef65ddde563095fa79cdbf744bbbd3769c7ba4da288739ece905b7",
+    "ResultTransferVerifyService": "d757972955d569158b397d32870168943db397dd1cdf8bf5969336d694b6a42e",
+    "ResultTransfer": "96a99b4045c895e5c3c3e09f399fcff0ff2d8fe20ba63308ac43f51e64290b47"
+  },
+  "finalArtifactHashes": {
+    "server/src/main/java/io/rendergrid/server/domain/output/entity/ResultTransfer.java": "8542509f50b28edf8266fb0f692e959d7017c7ba2e61e807fa5ce42f7829d7f0",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferVerifyService.java": "404e7f7c5297963662f1e5db4db6f231597a9f1a9e8046133a558e946ae827d7",
+    "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "6671a6beb722b8c8a4391b9f6e9725959a76eac9aa415a7bc4b545a5ac8de638",
+    "server/build/classes/java/main/io/rendergrid/server/domain/output/service/ResultTransferVerifyService.class": "a76ebe2abe8fd11831664d8f5ddd094671e71835b90698f370cf6bfcf6f0793a",
+    "server/src/main/resources/db/migration/V18__transfer_verification_proof.sql": "a3fcaa602176759c74819bc8b4a45bc955c318295c8e1dc2ab77d0d7f8dabc6d"
+  }
+}

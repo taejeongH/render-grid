@@ -228,3 +228,7 @@ JSON 원장은 필드를 빠뜨리지 않는 대신 typed cleanup 모델이 아�
 V17은 result_transfer에 upload_mode(PUT/MULTIPART), nullable storage_target_fingerprint(64자리 SHA256), nullable upload_authorized_until을 추가한다. 기존 행은 PUT으로 시작하되 기존 multipart_upload_id가 있으면 MULTIPART로 구분한다. 기존 필드/근거는 변경하지 않는다. target fingerprint는 endpoint/region/bucket의 결합이며 credential/URL을 저장하지 않는다. 발급 이력은 target fingerprint와 만료 상한이 함께 있거나 둘 다 없어야 한다. 만료 상한은 이미 발급된 모든 URL의 최댓값을 보존하며 이번 응답 URL의 expiresAt과 구분한다. 신규 PUT 허가는 이 근거를 영속화한 뒤 응답한다.
 
 이 구간은 새 S3 RenderOutput·완료 상태를 추가하지 않으며 V15 DISK-only와 기존 HTTP 데이터는 그대로다. V16의 JSON 인계는 새 mode/대상 fingerprint/발급 시각 근거도 전체 보존한다. 기존 HELD snapshot에 없던 필드를 추측해서 채우지 않으며 향후 독자는 스키마 차이를 고려해야 한다. Multipart session/manifest/최종 checksum·정확한 버전 pin은 이 migration으로 완성되지 않는다.
+
+V18은 `verification_proof`를 추가해 Storage 명시 타입(`STORAGE_CHECKSUM`)과 서버 단일 PUT 허가에 근거한 타입 미제공(`AUTHORIZED_SINGLE_PUT`)을 구분한다. 후자는 storage_checksum_type을 null 그대로 보존하고 PUT mode/Multipart ID 없음/대상 fingerprint/허가 이력이 있는 경우만 CHECK로 허용한다. 전자는 기존 FULL_OBJECT/COMPOSITE 타입을 유지한다. 기존 version 근거가 있는 행은 HELD를 포함해 STORAGE_CHECKSUM으로 이관한다. 근거 없는 행은 proof도 null이다. V16 JSON 인계는 이 필드도 보존한다. 타입 null을 FULL_OBJECT로 backfill하지 않는다.
+
+필수 HEAD 값 불명은 ISSUED→HELD로 남기고 미검증 HEAD 값을 verified 필드에 넣지 않는다. 기존 VERIFIED의 재검증 실패는 저장 근거를 변경하지 않는다. 이 기능은 V15 DISK-only RenderOutput 제약과 Task 상태를 바꾸지 않는다. 단일 PUT 호환성 근거와 검증 범위는 [실측 보고서](verification/s3-put-verification-159.md)를 따른다.

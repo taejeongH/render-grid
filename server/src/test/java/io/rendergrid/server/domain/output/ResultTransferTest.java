@@ -16,6 +16,21 @@ import org.junit.jupiter.params.provider.MethodSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ResultTransferTest {
+    @Test void authorizedPutPreservesMissingStorageTypeAndProofOnRetryAndHold() {
+        ResultTransfer transfer = issued();
+        assertThrows(IllegalStateException.class, () -> transfer.recordAuthorizedPutVerification("v1", CHECKSUM, NOW));
+        transfer.recordPutAuthorization("b".repeat(64), NOW.plusSeconds(60), NOW);
+        transfer.recordAuthorizedPutVerification("v1", CHECKSUM, NOW);
+        transfer.recordAuthorizedPutVerification("v1", CHECKSUM, NOW.plusSeconds(1));
+        assertNull(transfer.getStorageChecksumType());
+        assertEquals(ResultTransfer.VerificationProof.AUTHORIZED_SINGLE_PUT, transfer.getVerificationProof());
+        assertEquals(NOW, transfer.getUpdatedAt());
+        assertThrows(IllegalStateException.class, () -> transfer.recordVerification("v1", "SHA256", "FULL_OBJECT", CHECKSUM, NOW));
+        transfer.hold(NOW.plusSeconds(2));
+        assertEquals(ResultTransfer.VerificationProof.AUTHORIZED_SINGLE_PUT, transfer.getVerificationProof());
+        assertEquals("v1", transfer.getVersionId());
+        assertThrows(IllegalStateException.class, () -> transfer.recordAuthorizedPutVerification("v1", CHECKSUM, NOW));
+    }
     private static final Instant NOW = Instant.parse("2026-11-27T00:00:00Z");
     private static final String CLAIM = "a".repeat(64);
     private static final String CHECKSUM = "storage-composite-2";

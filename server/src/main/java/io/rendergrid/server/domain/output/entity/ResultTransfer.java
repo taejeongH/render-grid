@@ -25,6 +25,7 @@ public class ResultTransfer {
     public enum Purpose { NORMAL, CANDIDATE }
     public enum UploadMode { PUT, MULTIPART }
     public enum State { ISSUED, VERIFIED, HELD }
+    public enum VerificationProof { STORAGE_CHECKSUM, AUTHORIZED_SINGLE_PUT }
 
     @Id
     private UUID id;
@@ -69,6 +70,9 @@ public class ResultTransfer {
     private String storageChecksumType;
     @Column(name = "storage_checksum_value")
     private String storageChecksumValue;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "verification_proof")
+    private VerificationProof verificationProof;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private State state;
@@ -116,13 +120,30 @@ public class ResultTransfer {
     /**
      * 외부 검증 근거만 기록한다. VERIFIED 재요청은 완전히 동일한 근거만 멱등 허용한다.
      * ISSUED의 버전 불명은 보존하지만 이미 기록된 근거를 재요청으로 HELD로 바꾸지는 않는다.
-     * 실제 HEAD와 권한 검사는 후속 구현이며 의도적인 보류는 hold를 별도로 호출한다.
+     * 실제 HEAD와 권한 검사는 서비스가 담당하며 의도적인 보류는 hold를 별도로 호출한다.
      */
     public void recordVerification(String exactVersionId, String algorithm, String type, String value, Instant now) {
+        recordVerification(exactVersionId, algorithm, type, value, VerificationProof.STORAGE_CHECKSUM, now);
+    }
+
+    /** 서버 단일 PUT 허가와 일치하는 HEAD SHA를 기록한다. 누락된 Storage type은 null 그대로 보존한다. */
+    public void recordAuthorizedPutVerification(String exactVersionId, String value, Instant now) {
+        if (!hasPutAuthorization()) throw new IllegalStateException("서버의 단일 PUT 허가 근거가 필요합니다.");
+        recordVerification(exactVersionId, "SHA256", null, value, VerificationProof.AUTHORIZED_SINGLE_PUT, now);
+    }
+
+    public boolean hasPutAuthorization() {
+        return uploadMode == UploadMode.PUT && multipartUploadId == null
+                && storageTargetFingerprint != null && uploadAuthorizedUntil != null;
+    }
+
+    private void recordVerification(String exactVersionId, String algorithm, String type, String value,
+                                   VerificationProof proof, Instant now) {
         Objects.requireNonNull(now, "갱신 시각이 필요합니다.");
         if (state == State.VERIFIED) {
             if (Objects.equals(exactVersionId, versionId) && Objects.equals(algorithm, storageChecksumAlgorithm)
-                    && Objects.equals(type, storageChecksumType) && Objects.equals(value, storageChecksumValue)) return;
+                    && Objects.equals(type, storageChecksumType) && Objects.equals(value, storageChecksumValue)
+                    && proof == verificationProof) return;
             throw new IllegalStateException("기록한 객체 버전과 검증 근거를 바꿀 수 없습니다.");
         }
         requireIssued();
@@ -131,11 +152,12 @@ public class ResultTransfer {
             return;
         }
         ResultLocator.s3(bucket, objectKey, exactVersionId);
-        if (!"SHA256".equals(algorithm) || (!"FULL_OBJECT".equals(type) && !"COMPOSITE".equals(type)))
+        if (!"SHA256".equals(algorithm) || (proof == VerificationProof.STORAGE_CHECKSUM
+                ? (!"FULL_OBJECT".equals(type) && !"COMPOSITE".equals(type)) : type != null || !hasPutAuthorization()))
             throw new IllegalArgumentException("지원하는 저장소 체크섬 종류가 필요합니다.");
         requireText(value);
         versionId = exactVersionId; storageChecksumAlgorithm = algorithm;
-        storageChecksumType = type; storageChecksumValue = value;
+        storageChecksumType = type; storageChecksumValue = value; verificationProof = proof;
         state = State.VERIFIED; updatedAt = now;
     }
 

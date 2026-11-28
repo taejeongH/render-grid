@@ -9,6 +9,7 @@ import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
@@ -25,6 +26,7 @@ import io.rendergrid.server.common.config.S3PutProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.service.JobDeletionService;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutRequest;
+import io.rendergrid.server.domain.output.dto.ResultTransferVerifyRequest;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutResponse;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
@@ -77,6 +79,11 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.BucketVersioningStatus;
+import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
+import software.amazon.awssdk.services.s3.model.S3Exception;
+import software.amazon.awssdk.core.exception.SdkClientException;
+import software.amazon.awssdk.http.SdkHttpResponse;
+import java.net.SocketTimeoutException;
 import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -407,6 +414,179 @@ class ResultTransferPutIntegrationTest {
         if ("delete".equals(operation)) assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, initial.transferId()));
         else assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, initial.transferId()));
         OBSERVED.put("concurrentDomainChange_" + operation, Map.of("blockedBackendObserved", true, "issuanceFirstHttp", 200, "laterReissueHttp", 409));
+    }
+
+    private HttpResponse<String> verifyPut(UUID transferId, String version) throws Exception {
+        String path = "/api/v1/internal/attempts/" + claim.attemptId() + "/result-transfers/" + transferId + "/verify";
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base+path)).timeout(Duration.ofSeconds(10))
+                .header("Authorization", "Bearer temporary-internal-token").header("X-Worker-Id", Long.toString(workerId))
+                .header("X-Recovery-Secret", claim.recoverySecret()).header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(new ResultTransferVerifyRequest(version)))).build(),
+                HttpResponse.BodyHandlers.ofString());
+    }
+    private record Uploaded(ResultTransferPutResponse authorization, String version) {}
+    private Uploaded uploaded(ResultTransfer.Purpose purpose) throws Exception {
+        var authorization = authorized(purpose);
+        var response = signedPut(authorization, png, "", "");
+        assertEquals(200, response.statusCode());
+        return new Uploaded(authorization, response.headers().firstValue("x-amz-version-id").orElseThrow());
+    }
+    @Test void verifiesRealExactPutVersionWithoutCompletingTaskAndKeepsDuplicateImmutable() throws Exception {
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL);
+        doAnswer(invocation -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            HeadObjectResponse head = (HeadObjectResponse) invocation.callRealMethod();
+            var raw = new LinkedHashMap<String, Object>();
+            raw.put("requestVersion", invocation.getArgument(2)); raw.put("responseVersion", head.versionId());
+            raw.put("httpStatus", head.sdkHttpResponse().statusCode()); raw.put("size", head.contentLength());
+            raw.put("checksumType", head.checksumTypeAsString()); raw.put("checksumSHA256", head.checksumSHA256());
+            raw.put("workerWholeSha256", sha); raw.put("checksumMode", "ENABLED"); raw.put("txActive", false);
+            OBSERVED.put("verifyActualHead", raw);
+            return head;
+        }).when(gateway).headVersion(anyString(), anyString(), anyString());
+        UUID id = uploaded.authorization().transferId();
+        var response = verifyPut(id, uploaded.version());
+        assertEquals(200, response.statusCode());
+        var repository = context.getBean(ResultTransferRepository.class);
+        var verified = repository.findById(id).orElseThrow();
+        var actual = new LinkedHashMap<String, Object>(); actual.put("state", verified.getState().name());
+        actual.put("versionId", verified.getVersionId()); actual.put("checksumType", verified.getStorageChecksumType());
+        actual.put("checksumValue", verified.getStorageChecksumValue()); actual.put("rowVersion", verified.getRowVersion());
+        actual.put("reason", MAPPER.readTree(response.body()).get("reason").stringValue());
+        actual.put("proof", verified.getVerificationProof() == null ? null : verified.getVerificationProof().name());
+        OBSERVED.put("verifyActualResult", actual);
+        assertEquals("VERIFIED", MAPPER.readTree(response.body()).get("state").stringValue());
+        assertEquals(uploaded.version(), verified.getVersionId()); assertNull(verified.getStorageChecksumType());
+        assertEquals(ResultTransfer.VerificationProof.AUTHORIZED_SINGLE_PUT, verified.getVerificationProof());
+        assertEquals(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)), verified.getStorageChecksumValue());
+        assertEquals("SHA256", verified.getStorageChecksumAlgorithm());
+        assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
+        var duplicate = repository.findById(id).orElseThrow();
+        assertEquals(verified.getRowVersion(), duplicate.getRowVersion()); assertEquals(verified.getUpdatedAt(), duplicate.getUpdatedAt());
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+        assertEquals("RUNNING", jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?", String.class, claim.taskId()));
+        actual.put("duplicateUnchanged", true); actual.put("renderOutputs", 0); actual.put("taskState", "RUNNING"); actual.put("productGetInvocations", 0);
+    }
+    private HeadObjectResponse fixtureHead(String version) {
+        var builder = HeadObjectResponse.builder().versionId(version).contentLength((long)png.length).checksumType("FULL_OBJECT")
+                .checksumSHA256(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)));
+        builder.sdkHttpResponse(SdkHttpResponse.builder().statusCode(200).build()); return builder.build();
+    }
+    @ParameterizedTest @ValueSource(strings = {"size", "checksum", "blankType", "nullType", "unknownType", "composite", "missingChecksum", "version"})
+    void incompleteHeadFixtureIsHeldAndCannotAutomaticallyResume(String mode) throws Exception {
+        UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
+        var builder = fixtureHead("fixture-v").toBuilder();
+        switch (mode) {
+            case "size" -> builder.contentLength(1L);
+            case "checksum" -> builder.checksumSHA256(Base64.getEncoder().encodeToString(new byte[32]));
+            case "blankType" -> builder.checksumType("");
+            case "nullType" -> builder.checksumType("null");
+            case "unknownType" -> builder.checksumType("UNKNOWN");
+            case "composite" -> builder.checksumType("COMPOSITE");
+            case "missingChecksum" -> builder.checksumSHA256((String)null);
+            case "version" -> builder.versionId("different");
+            default -> throw new IllegalArgumentException("지원하지 않는 검증 대역입니다.");
+        }
+        doReturn(builder.build()).when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(200, verifyPut(id, "fixture-v").statusCode());
+        var repository = context.getBean(ResultTransferRepository.class);
+        var held = repository.findById(id).orElseThrow(); assertEquals(ResultTransfer.State.HELD, held.getState());
+        assertNull(held.getVersionId()); assertNull(held.getStorageChecksumValue()); assertEquals(sha, held.getWorkerWholeSha256());
+        doReturn(fixtureHead("fixture-v")).when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(200, verifyPut(id, "fixture-v").statusCode());
+        verify(gateway, times(1)).headVersion(anyString(), anyString(), anyString());
+        var repeated = repository.findById(id).orElseThrow();
+        assertEquals(held.getRowVersion(), repeated.getRowVersion()); assertEquals(held.getUpdatedAt(), repeated.getUpdatedAt());
+        OBSERVED.put("verifyFixture_"+mode, "HELD: Gateway 응답 대역, 실제 storage 오류 아님");
+    }
+    @ParameterizedTest @ValueSource(strings = {"404", "timeout"})
+    void failedHeadFixtureCommitsHeldBeforeUnavailableResponse(String mode) throws Exception {
+        UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
+        RuntimeException failure = "404".equals(mode) ? S3Exception.builder().statusCode(404).message("검증용 HEAD404").build()
+                : SdkClientException.create("검증용 시간 초과", new SocketTimeoutException("검증용 시간 초과"));
+        doThrow(failure).when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(503, verifyPut(id, "fixture-v").statusCode());
+        var held = context.getBean(ResultTransferRepository.class).findById(id).orElseThrow();
+        assertEquals(ResultTransfer.State.HELD, held.getState()); assertNull(held.getVersionId());
+        OBSERVED.put("verifyFailureFixture_"+mode, "HELD/503: SDK 예외 대역, 실제 네트워크 장애 아님");
+    }
+    @Test void alreadyVerifiedEvidenceIsNotDowngradedByBadRecheck() throws Exception {
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL); UUID id = uploaded.authorization().transferId();
+        assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
+        var repository = context.getBean(ResultTransferRepository.class); var before = repository.findById(id).orElseThrow();
+        assertEquals(409, verifyPut(id, "different-version").statusCode());
+        doReturn(fixtureHead(uploaded.version())).when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(409, verifyPut(id, uploaded.version()).statusCode());
+        doReturn(fixtureHead(uploaded.version()).toBuilder().checksumSHA256(Base64.getEncoder().encodeToString(new byte[32])).build())
+                .when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(409, verifyPut(id, uploaded.version()).statusCode());
+        doThrow(SdkClientException.create("검증용 재검사 시간 초과")).when(gateway).headVersion(anyString(), anyString(), anyString());
+        assertEquals(503, verifyPut(id, uploaded.version()).statusCode());
+        var after = repository.findById(id).orElseThrow();
+        assertEquals(ResultTransfer.State.VERIFIED, after.getState()); assertEquals(before.getVersionId(), after.getVersionId());
+        assertEquals(before.getStorageChecksumValue(), after.getStorageChecksumValue());
+        assertEquals(before.getRowVersion(), after.getRowVersion()); assertEquals(before.getUpdatedAt(), after.getUpdatedAt());
+    }
+    @ParameterizedTest @ValueSource(strings = {"hold", "cancel", "delete", "expire"})
+    void rechecksTransferAndDomainAfterHeadWaitWithoutHoldingJobLock(String operation) throws Exception {
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL); UUID id = uploaded.authorization().transferId();
+        CountDownLatch inHead = new CountDownLatch(1), release = new CountDownLatch(1);
+        doAnswer(invocation -> { assertFalse(TransactionSynchronizationManager.isActualTransactionActive()); inHead.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS)); return invocation.callRealMethod();
+        }).when(gateway).headVersion(anyString(), anyString(), anyString());
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var verifying = executor.submit(() -> verifyPut(id, uploaded.version()));
+            try {
+                assertTrue(inHead.await(5, TimeUnit.SECONDS));
+                try (var connection = DriverManager.getConnection(System.getenv("TEST_DB_URL"), System.getenv("TEST_DB_USERNAME"), System.getenv("TEST_DB_PASSWORD"))) {
+                    connection.setAutoCommit(false);
+                    try (var statement = connection.createStatement()) {
+                        statement.execute("SET search_path TO " + SCHEMA);
+                        try (var result = statement.executeQuery("SELECT id FROM job WHERE id="+jobId+" FOR UPDATE NOWAIT")) { assertTrue(result.next()); }
+                    } finally { connection.rollback(); }
+                }
+                if ("hold".equals(operation)) {
+                    var repository = context.getBean(ResultTransferRepository.class); var transfer = repository.findById(id).orElseThrow();
+                    transfer.hold(Instant.now()); repository.saveAndFlush(transfer);
+                } else if ("expire".equals(operation)) jdbcTemplate.update("UPDATE task_attempt SET lease_expires_at=now()-interval '1 second' WHERE id=?", claim.attemptId());
+                else {
+                    var cancellation = context.getBean(TaskCancellationService.class); cancellation.cancel(jobId);
+                    if ("delete".equals(operation)) { cancellation.confirm(claim.attemptId(), workerId); context.getBean(JobDeletionService.class).delete(jobId); }
+                }
+                release.countDown();
+                assertEquals("hold".equals(operation) ? 200 : 409, verifying.get(10, TimeUnit.SECONDS).statusCode());
+            } finally { release.countDown(); }
+        }
+        if ("delete".equals(operation)) assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, id));
+        else {
+            var transfer = context.getBean(ResultTransferRepository.class).findById(id).orElseThrow();
+            assertEquals("hold".equals(operation) ? ResultTransfer.State.HELD : ResultTransfer.State.ISSUED, transfer.getState());
+            assertNull(transfer.getVersionId());
+        }
+        OBSERVED.put("verifyRace_"+operation, "Job NOWAIT 성공·HEAD TX 없음·재검사 거부/보존 확인");
+    }
+    @Test void candidateVerifyKeepsExpiredLeaseAndDoesNotCompleteTask() throws Exception {
+        jdbcTemplate.update("UPDATE task_attempt SET status='EXPIRED',lease_expires_at=now()-interval '1 second' WHERE id=?", claim.attemptId());
+        jdbcTemplate.update("UPDATE task SET status='PENDING' WHERE id=?", claim.taskId());
+        context.getBean(ResultCandidateService.class).confirmStopped(claim.attemptId(), claim.recoverySecret());
+        var lease = jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?", Timestamp.class, claim.attemptId()).toInstant();
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.CANDIDATE);
+        assertEquals(200, verifyPut(uploaded.authorization().transferId(), uploaded.version()).statusCode());
+        assertEquals(ResultTransfer.State.VERIFIED, context.getBean(ResultTransferRepository.class).findById(uploaded.authorization().transferId()).orElseThrow().getState());
+        assertEquals(lease, jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?", Timestamp.class, claim.attemptId()).toInstant());
+        assertEquals("PENDING", jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?", String.class, claim.taskId()));
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+    }
+    @Test void verificationDatabaseFailureRollsBackAndSameVersionCanRetry() throws Exception {
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL); UUID id = uploaded.authorization().transferId();
+        jdbcTemplate.execute("CREATE FUNCTION reject_verified_transfer() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.state='VERIFIED' THEN RAISE EXCEPTION '검증용 근거 저장 실패'; END IF; RETURN NEW; END $$");
+        jdbcTemplate.execute("CREATE TRIGGER reject_verified_transfer BEFORE UPDATE ON result_transfer FOR EACH ROW EXECUTE FUNCTION reject_verified_transfer()");
+        try {
+            assertEquals(500, verifyPut(id, uploaded.version()).statusCode());
+            var transfer = context.getBean(ResultTransferRepository.class).findById(id).orElseThrow();
+            assertEquals(ResultTransfer.State.ISSUED, transfer.getState()); assertNull(transfer.getVersionId());
+        } finally { jdbcTemplate.execute("DROP TRIGGER reject_verified_transfer ON result_transfer"); jdbcTemplate.execute("DROP FUNCTION reject_verified_transfer()"); }
+        assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
     }
 
 }

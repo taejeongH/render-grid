@@ -107,6 +107,29 @@ class ResultTransferIntegrationTest {
         assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
     }
 
+    @Test void upgradesV17HeldEvidenceAndEnforcesProofCombinations() {
+        String schema = "rg_proof_upgrade_" + UUID.randomUUID().toString().replace("-", "");
+        String url = System.getenv("TEST_DB_URL"), username = System.getenv("TEST_DB_USERNAME"), password = System.getenv("TEST_DB_PASSWORD");
+        JdbcTemplate isolated = new JdbcTemplate(new DriverManagerDataSource(url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, username, password));
+        try {
+            Flyway.configure().dataSource(url, username, password).schemas(schema).defaultSchema(schema).target("17").load().migrate();
+            long[] owner = fixture(isolated);
+            UUID id = UUID.randomUUID();
+            isolated.update("""
+                    INSERT INTO result_transfer(id,task_id,attempt_id,execution_round,input_fingerprint,purpose,bucket,object_key,
+                        expected_size,file_format,worker_whole_sha256,version_id,storage_checksum_algorithm,
+                        storage_checksum_type,storage_checksum_value,state,created_at,updated_at)
+                    VALUES (?,?,?,1,?,'NORMAL','test',?,100,'PNG',?,'v1','SHA256','FULL_OBJECT','legacy','HELD',now(),now())
+                    """, id, owner[0], owner[1], "b".repeat(64), id.toString(), "a".repeat(64));
+            Flyway.configure().dataSource(url, username, password).schemas(schema).defaultSchema(schema).load().migrate();
+            var row = isolated.queryForMap("SELECT state,verification_proof,storage_checksum_type FROM result_transfer WHERE id=?", id);
+            assertEquals("HELD", row.get("state")); assertEquals("STORAGE_CHECKSUM", row.get("verification_proof"));
+            assertEquals("FULL_OBJECT", row.get("storage_checksum_type"));
+            assertThrows(DataIntegrityViolationException.class, () -> isolated.update("UPDATE result_transfer SET verification_proof='AUTHORIZED_SINGLE_PUT',storage_checksum_type=NULL WHERE id=?", id));
+            assertThrows(DataIntegrityViolationException.class, () -> isolated.update("UPDATE result_transfer SET verification_proof=NULL WHERE id=?", id));
+        } finally { isolated.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE"); }
+    }
+
     @Test void verifiedRetriesAndRejectedEvidenceDoNotDirtyPersistedRow() {
         ResultTransfer transfer = transfer(fixture(jdbcTemplate));
         Instant verifiedAt = Instant.parse("2026-11-27T00:00:00Z");
