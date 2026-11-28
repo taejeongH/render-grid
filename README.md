@@ -410,3 +410,7 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 | rendergrid.scheduler.assignment-batch-size | 64 | 단일 실행 상한. 남은 실행은 후속 작업으로 이어짐 |
 
 마이그레이션 V9가 worker.idle_since를 추가한다. 기존 Worker는 다음 유효한 Heartbeat 후 중앙 후보가 된다. CPU 코어 수 미보고는 알려진 Worker보다 뒤이며 같은 코어는 오래 IDLE인 순서, 이후 ID 순서다. TEST 중앙 배정을 실제 렌더 운영 기본값으로 전환하지 않는다. #112의 수신 확인과 DB 기반 재전달을 포함해 #113에서 모드 전환·롤백을 검증했다. 같은 Attempt의 재수신은 기존 로컬 기록과 비밀값을 재사용하며 중복 실행을 막는다. 미기동 수신 기록과 실제 실행 기록의 재시작 복구 절차는 [아키텍처](docs/architecture.md)를 따른다.
+
+### S3 Worker 전송 선행 기반 (#159)
+
+서버와 Worker가 같은 PNG/EXR 구조 검증기를 사용하는 `output-validation` 모듈과, Worker 전송 영수증의 내구성 저장 기반을 추가했다. 아직 자동 S3 전송에 연결하지 않았으며 기존 HTTP 제출과 기본 설정을 유지한다. 응답 version 유실, 재시작 복구, 실제 Worker/Blender 연결은 후속 검증 대상이다. 구현 범위와 호환성은 [선행 기반 검증 보고서](docs/verification/s3-worker-foundation-159.md)를 따른다.

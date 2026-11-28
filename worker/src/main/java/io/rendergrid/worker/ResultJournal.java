@@ -27,9 +27,15 @@ final class ResultJournal {
         @Override public String toString() { return "Entry[attemptId=" + task.attemptId() + ", phase=" + phase + "]"; }
     }
     private final Path root;
+    @FunctionalInterface interface AtomicReplace { void move(Path source, Path target) throws IOException; }
+    private final AtomicReplace atomicReplace;
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
     ResultJournal(Path workDirectory) throws IOException {
+        this(workDirectory, (source, target) -> Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING));
+    }
+    ResultJournal(Path workDirectory, AtomicReplace atomicReplace) throws IOException {
+        this.atomicReplace = atomicReplace;
         root = workDirectory.resolve("result-recovery").toAbsolutePath().normalize();
         Files.createDirectories(root);
         if (Files.isSymbolicLink(root)) throw new IOException("복구 디렉터리는 심볼릭 링크일 수 없습니다.");
@@ -194,12 +200,22 @@ final class ResultJournal {
     }
 
     private void write(Entry entry) throws IOException {
+        writeDocument(entry, "submission.json", jsonMapper.writeValueAsString(entry));
+    }
+
+    /** 제출 기록과 별도 영수증은 각각 원자적으로 저장한다. 두 파일의 동시 commit은 보장하지 않는다. */
+    void writeReceipt(Entry entry, String purpose, String document) throws IOException {
+        if (!List.of("NORMAL", "CANDIDATE").contains(purpose)) throw new IOException("전송 목적이 유효하지 않습니다.");
+        writeDocument(entry, "s3-transfer-" + purpose + ".json", document);
+    }
+
+    private void writeDocument(Entry entry, String name, String document) throws IOException {
         Path directory = directory(entry);
         Path staged = Files.createTempFile(directory, "submission-", ".tmp");
         try {
-            Files.writeString(staged, jsonMapper.writeValueAsString(entry));
+            Files.writeString(staged, document);
             try (FileChannel channel = FileChannel.open(staged, StandardOpenOption.WRITE)) { channel.force(true); }
-            Files.move(staged, directory.resolve("submission.json"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            atomicReplace.move(staged, directory.resolve(name));
             // Linux에서는 rename과 새 Attempt 디렉터리도 fsync한다. Windows JDK는 디렉터리 채널을 지원하지 않는다.
             if (!System.getProperty("os.name").startsWith("Windows")) {
                 try (FileChannel channel = FileChannel.open(directory, StandardOpenOption.READ)) { channel.force(true); }
