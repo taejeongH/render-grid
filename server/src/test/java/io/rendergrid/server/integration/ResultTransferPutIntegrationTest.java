@@ -3,6 +3,10 @@ package io.rendergrid.server.integration;
 import io.rendergrid.server.ServerApplication;
 import io.rendergrid.server.domain.output.service.ResultTransferPutService;
 import io.rendergrid.server.domain.output.service.OutputService;
+import io.rendergrid.server.domain.output.service.ResultTransferFinalizeService;
+import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
+import io.rendergrid.server.domain.task.entity.TaskStatus;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
@@ -21,6 +25,11 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
+import io.rendergrid.server.domain.output.entity.RenderOutput;
+import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.job.service.JobService;
+import io.rendergrid.server.domain.job.repository.JobDeletionRepository;
 
 import io.rendergrid.server.common.config.S3PutProperties;
 import io.rendergrid.server.common.exception.BusinessException;
@@ -90,6 +99,168 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class ResultTransferPutIntegrationTest {
+    private HttpResponse<String> finalizePut(UUID transferId, long requestingWorker) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base + "/api/v1/internal/attempts/" + claim.attemptId()
+                + "/result-transfers/" + transferId + "/finalize")).timeout(Duration.ofSeconds(10))
+                .header("Authorization", "Bearer temporary-internal-token").header("X-Worker-Id", Long.toString(requestingWorker))
+                .POST(HttpRequest.BodyPublishers.noBody()).build(), HttpResponse.BodyHandlers.ofString());
+    }
+    private UUID verifiedFinalizeFixture() throws Exception {
+        UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
+        var repository = context.getBean(ResultTransferRepository.class); var transfer = repository.findById(id).orElseThrow();
+        transfer.recordAuthorizedPutVerification("fixture-version", Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha)), Instant.now());
+        repository.saveAndFlush(transfer); return id;
+    }
+    @Test void realPutVerifyAndNormalFinalizeCommitExactOutputAndReplayWithoutStorageIo() throws Exception {
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL); UUID id = uploaded.authorization().transferId();
+        doAnswer(invocation->{
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            var head=(HeadObjectResponse)invocation.callRealMethod();var raw=new LinkedHashMap<String,Object>();
+            raw.put("requestedVersion",invocation.getArgument(2));raw.put("responseVersion",head.versionId());
+            raw.put("checksumType",head.checksumTypeAsString());raw.put("checksumSHA256",head.checksumSHA256());
+            raw.put("size",head.contentLength());raw.put("headHttp",head.sdkHttpResponse().statusCode());raw.put("txActive",false);
+            OBSERVED.put("normalFinalizeActualHead",raw);return head;
+        }).when(gateway).headVersion(anyString(),anyString(),anyString());
+        assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
+        var transfers = context.getBean(ResultTransferRepository.class); var before = transfers.findById(id).orElseThrow();
+        clearInvocations(gateway);
+        assertEquals(200, finalizePut(id, workerId).statusCode());
+        var output = context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow();
+        assertEquals(ResultStorageBackend.S3, output.getStorageBackend()); assertNull(output.getStoragePath());
+        assertEquals(uploaded.version(), output.locator().versionId()); assertEquals(id, output.getResultTransferId());
+        assertEquals(before.getBucket(), output.locator().bucket()); assertEquals(before.getObjectKey(), output.locator().objectKey());
+        assertEquals(sha, output.getSha256()); assertEquals(before.getVerificationProof(), output.getVerificationProof());
+        assertEquals("COMPLETED", jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?", String.class, claim.taskId()));
+        assertEquals("COMPLETED", jdbcTemplate.queryForObject("SELECT status FROM task_attempt WHERE id=?", String.class, claim.attemptId()));
+        assertEquals("COMPLETED", jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?", String.class, jobId));
+        var taskBefore = jdbcTemplate.queryForMap("SELECT updated_at,current_attempt_id,execution_round FROM task WHERE id=?", claim.taskId());
+        var attemptBefore = jdbcTemplate.queryForMap("SELECT finished_at,status FROM task_attempt WHERE id=?", claim.attemptId());
+        jdbcTemplate.update("UPDATE task_attempt SET lease_expires_at=now()-interval '1 second' WHERE id=?", claim.attemptId());
+        assertEquals(200, finalizePut(id, workerId).statusCode());
+        assertEquals(taskBefore, jdbcTemplate.queryForMap("SELECT updated_at,current_attempt_id,execution_round FROM task WHERE id=?", claim.taskId()));
+        assertEquals(attemptBefore, jdbcTemplate.queryForMap("SELECT finished_at,status FROM task_attempt WHERE id=?", claim.attemptId()));
+        var after = transfers.findById(id).orElseThrow(); assertEquals(before.getRowVersion(), after.getRowVersion()); assertEquals(before.getUpdatedAt(), after.getUpdatedAt());
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+        verify(gateway,times(2)).targetFingerprint();verify(gateway,never()).headVersion(anyString(),anyString(),anyString());
+        verify(gateway,never()).requireVersioning();verify(gateway,never()).presign(any());verifyNoMoreInteractions(gateway);
+        OBSERVED.put("normalFinalizeActual", Map.of("putHttp",200,"verifyHttp",200,"finalizeHttp",200,"replayHttp",200,
+                "outputId",output.getId(),"exactVersion",output.locator().versionId(),"proof",output.getVerificationProof().name(),
+                "sha256",sha,"taskAttemptJobCompleted",true,"remoteGatewayCallsDuringFinalizeAndReplay",0));
+        assertTrue(context.getBean(JobDeletionRepository.class).outputPaths(jobId).isEmpty());
+        context.getBean(JobDeletionService.class).delete(jobId);
+        assertEquals(uploaded.version(),jdbcTemplate.queryForObject("SELECT source_snapshot->'confirmed_output'->>'storage_version_id' FROM held_result_transfer WHERE transfer_id=?",String.class,id));
+        assertEquals(409,finalizePut(id,workerId).statusCode());
+        OBSERVED.put("normalFinalizeActualDeletion","DISK 경로 큐0/S3 출력 snapshot 보존/삭제 후 재요청409");
+    }
+    @ParameterizedTest @ValueSource(strings={"ISSUED","HELD","CANDIDATE","worker","round","fingerprint","current","task","attempt","lease","stop","cancel","project"})
+    void normalFinalizeRejectsNonAuthoritativeFixtureWithoutCreatingOutput(String condition) throws Exception {
+        UUID id = verifiedFinalizeFixture();
+        switch(condition) {
+            case "ISSUED" -> jdbcTemplate.update("UPDATE result_transfer SET state='ISSUED',version_id=NULL,storage_checksum_algorithm=NULL,storage_checksum_type=NULL,storage_checksum_value=NULL,verification_proof=NULL WHERE id=?",id);
+            case "HELD" -> jdbcTemplate.update("UPDATE result_transfer SET state='HELD' WHERE id=?",id);
+            case "CANDIDATE" -> jdbcTemplate.update("UPDATE result_transfer SET purpose='CANDIDATE' WHERE id=?",id);
+            case "round" -> jdbcTemplate.update("UPDATE result_transfer SET execution_round=execution_round+1 WHERE id=?",id);
+            case "fingerprint" -> jdbcTemplate.update("UPDATE result_transfer SET input_fingerprint=? WHERE id=?","a".repeat(64),id);
+            case "current" -> jdbcTemplate.update("UPDATE task SET current_attempt_id=NULL WHERE id=?",claim.taskId());
+            case "task" -> jdbcTemplate.update("UPDATE task SET status='PENDING' WHERE id=?",claim.taskId());
+            case "attempt" -> jdbcTemplate.update("UPDATE task_attempt SET status='EXPIRED' WHERE id=?",claim.attemptId());
+            case "lease" -> jdbcTemplate.update("UPDATE task_attempt SET lease_expires_at=now()-interval '1 second' WHERE id=?",claim.attemptId());
+            case "stop" -> jdbcTemplate.update("UPDATE task_attempt SET stop_requested_at=now(),stop_reason='RESULT_SUPERSEDED' WHERE id=?",claim.attemptId());
+            case "cancel" -> context.getBean(TaskCancellationService.class).cancel(jobId);
+            case "project" -> jdbcTemplate.update("UPDATE project SET deletion_requested_at=now()");
+            case "worker" -> { }
+            default -> throw new IllegalArgumentException("검증 fixture 조건이 없습니다.");
+        }
+        assertEquals(409, finalizePut(id,"worker".equals(condition)?workerId+1000:workerId).statusCode());
+        assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("normalFinalizeDenied_"+condition,"409/출력0; DB fixture");
+    }
+    @Test void normalFinalizeDatabaseFailureRollsBackAndCommitResponseFailureCanReplay() throws Exception {
+        UUID id=verifiedFinalizeFixture();
+        jdbcTemplate.execute("CREATE FUNCTION reject_s3_output() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '검증용 결과 저장 실패'; END $$");
+        jdbcTemplate.execute("CREATE TRIGGER reject_s3_output BEFORE INSERT ON render_output FOR EACH ROW EXECUTE FUNCTION reject_s3_output()");
+        try { assertEquals(500,finalizePut(id,workerId).statusCode()); }
+        finally {jdbcTemplate.execute("DROP TRIGGER reject_s3_output ON render_output");jdbcTemplate.execute("DROP FUNCTION reject_s3_output()");}
+        assertEquals("RUNNING",jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?",String.class,claim.taskId()));
+        assertEquals("RUNNING",jdbcTemplate.queryForObject("SELECT status FROM task_attempt WHERE id=?",String.class,claim.attemptId()));
+        assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        var transactions=new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        assertThrows(IllegalStateException.class,()->transactions.executeWithoutResult(status->{
+            context.getBean(ResultTransferFinalizeService.class).finalizeNormal(claim.attemptId(),id,workerId);
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization(){@Override public void afterCommit(){throw new IllegalStateException("검증용 커밋 후 응답 실패");}});
+        }));
+        assertEquals(200,finalizePut(id,workerId).statusCode());
+        assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("normalFinalizeRollbackAndResponseFailure","저장 trigger rollback 후 afterCommit 예외 대역; 같은 결과 재요청200/출력1");
+    }
+    @Test void concurrentNormalFinalizersSerializeAndKeepOneOutput() throws Exception {
+        UUID id=verifiedFinalizeFixture(); CountDownLatch firstFinished=new CountDownLatch(1),release=new CountDownLatch(1);
+        var transactions=new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        try(var executor=Executors.newFixedThreadPool(2)) {
+            var first=executor.submit(()->transactions.execute(status->{
+                var result=context.getBean(ResultTransferFinalizeService.class).finalizeNormal(claim.attemptId(),id,workerId);
+                firstFinished.countDown();try {assertTrue(release.await(10,TimeUnit.SECONDS));}catch(InterruptedException failure){Thread.currentThread().interrupt();throw new IllegalStateException("검증 대기 중단",failure);}return result;
+            }));
+            try {assertTrue(firstFinished.await(5,TimeUnit.SECONDS));assertJobLockedWithNowait();
+                var second=executor.submit(()->finalizePut(id,workerId));release.countDown();
+                assertEquals(TaskStatus.COMPLETED,first.get(10,TimeUnit.SECONDS).status());assertEquals(200,second.get(10,TimeUnit.SECONDS).statusCode());
+            }finally{release.countDown();}
+        }
+        assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("normalFinalizeConcurrent","2개 요청/Job NOWAIT55P03/최종 출력1");
+    }
+    @Test void normalFinalizeDifferentRecordedVersionCannotReplaceCompletedOutput() throws Exception {
+        UUID id=verifiedFinalizeFixture(); assertEquals(200,finalizePut(id,workerId).statusCode());
+        var outputs=context.getBean(RenderOutputRepository.class);var before=outputs.findByTaskId(claim.taskId()).orElseThrow();
+        jdbcTemplate.update("UPDATE result_transfer SET version_id='different-fixture-version' WHERE id=?",id);
+        assertEquals(409,finalizePut(id,workerId).statusCode());
+        var after=outputs.findByTaskId(claim.taskId()).orElseThrow();
+        assertEquals(before.getId(),after.getId());assertEquals(before.locator(),after.locator());
+        OBSERVED.put("normalFinalizeChangedVersion","영속 근거 변경 DB fixture:409/기존출력 불변");
+    }
+    @Test void normalFinalizeLeaseBoundaryRollsBackExistingCompletionHelper() throws Exception {
+        UUID id=verifiedFinalizeFixture();var transfer=context.getBean(ResultTransferRepository.class).findById(id).orElseThrow();
+        Instant expiry=context.getBean(TaskAttemptRepository.class).findById(claim.attemptId()).orElseThrow().getLeaseExpiresAt();
+        Clock clock=mock(Clock.class);when(clock.instant()).thenReturn(expiry.minusSeconds(1),expiry);
+        var service=new OutputService(context.getBean(JobRepository.class),context.getBean(TaskRepository.class),
+                context.getBean(TaskAttemptRepository.class),context.getBean(RenderOutputRepository.class),context.getBean(JobService.class),
+                context.getBean(OutputStorage.class),clock,context.getBean(PlatformTransactionManager.class));
+        var transactions=new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        BusinessException failure=assertThrows(BusinessException.class,()->transactions.execute(status->{
+            context.getBean(ProjectRepository.class).findByIdForUpdate(context.getBean(JobRepository.class).findProjectId(jobId).orElseThrow());
+            context.getBean(JobRepository.class).findByIdForUpdate(jobId);
+            return service.completeVerifiedS3(claim.attemptId(),workerId,RenderOutput.verifiedS3(transfer,expiry.minusSeconds(1)));
+        }));
+        assertEquals("TASK_OWNERSHIP_INVALID",failure.getErrorCode().getCode());
+        assertEquals("RUNNING",jdbcTemplate.queryForObject("SELECT status FROM task WHERE id=?",String.class,claim.taskId()));
+        assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("normalFinalizeFinalLeaseCheck","제어Clock: 집계 후 Lease 경계에서 전체 rollback");
+    }
+    @ParameterizedTest @ValueSource(strings={"cancel","delete"})
+    void normalFinalizeSerializesDomainChangesUntilCommit(String operation) throws Exception {
+        UUID id=verifiedFinalizeFixture();CountDownLatch finished=new CountDownLatch(1),release=new CountDownLatch(1);
+        AtomicInteger blocker=new AtomicInteger();var transactions=new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        try(var executor=Executors.newFixedThreadPool(2)){
+            var first=executor.submit(()->transactions.execute(status->{
+                blocker.set(jdbcTemplate.queryForObject("SELECT pg_backend_pid()",Integer.class));
+                var result=context.getBean(ResultTransferFinalizeService.class).finalizeNormal(claim.attemptId(),id,workerId);
+                finished.countDown();try{assertTrue(release.await(10,TimeUnit.SECONDS));}catch(InterruptedException failure){Thread.currentThread().interrupt();throw new IllegalStateException("검증 대기 중단",failure);}return result;
+            }));
+            try{assertTrue(finished.await(5,TimeUnit.SECONDS));
+                var change=executor.submit(()->{
+                    if("delete".equals(operation)){context.getBean(JobDeletionService.class).delete(jobId);return "DELETED";}
+                    try{context.getBean(TaskCancellationService.class).cancel(jobId);return "CANCELLED";}
+                    catch(BusinessException rejected){return rejected.getErrorCode().getCode();}
+                });
+                assertTrue(observesBlockedBackend(blocker.get()));release.countDown();
+                assertEquals(TaskStatus.COMPLETED,first.get(10,TimeUnit.SECONDS).status());
+                assertEquals("delete".equals(operation)?"DELETED":"JOB_CANCEL_NOT_ALLOWED",change.get(10,TimeUnit.SECONDS));
+            }finally{release.countDown();}
+        }
+        if("delete".equals(operation))assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?",Long.class,id));
+        else assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+        OBSERVED.put("normalFinalizeRace_"+operation,"latch/pg_blocking_pids로 확정 TX 대기 후 기존 도메인 처리 확인");
+    }
     private static final String SCHEMA = "rg_put_" + UUID.randomUUID().toString().replace("-", "");
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
     private static final HttpClient HTTP = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).build();

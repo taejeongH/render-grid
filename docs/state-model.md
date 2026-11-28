@@ -315,3 +315,9 @@ Batch 엔티티나 재전송 식별자는 저장하지 않는다. 응답 유실 
 ## 출력 접두사와 실행 권한 (#68)
 
 출력 접두사는 Job 생성 시 검증·저장하는 표시 정보다. 일괄 생성의 접두사 오류도 기존 원자성 계약에 따라 전체 요청을 거부한다. 저장 키·Attempt 소유권·Lease·실행 회차·복구 fingerprint·Worker 저널은 접두사와 독립적이며, 동일한 이름을 사용하는 다른 Job이나 Attempt의 원본을 덮어쓰지 않는다. 기존 Job과 null 접두사의 다운로드 이름은 유지한다. 상태 전이나 접두사 수정 API는 추가하지 않는다.
+
+## TEST S3 NORMAL 최종 확정 (#159)
+
+VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RUNNING Task/Attempt·유효 Lease·Worker·회차·fingerprint와 취소/삭제/중단 요청을 검사하고 Project→Job 잠금의 같은 TX에서 정확한 S3 출력, Task/Attempt 완료, Job 집계를 확정한다. 기존 완료의 최종 Lease 재검사와 커밋 후 스케줄링 요청을 유지한다. 외부 Storage I/O나 기존 실행 권한 복원은 없다.
+
+완전히 같은 출력·전송 근거의 완료 재요청만 새 상태/시각/출력 없이 허용하며, 이때도 현재 참조와 완료 상태 및 회차·입력·Worker가 같아야 한다. 다른 version/transfer나 HELD 전송을 완료 응답으로 바꾸지 않는다. NORMAL은 다른 Attempt를 중단하는 후보 채택 규칙을 실행하지 않는다. CANDIDATE 확정은 이번 경로의 대상이 아니다. S3 읽기/실제 GC·Worker 자동 연결은 미구현이고 운영 HTTP_DISK/PULL 및 TEST 비활성 기본값을 유지한다.
