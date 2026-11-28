@@ -240,3 +240,5 @@ V19는 V15의 DISK-only CHECK를 backend별 locator CHECK로 대체한다. 기�
 새 `(result_transfer_id,task_id,attempt_id)` FK는 result_transfer의 동일 소유자를 참조한다. 기본 NO ACTION이며 DEFERRABLE INITIALLY DEFERRED다. 살아 있는 출력의 전송만 따로 인계·삭제하고 커밋하는 것은 금지한다. 기존 Project→Job 삭제 TX는 transfer snapshot에 `confirmed_output` 전체 행을 함께 보존하고 이후 output/Attempt를 제거하므로 커밋할 수 있다. 기존 V15 transfer→Attempt RESTRICT는 변경하지 않는다. output이 없는 transfer snapshot 형식도 그대로다. 인계 실패/그래프 실패는 전체 롤백한다.
 
 S3 factory는 VERIFIED PUT의 검증 근거를 복사하는 저장 모델일 뿐 도메인 권한·완료를 수행하지 않는다. 후속 TEST NORMAL finalize API가 별도 Project→Job TX에서 기존 완료 권한을 검사한 뒤 이 factory와 Task/Attempt/Job 집계를 연결한다. 새 스키마 없이 V19의 exact locator/proof/복합 FK를 사용한다. S3 행의 메타데이터 조회는 가능하지만 파일 읽기는503으로 거부하며 Disk cleanup 목록은 DISK만 조회한다. S3 객체는 삭제하지 않고 HELD 소유권으로 남긴다. [선행 기반](verification/s3-output-foundation-159.md)과 [NORMAL 확정 검증](verification/s3-normal-finalizer-159.md)을 구분한다.
+
+별도 TEST CANDIDATE adopt도 같은 V19 위치/proof/복합 FK를 쓰며 새 컬럼은 추가하지 않는다. 기존 후보 도메인이 복구 secret·물리 중단 보고·회차/fingerprint와 기존 성공 우선을 검사한 뒤 정확한 출력과 다른 Attempt 중단 요청을 같은 TX에 저장한다. current Attempt 참조와 이전 Lease를 복원하지 않는다. [CANDIDATE 검증](verification/s3-candidate-finalizer-159.md)의 실제 protocol과 fixture 범위를 따른다.

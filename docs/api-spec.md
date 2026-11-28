@@ -888,4 +888,14 @@ POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/finali
 
 성공200/no-store 응답은 기존 `{taskId,status:"COMPLETED"}`다. 완료된 동일 현재 Attempt는 Lease가 만료돼도 기존 출력의 transfer/locator/size/format/whole SHA/proof/raw checksum과 완료 상태가 모두 일치할 때만 같은 응답을 돌려준다. 이 경로는 새 출력·집계·시각 갱신을 하지 않는다. 다른 transfer/version, HELD 전송, 다른 회차·Worker, 취소/삭제 상태는 거부한다. 권한 오류는 기존409 TASK_OWNERSHIP_INVALID/RESULT_INPUT_MISMATCH/PROJECT_DELETING, 결합 오류는409 OUTPUT_CONFLICT를 사용한다.
 
-이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker 업로드/저널 자동 연결·Multipart·CANDIDATE 확정은 미구현이다. S3 다운로드/ZIP/preview503 및 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.
+이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker 업로드/저널 자동 연결·Multipart는 미구현이다. CANDIDATE는 아래 별도 채택 경로를 사용한다. S3 다운로드/ZIP/preview503 및 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.
+
+### S3 CANDIDATE 최종 채택 (#159)
+
+POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/adopt`는 공통 Bearer와 기존 `X-Recovery-Secret`이 필요하다. Worker ID 헤더만으로 대체할 수 없다. 결과 필드는 본문으로 받지 않으며 추가 key/version/sha 등은400으로 거부한다. 기존 이중 TEST 조건이 필요하다.
+
+Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED/PUT 소유권·설정 대상·exact locator와 whole SHA/proof를 확인한다. 이후 기존 ResultCandidateService의 secret, started/stopped, 회차/fingerprint, 취소 및 이미 성공한 결과 우선 판정을 재사용한다. 새 HEAD/GET/presign은 하지 않는다. 잘못된 자격/근거는 기존409 오류다. Project 삭제 중에는409 PROJECT_DELETING이며 임의로 복구하지 않는다.
+
+새 채택은 S3 RenderOutput 등록, 같은 회차의 다른 Attempt 중단 요청, 필요 시 source의 실행 권한 만료, Task.adoptResult와 Job 집계를 같은 TX에서 확정한다. 이전 Lease나 current Attempt 참조를 source로 되돌리지 않는다. 대체 실행의 stop_requested와 실제 stop_confirmed는 별개다. 실제 중단 보고 전에는 기존 슬롯/삭제 보호가 유지된다. DB 저장 실패는 출력·중단 요청·집계를 함께 롤백한다.
+
+응답200/no-store의 `status`는 기존 후보 계약인 ACCEPTED/ALREADY_COMPLETED/CANCELLED/ROUND_CHANGED다. 동일 source의 ACCEPTED 재요청은 transfer/exact locator/format/size/whole SHA/proof/raw checksum까지 같아야 하며 시각과 근거를 갱신하지 않는다. 같은 source라도 다른 버전/transfer는409 OUTPUT_CONFLICT다. 다른 Attempt의 성공이 먼저면 ALREADY_COMPLETED이며 기존 출력을 덮지 않는다. HELD/ISSUED/NORMAL 전송은 이 경로에서 채택하지 않는다. 자세한 실제/fixture 검증과 제한은 [CANDIDATE 보고서](verification/s3-candidate-finalizer-159.md)를 따른다.

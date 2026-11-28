@@ -321,3 +321,9 @@ Batch 엔티티나 재전송 식별자는 저장하지 않는다. 응답 유실 
 VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RUNNING Task/Attempt·유효 Lease·Worker·회차·fingerprint와 취소/삭제/중단 요청을 검사하고 Project→Job 잠금의 같은 TX에서 정확한 S3 출력, Task/Attempt 완료, Job 집계를 확정한다. 기존 완료의 최종 Lease 재검사와 커밋 후 스케줄링 요청을 유지한다. 외부 Storage I/O나 기존 실행 권한 복원은 없다.
 
 완전히 같은 출력·전송 근거의 완료 재요청만 새 상태/시각/출력 없이 허용하며, 이때도 현재 참조와 완료 상태 및 회차·입력·Worker가 같아야 한다. 다른 version/transfer나 HELD 전송을 완료 응답으로 바꾸지 않는다. NORMAL은 다른 Attempt를 중단하는 후보 채택 규칙을 실행하지 않는다. CANDIDATE 확정은 이번 경로의 대상이 아니다. S3 읽기/실제 GC·Worker 자동 연결은 미구현이고 운영 HTTP_DISK/PULL 및 TEST 비활성 기본값을 유지한다.
+
+## TEST S3 CANDIDATE 채택 (#159)
+
+별도 S3 채택은 기존 후보의 복구 secret·실제 중단 보고·회차/fingerprint·취소·기존 성공 우선 결정을 그대로 사용한다. Project→Job TX에서 VERIFIED PUT의 정확한 출력 근거를 확정하고 기존 후보 전이 helper로 다른 동일 회차 Attempt 중단 요청·Task 채택·Job 집계를 함께 커밋한다. 이전 source Lease/current 참조는 복원하지 않는다. 만료와 중단 요청은 실제 프로세스 종료 확인이 아니며 stop_confirmed를 임의로 만들지 않는다. 기존 pending-stop 슬롯/삭제 보호를 유지한다.
+
+동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. Worker/Blender 연결·Multipart·reader/GC와 운영 활성화는 후속이다.

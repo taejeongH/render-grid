@@ -7,6 +7,10 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.output.dto.ResultCandidateRequest;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
+import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import java.util.UUID;
+import java.util.Base64;
+import java.util.HexFormat;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.domain.output.service.RecoveryCredential;
@@ -33,6 +37,24 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class ResultCandidateServiceTest {
+    private RenderOutput s3Expected() {
+        var transfer=new ResultTransfer(UUID.randomUUID(),20,30,1,source.getInputFingerprint(),ResultTransfer.Purpose.CANDIDATE,
+                "bucket","key/"+UUID.randomUUID(),request.fileSize(),request.fileFormat(),request.sha256(),NOW);
+        transfer.recordPutAuthorization("c".repeat(64),NOW.plusSeconds(60),NOW);
+        transfer.recordAuthorizedPutVerification("exact-version",Base64.getEncoder().encodeToString(HexFormat.of().parseHex(request.sha256())),NOW);
+        return RenderOutput.verifiedS3(transfer,NOW);
+    }
+    @Test void s3AdoptionUsesExistingStoppedSecretPolicyAndExactReplayWithoutDiskIo() {
+        var output=s3Expected();
+        assertEquals("ACCEPTED",resultCandidateService.adoptVerifiedS3(30,secret,request,output).status());
+        assertEquals(AttemptStatus.EXPIRED,source.getStatus());assertEquals(NOW.minusSeconds(1),source.getLeaseExpiresAt());
+        assertEquals(NOW,current.getStopRequestedAt());assertNull(current.getStopConfirmedAt());
+        when(renderOutputRepository.findByTaskId(20L)).thenReturn(Optional.of(output));
+        assertEquals("ACCEPTED",resultCandidateService.adoptVerifiedS3(30,secret,request,output).status());
+        assertThrows(BusinessException.class,()->resultCandidateService.adoptVerifiedS3(30,secret,request,s3Expected()));
+        assertEquals(NOW,output.getAdoptedAt());verifyNoInteractions(outputStorage);
+        verify(jobService,times(1)).aggregateJobStatus(10L);
+    }
     private static final Instant NOW = Instant.parse("2026-11-06T00:00:00Z");
     @TempDir Path directory;
     JobRepository jobRepository = mock(JobRepository.class);

@@ -7,6 +7,7 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.output.dto.ResultCandidateRequest;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import io.rendergrid.server.domain.task.entity.Task;
@@ -23,6 +24,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -101,10 +103,34 @@ public class ResultCandidateService {
         RenderOutput output = new RenderOutput(context.task().getId(), attemptId, stored.storagePath(),
                 stored.fileFormat(), stored.fileSize(), now);
         output.recordAdoption(request.sha256(), now);
+        return adoptOutput(context, output, now);
+    }
+
+    /** 상위 서비스의 Project→Job TX에서 검증된 S3 위치만 기존 후보 판단과 원자적 채택에 연결한다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Decision adoptVerifiedS3(long attemptId, String secret, ResultCandidateRequest request, RenderOutput expected) {
+        Context context = lock(attemptId, secret);
+        String decision = decision(context, request);
+        if (decision != null) {
+            if ("ACCEPTED".equals(decision) && !renderOutputRepository.findByTaskId(context.task().getId()).orElseThrow().sameS3Identity(expected))
+                throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
+            return new Decision(decision);
+        }
+        if (expected.getStorageBackend() != ResultStorageBackend.S3
+                || !expected.getTaskId().equals(context.task().getId()) || !expected.getAttemptId().equals(attemptId)
+                || expected.getFileSize() != request.fileSize() || !expected.getFileFormat().equals(request.fileFormat())
+                || !expected.getSha256().equals(request.sha256()))
+            throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
+        var now = clock.instant();
+        expected.recordAdoption(request.sha256(), now);
+        return adoptOutput(context, expected, now);
+    }
+
+    private Decision adoptOutput(Context context, RenderOutput output, Instant now) {
         renderOutputRepository.save(output);
         // 검증 전에 새 실행을 중단하지 않는다. 결과 확정과 중단 요청은 함께 커밋한다.
         for (TaskAttempt other : taskAttemptRepository.findByTaskIdAndExecutionRound(context.task().getId(), context.task().getExecutionRound())) {
-            if (other.getId() != attemptId) other.requestSupersededStop(now);
+            if (!other.getId().equals(context.source().getId())) other.requestSupersededStop(now);
         }
         if (context.source().isActive()) context.source().expire(now);
         context.task().adoptResult(now);
