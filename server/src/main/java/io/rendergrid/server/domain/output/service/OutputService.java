@@ -28,6 +28,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -140,6 +141,14 @@ public class OutputService {
                 || task.getStatus() != TaskStatus.RUNNING || attempt.getStatus() != AttemptStatus.RUNNING
                 || !attempt.getLeaseExpiresAt().isAfter(clock.instant())) throw invalidOwnership();
         return new Owned(task, attempt, null);
+    }
+
+    /** S3 허가는 새 활성 업로드에만 한정한다. 기존 HTTP의 완료 중복 허용은 바꾸지 않는다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public TaskAttempt requireActiveTransferSource(long attemptId, long workerId) {
+        Owned owned = lockOwned(attemptId, workerId);
+        if (owned.output() != null) throw invalidOwnership();
+        return owned.attempt();
     }
 
     private BusinessException invalidOwnership() { return new BusinessException(TaskErrorCode.TASK_OWNERSHIP_INVALID); }

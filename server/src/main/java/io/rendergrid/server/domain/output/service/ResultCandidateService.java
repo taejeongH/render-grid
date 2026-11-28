@@ -28,6 +28,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
@@ -192,6 +193,14 @@ public class ResultCandidateService {
             }
             return HexFormat.of().formatHex(digest.digest());
         } catch (NoSuchAlgorithmException failure) { throw new IllegalStateException("SHA-256을 사용할 수 없습니다.", failure); }
+    }
+
+    /** 기존 check의 UPLOAD 판정만 신규 전송에 허용하며 NORMAL/확정/취소는 확대 해석하지 않는다. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public TaskAttempt requireTransferSource(long attemptId, String secret, ResultCandidateRequest request) {
+        if (!"UPLOAD".equals(check(attemptId, secret, request).status()))
+            throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);
+        return taskAttemptRepository.findById(attemptId).orElseThrow(this::invalidCredential);
     }
 
     private BusinessException invalidCredential() { return new BusinessException(TaskErrorCode.TASK_OWNERSHIP_INVALID); }

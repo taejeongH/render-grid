@@ -12,6 +12,8 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.apache.commons:commons-compress:1.28.0")
+    implementation("software.amazon.awssdk:s3:2.59.10")
+    implementation("software.amazon.awssdk:url-connection-client:2.59.10")
     compileOnly("org.projectlombok:lombok")
     annotationProcessor(platform("org.springframework.boot:spring-boot-dependencies:4.1.2"))
     annotationProcessor("org.projectlombok:lombok")
