@@ -6,6 +6,7 @@ import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.output.controller.OutputQueryController;
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
 import io.rendergrid.server.domain.output.service.OutputQueryService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
@@ -36,6 +37,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 class OutputQueryHttpTest {
+    @Test void refusesS3DownloadPreviewAndMixedZipBeforeOpeningLocalFiles() throws Exception {
+        var s3 = new ConfirmedOutput(3, 4, "PNG", 68, Instant.EPOCH, null, null,
+                ResultStorageBackend.S3);
+        when(outputQueryService.get(10, 4)).thenReturn(s3);
+        when(outputQueryService.list(10)).thenReturn(List.of(png, s3));
+        for (String path : List.of("/api/v1/jobs/10/outputs/4/download", "/api/v1/jobs/10/outputs/4/preview", "/api/v1/jobs/10/outputs/download"))
+            mvc.perform(get(path)).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("OUTPUT_STORAGE_UNAVAILABLE"));
+        verifyNoInteractions(outputPreviewCacheService);
+        mvc.perform(get("/api/v1/jobs/10/outputs")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].storageBackend").doesNotExist()).andExpect(jsonPath("$[1].storagePath").doesNotExist());
+    }
     @TempDir Path directory;
     OutputQueryService outputQueryService = mock(OutputQueryService.class);
     OutputPreviewCacheService outputPreviewCacheService = mock(OutputPreviewCacheService.class);

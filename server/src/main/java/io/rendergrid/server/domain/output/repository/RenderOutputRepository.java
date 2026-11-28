@@ -12,7 +12,7 @@ public interface RenderOutputRepository extends JpaRepository<RenderOutput, Long
 
     @Query("""
             select new io.rendergrid.server.domain.output.dto.ConfirmedOutput(
-                output.id, task.frameNumber, output.fileFormat, output.fileSize, output.createdAt, output.storagePath, job.outputPrefix)
+                output.id, task.frameNumber, output.fileFormat, output.fileSize, output.createdAt, output.storagePath, job.outputPrefix, output.storageBackend)
             from RenderOutput output
                 join Task task on task.id = output.taskId
                 join Job job on job.id = task.jobId
@@ -23,7 +23,7 @@ public interface RenderOutputRepository extends JpaRepository<RenderOutput, Long
 
     @Query("""
             select new io.rendergrid.server.domain.output.dto.ConfirmedOutput(
-                output.id, task.frameNumber, output.fileFormat, output.fileSize, output.createdAt, output.storagePath, job.outputPrefix)
+                output.id, task.frameNumber, output.fileFormat, output.fileSize, output.createdAt, output.storagePath, job.outputPrefix, output.storageBackend)
             from RenderOutput output
                 join Task task on task.id = output.taskId
                 join Job job on job.id = task.jobId

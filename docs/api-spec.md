@@ -869,3 +869,11 @@ Project→Job Lock 아래 첫 자격 검사 후 TX를 종료한다. 서버가 �
 성공200/no-store 응답은 `transferId`, `state`, `versionId`, `reason`이다. 증거 누락/불일치는 ISSUED만 HELD로 보존하고 `HEAD_EVIDENCE_INVALID`를 반환한다. HEAD404·timeout 등은 최종 권한 재검사 후 HELD를 먼저 커밋하고503 RESULT_TRANSFER_UNAVAILABLE를 반환한다. 무자격/취소/만료/삭제 요청은 기존 오류로 거부하며 그 요청 때문에 행을 HELD로 바꾸지 않는다. HELD는 자동 재검증하지 않는다(`ALREADY_HELD`). 기존 VERIFIED는 정확히 같은 증거만 멱등 처리하고 다른 버전/증거는409로 거부한다. 저장소 장애도 VERIFIED 근거를 지우지 않는다.
 
 SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실제 저장소 검증 근거로 한정해 처리한다. 일반적인 타입 누락 허용이나 Multipart 지원이 아니다. 최초 HELD 실패 증거와 이후 호환성 검증은 [검증 보고서](verification/s3-put-verification-159.md)에서 구분한다.
+
+### S3 출력 위치 선행 기반 (#159 / V19)
+
+이 단계는 **최종 확정 API를 추가하지 않는다.** 기존 PUT 허가/검증은 계속 ResultTransfer만 기록하고 Task/Attempt/Job과 RenderOutput을 완료하지 않는다. 새 S3 결과 모델은 후속 확정 연결에 필요한 저장/조회/삭제 경계를 준비한 것이며 운영 API 유입은 없다.
+
+S3 행이 있는 경우 기존 결과 목록 응답의 공개 필드는 그대로 유지한다. 개별 다운로드, PNG/EXR preview, S3가 섞인 ZIP은 파일/응답 스트림을 열기 전에503 `OUTPUT_STORAGE_UNAVAILABLE`로 거부한다. bucket/key/version을 로컬 경로로 해석하거나 latest 버전을 추측하지 않는다. ZIP은 S3 포함 여부를 먼저 검사해 DISK 항목만 일부 전송하지 않는다. 기존 DISK 바이트/파일명/ZIP/preview 계약은 유지한다.
+
+Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC/reader/Worker/최종 채택은 미구현이다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 자세한 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.

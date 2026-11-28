@@ -5,6 +5,7 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
@@ -35,6 +36,13 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class OutputPreviewCacheServiceTest {
+    @Test void rejectsUnsupportedBackendBeforeTransactionOrBlender() {
+        var s3 = new ConfirmedOutput(11, 3, "EXR", 68, Instant.EPOCH, null, null,
+                ResultStorageBackend.S3);
+        assertEquals(OutputErrorCode.OUTPUT_STORAGE_UNAVAILABLE,
+                assertThrows(BusinessException.class, () -> outputPreviewCacheService.open(10, s3)).getErrorCode());
+        verifyNoInteractions(transactionManager, outputPreviewService);
+    }
     @TempDir Path directory;
     final OutputPreviewService outputPreviewService = mock(OutputPreviewService.class);
     final JobRepository jobRepository = mock(JobRepository.class);

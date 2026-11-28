@@ -2,6 +2,15 @@ package io.rendergrid.server.integration;
 
 import io.rendergrid.server.ServerApplication;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.entity.RenderOutput;
+import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
+import io.rendergrid.server.domain.job.repository.JobDeletionRepository;
+import io.rendergrid.server.domain.job.repository.JobRepository;
+import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import java.sql.SQLException;
+import java.util.Base64;
+import java.util.HexFormat;
 import io.rendergrid.server.domain.output.repository.ResultTransferRepository;
 import java.nio.file.Files;
 import java.time.Instant;
@@ -26,6 +35,34 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @Tag("postgres")
 class ResultTransferIntegrationTest {
+    @Test void persistsExactS3LocatorAndProtectsLiveOutputTransferFromRemoval() {
+        var transfer = transfer(fixture(jdbcTemplate)); Instant now = Instant.now();
+        transfer.recordPutAuthorization("c".repeat(64), now.plusSeconds(60), now);
+        transfer.recordAuthorizedPutVerification("exact-v1", Base64.getEncoder().encodeToString(HexFormat.of().parseHex(transfer.getWorkerWholeSha256())), now);
+        resultTransferRepository.saveAndFlush(transfer);
+        var outputs = context.getBean(RenderOutputRepository.class);
+        var output = outputs.saveAndFlush(RenderOutput.verifiedS3(transfer, now));
+        var restored = outputs.findById(output.getId()).orElseThrow();
+        assertEquals(ResultStorageBackend.S3, restored.getStorageBackend()); assertNull(restored.getStoragePath());
+        assertEquals("exact-v1", restored.locator().versionId()); assertEquals(transfer.getId(), restored.getResultTransferId());
+        assertEquals(ResultTransfer.VerificationProof.AUTHORIZED_SINGLE_PUT, restored.getVerificationProof());
+        assertNull(restored.getStorageChecksumType());
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("DELETE FROM result_transfer WHERE id=?", transfer.getId()));
+        assertThrows(DataIntegrityViolationException.class, () -> jdbcTemplate.update("UPDATE render_output SET storage_path='not-a-disk-path' WHERE id=?", output.getId()));
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transfer.getId()));
+        long jobId = jdbcTemplate.queryForObject("SELECT job_id FROM task WHERE id=?", Long.class, transfer.getTaskId());
+        long projectId = context.getBean(JobRepository.class).findProjectId(jobId).orElseThrow();
+        RuntimeException failure = assertThrows(RuntimeException.class, () -> transactionTemplate.executeWithoutResult(status -> {
+            context.getBean(ProjectRepository.class).findByIdForUpdate(projectId);
+            context.getBean(JobRepository.class).findByIdForUpdate(jobId);
+            context.getBean(JobDeletionRepository.class).retainResultTransfers(jobId, projectId);
+        }));
+        Throwable cause = failure;
+        while (cause != null && !(cause instanceof SQLException)) cause = cause.getCause();
+        assertNotNull(cause); assertEquals("23503", ((SQLException) cause).getSQLState());
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer WHERE id=?", Long.class, transfer.getId()));
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transfer.getId()));
+    }
     private static final String SCHEMA = "rg_transfer_" + UUID.randomUUID().toString().replace("-", "");
     private static ConfigurableApplicationContext context;
     private static JdbcTemplate jdbcTemplate;
@@ -59,13 +96,13 @@ class ResultTransferIntegrationTest {
         }
     }
 
-    @Test void upgradesV14WithoutChangingLegacyPathsAndRefusesS3Outputs() {
+    @Test void upgradesV18WithoutChangingLegacyPathsAndRefusesMixedS3Outputs() {
         String schema = "rg_transfer_upgrade_" + UUID.randomUUID().toString().replace("-", "");
         String url = System.getenv("TEST_DB_URL"), username = System.getenv("TEST_DB_USERNAME"), password = System.getenv("TEST_DB_PASSWORD");
         JdbcTemplate upgradeJdbcTemplate = new JdbcTemplate(new DriverManagerDataSource(url, username, password));
         // 연결별 search_path에 의존하지 않고 전용 스키마를 URL로 고정한다.
         try {
-            Flyway.configure().dataSource(url, username, password).schemas(schema).defaultSchema(schema).target("14").load().migrate();
+            Flyway.configure().dataSource(url, username, password).schemas(schema).defaultSchema(schema).target("18").load().migrate();
             String schemaUrl = url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema;
             upgradeJdbcTemplate = new JdbcTemplate(new DriverManagerDataSource(schemaUrl, username, password));
             long[] fixture = fixture(upgradeJdbcTemplate);
