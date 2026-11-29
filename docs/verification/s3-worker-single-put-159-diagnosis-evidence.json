@@ -1,0 +1,126 @@
+{
+  "original58e": {
+    "status": "FAIL",
+    "cause": "UNKNOWN",
+    "originalPublicEvidenceSha256": "dd6c93e76efed961a083db0b57179654cf4355163a84210eb7a6b5e907e69641",
+    "originalPrivateReceiptsUnchanged": true
+  },
+  "newReproduction": {
+    "failureReason": "ASSET_EXTERNAL",
+    "externalReferenceBasename": "essentials_brushes-gp_draw.blend",
+    "source": "해당 run의 execution.json 및 DB Attempt snapshot",
+    "originalAssertionMaskedBy": "MalformedInputException",
+    "classification": "기본 factory fixture의 외부 브러시 참조 및 진단 로그 인코딩 결함; 제품 거부는 정상"
+  },
+  "runs": [
+    {
+      "resources": {
+        "runId": "b7da145794214879aa689d779c317e2f",
+        "budgetSeconds": 900,
+        "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+        "containersRemoved": [
+          "1332c5bfaec7206e6e2b70f2bf3f71f30dcca1a8e8553e7fc041027eb1e1a948",
+          "af5cd10da4931ad06a242c2b2b703d1689b23ae9685c5927c3e448cd8416f835"
+        ],
+        "credentialsRemoved": true,
+        "windowsJobClosed": true,
+        "sourceHashes": {
+          "scripts/verify_worker_s3.py": "c2ef86075c3eb2c71b62d73c2a2de863a7ae517c8d51a5f78d35e80185424348",
+          "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "e898d4fea73b3c3f4a8b1decae44c962edcac1d956753fa5507b0cbce05c982f",
+          "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "d8ca286f71d8f9aa47c96e35ee59d5701c4f18a7106f4101bd991a6e79c267b4",
+          "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "4c19306421075ebcc044136d83cfbbccf3d5df1ffc17b82eca835e794ad151e4"
+        },
+        "testExitCode": 1,
+        "status": "FAIL",
+        "cleanupFailureTypes": [],
+        "elapsedSeconds": 59.157
+      },
+      "observed": {
+        "lastObservedJobStatus": "FAILED",
+        "lastObservedAttempts": [
+          {
+            "id": 1,
+            "status": "FAILED",
+            "failure_reason": "ASSET_EXTERNAL"
+          }
+        ]
+      }
+    },
+    {
+      "resources": {
+        "runId": "19df0f016df346b89d382e15715afad0",
+        "budgetSeconds": 900,
+        "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+        "containersRemoved": [
+          "1f5e4e2d50ece563a32bb093966df8bf7629d90dba276233a188c58ac9966b3b",
+          "d496f3258dfb8ae7e045e07d681d2c381913580cd0c4a45be7cba61c332aa67d"
+        ],
+        "credentialsRemoved": true,
+        "windowsJobClosed": true,
+        "sourceHashes": {
+          "scripts/verify_worker_s3.py": "339a4845df3a8e716a475d074d2bfceb6e4c845fdbf5da3caab0c68da2472f15",
+          "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "60191f715c8ef3dd1c2d7088e2d416f993242c99d343200624b110c4f29538d5",
+          "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "d8ca286f71d8f9aa47c96e35ee59d5701c4f18a7106f4101bd991a6e79c267b4",
+          "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "4c19306421075ebcc044136d83cfbbccf3d5df1ffc17b82eca835e794ad151e4"
+        },
+        "testExitCode": 0,
+        "status": "PASS",
+        "cleanupFailureTypes": [],
+        "elapsedSeconds": 65.813
+      },
+      "observed": {
+        "workerResultDownloadHttp": 200,
+        "observedWorkerChildPids": [
+          31408,
+          29104,
+          36344
+        ],
+        "workerApplicationActual": {
+          "jobStatus": "COMPLETED",
+          "versionId": "67138d9f11a112e11d407890cd2f6d01",
+          "workerPid": 35708,
+          "storageBackend": "S3",
+          "sha256": "6af37b730b22a915e0d57dea88032907421071054cf390ffe34b9d15a4f58f0b",
+          "completedObserved": "2026-11-29T07:08:33.036589400Z",
+          "attemptStatus": "COMPLETED",
+          "bytes": 1503,
+          "workerStarted": "2026-11-29T07:08:23.558461800Z",
+          "fixturePid": 28008
+        },
+        "lastObservedJobStatus": "COMPLETED",
+        "lastObservedAttempts": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "failure_reason": null
+          }
+        ],
+        "workerHttpErrorStatuses": [],
+        "receiptStages": [],
+        "workerProcessExited": true
+      }
+    }
+  ],
+  "positiveFixture": {
+    "blendSha256": "31d020c4ffb9ff370bea2657a19e60a959b49492cb62015d877448da08260cff",
+    "blendBytes": 87780,
+    "pngBytes": 1503,
+    "width": 24,
+    "height": 20,
+    "pngSha256": "6af37b730b22a915e0d57dea88032907421071054cf390ffe34b9d15a4f58f0b",
+    "blenderVersion": "Blender 5.2.3 LTS e13b728c6880",
+    "testOnlyUploadCapBytes": 65536
+  },
+  "newRunsElapsedSeconds": 124.97,
+  "allThreeRunsElapsedSeconds": 266.658,
+  "productChangesThisDiagnosis": 0,
+  "sourceMeaning": "각 새 run 시작 시 sourceHashes를 고정했다. 성공 이후 제품/fixture/runner 동작 변경 없이 문서만 정리했다.",
+  "notTested": [
+    "실제 process restart 복구",
+    "실제 CANDIDATE 재할당 복구",
+    "실제 DB commit unknown",
+    "이번 단계의 upload OFF/read ON 별도 재실행",
+    "Storage 권한 및 version DELETE 공격",
+    "실제 EXR 자동 S3 렌더 제출"
+  ]
+}

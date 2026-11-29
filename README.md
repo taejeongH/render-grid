@@ -411,6 +411,6 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 
 마이그레이션 V9가 worker.idle_since를 추가한다. 기존 Worker는 다음 유효한 Heartbeat 후 중앙 후보가 된다. CPU 코어 수 미보고는 알려진 Worker보다 뒤이며 같은 코어는 오래 IDLE인 순서, 이후 ID 순서다. TEST 중앙 배정을 실제 렌더 운영 기본값으로 전환하지 않는다. #112의 수신 확인과 DB 기반 재전달을 포함해 #113에서 모드 전환·롤백을 검증했다. 같은 Attempt의 재수신은 기존 로컬 기록과 비밀값을 재사용하며 중복 실행을 막는다. 미기동 수신 기록과 실제 실행 기록의 재시작 복구 절차는 [아키텍처](docs/architecture.md)를 따른다.
 
-### TEST S3 Worker 전송 (#159, 검증 미완료)
+### TEST S3 Worker 전송 (#159)
 
-서버와 Worker의 공통 PNG/EXR 검증기와 내구성 영수증을 사용한 TEST 단일 PUT 자동 경로를 추가했다. 기본값은 기존 HTTP이며 명시적 opt-in만 사용한다. 단위 검증은 통과했지만 실제 Worker/Blender 정상 E2E는 Job FAILED로 끝났고 원인을 확정하지 못했다. 운영 활성화 근거가 없으며 실제 성공으로 주장하지 않는다. [자동 연결 검증과 제한](docs/verification/s3-worker-single-put-159.md)을 따른다.
+서버와 Worker의 공통 PNG/EXR 검증기와 내구성 영수증을 사용한 TEST 단일 PUT 자동 경로를 추가했다. 기본값은 기존 HTTP이며 명시적 opt-in만 사용한다. 초기 실제 FAIL은 보존했다. 새 재현에서 테스트 입력의 외부 브러시 참조를 확인해 fixture만 수정했고, 실제 Worker/Blender PNG1프레임의 자동 PUT·검증·확정·다운로드 SHA 일치를 확인했다. 실제 재시작/CANDIDATE 복구와 운영 활성화는 미검증이다. [원인 규명 및 한정된 정상 검증](docs/verification/s3-worker-single-put-159-diagnosis.md)을 따른다.

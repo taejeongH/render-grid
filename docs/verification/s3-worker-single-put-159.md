@@ -1,4 +1,6 @@
-# #159 Worker TEST 단일 PUT 자동 연결 — 실제 E2E 미완료
+# #159 Worker TEST 단일 PUT 자동 연결 — 최초 FAIL 기록
+
+이 문서는 `d7b40e3` 당시 기록이다. 원래 FAIL JSON은 변경하지 않았으며 새 재현과 수정 후 정상 검증은 [후속 보고서](s3-worker-single-put-159-diagnosis.md)에 별도로 기록한다.
 
 **단위 검증은 통과했으나 실제 정상 E2E 1건은 Job FAILED로 끝났다. 원인을 확정하지 못했으므로 성공/운영 준비 완료로 판단하지 않는다.** 기존 Draft PR167을 갱신하며 #159를 닫지 않는다. main9100c704 기준이고 A Reader PR166의 코드는 합치거나 복제하지 않았다. [허용 정보 증거](s3-worker-single-put-159-evidence.json)를 보존한다.
 

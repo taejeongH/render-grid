@@ -120,10 +120,15 @@ class ResultTransferPutIntegrationTest {
         Path script=root.resolve("fixture.py"),blend=root.resolve("main.blend"),fixtureLog=root.resolve("private-fixture.log");
         Files.writeString(script,"""
                 import bpy, sys
-                bpy.ops.wm.read_factory_settings(use_empty=False)
+                bpy.ops.wm.read_factory_settings(use_empty=True)
                 for brush in list(bpy.data.brushes): bpy.data.brushes.remove(brush)
                 for library in list(bpy.data.libraries): bpy.data.libraries.remove(library)
                 scene=bpy.context.scene
+                bpy.ops.mesh.primitive_cube_add()
+                bpy.ops.object.camera_add(location=(0,0,5))
+                scene.camera=bpy.context.object
+                bpy.ops.object.light_add(type='AREA',location=(0,0,4))
+                bpy.context.object.data.energy=100
                 scene.render.engine='CYCLES'
                 scene.cycles.device='CPU'
                 scene.cycles.samples=1
@@ -133,6 +138,7 @@ class ResultTransferPutIntegrationTest {
                 scene.render.threads_mode='FIXED'
                 scene.render.threads=1
                 scene.render.image_settings.file_format='PNG'
+                assert not bpy.utils.blend_paths(absolute=False,packed=False), '검증 입력은 외부 참조를 포함할 수 없습니다.'
                 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
                 """);
         Process fixture=new ProcessBuilder(blender,"--background","--factory-startup","--disable-autoexec","--python-exit-code","20","--python",script.toString(),"--",blend.toString())
@@ -151,14 +157,17 @@ class ResultTransferPutIntegrationTest {
                 "WORKER_CLAIM_INTERVAL_MILLIS","200","WORKER_S3_DIRECT_TEST_ENABLED","true","JAVA_TOOL_OPTIONS","-XX:ActiveProcessorCount=1 -Xmx256m"));
         Process worker=builder.start();Instant workerStarted=Instant.now();
         Set<Long> renderChildren=new HashSet<>();
+        Throwable primaryFailure=null;
         try{
             long deadline=System.nanoTime()+Duration.ofSeconds(90).toNanos();
-            while(!"COMPLETED".equals(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)) && System.nanoTime()<deadline){assertTrue(worker.isAlive());worker.descendants().forEach(child->renderChildren.add(child.pid()));Thread.sleep(100);}
+            while(!Set.of("COMPLETED","FAILED","CANCELLED").contains(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)) && System.nanoTime()<deadline){assertTrue(worker.isAlive());worker.descendants().forEach(child->renderChildren.add(child.pid()));Thread.sleep(100);}
             assertEquals("COMPLETED",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
             var output=jdbcTemplate.queryForMap("SELECT o.*,a.status AS attempt_status,t.status AS task_status FROM render_output o JOIN task t ON t.id=o.task_id JOIN task_attempt a ON a.id=o.attempt_id WHERE t.job_id=?",jobId);
             assertEquals("S3",output.get("storage_backend"));assertNull(output.get("storage_path"));assertEquals("COMPLETED",output.get("attempt_status"));assertEquals("COMPLETED",output.get("task_status"));
             byte[] actual=fixtureClient.getObjectAsBytes(b->b.bucket((String)output.get("storage_bucket")).key((String)output.get("storage_object_key")).versionId((String)output.get("storage_version_id"))).asByteArray();
             assertEquals(output.get("sha256"),HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(actual)));
+            var downloaded=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200,downloaded.statusCode());assertArrayEquals(actual,downloaded.body());OBSERVED.put("workerResultDownloadHttp",downloaded.statusCode());
             Path diagnostic=Files.write(root.resolve("diagnostic-result.png"),actual);assertEquals("PNG",new OutputValidator().validate(diagnostic));
             assertEquals("VERIFIED",jdbcTemplate.queryForObject("SELECT state FROM result_transfer WHERE id=?",String.class,output.get("result_transfer_id")));
             // 서버 commit 직후 로컬 최종 처분/정리가 끝날 시간을 제한해서 기다린다.
@@ -167,13 +176,20 @@ class ResultTransferPutIntegrationTest {
             OBSERVED.put("observedWorkerChildPids",List.copyOf(renderChildren));
             OBSERVED.put("workerApplicationActual",Map.of("workerPid",worker.pid(),"fixturePid",fixture.pid(),"workerStarted",workerStarted.toString(),"completedObserved",Instant.now().toString(),
                     "jobStatus","COMPLETED","attemptStatus","COMPLETED","storageBackend","S3","versionId",output.get("storage_version_id"),"sha256",output.get("sha256"),"bytes",actual.length));
-        }finally{
+        }catch(Exception | Error failure){primaryFailure=failure;throw failure;}
+        finally{
+            Exception snapshotFailure=null;
             try{
                 OBSERVED.put("lastObservedJobStatus",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
-                OBSERVED.put("lastObservedAttempts",jdbcTemplate.queryForList("SELECT a.id,a.status,a.failure_reason FROM task_attempt a JOIN task t ON t.id=a.task_id WHERE t.job_id=?",jobId));
-            }catch(RuntimeException snapshotFailure){OBSERVED.put("failedSnapshotExceptionType",snapshotFailure.getClass().getSimpleName());}
+                OBSERVED.put("lastObservedAttempts",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT a.id,a.status,a.failure_reason FROM task_attempt a JOIN task t ON t.id=a.task_id WHERE t.job_id=?",jobId)));
+                OBSERVED.put("workerHttpErrorStatuses",WorkerS3Evidence.httpStatuses(root.resolve("private-worker.log")));
+                OBSERVED.put("receiptStages",WorkerS3Evidence.receiptStages(work));
+            }catch(IOException | RuntimeException failedSnapshot){
+                snapshotFailure=failedSnapshot;OBSERVED.put("failedSnapshotExceptionType",failedSnapshot.getClass().getSimpleName());
+            }
             worker.destroy();if(!worker.waitFor(20,TimeUnit.SECONDS)){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}
             OBSERVED.put("workerProcessExited",!worker.isAlive());
+            if(snapshotFailure!=null){if(primaryFailure!=null)primaryFailure.addSuppressed(snapshotFailure);else throw snapshotFailure;}
         }
     }
     @Test void realReaderPinsOriginalVersionStreamsMixedZipAndSurvivesUploadRollback() throws Exception {
@@ -537,8 +553,7 @@ class ResultTransferPutIntegrationTest {
         String bucket = System.getenv("TEST_S3_BUCKET");
         fixtureClient.createBucket(b -> b.bucket(bucket));
         fixtureClient.putBucketVersioning(b -> b.bucket(bucket).versioningConfiguration(v -> v.status(BucketVersioningStatus.ENABLED)));
-        var directory = System.getenv("TEST_RUN_ROOT")==null ? Files.createTempDirectory("rendergrid-put-authorization-")
-                : Files.createTempDirectory(Path.of(System.getenv("TEST_RUN_ROOT")),"application-");
+        var directory = WorkerS3Evidence.applicationRoot(System.getenv("TEST_RUN_ROOT"));
         var output = new ByteArrayOutputStream(); ImageIO.write(new BufferedImage(2, 2, BufferedImage.TYPE_INT_ARGB), "png", output);
         png = output.toByteArray(); sha = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(png));
         context = new SpringApplicationBuilder(ServerApplication.class, GatewayConfiguration.class)
@@ -555,7 +570,7 @@ class ResultTransferPutIntegrationTest {
                         Map.entry("rendergrid.s3-read.test-enabled", "true"), Map.entry("rendergrid.s3-put.test-enabled", "true"), Map.entry("rendergrid.s3-put.endpoint", endpoint),
                         Map.entry("rendergrid.s3-put.region", "us-east-1"), Map.entry("rendergrid.s3-put.bucket", bucket),
                         Map.entry("rendergrid.s3-put.access-key", access), Map.entry("rendergrid.s3-put.secret-key", secret),
-                        Map.entry("rendergrid.s3-put.url-ttl", "30s"), Map.entry("rendergrid.s3-put.max-file-size", "1024")
+                        Map.entry("rendergrid.s3-put.url-ttl", "30s"), Map.entry("rendergrid.s3-put.max-file-size",System.getenv().getOrDefault("TEST_MAX_FILE_SIZE","1024"))
                 )))).run();
         jdbcTemplate = context.getBean(JdbcTemplate.class); gateway = context.getBean(S3PutGateway.class);
         base = "http://127.0.0.1:" + ((WebServerApplicationContext)context).getWebServer().getPort();
