@@ -1,0 +1,494 @@
+{
+  "baseline": "f097df044de23707031b036453799de0d4245034",
+  "firstRun": {
+    "resources": {
+      "runId": "c6ff856794f14f7a8dd6481592731ca6",
+      "budgetSeconds": 900,
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containersRemoved": [
+        "5af35313813be806c160f0741450eabea9f42df530ce1e32a70b5e30f2fac5f0",
+        "98d5dfcc920c36c1598581f4ddba7714af30db10db7fd601dafa8e7da59b608c"
+      ],
+      "credentialsRemoved": true,
+      "windowsJobClosed": true,
+      "sourceHashes": {
+        "scripts/verify_worker_s3.py": "24d8d0a8d0f2698936e09c0670cf00e85d9e355836c8cfbf8976247380e7e46a",
+        "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "44b1d3186e5399c5cbb1a09d283cb88d9d1b0df78e2dcfa1bbdc561c8b421f5c",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "d8ca286f71d8f9aa47c96e35ee59d5701c4f18a7106f4101bd991a6e79c267b4",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "4c19306421075ebcc044136d83cfbbccf3d5df1ffc17b82eca835e794ad151e4",
+        "scripts/worker_s3_fault_proxy.py": "b389cea7634e51d6902cc847a5aa36da97a693b348c6bafe88b7d4b4579d85b1",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "3384f5a702c42a117ebc8cbb1c3c0874d9f031d57ea5cfafbe61cf89b7124f8c"
+      },
+      "testExitCode": 1,
+      "status": "FAIL",
+      "cleanupFailureTypes": [],
+      "elapsedSeconds": 51.797
+    },
+    "observed": {
+      "restartA": {
+        "scenario": "A",
+        "started": "2026-11-29T13:42:03.364740400Z",
+        "firstPid": 10820,
+        "receiptsBeforeKill": [],
+        "committedBeforeKill": [],
+        "outcome": "FAIL",
+        "failureType": "AssertionFailedError",
+        "finished": "2026-11-29T13:42:09.049969300Z",
+        "jobStatus": "RUNNING",
+        "transfers": [
+          {
+            "id": "da65249b-17ab-4a43-ba86-310f203249a9",
+            "state": "ISSUED",
+            "purpose": "NORMAL",
+            "version_id": null,
+            "row_version": 0
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "failure_reason": null
+          }
+        ]
+      }
+    },
+    "junit": {
+      "executed": 1,
+      "failures": 1,
+      "skipped": 4
+    },
+    "diagnosis": "Worker 전체 descendant0이라는 과도한 하네스 가정. 첫 run의 실제 남은 자식 정체는 UNKNOWN, 의도한 restart 미수행",
+    "rawFileSha256": {
+      "observed.json": "8326897278c880b0bace3b61c1357f18363aaaa95f3cbeecf73207bbe7177dc2",
+      "resource-receipt.json": "3f51e5037d635c6a2b8c3ff27ada68e9568fa9333161eff3c21fdbffa22e1e5d"
+    }
+  },
+  "finalRun": {
+    "resources": {
+      "runId": "6b87051279c449d0bf0f6ac6c2207e1d",
+      "budgetSeconds": 900,
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containersRemoved": [
+        "179e4bc166757b472b3c4046b0de884f6498d35eb242f9f7d5ffb897b31e6923",
+        "22f417597e6337f1f1bbac2ddec668afaffab42782aa630329b822529d87bc05"
+      ],
+      "credentialsRemoved": true,
+      "windowsJobClosed": true,
+      "sourceHashes": {
+        "scripts/verify_worker_s3.py": "66869cd05da75d470a2d464997d9f8e9bfdbe72afadc795e348e8059347397ff",
+        "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "e798fd97f8fa035f0510fa49f487fd5efecd05319c650e9b73fc54e82d7e58aa",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "d8ca286f71d8f9aa47c96e35ee59d5701c4f18a7106f4101bd991a6e79c267b4",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "4c19306421075ebcc044136d83cfbbccf3d5df1ffc17b82eca835e794ad151e4",
+        "scripts/worker_s3_fault_proxy.py": "b389cea7634e51d6902cc847a5aa36da97a693b348c6bafe88b7d4b4579d85b1",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "3384f5a702c42a117ebc8cbb1c3c0874d9f031d57ea5cfafbe61cf89b7124f8c",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50"
+      },
+      "testExitCode": 0,
+      "status": "PASS",
+      "cleanupFailureTypes": [],
+      "elapsedSeconds": 80.219
+    },
+    "observed": {
+      "restartA": {
+        "scenario": "A",
+        "started": "2026-11-29T13:46:36.946781400Z",
+        "firstPid": 35900,
+        "receiptsBeforeKill": [],
+        "committedBeforeKill": [],
+        "renderPid": 9756,
+        "renderStarted": "2026-11-29T13:46:39.709Z",
+        "renderStopped": true,
+        "serverStopped": true,
+        "liveChildren": [
+          {
+            "pid": 31768,
+            "startedAt": "2026-11-29T13:46:37.037Z",
+            "image": "conhost.exe"
+          }
+        ],
+        "killedAt": "2026-11-29T13:46:42.467219700Z",
+        "firstExitObserved": "2026-11-29T13:46:42.467219700Z",
+        "restartedPid": 8164,
+        "restartStarted": "2026-11-29T13:46:42.489921400Z",
+        "outcome": "PASS_COMPLETED",
+        "sha256": "4fb590c92dc34f1d24c69e4e70d08a2c45530614be2943f7a08448ff96d5a2f5",
+        "versionId": "671377e42da496c229bb22f1822e43a5",
+        "oldLeaseUnchanged": true,
+        "snapshotAfter": [
+          {
+            "output_id": 1,
+            "storage_version_id": "671377e42da496c229bb22f1822e43a5",
+            "sha256": "4fb590c92dc34f1d24c69e4e70d08a2c45530614be2943f7a08448ff96d5a2f5",
+            "created_at": "2026-11-29T13:46:44.773853Z",
+            "updated_at": "2026-11-29T13:46:44.773853Z",
+            "finished_at": "2026-11-29T13:46:44.773853Z",
+            "job_finished": "2026-11-29T13:46:44.803412Z",
+            "row_version": 2
+          }
+        ],
+        "s3ProxyCounts": {
+          "objectPut": 1,
+          "objectHead": 2,
+          "objectGet": 1
+        },
+        "finished": "2026-11-29T13:46:45.182137800Z",
+        "jobStatus": "COMPLETED",
+        "transfers": [
+          {
+            "id": "de64d62c-3427-42c6-809f-c8292102f9af",
+            "state": "VERIFIED",
+            "purpose": "NORMAL",
+            "version_id": "671377e42da496c229bb22f1822e43a5",
+            "row_version": 2
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "failure_reason": null
+          }
+        ]
+      },
+      "restartB": {
+        "scenario": "B",
+        "started": "2026-11-29T13:46:47.223719500Z",
+        "firstPid": 20776,
+        "receiptsBeforeKill": [
+          {
+            "purpose": "NORMAL",
+            "stage": "PUT_STARTED",
+            "exactVersionId": "",
+            "held": "false"
+          }
+        ],
+        "committedBeforeKill": [],
+        "renderPid": 36248,
+        "renderStarted": "2026-11-29T13:46:49.066Z",
+        "renderStopped": true,
+        "serverStopped": true,
+        "liveChildren": [
+          {
+            "pid": 34796,
+            "startedAt": "2026-11-29T13:46:47.249Z",
+            "image": "conhost.exe"
+          }
+        ],
+        "killedAt": "2026-11-29T13:46:51.630259900Z",
+        "firstExitObserved": "2026-11-29T13:46:51.631260400Z",
+        "restartedPid": 200,
+        "restartStarted": "2026-11-29T13:46:51.652429300Z",
+        "outcome": "SAFETY_PASS_HELD_LIVENESS_BLOCKED",
+        "oldLeaseUnchanged": true,
+        "snapshotAfter": [],
+        "s3ProxyCounts": {
+          "objectPut": 1,
+          "objectHead": 0,
+          "objectGet": 0
+        },
+        "finished": "2026-11-29T13:46:53.425222200Z",
+        "jobStatus": "RUNNING",
+        "transfers": [
+          {
+            "id": "53a7d6cb-2203-44c3-914a-c7d26234d10f",
+            "state": "ISSUED",
+            "purpose": "NORMAL",
+            "version_id": null,
+            "row_version": 0
+          }
+        ],
+        "attempts": [
+          {
+            "id": 2,
+            "status": "RUNNING",
+            "failure_reason": null
+          }
+        ]
+      },
+      "restartC": {
+        "scenario": "C",
+        "started": "2026-11-29T13:46:55.317293200Z",
+        "firstPid": 36404,
+        "receiptsBeforeKill": [
+          {
+            "purpose": "NORMAL",
+            "stage": "UPLOADED",
+            "exactVersionId": "671377e0aaa551b958fbb9fb6427087a",
+            "held": "false"
+          }
+        ],
+        "committedBeforeKill": [],
+        "renderPid": 14292,
+        "renderStarted": "2026-11-29T13:46:57.075Z",
+        "renderStopped": true,
+        "serverStopped": true,
+        "liveChildren": [
+          {
+            "pid": 32300,
+            "startedAt": "2026-11-29T13:46:55.341Z",
+            "image": "conhost.exe"
+          }
+        ],
+        "killedAt": "2026-11-29T13:46:59.655718100Z",
+        "firstExitObserved": "2026-11-29T13:46:59.656717500Z",
+        "restartedPid": 30452,
+        "restartStarted": "2026-11-29T13:46:59.666368Z",
+        "outcome": "PASS_COMPLETED",
+        "sha256": "4e9528b8075518e3ca93fd32c577cc5b3f892e8b8d3cafc8be255eefe3d1eece",
+        "versionId": "671377e0aaa551b958fbb9fb6427087a",
+        "oldLeaseUnchanged": true,
+        "snapshotAfter": [
+          {
+            "output_id": 2,
+            "storage_version_id": "671377e0aaa551b958fbb9fb6427087a",
+            "sha256": "4e9528b8075518e3ca93fd32c577cc5b3f892e8b8d3cafc8be255eefe3d1eece",
+            "created_at": "2026-11-29T13:47:01.554080Z",
+            "updated_at": "2026-11-29T13:47:01.554080Z",
+            "finished_at": "2026-11-29T13:47:01.554080Z",
+            "job_finished": "2026-11-29T13:47:01.567439Z",
+            "row_version": 1
+          }
+        ],
+        "s3ProxyCounts": {
+          "objectPut": 1,
+          "objectHead": 2,
+          "objectGet": 1
+        },
+        "finished": "2026-11-29T13:47:01.705575700Z",
+        "jobStatus": "COMPLETED",
+        "transfers": [
+          {
+            "id": "2b3e9c51-5bc1-4296-b26c-4a3f8834b409",
+            "state": "VERIFIED",
+            "purpose": "NORMAL",
+            "version_id": "671377e0aaa551b958fbb9fb6427087a",
+            "row_version": 1
+          }
+        ],
+        "attempts": [
+          {
+            "id": 3,
+            "status": "COMPLETED",
+            "failure_reason": null
+          }
+        ]
+      },
+      "restartD": {
+        "scenario": "D",
+        "started": "2026-11-29T13:47:03.590849Z",
+        "firstPid": 29792,
+        "receiptsBeforeKill": [
+          {
+            "purpose": "NORMAL",
+            "stage": "SERVER_VERIFIED",
+            "exactVersionId": "671377dec458f0770b51393de616c365",
+            "held": "false"
+          }
+        ],
+        "committedBeforeKill": [],
+        "renderPid": 25072,
+        "renderStarted": "2026-11-29T13:47:05.350Z",
+        "renderStopped": true,
+        "serverStopped": true,
+        "liveChildren": [
+          {
+            "pid": 35364,
+            "startedAt": "2026-11-29T13:47:03.606Z",
+            "image": "conhost.exe"
+          }
+        ],
+        "killedAt": "2026-11-29T13:47:07.918594700Z",
+        "firstExitObserved": "2026-11-29T13:47:07.918594700Z",
+        "restartedPid": 32904,
+        "restartStarted": "2026-11-29T13:47:07.928362700Z",
+        "outcome": "PASS_COMPLETED",
+        "sha256": "5bb1c87ebe18475f81aa03d35341d109addab214600e613376f597a577b484f8",
+        "versionId": "671377dec458f0770b51393de616c365",
+        "oldLeaseUnchanged": true,
+        "snapshotAfter": [
+          {
+            "output_id": 3,
+            "storage_version_id": "671377dec458f0770b51393de616c365",
+            "sha256": "5bb1c87ebe18475f81aa03d35341d109addab214600e613376f597a577b484f8",
+            "created_at": "2026-11-29T13:47:09.568655Z",
+            "updated_at": "2026-11-29T13:47:09.568655Z",
+            "finished_at": "2026-11-29T13:47:09.568655Z",
+            "job_finished": "2026-11-29T13:47:09.579184Z",
+            "row_version": 1
+          }
+        ],
+        "s3ProxyCounts": {
+          "objectPut": 1,
+          "objectHead": 2,
+          "objectGet": 1
+        },
+        "finished": "2026-11-29T13:47:09.853200500Z",
+        "jobStatus": "COMPLETED",
+        "transfers": [
+          {
+            "id": "add495c5-b6d6-44fc-8ba2-8328a26ddac9",
+            "state": "VERIFIED",
+            "purpose": "NORMAL",
+            "version_id": "671377dec458f0770b51393de616c365",
+            "row_version": 1
+          }
+        ],
+        "attempts": [
+          {
+            "id": 4,
+            "status": "COMPLETED",
+            "failure_reason": null
+          }
+        ]
+      },
+      "restartE": {
+        "scenario": "E",
+        "started": "2026-11-29T13:47:11.795473200Z",
+        "firstPid": 8664,
+        "receiptsBeforeKill": [
+          {
+            "purpose": "NORMAL",
+            "stage": "SERVER_VERIFIED",
+            "exactVersionId": "671377dcc828ce66cb89380d4844e3cd",
+            "held": "false"
+          }
+        ],
+        "committedBeforeKill": [
+          {
+            "output_id": 4,
+            "storage_version_id": "671377dcc828ce66cb89380d4844e3cd",
+            "sha256": "fdf39448f20e04ccbbb58c52e1cb70ec6e3938c71ee91783df57e1ccb2d890ed",
+            "created_at": "2026-11-29T13:47:16.454485Z",
+            "updated_at": "2026-11-29T13:47:16.454485Z",
+            "finished_at": "2026-11-29T13:47:16.454485Z",
+            "job_finished": "2026-11-29T13:47:16.474210Z",
+            "row_version": 1
+          }
+        ],
+        "renderPid": 33036,
+        "renderStarted": "2026-11-29T13:47:13.732Z",
+        "renderStopped": true,
+        "serverStopped": true,
+        "liveChildren": [
+          {
+            "pid": 16828,
+            "startedAt": "2026-11-29T13:47:11.818Z",
+            "image": "conhost.exe"
+          }
+        ],
+        "killedAt": "2026-11-29T13:47:16.632460Z",
+        "firstExitObserved": "2026-11-29T13:47:16.632460Z",
+        "restartedPid": 27932,
+        "restartStarted": "2026-11-29T13:47:16.644263500Z",
+        "outcome": "PASS_COMPLETED",
+        "sha256": "fdf39448f20e04ccbbb58c52e1cb70ec6e3938c71ee91783df57e1ccb2d890ed",
+        "versionId": "671377dcc828ce66cb89380d4844e3cd",
+        "oldLeaseUnchanged": true,
+        "snapshotAfter": [
+          {
+            "output_id": 4,
+            "storage_version_id": "671377dcc828ce66cb89380d4844e3cd",
+            "sha256": "fdf39448f20e04ccbbb58c52e1cb70ec6e3938c71ee91783df57e1ccb2d890ed",
+            "created_at": "2026-11-29T13:47:16.454485Z",
+            "updated_at": "2026-11-29T13:47:16.454485Z",
+            "finished_at": "2026-11-29T13:47:16.454485Z",
+            "job_finished": "2026-11-29T13:47:16.474210Z",
+            "row_version": 1
+          }
+        ],
+        "s3ProxyCounts": {
+          "objectPut": 1,
+          "objectHead": 2,
+          "objectGet": 1
+        },
+        "finished": "2026-11-29T13:47:18.293323200Z",
+        "jobStatus": "COMPLETED",
+        "transfers": [
+          {
+            "id": "36dd247d-9c53-4a2f-9f66-7261cdcc4eaa",
+            "state": "VERIFIED",
+            "purpose": "NORMAL",
+            "version_id": "671377dcc828ce66cb89380d4844e3cd",
+            "row_version": 1
+          }
+        ],
+        "attempts": [
+          {
+            "id": 5,
+            "status": "COMPLETED",
+            "failure_reason": null
+          }
+        ]
+      }
+    },
+    "junit": {
+      "tests": 5,
+      "failures": 0,
+      "skipped": 0
+    },
+    "completedCases": [
+      "A",
+      "C",
+      "D",
+      "E"
+    ],
+    "safetyPassLivenessHeld": [
+      "B"
+    ],
+    "s3PutResponseDropped": {
+      "httpStatus": 200,
+      "versionId": "671377e286f312718e67556b5cba25ee",
+      "receivedBytes": 1511
+    },
+    "retainedBReceipt": {
+      "transferId": "53a7d6cb-2203-44c3-914a-c7d26234d10f",
+      "purpose": "NORMAL",
+      "uploadMode": "PUT",
+      "stage": "PUT_STARTED",
+      "exactVersionId": null,
+      "held": true,
+      "fileSize": 1511,
+      "wholeSha256": "5dfa822d0d522458cce766ea991c07e715c4b91cf99b6af72ca2597dabdf9875"
+    },
+    "postCleanupConsolePidsAbsent": [
+      31768,
+      34796,
+      32300,
+      35364,
+      16828
+    ],
+    "rawFileSha256": {
+      "observed.json": "108a31636b6ada356ec41d26218bc0c53b3acd73b274215371a5fbdf30f1f89a",
+      "resource-receipt.json": "5608a519aa4af59af670891c85f892e09c767880ae1fec2f681d355701fabb77"
+    }
+  },
+  "elapsedTotalSeconds": 132.016,
+  "unit": {
+    "java": 40,
+    "python": 3,
+    "javaNewCases": 4,
+    "javaExistingRelatedCases": 36
+  },
+  "productChanges": 0,
+  "limits": {
+    "workerJvmMaxMiB": 256,
+    "serverJvmMaxMiB": 512,
+    "ownedWindowsJobGiB": 3,
+    "totalDeadlineSeconds": 900,
+    "pgMiB": 512,
+    "seaweedMiB": 768,
+    "testOnlyUploadCapBytes": 65536
+  },
+  "notTested": [
+    "OS 전원 장애",
+    "실제 JDBC commit unknown",
+    "PUT 본문 중간 단절",
+    "실제 Lease 만료/CANDIDATE 재할당",
+    "실제 취소/삭제 경합",
+    "HTTP opt-out fallback 실제 재시작",
+    "FINAL_ACK 저장 후 local discard 중간 crash",
+    "운영 활성화",
+    "Storage 권한/버전 삭제 공격"
+  ]
+}
