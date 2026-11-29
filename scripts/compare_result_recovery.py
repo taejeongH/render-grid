@@ -16,6 +16,12 @@ else:
     import verify_result_recovery as verification
 
 
+def require_disk_outputs(outputs):
+    """S3 위치를 로컬 경로로 추정하지 않고 기존 DISK 전용 진단을 중단한다."""
+    if any(row.get('storage_backend', 'DISK') != 'DISK' or not row.get('storage_path') for row in outputs):
+        raise ValueError('이 진단은 DISK 결과만 지원합니다. S3 또는 불명확한 위치는 별도 진단이 필요합니다.')
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -115,6 +121,7 @@ class Comparison(verification.Verification):
         adoption = ',o.adopted_at,o.sha256' if self.context['product'] == 'after' else ''
         entry['outputs'] = self.rows(f'''SELECT o.id,o.task_id,o.attempt_id,o.storage_path,o.file_size,o.created_at{adoption}
             FROM render_output o JOIN task t ON t.id=o.task_id WHERE t.job_id={job} ORDER BY o.task_id''')
+        require_disk_outputs(entry['outputs'])
         for output in entry['outputs']:
             output['actualSha256'] = digest(self.root / 'outputs' / output['storage_path'])
         entry['workerFiles'] = [str(file.relative_to(self.root)) for worker in ('worker-1', 'worker-2')

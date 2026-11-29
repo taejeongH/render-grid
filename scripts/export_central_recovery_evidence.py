@@ -7,6 +7,12 @@ from pathlib import Path
 from verify_result_recovery import command
 
 
+def require_disk_outputs(outputs):
+    """S3 위치를 로컬 경로로 추정하지 않고 기존 DISK 전용 진단을 중단한다."""
+    if any(row.get('storage_backend', 'DISK') != 'DISK' or not row.get('storage_path') for row in outputs):
+        raise ValueError('이 진단은 DISK 결과만 지원합니다. S3 또는 불명확한 위치는 별도 진단이 필요합니다.')
+
+
 def read(path):
     return json.loads(path.read_text(encoding='utf-8'))
 
@@ -67,6 +73,7 @@ def main():
         assert command('docker', 'inspect', '--format', '{{index .Config.Labels "io.rendergrid.issue"}}', args.container) == '113'
         statement = "SELECT coalesce(json_agg(x),'[]') FROM (SELECT storage_path,file_size,file_format,sha256 FROM render_output ORDER BY id) x;"
         outputs = json.loads(command('docker', 'exec', args.container, 'psql', '-XqAt', '-U', 'rendergrid', '-d', 'rendergrid', '-c', statement))
+        require_disk_outputs(outputs)
         storage = (args.storage_root / 'outputs').resolve()
         hashes = 0
         for row in outputs:
