@@ -77,6 +77,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.HashSet;
+import java.util.function.BooleanSupplier;
 import java.util.Map;
 import java.util.UUID;
 import javax.imageio.ImageIO;
@@ -113,6 +114,121 @@ import static org.mockito.Mockito.*;
 @Tag("postgres")
 class ResultTransferPutIntegrationTest {
     @Test void realWorkerApplicationRendersAndSubmitsSinglePutAutomatically() throws Exception {
+        LiveWorker live=prepareLiveWorker();Path root=live.root(),work=live.work();var builder=live.builder();
+        Process worker=builder.start();Instant workerStarted=Instant.now();
+        Set<Long> renderChildren=new HashSet<>();
+        Throwable primaryFailure=null;
+        try{
+            long deadline=System.nanoTime()+Duration.ofSeconds(90).toNanos();
+            while(!Set.of("COMPLETED","FAILED","CANCELLED").contains(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)) && System.nanoTime()<deadline){assertTrue(worker.isAlive());worker.descendants().forEach(child->renderChildren.add(child.pid()));Thread.sleep(100);}
+            assertEquals("COMPLETED",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
+            var output=jdbcTemplate.queryForMap("SELECT o.*,a.status AS attempt_status,t.status AS task_status FROM render_output o JOIN task t ON t.id=o.task_id JOIN task_attempt a ON a.id=o.attempt_id WHERE t.job_id=?",jobId);
+            assertEquals("S3",output.get("storage_backend"));assertNull(output.get("storage_path"));assertEquals("COMPLETED",output.get("attempt_status"));assertEquals("COMPLETED",output.get("task_status"));
+            byte[] actual=fixtureClient.getObjectAsBytes(b->b.bucket((String)output.get("storage_bucket")).key((String)output.get("storage_object_key")).versionId((String)output.get("storage_version_id"))).asByteArray();
+            assertEquals(output.get("sha256"),HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(actual)));
+            var downloaded=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200,downloaded.statusCode());assertArrayEquals(actual,downloaded.body());OBSERVED.put("workerResultDownloadHttp",downloaded.statusCode());
+            Path diagnostic=Files.write(root.resolve("diagnostic-result.png"),actual);assertEquals("PNG",new OutputValidator().validate(diagnostic));
+            assertEquals("VERIFIED",jdbcTemplate.queryForObject("SELECT state FROM result_transfer WHERE id=?",String.class,output.get("result_transfer_id")));
+            // 서버 commit 직후 로컬 최종 처분/정리가 끝날 시간을 제한해서 기다린다.
+            while(System.nanoTime()<deadline){try(var entries=Files.list(work.resolve("result-recovery"))){if(entries.findAny().isEmpty())break;}Thread.sleep(100);}
+            try(var entries=Files.list(work.resolve("result-recovery"))){assertEquals(0,entries.count());}
+            OBSERVED.put("observedWorkerChildPids",List.copyOf(renderChildren));
+            OBSERVED.put("workerApplicationActual",Map.of("workerPid",worker.pid(),"fixturePid",live.fixturePid(),"workerStarted",workerStarted.toString(),"completedObserved",Instant.now().toString(),
+                    "jobStatus","COMPLETED","attemptStatus","COMPLETED","storageBackend","S3","versionId",output.get("storage_version_id"),"sha256",output.get("sha256"),"bytes",actual.length));
+        }catch(Exception | Error failure){primaryFailure=failure;throw failure;}
+        finally{
+            Exception snapshotFailure=null;
+            try{
+                OBSERVED.put("lastObservedJobStatus",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
+                OBSERVED.put("lastObservedAttempts",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT a.id,a.status,a.failure_reason FROM task_attempt a JOIN task t ON t.id=a.task_id WHERE t.job_id=?",jobId)));
+                OBSERVED.put("workerHttpErrorStatuses",WorkerS3Evidence.httpStatuses(root.resolve("private-worker.log")));
+                OBSERVED.put("receiptStages",WorkerS3Evidence.receiptStages(work));
+            }catch(IOException | RuntimeException failedSnapshot){
+                snapshotFailure=failedSnapshot;OBSERVED.put("failedSnapshotExceptionType",failedSnapshot.getClass().getSimpleName());
+            }
+            worker.destroy();if(!worker.waitFor(20,TimeUnit.SECONDS)){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}
+            OBSERVED.put("workerProcessExited",!worker.isAlive());
+            if(snapshotFailure!=null){if(primaryFailure!=null)primaryFailure.addSuppressed(snapshotFailure);else throw snapshotFailure;}
+        }
+    }
+    private static boolean restartAborted;
+    @ParameterizedTest @ValueSource(strings={"A","B","C","D","E"})
+    void realWorkerRestartAtSinglePutBoundary(String scenario) throws Exception {
+        Assumptions.assumeFalse(restartAborted,"앞선 실제 검증 실패로 추가 종료 실험을 생략합니다.");
+        LiveWorker live=prepareLiveWorker();Path run=Path.of(System.getenv("TEST_RUN_ROOT"));
+        var gate=switch(scenario){case "A"->WorkerRestartProxy.Gate.AUTH_RESPONSE;case "C"->WorkerRestartProxy.Gate.VERIFY_REQUEST;case "D"->WorkerRestartProxy.Gate.FINALIZE_REQUEST;case "E"->WorkerRestartProxy.Gate.FINALIZE_RESPONSE;default->WorkerRestartProxy.Gate.NONE;};
+        Map<String,Object> evidence=new LinkedHashMap<>();evidence.put("scenario",scenario);evidence.put("started",Instant.now().toString());
+        Process first=null,second=null;
+        try(var proxy=new WorkerRestartProxy(base,gate)){
+            live.builder().environment().put("SERVER_URL",proxy.base());
+            String storage=System.getenv("TEST_S3_ENDPOINT");
+            assertEquals(204,HTTP.send(HttpRequest.newBuilder(URI.create(storage+"/__test_reset")).GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode());
+            if(scenario.equals("B"))Files.writeString(run.resolve("drop-put.flag"),"own-one-shot");
+            first=live.builder().start();evidence.put("firstPid",first.pid());
+            if(scenario.equals("B"))waitUntil(()->Files.exists(run.resolve("put-blocked.json")),60);
+            else assertTrue(proxy.reached.await(60,TimeUnit.SECONDS),"실제 Worker가 지정 경계에 도달해야 합니다.");
+            Path original=pendingPng(live.work());String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original)));
+            var receipts=WorkerS3Evidence.receiptStages(live.work());evidence.put("receiptsBeforeKill",receipts);
+            if(scenario.equals("A"))assertTrue(receipts.isEmpty());
+            else assertEquals(scenario.equals("B")?"PUT_STARTED":scenario.equals("C")?"UPLOADED":"SERVER_VERIFIED",receipts.getFirst().get("stage"));
+            evidence.put("committedBeforeKill",completedSnapshot());
+            var journal=MAPPER.readTree(original.getParent().getParent().resolve("submission.json").toFile());
+            long renderPid=journal.get("processId").longValue();Instant renderStarted=Instant.parse(journal.get("processStartedAt").stringValue());
+            boolean renderStopped=WorkerRestartSafety.renderStopped(renderPid,renderStarted);
+            boolean serverStopped=jdbcTemplate.queryForObject("SELECT execution_stopped_at IS NOT NULL FROM task_attempt WHERE task_id=(SELECT id FROM task WHERE job_id=?)",Boolean.class,jobId);
+            var children=WorkerRestartSafety.liveChildren(first);
+            evidence.put("renderPid",renderPid);evidence.put("renderStarted",renderStarted.toString());evidence.put("renderStopped",renderStopped);evidence.put("serverStopped",serverStopped);evidence.put("liveChildren",children);
+            assertTrue(WorkerRestartSafety.allowed(renderStopped,serverStopped,children),"종료 확인이 없거나 미확인 자식이 있어 중단 실험을 보류합니다.");
+            evidence.put("killedAt",Instant.now().toString());first.destroyForcibly();assertTrue(first.waitFor(10,TimeUnit.SECONDS));assertFalse(first.isAlive());
+            evidence.put("firstExitObserved",Instant.now().toString());
+            var oldLease=jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE task_id=(SELECT id FROM task WHERE job_id=?)",Timestamp.class,jobId);
+            proxy.release.countDown();if(scenario.equals("B"))Files.writeString(run.resolve("release-put.flag"),"own-release");
+            live.builder().redirectOutput(live.root().resolve("private-worker-restart.log").toFile());
+            second=live.builder().start();evidence.put("restartedPid",second.pid());evidence.put("restartStarted",Instant.now().toString());
+            if(scenario.equals("B")){
+                waitUntil(()->{try{return WorkerS3Evidence.receiptStages(live.work()).stream().anyMatch(row->"true".equals(row.get("held")));}catch(IOException failure){throw new UncheckedIOException(failure);}},40);
+                assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+                assertTrue(Files.isRegularFile(original));assertEquals(hash,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original))));
+                evidence.put("outcome","SAFETY_PASS_HELD_LIVENESS_BLOCKED");
+            }else{
+                waitUntil(()->"COMPLETED".equals(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)),50);
+                waitUntil(()->{try(var entries=Files.list(live.work().resolve("result-recovery"))){return entries.findAny().isEmpty();}catch(IOException failure){throw new UncheckedIOException(failure);}},10);
+                assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));assertFalse(Files.exists(original));
+                var output=context.getBean(RenderOutputRepository.class).findByTaskId(jdbcTemplate.queryForObject("SELECT id FROM task WHERE job_id=?",Long.class,jobId)).orElseThrow();
+                assertEquals(hash,output.getSha256());
+                var downloaded=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+                assertEquals(200,downloaded.statusCode());assertEquals(hash,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(downloaded.body())));
+                if(scenario.equals("E"))assertEquals(evidence.get("committedBeforeKill"),completedSnapshot());
+                evidence.put("outcome","PASS_COMPLETED");evidence.put("sha256",hash);evidence.put("versionId",output.getStorageVersionId());
+            }
+            assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt",Long.class));
+            assertEquals(oldLease,jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE task_id=(SELECT id FROM task WHERE job_id=?)",Timestamp.class,jobId));
+            evidence.put("oldLeaseUnchanged",true);evidence.put("snapshotAfter",completedSnapshot());
+            var stats=HTTP.send(HttpRequest.newBuilder(URI.create(storage+"/__test_stats")).GET().build(),HttpResponse.BodyHandlers.ofString());
+            var counts=MAPPER.readValue(stats.body(),Map.class);assertEquals(1,((Number)counts.get("objectPut")).intValue());evidence.put("s3ProxyCounts",counts);
+        }catch(Exception | Error failure){restartAborted=true;evidence.put("outcome","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
+        finally{
+            for(Process worker:new Process[]{first,second})if(worker!=null && worker.isAlive()){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}
+            evidence.put("finished",Instant.now().toString());evidence.put("jobStatus",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
+            evidence.put("transfers",jdbcTemplate.queryForList("SELECT id,state,purpose,version_id,row_version FROM result_transfer"));
+            evidence.put("attempts",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT id,status,failure_reason FROM task_attempt")));
+            OBSERVED.put("restart"+scenario,evidence);
+        }
+    }
+    private void waitUntil(BooleanSupplier condition,int seconds) throws Exception {
+        long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(seconds);while(!condition.getAsBoolean() && System.nanoTime()<end)Thread.sleep(30);assertTrue(condition.getAsBoolean(),"검증 조건 대기 상한 초과");
+    }
+    private Path pendingPng(Path work) throws IOException {
+        try(var files=Files.walk(work.resolve("result-recovery"),3)){var matches=files.filter(path->path.getFileName().toString().equals("result.png")).toList();assertEquals(1,matches.size());return matches.getFirst();}
+    }
+    private List<Map<String,Object>> completedSnapshot(){
+        var rows=jdbcTemplate.queryForList("SELECT o.id AS output_id,o.storage_version_id,o.sha256,o.created_at,t.updated_at,a.finished_at,j.finished_at AS job_finished,rt.row_version FROM render_output o JOIN task t ON t.id=o.task_id JOIN task_attempt a ON a.id=o.attempt_id JOIN job j ON j.id=t.job_id JOIN result_transfer rt ON rt.id=o.result_transfer_id WHERE j.id=?",jobId);
+        for(var row:rows)row.replaceAll((key,value)->value instanceof Timestamp time?time.toInstant().toString():value);return rows;
+    }
+
+    private record LiveWorker(Path root,Path work,ProcessBuilder builder,long fixturePid) {}
+    private LiveWorker prepareLiveWorker() throws Exception {
         String blender=System.getenv("BLENDER_EXECUTABLE"),classpath=System.getenv("TEST_WORKER_CLASSPATH");
         assertNotNull(blender);assertNotNull(classpath);
         var settings=context.getBean(RenderGridProperties.class);
@@ -155,43 +271,9 @@ class ResultTransferPutIntegrationTest {
         builder.environment().putAll(Map.of("WORKER_NAME","owned-s3-e2e","WORKER_WORK_DIRECTORY",work.toString(),"SERVER_URL",base,
                 "BLENDER_EXECUTABLE",blender,"INTERNAL_API_TOKEN","temporary-internal-token","WORKER_HEARTBEAT_INTERVAL_SECONDS","1",
                 "WORKER_CLAIM_INTERVAL_MILLIS","200","WORKER_S3_DIRECT_TEST_ENABLED","true","JAVA_TOOL_OPTIONS","-XX:ActiveProcessorCount=1 -Xmx256m"));
-        Process worker=builder.start();Instant workerStarted=Instant.now();
-        Set<Long> renderChildren=new HashSet<>();
-        Throwable primaryFailure=null;
-        try{
-            long deadline=System.nanoTime()+Duration.ofSeconds(90).toNanos();
-            while(!Set.of("COMPLETED","FAILED","CANCELLED").contains(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)) && System.nanoTime()<deadline){assertTrue(worker.isAlive());worker.descendants().forEach(child->renderChildren.add(child.pid()));Thread.sleep(100);}
-            assertEquals("COMPLETED",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
-            var output=jdbcTemplate.queryForMap("SELECT o.*,a.status AS attempt_status,t.status AS task_status FROM render_output o JOIN task t ON t.id=o.task_id JOIN task_attempt a ON a.id=o.attempt_id WHERE t.job_id=?",jobId);
-            assertEquals("S3",output.get("storage_backend"));assertNull(output.get("storage_path"));assertEquals("COMPLETED",output.get("attempt_status"));assertEquals("COMPLETED",output.get("task_status"));
-            byte[] actual=fixtureClient.getObjectAsBytes(b->b.bucket((String)output.get("storage_bucket")).key((String)output.get("storage_object_key")).versionId((String)output.get("storage_version_id"))).asByteArray();
-            assertEquals(output.get("sha256"),HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(actual)));
-            var downloaded=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
-            assertEquals(200,downloaded.statusCode());assertArrayEquals(actual,downloaded.body());OBSERVED.put("workerResultDownloadHttp",downloaded.statusCode());
-            Path diagnostic=Files.write(root.resolve("diagnostic-result.png"),actual);assertEquals("PNG",new OutputValidator().validate(diagnostic));
-            assertEquals("VERIFIED",jdbcTemplate.queryForObject("SELECT state FROM result_transfer WHERE id=?",String.class,output.get("result_transfer_id")));
-            // 서버 commit 직후 로컬 최종 처분/정리가 끝날 시간을 제한해서 기다린다.
-            while(System.nanoTime()<deadline){try(var entries=Files.list(work.resolve("result-recovery"))){if(entries.findAny().isEmpty())break;}Thread.sleep(100);}
-            try(var entries=Files.list(work.resolve("result-recovery"))){assertEquals(0,entries.count());}
-            OBSERVED.put("observedWorkerChildPids",List.copyOf(renderChildren));
-            OBSERVED.put("workerApplicationActual",Map.of("workerPid",worker.pid(),"fixturePid",fixture.pid(),"workerStarted",workerStarted.toString(),"completedObserved",Instant.now().toString(),
-                    "jobStatus","COMPLETED","attemptStatus","COMPLETED","storageBackend","S3","versionId",output.get("storage_version_id"),"sha256",output.get("sha256"),"bytes",actual.length));
-        }catch(Exception | Error failure){primaryFailure=failure;throw failure;}
-        finally{
-            Exception snapshotFailure=null;
-            try{
-                OBSERVED.put("lastObservedJobStatus",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
-                OBSERVED.put("lastObservedAttempts",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT a.id,a.status,a.failure_reason FROM task_attempt a JOIN task t ON t.id=a.task_id WHERE t.job_id=?",jobId)));
-                OBSERVED.put("workerHttpErrorStatuses",WorkerS3Evidence.httpStatuses(root.resolve("private-worker.log")));
-                OBSERVED.put("receiptStages",WorkerS3Evidence.receiptStages(work));
-            }catch(IOException | RuntimeException failedSnapshot){
-                snapshotFailure=failedSnapshot;OBSERVED.put("failedSnapshotExceptionType",failedSnapshot.getClass().getSimpleName());
-            }
-            worker.destroy();if(!worker.waitFor(20,TimeUnit.SECONDS)){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}
-            OBSERVED.put("workerProcessExited",!worker.isAlive());
-            if(snapshotFailure!=null){if(primaryFailure!=null)primaryFailure.addSuppressed(snapshotFailure);else throw snapshotFailure;}
-        }
+        return new LiveWorker(root,work,builder,fixture.pid());
     }
+
     @Test void realReaderPinsOriginalVersionStreamsMixedZipAndSurvivesUploadRollback() throws Exception {
         Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL);
         assertEquals(200,verifyPut(uploaded.authorization().transferId(),uploaded.version()).statusCode());
@@ -586,13 +668,14 @@ class ResultTransferPutIntegrationTest {
         finally { if (fixtureClient != null) fixtureClient.close(); }
     }
     @BeforeEach void fixture(TestInfo testInfo) {
+        if(testInfo.getTestMethod().orElseThrow().getName().equals("realWorkerRestartAtSinglePutBoundary"))Assumptions.assumeFalse(restartAborted,"실패 후 추가 종료 생략");
         reset(gateway);
         doAnswer(invocation -> { assertFalse(TransactionSynchronizationManager.isActualTransactionActive()); return invocation.callRealMethod(); }).when(gateway).requireVersioning();
         jdbcTemplate.execute("TRUNCATE held_result_transfer,job_deletion_file,project_deletion_file,render_output,task_attempt,task,job,project,worker CASCADE");
         long projectId = jdbcTemplate.queryForObject("INSERT INTO project(name,archive_path,created_at) VALUES ('fixture','unused/archive.zip',now()) RETURNING id", Long.class);
         jobId = jdbcTemplate.queryForObject("INSERT INTO job(project_id,blend_file_path,scene_name,start_frame,end_frame,status,created_at) VALUES (?,'main.blend','Scene',1,1,'PENDING',now()) RETURNING id", Long.class, projectId);
         jdbcTemplate.update("INSERT INTO task(job_id,frame_number,status,execution_round,retry_count,created_at,updated_at) VALUES (?,1,'PENDING',1,0,now(),now())", jobId);
-        if(testInfo.getTestMethod().orElseThrow().getName().equals("realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"))return;
+        if(testInfo.getTestMethod().orElseThrow().getName().startsWith("realWorker"))return;
         var workerService = context.getBean(WorkerService.class);
         workerId = workerService.register(new RegisterWorkerRequest("fixture", 1, 1024L));
         workerService.heartbeat(workerId, new HeartbeatRequest(1, null, null, List.of()));

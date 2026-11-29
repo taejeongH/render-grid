@@ -1,0 +1,27 @@
+package io.rendergrid.server.integration;
+import com.sun.net.httpserver.HttpServer;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+class WorkerRestartProxyTest {
+    @Test void beforeGateDoesNotForwardAndAfterGateSeesExactlyOneCommittedResponse() throws Exception {
+        for(var gate:new WorkerRestartProxy.Gate[]{WorkerRestartProxy.Gate.VERIFY_REQUEST,WorkerRestartProxy.Gate.FINALIZE_RESPONSE}){
+            AtomicInteger calls=new AtomicInteger();var backend=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+            backend.createContext("/",exchange->{calls.incrementAndGet();exchange.sendResponseHeaders(200,2);exchange.getResponseBody().write("{}".getBytes());exchange.close();});backend.start();
+            try(var proxy=new WorkerRestartProxy("http://127.0.0.1:"+backend.getAddress().getPort(),gate);var executor=Executors.newSingleThreadExecutor();var client=HttpClient.newHttpClient()){
+                String path=gate==WorkerRestartProxy.Gate.VERIFY_REQUEST?"/verify":"/finalize";
+                var waiting=executor.submit(()->client.send(HttpRequest.newBuilder(URI.create(proxy.base()+path)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding()));
+                assertTrue(proxy.reached.await(3,TimeUnit.SECONDS));assertEquals(gate==WorkerRestartProxy.Gate.VERIFY_REQUEST?0:1,calls.get());
+                var second=client.send(HttpRequest.newBuilder(URI.create(proxy.base()+path)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding());assertEquals(200,second.statusCode());
+                proxy.release.countDown();assertThrows(Exception.class,()->waiting.get(3,TimeUnit.SECONDS));
+            }finally{backend.stop(0);}
+        }
+    }
+}
