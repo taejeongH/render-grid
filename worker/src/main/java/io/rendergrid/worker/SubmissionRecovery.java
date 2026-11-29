@@ -49,6 +49,8 @@ final class SubmissionRecovery {
     void submit(ResultJournal.Entry entry, BooleanSupplier cancelled) throws IOException, InterruptedException {
         if (!"PENDING".equals(entry.phase())) throw new IOException("실제 렌더 종료 뒤 게시한 결과만 제출할 수 있습니다.");
         resultJournal.verify(entry);
+        if (!submissionConfiguration.s3DirectTestEnabled() && new S3TransferReceiptStore(resultJournal).hasAny(entry))
+            throw new IOException("S3 영수증이 있는 결과는 HTTP 경로로 자동 전환하지 않고 보존합니다.");
         Round round = new Round(cancelled);
         try {
             submissionRetry.run(() -> {
@@ -56,9 +58,12 @@ final class SubmissionRecovery {
                 String decision = round.request(() -> workerApiClient.candidate(entry, "check"));
                 if ("NORMAL".equals(decision)) {
                     try {
-                        round.request(() -> { workerApiClient.uploadOutput(entry.task().attemptId(), entry.workerId(), resultJournal.output(entry)); return null; });
-                        round.request(() -> { workerApiClient.complete(entry.task().attemptId(), entry.workerId(), entry.fileFormat()); return null; });
-                        decision = "ACCEPTED";
+                        if(submissionConfiguration.s3DirectTestEnabled()) decision=submitS3(entry,S3TransferReceipt.Purpose.NORMAL,round);
+                        else {
+                            round.request(() -> { workerApiClient.uploadOutput(entry.task().attemptId(), entry.workerId(), resultJournal.output(entry)); return null; });
+                            round.request(() -> { workerApiClient.complete(entry.task().attemptId(), entry.workerId(), entry.fileFormat()); return null; });
+                            decision = "ACCEPTED";
+                        }
                     } catch (WorkerApiException failure) {
                         if (failure.statusCode() != 409) throw failure;
                         decision = round.request(() -> workerApiClient.candidate(entry, "check"));
@@ -67,8 +72,11 @@ final class SubmissionRecovery {
                 }
                 if ("UPLOAD".equals(decision)) {
                     try {
-                        round.request(() -> { workerApiClient.uploadCandidate(entry, resultJournal.output(entry)); return null; });
-                        decision = round.request(() -> workerApiClient.candidate(entry, "adopt"));
+                        if(submissionConfiguration.s3DirectTestEnabled()) decision=submitS3(entry,S3TransferReceipt.Purpose.CANDIDATE,round);
+                        else {
+                            round.request(() -> { workerApiClient.uploadCandidate(entry, resultJournal.output(entry)); return null; });
+                            decision = round.request(() -> workerApiClient.candidate(entry, "adopt"));
+                        }
                     } catch (WorkerApiException failure) {
                         if (failure.statusCode() != 409) throw failure;
                         decision = round.request(() -> workerApiClient.candidate(entry, "check"));
@@ -84,6 +92,50 @@ final class SubmissionRecovery {
             throw failure;
         }
         resultJournal.discard(entry);
+    }
+
+    /** 각 응답의 정확한 version을 저장한 뒤 다음 단계로 진행하고 불명확한 PUT은 반복하지 않는다. */
+    private String submitS3(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,Round round) throws IOException,InterruptedException {
+        new LocalResultValidator().validate(resultJournal.output(entry),entry.fileFormat());
+        S3TransferReceiptStore store=new S3TransferReceiptStore(resultJournal);
+        var inspection=store.inspect(entry,purpose);
+        if(inspection.held() && !"MISSING".equals(inspection.reason()))throw new IOException("S3 전송 기록을 확정할 수 없어 원본을 보존합니다.",inspection.cause());
+        S3TransferReceipt receipt=inspection.receipt();
+        if(receipt!=null && receipt.stage()==S3TransferReceipt.Stage.PUT_STARTED){
+            store.save(entry,copyReceipt(receipt,receipt.stage(),null,true));
+            throw new IOException("이전 PUT의 정확한 version이 없어 원본을 보존합니다.");
+        }
+        if(receipt==null || receipt.stage()==S3TransferReceipt.Stage.AUTHORIZED){
+            var prior=receipt;
+            var authorization=round.request(()->workerApiClient.authorizeS3(entry,purpose,prior==null?null:prior.transferId()));
+            if(receipt==null){
+                receipt=new S3TransferReceipt(authorization.transferId(),purpose,S3TransferReceipt.UploadMode.PUT,entry.task().taskId(),entry.task().attemptId(),entry.workerId(),entry.task().executionRound(),entry.task().inputFingerprint(),entry.fileFormat(),entry.fileSize(),entry.sha256(),S3TransferReceipt.Stage.AUTHORIZED,null,false);
+                store.save(entry,receipt);
+            }
+            receipt=copyReceipt(receipt,S3TransferReceipt.Stage.PUT_STARTED,null,false);store.save(entry,receipt);
+            String version;
+            try{version=round.request(()->workerApiClient.putS3(authorization,resultJournal.output(entry)));}
+            catch(IOException | InterruptedException failure){
+                try{store.save(entry,copyReceipt(receipt,receipt.stage(),null,true));}catch(IOException | RuntimeException cleanup){failure.addSuppressed(cleanup);}throw failure;
+            }
+            receipt=copyReceipt(receipt,S3TransferReceipt.Stage.UPLOADED,version,false);store.save(entry,receipt);
+        }
+        if(receipt.stage()==S3TransferReceipt.Stage.UPLOADED){
+            var uploaded=receipt;
+            if(!round.request(()->workerApiClient.verifyS3(entry,uploaded))){
+                store.save(entry,copyReceipt(receipt,receipt.stage(),receipt.exactVersionId(),true));
+                throw new IOException("서버가 S3 전송을 보류해 로컬 결과를 보존합니다.");
+            }
+            receipt=copyReceipt(receipt,S3TransferReceipt.Stage.SERVER_VERIFIED,receipt.exactVersionId(),false);store.save(entry,receipt);
+        }
+        var verified=receipt;
+        String decision=round.request(()->workerApiClient.finishS3(entry,verified));
+        if("ACCEPTED".equals(decision) && receipt.stage()!=S3TransferReceipt.Stage.FINAL_ACKNOWLEDGED)
+            store.save(entry,copyReceipt(receipt,S3TransferReceipt.Stage.FINAL_ACKNOWLEDGED,receipt.exactVersionId(),false));
+        return decision;
+    }
+    private S3TransferReceipt copyReceipt(S3TransferReceipt receipt,S3TransferReceipt.Stage stage,String version,boolean held){
+        return new S3TransferReceipt(receipt.transferId(),receipt.purpose(),receipt.uploadMode(),receipt.taskId(),receipt.attemptId(),receipt.workerId(),receipt.executionRound(),receipt.inputFingerprint(),receipt.fileFormat(),receipt.fileSize(),receipt.wholeSha256(),stage,version,held);
     }
 
     private boolean isRemovedTarget(WorkerApiException failure) {

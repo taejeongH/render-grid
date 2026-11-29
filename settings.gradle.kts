@@ -1,3 +1,3 @@
 rootProject.name = "render-grid"
 
-include("server", "worker")
+include("server", "worker", "output-validation")

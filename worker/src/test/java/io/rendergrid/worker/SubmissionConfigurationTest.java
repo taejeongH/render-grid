@@ -7,7 +7,10 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SubmissionConfigurationTest {
     @Test void defaultsMatchApprovedInitialPolicyAndCanBeOverridden() {
+        assertTrue(SubmissionConfiguration.fromEnvironment(Map.of("WORKER_S3_DIRECT_TEST_ENABLED","true")).s3DirectTestEnabled());
+        assertThrows(IllegalArgumentException.class,()->SubmissionConfiguration.fromEnvironment(Map.of("WORKER_S3_DIRECT_TEST_ENABLED","yes")));
         var defaults = SubmissionConfiguration.fromEnvironment(Map.of());
+        assertFalse(defaults.s3DirectTestEnabled());
         assertEquals(10, defaults.retryPolicy().maxAttempts());
         assertEquals(Duration.ofMinutes(5), defaults.retryPolicy().maxElapsed());
         assertEquals(Duration.ofSeconds(1), defaults.retryPolicy().initialDelay());

@@ -1,0 +1,80 @@
+"""main의 격리 도구만 재사용해 실제 Worker의 작은 S3 정상 제출을 검증한다."""
+import json
+import hashlib
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import time
+import uuid
+from verify_seaweedfs_s3_145 import IMAGE, command, validate_run
+from verify_result_recovery import free_port
+from windows_e2e_scope import WindowsScope
+
+ROOT=Path(__file__).resolve().parents[1]
+SEAWEED_ARGS=["mini","-dir=/data","-ip=127.0.0.1","-ip.bind=0.0.0.0","-s3.config=/config/s3.json","-volume.max=2","-master.volumeSizeLimitMB=64"]
+
+def owned(info,identifier,name,run):
+    labels=info.get("Config",{}).get("Labels",{})
+    return (info.get("Id")==identifier and info.get("Name")=="/"+name and labels.get("io.rendergrid.issue")=="159"
+            and labels.get("io.rendergrid.run")==run and labels.get("io.rendergrid.disposable")=="true"
+            and all(mount.get("Type")!="volume" for mount in info.get("Mounts",[])))
+
+def main():
+    run=os.environ.get("WORKER_S3_RUN",uuid.uuid4().hex);validate_run(run)
+    blender=os.environ.get("BLENDER_EXECUTABLE")
+    if not blender or not Path(blender).is_file():raise ValueError("BLENDER_EXECUTABLE 실행 파일이 필요합니다.")
+    if not (ROOT/"worker/build/install/worker/lib").is_dir():raise ValueError("먼저 :worker:installDist를 실행해야 합니다.")
+    if shutil.disk_usage(ROOT).free<8*1024**3:raise RuntimeError("전용 실험의 디스크 여유가 부족합니다.")
+    root=ROOT/"data"/("worker-s3-"+run);root.mkdir(parents=True,exist_ok=False)
+    config=root/"private-s3.json";access,secret,password=[secrets.token_hex(24) for _ in range(3)]
+    config.write_text(json.dumps({"identities":[{"name":"owned-normal","credentials":[{"accessKey":access,"secretKey":secret}],"actions":["Admin","Read","List","Write"]}]}),encoding="utf-8")
+    pg_port,s3_port=free_port(),free_port();identifiers=[];scope=None;failure=None;started=time.monotonic()
+    result={"runId":run,"budgetSeconds":900,"image":IMAGE,"containersRemoved":[],"credentialsRemoved":False,"windowsJobClosed":False}
+    result["sourceHashes"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ["scripts/verify_worker_s3.py","server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java","worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java","worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java"]}
+    try:
+        for role,image,options in [
+            ("pg","postgres:17-alpine",["--memory","512m","--tmpfs","/var/lib/postgresql/data:rw,size=192m","-p",f"127.0.0.1:{pg_port}:5432","-e","POSTGRES_USER=rendergrid","-e",f"POSTGRES_PASSWORD={password}","-e","POSTGRES_DB=rendergrid"]),
+            ("s3",IMAGE,["--memory","768m","--tmpfs","/data:rw,size=256m","--tmpfs","/tmp:rw,size=16m","-p",f"127.0.0.1:{s3_port}:8333","--mount",f"type=bind,source={config.resolve()},target=/config/s3.json,readonly"]),
+        ]:
+            name="rendergrid-worker-s3-"+role+"-"+run
+            args=["docker","create","--pull","never","--name",name,"--cpus","1","--pids-limit","128","--label","io.rendergrid.issue=159","--label","io.rendergrid.run="+run,"--label","io.rendergrid.disposable=true",*options,image]
+            if role=="s3":args.extend(SEAWEED_ARGS)
+            identifier=command(args);identifiers.append((identifier,name))
+            info=json.loads(command(["docker","inspect",identifier]))[0]
+            if not owned(info,identifier,name,run) or role=="s3" and info["Config"]["Cmd"]!=SEAWEED_ARGS:raise RuntimeError("전용 자원 또는 인자 검증 실패")
+            command(["docker","start",identifier])
+        for _ in range(60):
+            check=subprocess.run(["docker","exec",identifiers[0][0],"pg_isready","-U","rendergrid"],capture_output=True)
+            if check.returncode==0:break
+            time.sleep(.5)
+        else:raise RuntimeError("전용 PostgreSQL 준비 실패")
+        env={**os.environ,"TEST_DB_URL":f"jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid","TEST_DB_USERNAME":"rendergrid","TEST_DB_PASSWORD":password,
+             "TEST_S3_ENDPOINT":f"http://127.0.0.1:{s3_port}","TEST_S3_ACCESS_KEY":access,"TEST_S3_SECRET_KEY":secret,"TEST_S3_BUCKET":"worker-s3-"+run,
+             "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
+        scope=WindowsScope()
+        with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest.realWorkerApplicationRendersAndSubmitsSinglePutAutomatically","--no-daemon"],env,log,0)
+            result["testExitCode"]=process.wait(timeout=max(1,900-(time.monotonic()-started)))
+        result["status"]="PASS" if result["testExitCode"]==0 else "FAIL"
+    except Exception as caught:
+        failure=caught;result["status"]="FAIL_OR_BLOCKED";result["failureType"]=type(caught).__name__
+    finally:
+        errors=[]
+        if scope:
+            try:scope.close();result["windowsJobClosed"]=True
+            except Exception as cleanup:errors.append(cleanup)
+        for identifier,name in reversed(identifiers):
+            try:
+                info=json.loads(command(["docker","inspect",identifier]))[0]
+                if not owned(info,identifier,name,run):raise RuntimeError("소유권 미확인 자원은 회수하지 않습니다.")
+                command(["docker","rm","-f",identifier]);result["containersRemoved"].append(identifier)
+            except Exception as cleanup:errors.append(cleanup)
+        try:config.unlink();result["credentialsRemoved"]=True
+        except Exception as cleanup:errors.append(cleanup)
+        result["cleanupFailureTypes"]=[type(error).__name__ for error in errors];result["elapsedSeconds"]=round(time.monotonic()-started,3)
+        (root/"resource-receipt.json").write_text(json.dumps(result,indent=2),encoding="utf-8");print(json.dumps(result))
+        if failure or errors:raise ExceptionGroup("검증 또는 소유 자원 회수 실패",([failure] if failure else [])+errors)
+
+if __name__=="__main__":main()

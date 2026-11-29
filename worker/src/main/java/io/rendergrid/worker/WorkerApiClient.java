@@ -3,10 +3,16 @@ package io.rendergrid.worker;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
+import java.net.URI;
+import java.time.Instant;
+import java.util.UUID;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.net.http.*;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Locale;
 import java.util.HashMap;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -170,6 +176,61 @@ public final class WorkerApiClient implements AutoCloseable {
         if (status == null || !status.isString() || !List.of("NORMAL", "UPLOAD", "ACCEPTED", "CANCELLED",
                 "ROUND_CHANGED", "ALREADY_COMPLETED").contains(status.stringValue())) throw new IOException("결과 후보 판정 응답이 유효하지 않습니다.");
         return status.stringValue();
+    }
+
+    record S3PutAuthorization(UUID transferId, String mode, URI uploadUrl, Map<String,List<String>> requiredHeaders, Instant expiresAt) {
+        @Override public String toString() { return "S3PutAuthorization[transferId="+transferId+", URL 보호됨]"; }
+    }
+    S3PutAuthorization authorizeS3(ResultJournal.Entry entry, S3TransferReceipt.Purpose purpose, UUID existing) throws IOException, InterruptedException {
+        var body=new HashMap<String,Object>(candidateBody(entry));body.put("purpose",purpose.name());
+        String suffix=existing==null?"":"/"+existing+"/put-url";
+        HttpRequest request=transferRequest(entry,purpose,"/result-transfers"+suffix)
+                .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build();
+        var response=send(request,HttpResponse.BodyHandlers.ofString());checkStatus(response.statusCode(),200);
+        S3PutAuthorization authorization=jsonMapper.readValue(response.body(),S3PutAuthorization.class);
+        if (authorization.transferId()==null || !"PUT".equals(authorization.mode()) || authorization.uploadUrl()==null
+                || authorization.uploadUrl().getHost()==null || authorization.uploadUrl().getUserInfo()!=null || authorization.uploadUrl().getFragment()!=null
+                || !("http".equals(authorization.uploadUrl().getScheme()) || "https".equals(authorization.uploadUrl().getScheme())) || authorization.expiresAt()==null || !authorization.expiresAt().isAfter(Instant.now())
+                || authorization.requiredHeaders()==null || existing!=null && !existing.equals(authorization.transferId())) throw new IOException("S3 전송 허가 응답이 유효하지 않습니다.");
+        String checksum=Base64.getEncoder().encodeToString(HexFormat.of().parseHex(entry.sha256()));
+        for(var header:authorization.requiredHeaders().entrySet()){
+            String name=header.getKey().toLowerCase(Locale.ROOT);
+            String expected=switch(name){case "content-length"->Long.toString(entry.fileSize());case "content-type"->"PNG".equals(entry.fileFormat())?"image/png":"image/x-exr";case "x-amz-checksum-sha256"->checksum;case "host"->authorization.uploadUrl().getAuthority();default->null;};
+            if(expected==null || !List.of(expected).equals(header.getValue()))throw new IOException("S3 서명 헤더가 로컬 결과와 일치하지 않습니다.");
+        }
+        for(String required:List.of("content-length","content-type","x-amz-checksum-sha256"))if(authorization.requiredHeaders().keySet().stream().noneMatch(required::equalsIgnoreCase))throw new IOException("S3 필수 서명 헤더가 없습니다.");
+        return authorization;
+    }
+    String putS3(S3PutAuthorization authorization,Path file) throws IOException,InterruptedException {
+        var builder=HttpRequest.newBuilder(authorization.uploadUrl()).timeout(Duration.ofSeconds(5));
+        for(var header:authorization.requiredHeaders().entrySet())if(!List.of("host","content-length").contains(header.getKey().toLowerCase(Locale.ROOT)))builder.header(header.getKey(),header.getValue().getFirst());
+        // 내부 Bearer 인증 없이 파일을 스트리밍한다. redirect를 따라가거나 임의 헤더를 추가하지 않는다.
+        var response=send(builder.PUT(HttpRequest.BodyPublishers.ofFile(file)).build(),HttpResponse.BodyHandlers.discarding());
+        checkStatus(response.statusCode(),200);
+        String version=response.headers().firstValue("x-amz-version-id").orElse(null);
+        if(version==null || version.isBlank() || "null".equals(version))throw new IOException("PUT 응답의 정확한 version을 확인하지 못했습니다.");
+        return version;
+    }
+    boolean verifyS3(ResultJournal.Entry entry,S3TransferReceipt receipt) throws IOException,InterruptedException {
+        var request=transferRequest(entry,receipt.purpose(),"/result-transfers/"+receipt.transferId()+"/verify")
+                .header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(Map.of("versionId",receipt.exactVersionId())))).build();
+        var response=send(request,HttpResponse.BodyHandlers.ofString());checkStatus(response.statusCode(),200);
+        var result=jsonMapper.readTree(response.body());
+        if(!receipt.transferId().toString().equals(result.path("transferId").asString()))throw new IOException("S3 전송 검증 식별자가 일치하지 않습니다.");
+        if("HELD".equals(result.path("state").asString()))return false;
+        if(!"VERIFIED".equals(result.path("state").asString()) || !receipt.exactVersionId().equals(result.path("versionId").asString()))throw new IOException("S3 전송 검증이 확정되지 않았습니다.");
+        return true;
+    }
+    String finishS3(ResultJournal.Entry entry,S3TransferReceipt receipt) throws IOException,InterruptedException {
+        String action=receipt.purpose()==S3TransferReceipt.Purpose.NORMAL?"finalize":"adopt";
+        var response=send(transferRequest(entry,receipt.purpose(),"/result-transfers/"+receipt.transferId()+"/"+action).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+        checkStatus(response.statusCode(),200);String status=jsonMapper.readTree(response.body()).path("status").asString();
+        if(receipt.purpose()==S3TransferReceipt.Purpose.NORMAL){if(!"COMPLETED".equals(status))throw new IOException("S3 완료 응답이 유효하지 않습니다.");return "ACCEPTED";}
+        if(status==null || !List.of("ACCEPTED","CANCELLED","ROUND_CHANGED","ALREADY_COMPLETED").contains(status))throw new IOException("S3 후보 처분이 확정되지 않았습니다.");return status;
+    }
+    private HttpRequest.Builder transferRequest(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,String suffix) {
+        var builder=request("/api/v1/internal/attempts/"+entry.task().attemptId()+suffix);
+        return purpose==S3TransferReceipt.Purpose.NORMAL?builder.header("X-Worker-Id",Long.toString(entry.workerId())):builder.header("X-Recovery-Secret",entry.task().recoverySecret());
     }
 
     void uploadCandidate(ResultJournal.Entry entry, Path output) throws IOException, InterruptedException {
