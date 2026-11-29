@@ -14,7 +14,9 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -32,13 +34,14 @@ import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignReques
 
 @Component
 @Profile("s3-direct-test")
-@ConditionalOnProperty(name = "rendergrid.s3-put.test-enabled", havingValue = "true")
+@ConditionalOnExpression("${rendergrid.s3-put.test-enabled:false} or ${rendergrid.s3-read.test-enabled:false}")
 public class S3PutGateway {
     private final S3PutProperties s3PutProperties;
     private final S3Client s3Client;
     private final S3Presigner s3Presigner;
 
     public S3PutGateway(S3PutProperties s3PutProperties) {
+        s3PutProperties.requireStorageAccess();
         this.s3PutProperties = s3PutProperties;
         var credentials = StaticCredentialsProvider.create(AwsBasicCredentials.create(s3PutProperties.accessKey(), s3PutProperties.secretKey()));
         var configuration = S3Configuration.builder().pathStyleAccessEnabled(true).checksumValidationEnabled(false).build();
@@ -77,6 +80,11 @@ public class S3PutGateway {
     public HeadObjectResponse headVersion(String bucket, String objectKey, String versionId) {
         ResultLocator.s3(bucket, objectKey, versionId);
         return s3Client.headObject(b -> b.bucket(bucket).key(objectKey).versionId(versionId).checksumMode(ChecksumMode.ENABLED));
+    }
+    /** 명시한 고정 버전만 스트리밍한다. 호출자는 반환 스트림을 닫는다. */
+    public ResponseInputStream<GetObjectResponse> getVersion(String bucket, String objectKey, String versionId) {
+        ResultLocator.s3(bucket, objectKey, versionId);
+        return s3Client.getObject(b -> b.bucket(bucket).key(objectKey).versionId(versionId));
     }
 
     public String targetFingerprint() {

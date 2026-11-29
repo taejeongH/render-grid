@@ -7,7 +7,12 @@ import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 
 public record ConfirmedOutput(long id, int frameNumber, String fileFormat, long fileSize,
-                              Instant createdAt, String storagePath, String outputPrefix, ResultStorageBackend storageBackend) {
+                              Instant createdAt, String storagePath, String outputPrefix, ResultStorageBackend storageBackend,
+                              String bucket, String objectKey, String versionId, String storageTargetFingerprint) {
+    public ConfirmedOutput(long id, int frameNumber, String fileFormat, long fileSize, Instant createdAt,
+                           String storagePath, String outputPrefix, ResultStorageBackend storageBackend) {
+        this(id,frameNumber,fileFormat,fileSize,createdAt,storagePath,outputPrefix,storageBackend,null,null,null,null);
+    }
     public ConfirmedOutput(long id, int frameNumber, String fileFormat, long fileSize, Instant createdAt,
                            String storagePath, String outputPrefix) {
         this(id, frameNumber, fileFormat, fileSize, createdAt, storagePath, outputPrefix, ResultStorageBackend.DISK);

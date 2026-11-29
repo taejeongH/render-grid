@@ -874,9 +874,9 @@ SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실�
 
 V19 선행 단계 자체는 최종 확정 API를 추가하지 않았다. PUT 허가/검증 API는 계속 ResultTransfer만 기록하며 Task/Attempt/Job과 RenderOutput을 완료하지 않는다. 이후 별도 NORMAL 최종 확정 경로는 아래와 같이 연결한다.
 
-S3 행이 있는 경우 기존 결과 목록 응답의 공개 필드는 그대로 유지한다. 개별 다운로드, PNG/EXR preview, S3가 섞인 ZIP은 파일/응답 스트림을 열기 전에503 `OUTPUT_STORAGE_UNAVAILABLE`로 거부한다. bucket/key/version을 로컬 경로로 해석하거나 latest 버전을 추측하지 않는다. ZIP은 S3 포함 여부를 먼저 검사해 DISK 항목만 일부 전송하지 않는다. 기존 DISK 바이트/파일명/ZIP/preview 계약은 유지한다.
+S3 행이 있는 경우 기존 결과 목록 응답의 공개 필드는 그대로 유지한다. 선행 V19 단계의 일괄 읽기 거부는 아래 S3 Reader로 확장했다. bucket/key/version을 로컬 경로로 해석하거나 latest 버전을 추측하지 않는다. 기존 DISK 바이트/파일명/ZIP/preview 계약은 유지한다.
 
-Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC/reader는 이 단계의 대상이 아니다. CANDIDATE 채택은 아래 경로를 사용하고 Worker TEST 연결 검증 상태는 아래를 따른다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 선행 단계 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.
+Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC와 Worker 자동 연결은 미구현이다. Reader와 CANDIDATE 채택 범위는 아래 별도 절을 따른다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 선행 단계 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.
 
 ### S3 NORMAL 최종 확정 (#159)
 
@@ -888,7 +888,7 @@ POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/finali
 
 성공200/no-store 응답은 기존 `{taskId,status:"COMPLETED"}`다. 완료된 동일 현재 Attempt는 Lease가 만료돼도 기존 출력의 transfer/locator/size/format/whole SHA/proof/raw checksum과 완료 상태가 모두 일치할 때만 같은 응답을 돌려준다. 이 경로는 새 출력·집계·시각 갱신을 하지 않는다. 다른 transfer/version, HELD 전송, 다른 회차·Worker, 취소/삭제 상태는 거부한다. 권한 오류는 기존409 TASK_OWNERSHIP_INVALID/RESULT_INPUT_MISMATCH/PROJECT_DELETING, 결합 오류는409 OUTPUT_CONFLICT를 사용한다.
 
-이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker TEST 단일 PUT 연결 코드는 별도 opt-in으로 제공하지만 실제 E2E는 검증 미완료이며 Multipart는 미구현이다. CANDIDATE는 아래 별도 채택 경로를 사용한다. S3 다운로드/ZIP/preview503 및 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.
+이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker TEST 단일 PUT 연결 코드는 별도 opt-in으로 제공하지만 실제 E2E는 검증 미완료이며 Multipart는 미구현이다. CANDIDATE는 아래 별도 채택 경로를 사용한다. S3 읽기는 아래 Reader의 별도 TEST 조건을 따르며 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.
 
 ### S3 CANDIDATE 최종 채택 (#159)
 
@@ -907,3 +907,13 @@ Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED/PUT 소유권·설
 허가 영수증→PUT_STARTED→PUT 응답의 정확한 version 영수증→verify 응답→finalize/adopt 순서다. PUT_STARTED인데 version이 없거나 서버가 HELD를 반환하면 원본/기록을 보존하고 기존 recovery 실패의 claim 차단을 사용한다. 임의 latest HEAD, 응답 없는 PUT의 자동 재전송, HELD 자동 해제는 없다. verify/finalize 응답 유실은 저장한 정확한 version과 기존 인증 처분으로 재개한다. 기존 HTTP 코드와 달리 S3 영수증이 있는 결과를 opt-out만으로 HTTP 업로드로 바꾸지 않는다.
 
 실제 Worker 정상 E2E는 FAILED로 끝나 원인이 미확정이다. 자동 연결의 운영 활성화/신뢰 근거가 아니다. 단계별 실제/대역/미검증은 [검증 보고서](verification/s3-worker-single-put-159.md)를 따른다. Multipart/GC/버전 삭제/권한 공격은 수행하지 않는다.
+
+### S3 확정 결과 Reader (#159)
+
+`s3-direct-test` profile과 `rendergrid.s3-read.test-enabled=true`를 모두 지정할 때만 S3 원본 PNG/EXR 다운로드, PNG 미리보기, DISK/S3 혼합 ZIP을 지원한다. 기본값은 false다. 기존 `rendergrid.s3-put`의 endpoint/region/bucket/서버 자격을 읽기에도 사용하며 해당 저장소의 fingerprint가 원본 전송 기록과 일치해야 한다. 읽기 활성에는 PUT TTL/크기 설정이 필요하지 않다. 업로드 활성 플래그를 false로 되돌려도 읽기만 true이면 기존 S3 결과를 조회할 수 있다. endpoint/자격을 제거하거나 target이 다르면503 `OUTPUT_STORAGE_UNAVAILABLE`다. Worker에 읽기 credential이나 URL을 반환하지 않는다.
+
+기존 원본/ZIP/preview URL과 표시 파일명은 유지한다. 서버는 DB가 확정한 정확한 bucket/key/version으로 HEAD하고 응답 version/size를 확인한다. Job/결과 projection을 재조회한 뒤 GET을 지연해서 연다. GET 응답 version/size와 DB projection을 다시 확인하고 스트림을 전송한다. HEAD/GET은 DB TX 밖이다. 미사용 리소스는 GET을 열지 않고 Content-Length는 DB 크기를 사용한다. S3 Range 요청은416 `OUTPUT_RANGE_UNSUPPORTED`이며 Accept-Ranges는 none이다. DISK의 기존 Range 처리는 변경하지 않는다. S3 EXR **원본 다운로드**는 지원하지만 EXR 변환 preview/cache는503을 유지한다.
+
+ZIP은 모든 결과의 HEAD 및 목록 재조회를 마친 뒤 첫 GET을 열고 ZIP 바이트를 쓰기 시작한다. 첫 GET 실패 시 아직 응답이 commit되지 않았다면 응답을 reset해 기존 오류 처리기로 전달한다. 첫 전송 후 다른 항목의 GET/읽기가 실패하면 이미 나간200/ZIP 일부를 취소하거나 JSON 오류로 바꿀 수 없다. HEAD 성공이 이후 GET 성공이나 동시 삭제 부재를 보장하지 않는다. 전체 ZIP/결과 본문을 서버 heap에 적재하지 않으며 입력 스트림은 순서대로 닫는다. 읽는 동안 삭제가 뒤늦게 발생하면 요청이 끝까지 전송될 가능성은 남는다. 객체 재생성·상태 복원·자동 삭제는 수행하지 않는다.
+
+검증과 남은 제한은 [Reader 검증](verification/s3-reader-159.md)을 따른다.

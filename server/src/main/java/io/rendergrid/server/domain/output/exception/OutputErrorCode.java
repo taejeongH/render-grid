@@ -5,6 +5,7 @@ import org.springframework.http.HttpStatus;
 
 public enum OutputErrorCode implements ErrorCode {
     OUTPUT_STORAGE_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "이 저장소의 결과 다운로드와 미리보기는 아직 지원하지 않습니다."),
+    OUTPUT_RANGE_UNSUPPORTED(HttpStatus.REQUESTED_RANGE_NOT_SATISFIABLE, "S3 결과의 부분 범위 요청은 지원하지 않습니다."),
     RESULT_TRANSFER_DISABLED(HttpStatus.SERVICE_UNAVAILABLE, "TEST S3 업로드 허가가 활성화되지 않았습니다."),
     RESULT_TRANSFER_UNAVAILABLE(HttpStatus.SERVICE_UNAVAILABLE, "S3 업로드 허가에 필요한 저장소 상태를 확인할 수 없습니다."),
     RESULT_RECOVERY_TARGET_REMOVED(HttpStatus.NOT_FOUND, "과거 실행과 Task가 삭제되어 결과 처분을 확인할 수 없습니다."),

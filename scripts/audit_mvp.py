@@ -8,6 +8,12 @@ import subprocess
 
 
 # 정지한 격리 환경을 전제로 DB 스냅샷을 비교하고 확정 결과와 실제 Worker 원본의 해시를 대조한다.
+def require_disk_outputs(outputs):
+    """S3 위치를 로컬 경로로 추정하지 않고 기존 DISK 전용 진단을 중단한다."""
+    if any(row.get('storage_backend', 'DISK') != 'DISK' or not row.get('storage_path') for row in outputs):
+        raise ValueError('이 진단은 DISK 결과만 지원합니다. S3 또는 불명확한 위치는 별도 진단이 필요합니다.')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--root', type=Path, default=Path('data/issue17'))
@@ -18,6 +24,7 @@ def main():
     selects = ', '.join(f"'{table}', (SELECT coalesce(json_agg(row_to_json(r) ORDER BY r.id), '[]'::json) FROM {table} r)" for table in tables)
     result = subprocess.check_output(['docker', 'compose', '--env-file', str(root / 'isolated.env'), '-p', 'rendergrid-issue17', 'exec', '-T', 'postgres', 'psql', '-U', 'rendergrid', '-d', 'rendergrid', '-tA', '-c', f'SELECT json_build_object({selects})'], text=True, encoding='utf-8')
     database = json.loads(result)
+    require_disk_outputs(database['render_output'])
     snapshot = root / 'database-before-recreate.json'
     if args.compare:
         assert database == json.loads(snapshot.read_text(encoding='utf-8')), 'DB 재생성 후 저장 상태가 변경되었습니다.'

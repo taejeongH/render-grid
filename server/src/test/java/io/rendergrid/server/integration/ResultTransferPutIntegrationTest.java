@@ -5,6 +5,10 @@ import io.rendergrid.server.domain.output.service.OutputValidator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import io.rendergrid.server.common.config.RenderGridProperties;
+import software.amazon.awssdk.core.sync.RequestBody;
+import java.util.zip.ZipInputStream;
+import io.rendergrid.server.domain.output.dto.CompleteOutputRequest;
+import java.io.ByteArrayInputStream;
 import io.rendergrid.server.domain.output.service.ResultTransferPutService;
 import io.rendergrid.server.domain.output.service.OutputService;
 import io.rendergrid.server.domain.output.service.ResultTransferFinalizeService;
@@ -171,6 +175,49 @@ class ResultTransferPutIntegrationTest {
             worker.destroy();if(!worker.waitFor(20,TimeUnit.SECONDS)){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}
             OBSERVED.put("workerProcessExited",!worker.isAlive());
         }
+    }
+    @Test void realReaderPinsOriginalVersionStreamsMixedZipAndSurvivesUploadRollback() throws Exception {
+        Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL);
+        assertEquals(200,verifyPut(uploaded.authorization().transferId(),uploaded.version()).statusCode());
+        assertEquals(200,finalizePut(uploaded.authorization().transferId(),workerId).statusCode());
+        var output=context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow();
+        String download="/api/v1/jobs/"+jobId+"/outputs/1/download";
+        var original=HTTP.send(HttpRequest.newBuilder(URI.create(base+download)).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200,original.statusCode());assertArrayEquals(png,original.body());
+        assertEquals("none",original.headers().firstValue("Accept-Ranges").orElseThrow());
+        assertEquals(416,HTTP.send(HttpRequest.newBuilder(URI.create(base+download)).header("Range","bytes=0-1").GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode());
+        var preview=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/preview")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+        assertArrayEquals(png,preview.body());assertEquals(200,preview.statusCode());
+        // 새 정상 PUT은 latest만 변경하며 DB가 확정한 이전 version은 바꾸지 않는다.
+        byte[] newer={9,8,7};
+        String newerChecksum=Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(newer));
+        var overwritten=fixtureClient.putObject(b->b.bucket(output.locator().bucket()).key(output.locator().objectKey())
+                .checksumSHA256(newerChecksum),RequestBody.fromBytes(newer));
+        assertNotEquals(uploaded.version(),overwritten.versionId());
+        assertArrayEquals(png,HTTP.send(HttpRequest.newBuilder(URI.create(base+download)).GET().build(),HttpResponse.BodyHandlers.ofByteArray()).body());
+        // 두 번째 프레임은 기존 DISK 완료 경로를 그대로 사용한다.
+        jdbcTemplate.update("UPDATE job SET end_frame=2,status='PENDING',finished_at=NULL WHERE id=?",jobId);
+        jdbcTemplate.update("INSERT INTO task(job_id,frame_number,status,execution_round,retry_count,created_at,updated_at) VALUES (?,2,'PENDING',1,0,now(),now())",jobId);
+        context.getBean(WorkerService.class).heartbeat(workerId,new HeartbeatRequest(1,null,null,List.of()));
+        var second=context.getBean(TaskAssignmentService.class).claim(workerId).orElseThrow();
+        context.getBean(TaskAssignmentService.class).start(second.attemptId(),workerId);
+        context.getBean(OutputService.class).upload(second.attemptId(),workerId,new ByteArrayInputStream(png));
+        context.getBean(OutputService.class).complete(second.attemptId(),workerId,new CompleteOutputRequest("PNG"));
+        var zip=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200,zip.statusCode());int count=0;
+        try(var entries=new ZipInputStream(new ByteArrayInputStream(zip.body()))){
+            ZipEntry entry;while((entry=entries.getNextEntry())!=null){count++;assertEquals("frame-"+count+".png",entry.getName());assertArrayEquals(png,entries.readAllBytes());}
+        }assertEquals(2,count);
+        var originalSettings=(MapPropertySource)context.getEnvironment().getPropertySources().get("put-test");
+        Map<String,Object> readOnlySettings=new LinkedHashMap<>(originalSettings.getSource());readOnlySettings.put("rendergrid.s3-put.test-enabled","false");
+        try(var readOnly=new SpringApplicationBuilder(ServerApplication.class).profiles("s3-direct-test").web(WebApplicationType.SERVLET)
+                .initializers(app->app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("read-only-test",readOnlySettings))).run()){
+            String readOnlyBase="http://127.0.0.1:"+((WebServerApplicationContext)readOnly).getWebServer().getPort();
+            var retained=HTTP.send(HttpRequest.newBuilder(URI.create(readOnlyBase+download)).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200,retained.statusCode());assertArrayEquals(png,retained.body());
+        }
+        OBSERVED.put("readerActual",Map.of("putVerifyFinalizeHttp",200,"downloadHttp",200,"previewHttp",200,"rangeHttp",416,
+                "mixedZipEntries",2,"latestChangedButPinnedBytesPreserved",true,"uploadOffReadOnHttp",200,"sha256",sha,"pinnedVersion",uploaded.version()));
     }
     private void prepareCandidateSource() throws Exception {
         jdbcTemplate.update("UPDATE task_attempt SET status='EXPIRED',lease_expires_at=now()-interval '1 second',finished_at=now() WHERE id=?",claim.attemptId());
@@ -505,7 +552,7 @@ class ResultTransferPutIntegrationTest {
                         Map.entry("spring.jpa.properties.hibernate.default_schema", SCHEMA),
                         Map.entry("rendergrid.projects-directory", directory.resolve("projects").toString()),
                         Map.entry("rendergrid.outputs-directory", directory.resolve("outputs").toString()), Map.entry("rendergrid.analysis-directory", directory.resolve("analysis").toString()),
-                        Map.entry("rendergrid.s3-put.test-enabled", "true"), Map.entry("rendergrid.s3-put.endpoint", endpoint),
+                        Map.entry("rendergrid.s3-read.test-enabled", "true"), Map.entry("rendergrid.s3-put.test-enabled", "true"), Map.entry("rendergrid.s3-put.endpoint", endpoint),
                         Map.entry("rendergrid.s3-put.region", "us-east-1"), Map.entry("rendergrid.s3-put.bucket", bucket),
                         Map.entry("rendergrid.s3-put.access-key", access), Map.entry("rendergrid.s3-put.secret-key", secret),
                         Map.entry("rendergrid.s3-put.url-ttl", "30s"), Map.entry("rendergrid.s3-put.max-file-size", "1024")

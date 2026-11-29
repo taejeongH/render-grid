@@ -36,7 +36,7 @@ public class RenderOutput {
     @Column(name = "attempt_id", nullable = false)
     private Long attemptId;
 
-    // S3 읽기는 아직 지원하지 않는다. locator를 디스크 경로로 해석하지 않는다.
+    // 읽기는 backend별 Reader에 위임하며 S3 locator를 디스크 경로로 해석하지 않는다.
     @Enumerated(EnumType.STRING)
     @Column(name = "storage_backend", nullable = false)
     private ResultStorageBackend storageBackend = ResultStorageBackend.DISK;

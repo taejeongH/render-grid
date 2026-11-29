@@ -1,0 +1,45 @@
+{
+  "observed": {
+    "readerActual": {
+      "sha256": "d2809211f64314037d6fe3cb7bb784b6a19c986fa35850a0caaf5ad8fd4b97d4",
+      "latestChangedButPinnedBytesPreserved": true,
+      "mixedZipEntries": 2,
+      "rangeHttp": 416,
+      "pinnedVersion": "6713c30b0666afc69e5f518282da3fff",
+      "putVerifyFinalizeHttp": 200,
+      "previewHttp": 200,
+      "uploadOffReadOnHttp": 200,
+      "downloadHttp": 200
+    }
+  },
+  "resources": {
+    "run": "9e7076e4902a4b1786c0d3c68bc3e842",
+    "budgetSeconds": 900,
+    "fixture": "새 2x2 PNG / 실제 Worker와 Blender 미실행",
+    "containersRemoved": [
+      "b9d9a2414401f72f6c4a924952cd8f22d462db5955870c44c8976a30c895664e",
+      "8c659f8b103f748eab08702cb636146af64ccc4b798ef4c61853e1a32e241554"
+    ],
+    "credentialRemoved": true,
+    "testExitCode": 0,
+    "elapsedBeforeCleanupSeconds": 26.765,
+    "elapsedTotalSeconds": 28.093
+  },
+  "limitations": {
+    "actualWorkerBlender": false,
+    "storageDeleteRequests": 0,
+    "storagePermissionAttackRequests": 0,
+    "largeFileMeasurement": false,
+    "processRssMeasured": false,
+    "physicalNetworkBytesMeasured": false,
+    "headGetRequestCountMeasured": false,
+    "getFailureAndDeletionRace": "단위 대역",
+    "exrOriginal": "형식 헤더 및 바이트 대역만; 실제 유효 EXR 미실행"
+  },
+  "sourceHashesAtEvidenceExport": {
+    "server/src/main/java/io/rendergrid/server/domain/output/service/OutputReadService.java": "b585e54111447eaa960f34fa8a27330d5fa693bddc3b9c22d98b719a444fc2f3",
+    "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "3c9ba1e99ec3835cbae28d099f6fd139d126add1e669bf561bb384b88b377d86",
+    "scripts/verify_s3_reader.py": "020590b886cdeae2b335e3082a6e69148df391e7177a0093b13f8441df66ec2a"
+  },
+  "toolHashMeaning": "실행 후 cleanup 오류 보존/소유권 대역 테스트를 보강한 최종 도구 해시이며 실제 실행 당시 도구 해시는 별도로 고정하지 않았다."
+}
