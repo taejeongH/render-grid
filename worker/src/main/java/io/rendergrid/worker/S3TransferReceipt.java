@@ -8,14 +8,14 @@ record S3TransferReceipt(UUID transferId, Purpose purpose, UploadMode uploadMode
         Stage stage, String exactVersionId, boolean held) {
     enum Purpose { NORMAL, CANDIDATE }
     enum UploadMode { PUT }
-    enum Stage { AUTHORIZED, UPLOADED, SERVER_VERIFIED, FINAL_ACKNOWLEDGED }
+    enum Stage { AUTHORIZED, PUT_STARTED, UPLOADED, SERVER_VERIFIED, FINAL_ACKNOWLEDGED }
     S3TransferReceipt {
         if (transferId == null || purpose == null || uploadMode == null || taskId < 1 || attemptId < 1 || workerId < 1 || executionRound < 1
                 || inputFingerprint == null || !inputFingerprint.matches("[0-9a-f]{64}")
                 || !("PNG".equals(fileFormat) || "EXR".equals(fileFormat)) || fileSize < 1
                 || wholeSha256 == null || !wholeSha256.matches("[0-9a-f]{64}") || stage == null)
             throw new IllegalArgumentException("전송 영수증의 입력 결합이 유효하지 않습니다.");
-        if (stage == Stage.AUTHORIZED ? exactVersionId != null
+        if ((stage == Stage.AUTHORIZED || stage == Stage.PUT_STARTED) ? exactVersionId != null
                 : exactVersionId == null || exactVersionId.isBlank() || "null".equals(exactVersionId))
             throw new IllegalArgumentException("전송 단계와 정확한 버전 기록이 일치하지 않습니다.");
     }

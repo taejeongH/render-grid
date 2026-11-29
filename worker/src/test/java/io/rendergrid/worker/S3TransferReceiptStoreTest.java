@@ -35,6 +35,7 @@ class S3TransferReceiptStoreTest {
     }
     @Test void freshStoreReadsDurableExactVersionAndIdenticalSaveIsNoOp() throws Exception {
         store.save(entry,receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false));
+        store.save(entry,receipt(S3TransferReceipt.Stage.PUT_STARTED,null,false));
         var uploaded=receipt(S3TransferReceipt.Stage.UPLOADED,"exact-v",false);store.save(entry,uploaded);
         byte[] before=Files.readAllBytes(file());var time=Files.getLastModifiedTime(file());store.save(entry,uploaded);
         assertArrayEquals(before,Files.readAllBytes(file()));assertEquals(time,Files.getLastModifiedTime(file()));
@@ -70,7 +71,7 @@ class S3TransferReceiptStoreTest {
         assertEquals(candidate,store.inspect(entry,S3TransferReceipt.Purpose.CANDIDATE).receipt());
     }
     @Test void heldVersionAndIdentityCannotBeChangedOrAutomaticallyResumed() throws Exception {
-        store.save(entry,receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false));store.save(entry,receipt(S3TransferReceipt.Stage.UPLOADED,"v",false));
+        store.save(entry,receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false));store.save(entry,receipt(S3TransferReceipt.Stage.PUT_STARTED,null,false));store.save(entry,receipt(S3TransferReceipt.Stage.UPLOADED,"v",false));
         store.save(entry,receipt(S3TransferReceipt.Stage.UPLOADED,"v",true));byte[] before=Files.readAllBytes(file());
         assertThrows(IOException.class,()->store.save(entry,receipt(S3TransferReceipt.Stage.SERVER_VERIFIED,"v",false)));
         assertThrows(IOException.class,()->store.save(entry,receipt(S3TransferReceipt.Stage.UPLOADED,"other",true)));
@@ -78,6 +79,7 @@ class S3TransferReceiptStoreTest {
     }
     @Test void stagesAdvanceOnlyWithSameVersionAndDifferentTransferCannotReplaceHistory() throws Exception {
         store.save(entry,receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false));
+        store.save(entry,receipt(S3TransferReceipt.Stage.PUT_STARTED,null,false));
         for(var stage:new S3TransferReceipt.Stage[]{S3TransferReceipt.Stage.UPLOADED,S3TransferReceipt.Stage.SERVER_VERIFIED,S3TransferReceipt.Stage.FINAL_ACKNOWLEDGED}) store.save(entry,receipt(stage,"v",false));
         byte[] before=Files.readAllBytes(file());
         assertThrows(IOException.class,()->store.save(entry,receipt(S3TransferReceipt.Stage.UPLOADED,"v",false)));
@@ -85,7 +87,7 @@ class S3TransferReceiptStoreTest {
         assertThrows(IOException.class,()->store.save(entry,other));assertArrayEquals(before,Files.readAllBytes(file()));
     }
     @Test void atomicMoveFailureKeepsPriorReceiptAndOriginalError() throws Exception {
-        var original=receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false);store.save(entry,original);byte[] before=Files.readAllBytes(file());
+        var original=receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false);store.save(entry,original);store.save(entry,receipt(S3TransferReceipt.Stage.PUT_STARTED,null,false));byte[] before=Files.readAllBytes(file());
         IOException failure=new IOException("검증용 원자적 이동 실패");
         var failingJournal=new ResultJournal(directory,(source,target)->{throw failure;});
         assertSame(failure,assertThrows(IOException.class,()->new S3TransferReceiptStore(failingJournal).save(entry,receipt(S3TransferReceipt.Stage.UPLOADED,"v",false))));

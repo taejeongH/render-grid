@@ -1,5 +1,7 @@
 # #159 Worker S3 자동 전송 선행 기반
 
+이 문서는 선행 기반 커밋 `b3556db` 당시 범위다. 이후 TEST 자동 연결 코드와 실제 E2E FAIL은 [후속 보고서](s3-worker-single-put-159.md)에 별도로 기록한다.
+
 2026-11-29, main `9100c704cc964b340147e6ad0990078f97dd6d47` 기준. A Reader [PR166](https://github.com/taejeongH/render-grid/pull/166)과 독립적인 B 선행 PR이다. PR166을 합치거나 cherry-pick하지 않았다. 이 PR은 자동 S3 전송 완료가 아니며 실제 Worker/Blender E2E도 수행하지 않았다.
 
 ## 변경 이유와 범위

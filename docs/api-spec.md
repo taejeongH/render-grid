@@ -876,7 +876,7 @@ V19 선행 단계 자체는 최종 확정 API를 추가하지 않았다. PUT 허
 
 S3 행이 있는 경우 기존 결과 목록 응답의 공개 필드는 그대로 유지한다. 개별 다운로드, PNG/EXR preview, S3가 섞인 ZIP은 파일/응답 스트림을 열기 전에503 `OUTPUT_STORAGE_UNAVAILABLE`로 거부한다. bucket/key/version을 로컬 경로로 해석하거나 latest 버전을 추측하지 않는다. ZIP은 S3 포함 여부를 먼저 검사해 DISK 항목만 일부 전송하지 않는다. 기존 DISK 바이트/파일명/ZIP/preview 계약은 유지한다.
 
-Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC/reader/Worker 및 CANDIDATE 채택 연결은 미구현이다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 선행 단계 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.
+Job/Project 도메인 삭제는 기존 종료 상태와 실제 중단 확인을 유지한다. S3 locator·검증 근거·출력 소유자는 영속 HELD snapshot으로 인계하며 객체 삭제 완료를 뜻하지 않는다. S3 key를 디스크 삭제 목록에 넣지 않는다. 실제 S3 DELETE/GC/reader는 이 단계의 대상이 아니다. CANDIDATE 채택은 아래 경로를 사용하고 Worker TEST 연결 검증 상태는 아래를 따른다. 운영 기본 HTTP_DISK/PULL 및 S3 TEST 비활성 기본값은 그대로다. 선행 단계 범위는 [stage1 검증](verification/s3-output-foundation-159.md)을 따른다.
 
 ### S3 NORMAL 최종 확정 (#159)
 
@@ -888,7 +888,7 @@ POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/finali
 
 성공200/no-store 응답은 기존 `{taskId,status:"COMPLETED"}`다. 완료된 동일 현재 Attempt는 Lease가 만료돼도 기존 출력의 transfer/locator/size/format/whole SHA/proof/raw checksum과 완료 상태가 모두 일치할 때만 같은 응답을 돌려준다. 이 경로는 새 출력·집계·시각 갱신을 하지 않는다. 다른 transfer/version, HELD 전송, 다른 회차·Worker, 취소/삭제 상태는 거부한다. 권한 오류는 기존409 TASK_OWNERSHIP_INVALID/RESULT_INPUT_MISMATCH/PROJECT_DELETING, 결합 오류는409 OUTPUT_CONFLICT를 사용한다.
 
-이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker 업로드/저널 자동 연결·Multipart는 미구현이다. CANDIDATE는 아래 별도 채택 경로를 사용한다. S3 다운로드/ZIP/preview503 및 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.
+이 API는 TEST 수동 호출 가능한 서버 기능이며 Worker TEST 단일 PUT 연결 코드는 별도 opt-in으로 제공하지만 실제 E2E는 검증 미완료이며 Multipart는 미구현이다. CANDIDATE는 아래 별도 채택 경로를 사용한다. S3 다운로드/ZIP/preview503 및 영속 삭제 인계는 그대로다. DISK-only audit/exporter를 S3 데이터에 그대로 적용하지 않아야 한다. 실제/대역/미검증 범위는 [NORMAL 검증 보고서](verification/s3-normal-finalizer-159.md)를 따른다.
 
 ### S3 CANDIDATE 최종 채택 (#159)
 
@@ -899,3 +899,11 @@ Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED/PUT 소유권·설
 새 채택은 S3 RenderOutput 등록, 같은 회차의 다른 Attempt 중단 요청, 필요 시 source의 실행 권한 만료, Task.adoptResult와 Job 집계를 같은 TX에서 확정한다. 이전 Lease나 current Attempt 참조를 source로 되돌리지 않는다. 대체 실행의 stop_requested와 실제 stop_confirmed는 별개다. 실제 중단 보고 전에는 기존 슬롯/삭제 보호가 유지된다. DB 저장 실패는 출력·중단 요청·집계를 함께 롤백한다.
 
 응답200/no-store의 `status`는 기존 후보 계약인 ACCEPTED/ALREADY_COMPLETED/CANCELLED/ROUND_CHANGED다. 동일 source의 ACCEPTED 재요청은 transfer/exact locator/format/size/whole SHA/proof/raw checksum까지 같아야 하며 시각과 근거를 갱신하지 않는다. 같은 source라도 다른 버전/transfer는409 OUTPUT_CONFLICT다. 다른 Attempt의 성공이 먼저면 ALREADY_COMPLETED이며 기존 출력을 덮지 않는다. HELD/ISSUED/NORMAL 전송은 이 경로에서 채택하지 않는다. 자세한 실제/fixture 검증과 제한은 [CANDIDATE 보고서](verification/s3-candidate-finalizer-159.md)를 따른다.
+
+### Worker TEST 단일 PUT 자동 연결 (#159, 실 E2E 미완료)
+
+`WORKER_S3_DIRECT_TEST_ENABLED=true`일 때만 기존 stopped/check 뒤 NORMAL 또는 UPLOAD에 대응하는 S3 단일 PUT 경로를 사용한다. 기본 false이며 서버의 기존 이중 TEST 조건도 별도로 필요하다. Worker는 공통 PNG/EXR 구조 검사와 저장한 whole SHA 검증을 수행하고 서버 메타 API에만 내부 Bearer/목적별 Worker ID 또는 복구 secret을 보낸다. 외부 PUT에는 내부 인증이나 S3 장기 credential을 보내지 않는다. 서버가 반환한 checksum/Content-Type/Content-Length를 대조하고 본문은 파일 스트리밍이다.
+
+허가 영수증→PUT_STARTED→PUT 응답의 정확한 version 영수증→verify 응답→finalize/adopt 순서다. PUT_STARTED인데 version이 없거나 서버가 HELD를 반환하면 원본/기록을 보존하고 기존 recovery 실패의 claim 차단을 사용한다. 임의 latest HEAD, 응답 없는 PUT의 자동 재전송, HELD 자동 해제는 없다. verify/finalize 응답 유실은 저장한 정확한 version과 기존 인증 처분으로 재개한다. 기존 HTTP 코드와 달리 S3 영수증이 있는 결과를 opt-out만으로 HTTP 업로드로 바꾸지 않는다.
+
+실제 Worker 정상 E2E는 FAILED로 끝나 원인이 미확정이다. 자동 연결의 운영 활성화/신뢰 근거가 아니다. 단계별 실제/대역/미검증은 [검증 보고서](verification/s3-worker-single-put-159.md)를 따른다. Multipart/GC/버전 삭제/권한 공격은 수행하지 않는다.

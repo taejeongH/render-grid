@@ -17,6 +17,10 @@ final class S3TransferReceiptStore {
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
     S3TransferReceiptStore(ResultJournal resultJournal) { this.resultJournal = resultJournal; }
 
+    boolean hasAny(ResultJournal.Entry entry) throws IOException {
+        for(var purpose:S3TransferReceipt.Purpose.values()) if(Files.exists(file(entry,purpose),LinkOption.NOFOLLOW_LINKS))return true;
+        return false;
+    }
     Inspection inspect(ResultJournal.Entry entry, S3TransferReceipt.Purpose purpose) throws IOException {
         try { resultJournal.verify(entry); }
         catch (IOException failure) { return new Inspection(true, null, "LOCAL_RESULT_MISMATCH", failure); }

@@ -1,0 +1,51 @@
+{
+  "resourceReceipt": {
+    "runId": "58e0640791254ff3a9e484ff4ca52054",
+    "budgetSeconds": 900,
+    "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "containersRemoved": [
+      "97d540dab5dc6848c81cdbe155087112b2898a1d6490208df5eb9b4b3868f00d",
+      "4f3c883f1e69df711206eea12870ec668a014e16ec1eb1b6fd58ab84ff9eefb7"
+    ],
+    "credentialsRemoved": true,
+    "windowsJobClosed": true,
+    "testExitCode": 1,
+    "status": "FAIL",
+    "cleanupFailureTypes": [],
+    "elapsedSeconds": 141.688
+  },
+  "originalObserved": {
+    "workerProcessExited": true
+  },
+  "actualE2E": {
+    "status": "FAIL",
+    "expectedJobStatus": "COMPLETED",
+    "observedJobStatus": "FAILED",
+    "testCount": 1,
+    "failureType": "AssertionFailedError",
+    "causeClassification": "UNDETERMINED",
+    "databaseSchemaRemovedByAfterAll": true,
+    "ownedPrivateRunRootNotLocated": true,
+    "actualWorkerS3SuccessProven": false
+  },
+  "unit": {
+    "s3Connection": 7,
+    "receipt": 9,
+    "existingHttpRecovery": 13,
+    "configuration": 2,
+    "currentRunTotal": 31,
+    "failures": 0
+  },
+  "sourceProof": {
+    "rawReceiptSha256": "67250d6f1d31f0ff800a96796c769810a5a2a47134cd175ceef4dfd9074f564b",
+    "rawObservedSha256": "7dfd1bdf858cf9b587dc6b7994b04535e6a7d469f9f8bade1778e83dac3d9249",
+    "finalRunnerSha256": "6d161c348e3a4aa1fe6aa91e8d61162a07f0de6eba2fe53b7d01ee7201a47c16",
+    "meaning": "실행 당시 도구/소스 해시는 고정하지 않았다. 실패 후 TEST_RUN_ROOT/최종 상태 snapshot 및 null 안전 처리를 보강했고 실제 재실행은 하지 않았다."
+  },
+  "permissions": {
+    "storagePermissionAttackRequests": 0,
+    "versionDeleteAttackRequests": 0,
+    "s3GcImplemented": false,
+    "multipartImplemented": false
+  }
+}
