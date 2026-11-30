@@ -413,4 +413,6 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 
 ### TEST S3 Worker 전송 (#159)
 
+두 실제 Worker의 Lease 만료·재할당은 관측했지만, 추가 [S3 후보 경합 검증](docs/verification/worker-s3-candidate-race-159.md)은 렌더 진행 관측 gate에서 중단됐다. 후보 채택·대체 Worker의 실제 중단 성공은 아직 확인하지 못했다.
+
 서버와 Worker의 공통 PNG/EXR 검증기와 내구성 영수증을 사용한 TEST 단일 PUT 자동 경로를 추가했다. 기본값은 기존 HTTP이며 명시적 opt-in만 사용한다. 초기 실제 FAIL은 보존했다. 새 재현에서 테스트 입력의 외부 브러시 참조를 확인해 fixture만 수정했고, 실제 Worker/Blender PNG1프레임의 자동 PUT·검증·확정·다운로드 SHA 일치를 확인했다. 이후 NORMAL PNG의 다섯 종료/응답 유실 지점에서 실제 JVM 재시작을 확인했다. 네 경로는 완료했고 version 없는 경로는 HELD로 보존했다. CANDIDATE/Lease·취소·전원 장애와 운영 활성화는 미검증이다. [실제 재시작의 범위와 한계](docs/verification/worker-s3-restart-159.md)를 따른다.

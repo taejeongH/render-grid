@@ -108,6 +108,7 @@ import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.http.SdkHttpResponse;
 import java.net.SocketTimeoutException;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.JsonNode;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -216,6 +217,86 @@ class ResultTransferPutIntegrationTest {
             OBSERVED.put("restart"+scenario,evidence);
         }
     }
+    private static boolean candidateRaceAborted;
+    @ParameterizedTest @ValueSource(strings={"SOURCE_FIRST","SUCCESSOR_FIRST"})
+    void realWorkerCandidateRace(String order) throws Exception {
+        Assumptions.assumeFalse(candidateRaceAborted,"앞선 실제 경합 실패로 후속 검증을 생략합니다.");
+        LiveWorker source=prepareLiveWorker();Map<String,Object> evidence=new LinkedHashMap<>();
+        evidence.put("order",order);evidence.put("started",Instant.now().toString());Process first=null,second=null;
+        Path replacementWork=source.root().resolve("replacement");Files.createDirectories(replacementWork);
+        try(var sourceProxy=new CandidateRaceProxy(base,true);var replacementProxy=new CandidateRaceProxy(base,false)){
+            source.builder().environment().put("SERVER_URL",sourceProxy.base());first=source.builder().start();evidence.put("sourceWorkerPid",first.pid());
+            assertTrue(sourceProxy.candidateReached.await(90,TimeUnit.SECONDS),"결과와 실제 중단 보고 이후의 check 경계가 필요합니다.");
+            Path original=pendingPng(source.work());var journal=MAPPER.readTree(original.getParent().getParent().resolve("submission.json").toFile());
+            long sourceAttempt=journal.path("task").path("attemptId").longValue();
+            long sourceWorker=journal.path("workerId").longValue();long renderPid=journal.path("processId").longValue();Instant renderStart=Instant.parse(journal.path("processStartedAt").asString());
+            assertTrue(WorkerRestartSafety.renderStopped(renderPid,renderStart));
+            assertTrue(jdbcTemplate.queryForObject("SELECT execution_stopped_at IS NOT NULL FROM task_attempt WHERE id=?",Boolean.class,sourceAttempt));
+            var lease=jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,sourceAttempt);
+            evidence.put("sourceAttempt",sourceAttempt);evidence.put("sourceWorkerId",sourceWorker);evidence.put("sourceRenderPid",renderPid);evidence.put("sourceRenderStopped",true);evidence.put("sourceLease",lease.toInstant().toString());
+            String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original)));
+            // DB 시각·상태를 변경하지 않고 기본 Lease와 검사 주기를 기다린다.
+            waitUntil(()->"EXPIRED".equals(jdbcTemplate.queryForObject("SELECT status FROM task_attempt WHERE id=?",String.class,sourceAttempt)),80);
+            evidence.put("expiredObserved",Instant.now().toString());evidence.put("afterExpiry",candidateSnapshot());
+            var builder=new ProcessBuilder(source.builder().command()).redirectErrorStream(true).redirectOutput(source.root().resolve("private-replacement.log").toFile());
+            builder.environment().putAll(source.builder().environment());builder.environment().put("WORKER_NAME","owned-candidate-replacement");builder.environment().put("WORKER_WORK_DIRECTORY",replacementWork.toString());builder.environment().put("SERVER_URL",replacementProxy.base());
+            second=builder.start();evidence.put("replacementWorkerPid",second.pid());
+            waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt WHERE id<>? AND started_at IS NOT NULL",Long.class,sourceAttempt)==1,30);
+            long replacementAttempt=jdbcTemplate.queryForObject("SELECT id FROM task_attempt WHERE id<>?",Long.class,sourceAttempt);
+            long replacementWorker=jdbcTemplate.queryForObject("SELECT worker_id FROM task_attempt WHERE id=?",Long.class,replacementAttempt);
+            evidence.put("replacementAttempt",replacementAttempt);evidence.put("replacementWorkerId",replacementWorker);assertNotEquals(sourceWorker,replacementWorker);assertNotEquals(first.pid(),second.pid());
+            if(order.equals("SOURCE_FIRST")){
+                waitUntil(()->{try{return liveJournal(replacementWork)!=null;}catch(IOException failure){throw new UncheckedIOException(failure);}},30);
+                var replacementJournal=liveJournal(replacementWork);long replacementRender=replacementJournal.path("processId").longValue();Instant replacementStart=Instant.parse(replacementJournal.path("processStartedAt").asString());
+                evidence.put("replacementRenderPid",replacementRender);evidence.put("replacementRenderStarted",replacementStart.toString());
+                assertFalse(WorkerRestartSafety.renderStopped(replacementRender,replacementStart),"채택 전 실제 B 렌더 프로세스가 필요합니다.");
+                waitUntil(()->{try(var paths=Files.walk(replacementWork)){return paths.filter(path->path.getFileName().toString().equals("blender.log")).anyMatch(path->{try{return CandidateRenderEvidence.hasSampleLine(path);}catch(IOException failure){throw new UncheckedIOException(failure);}});}catch(IOException failure){throw new UncheckedIOException(failure);}},30);
+                assertFalse(WorkerRestartSafety.renderStopped(replacementRender,replacementStart));evidence.put("replacementCyclesSampleObserved",true);
+                replacementProxy.pauseHeartbeats(true);sourceProxy.reconnect();
+                waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class)==1,30);
+                evidence.put("afterAdoptionBeforeHeartbeat",candidateSnapshot());
+                assertTrue(jdbcTemplate.queryForObject("SELECT stop_requested_at IS NOT NULL AND stop_confirmed_at IS NULL FROM task_attempt WHERE id=?",Boolean.class,replacementAttempt));
+                assertFalse(WorkerRestartSafety.renderStopped(replacementRender,replacementStart),"이미 자연 종료됐다면 실제 stop 검증은 성립하지 않습니다.");
+                replacementProxy.pauseHeartbeats(false);
+                waitUntil(()->jdbcTemplate.queryForObject("SELECT stop_confirmed_at IS NOT NULL AND execution_stopped_at IS NOT NULL FROM task_attempt WHERE id=?",Boolean.class,replacementAttempt),30);
+                assertTrue(WorkerRestartSafety.renderStopped(replacementRender,replacementStart));evidence.put("replacementRenderPid",replacementRender);evidence.put("replacementStoppedByProtocol",true);
+            }else{
+                waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class)==1,90);
+                var before=completedSnapshot();sourceProxy.reconnect();
+                waitUntil(()->{try(var rows=Files.list(source.work().resolve("result-recovery"))){return rows.findAny().isEmpty();}catch(IOException failure){throw new UncheckedIOException(failure);}},40);
+                assertEquals(before,completedSnapshot());evidence.put("alreadyCompletedOutputUnchanged",true);
+            }
+            waitUntil(()->jdbcTemplate.queryForObject("SELECT available_slots FROM worker WHERE id=?",Integer.class,replacementWorker)==1,15);
+            assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));assertEquals(2L,jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt",Long.class));
+            assertEquals(lease,jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,sourceAttempt));
+            assertEquals(replacementAttempt,jdbcTemplate.queryForObject("SELECT current_attempt_id FROM task WHERE job_id=?",Long.class,jobId));
+            long outputAttempt=jdbcTemplate.queryForObject("SELECT attempt_id FROM render_output",Long.class);assertEquals(order.equals("SOURCE_FIRST")?sourceAttempt:replacementAttempt,outputAttempt);
+            var response=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());assertEquals(200,response.statusCode());
+            String expected=jdbcTemplate.queryForObject("SELECT sha256 FROM render_output",String.class);assertEquals(expected,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(response.body())));if(order.equals("SOURCE_FIRST"))assertEquals(hash,expected);
+            var identityBefore=completedSnapshot();
+            var replayBody=Map.of("inputFingerprint",journal.path("task").path("inputFingerprint").asString(),"executionRound",journal.path("task").path("executionRound").intValue(),"fileFormat","PNG","fileSize",Files.exists(original)?Files.size(original):journal.path("fileSize").longValue(),"sha256",hash);
+            var replay=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+sourceAttempt+"/candidate/check")).header("Authorization","Bearer temporary-internal-token").header("X-Recovery-Secret",journal.path("task").path("recoverySecret").asString()).POST(HttpRequest.BodyPublishers.ofString(MAPPER.writeValueAsString(replayBody))).header("Content-Type","application/json").build(),HttpResponse.BodyHandlers.ofString());
+            assertEquals(200,replay.statusCode());assertEquals(order.equals("SOURCE_FIRST")?"ACCEPTED":"ALREADY_COMPLETED",MAPPER.readTree(replay.body()).path("status").asString());assertEquals(identityBefore,completedSnapshot());
+            evidence.put("sourceCheckReplay",MAPPER.readTree(replay.body()).path("status").asString());evidence.put("replacementCancelResponses",replacementProxy.cancelResponses.get());
+            if(order.equals("SOURCE_FIRST"))assertTrue(replacementProxy.cancelResponses.get()>0);
+            evidence.put("downloadSha256",expected);evidence.put("final",candidateSnapshot());evidence.put("outcome","PASS");
+        }catch(Exception | Error failure){candidateRaceAborted=true;evidence.put("outcome","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
+        finally{
+            evidence.put("beforeCleanup",candidateSnapshot());evidence.put("sourceReceipts",WorkerS3Evidence.receiptStages(source.work()));evidence.put("replacementReceipts",WorkerS3Evidence.receiptStages(replacementWork));
+            for(Process process:new Process[]{first,second})if(process!=null && process.isAlive()){process.destroyForcibly();assertTrue(process.waitFor(10,TimeUnit.SECONDS));}
+            evidence.put("finished",Instant.now().toString());OBSERVED.put("candidateRace"+order,evidence);
+        }
+    }
+    private JsonNode liveJournal(Path work) throws IOException {
+        Path root=work.resolve("result-recovery");if(!Files.isDirectory(root))return null;
+        try(var rows=Files.list(root)){for(Path directory:rows.toList()){Path file=directory.resolve("submission.json");if(Files.isRegularFile(file)){var node=MAPPER.readTree(file.toFile());if(node.path("processId").isNumber() && node.path("phase").asString().equals("RENDERING"))return node;}}}return null;
+    }
+    private Map<String,Object> candidateSnapshot(){
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("attempts",jdbcTemplate.queryForList("SELECT id,worker_id,status,execution_round,lease_expires_at,stop_requested_at,stop_confirmed_at,execution_stopped_at,failure_reason FROM task_attempt ORDER BY id"));
+        result.put("tasks",jdbcTemplate.queryForList("SELECT id,status,current_attempt_id,execution_round FROM task"));result.put("outputs",jdbcTemplate.queryForList("SELECT id,attempt_id,storage_backend,storage_version_id,sha256 FROM render_output"));
+        result.put("workers",jdbcTemplate.queryForList("SELECT id,status,available_slots FROM worker"));result.put("transfers",jdbcTemplate.queryForList("SELECT id,purpose,state,version_id,row_version FROM result_transfer"));return result;
+    }
     private void waitUntil(BooleanSupplier condition,int seconds) throws Exception {
         long end=System.nanoTime()+TimeUnit.SECONDS.toNanos(seconds);while(!condition.getAsBoolean() && System.nanoTime()<end)Thread.sleep(30);assertTrue(condition.getAsBoolean(),"검증 조건 대기 상한 초과");
     }
@@ -247,9 +328,9 @@ class ResultTransferPutIntegrationTest {
                 bpy.context.object.data.energy=100
                 scene.render.engine='CYCLES'
                 scene.cycles.device='CPU'
-                scene.cycles.samples=1
-                scene.render.resolution_x=24
-                scene.render.resolution_y=20
+                scene.cycles.samples=1024 if "TEST_WORKER_CANDIDATE_RACE" in __import__("os").environ else 1
+                scene.render.resolution_x=256 if "TEST_WORKER_CANDIDATE_RACE" in __import__("os").environ else 24
+                scene.render.resolution_y=256 if "TEST_WORKER_CANDIDATE_RACE" in __import__("os").environ else 20
                 scene.render.resolution_percentage=100
                 scene.render.threads_mode='FIXED'
                 scene.render.threads=1
@@ -642,7 +723,7 @@ class ResultTransferPutIntegrationTest {
                 .profiles("s3-direct-test", "put-authorization-test").web(WebApplicationType.SERVLET)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("put-test", Map.ofEntries(
                         Map.entry("server.address", "127.0.0.1"), Map.entry("server.port", "0"),
-                        Map.entry("rendergrid.worker.api-token", "temporary-internal-token"), Map.entry("rendergrid.worker.detection-enabled", "false"),
+                        Map.entry("rendergrid.worker.api-token", "temporary-internal-token"), Map.entry("rendergrid.worker.detection-enabled", System.getenv("TEST_WORKER_CANDIDATE_RACE")!=null?"true":"false"),
                         Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")), Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
                         Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
                         Map.entry("spring.datasource.hikari.schema", SCHEMA), Map.entry("spring.flyway.default-schema", SCHEMA),
@@ -668,6 +749,10 @@ class ResultTransferPutIntegrationTest {
         finally { if (fixtureClient != null) fixtureClient.close(); }
     }
     @BeforeEach void fixture(TestInfo testInfo) {
+        if(testInfo.getTestMethod().orElseThrow().getName().equals("realWorkerCandidateRace")){
+            Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_CANDIDATE_RACE")));
+            Assumptions.assumeFalse(candidateRaceAborted);
+        }
         if(testInfo.getTestMethod().orElseThrow().getName().equals("realWorkerRestartAtSinglePutBoundary"))Assumptions.assumeFalse(restartAborted,"실패 후 추가 종료 생략");
         reset(gateway);
         doAnswer(invocation -> { assertFalse(TransactionSynchronizationManager.isActualTransactionActive()); return invocation.callRealMethod(); }).when(gateway).requireVersioning();
