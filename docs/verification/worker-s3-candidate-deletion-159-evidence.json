@@ -1,0 +1,892 @@
+{
+  "baselineMain": "df91ae888722967d7522f84d95bb8fe083680cac",
+  "actualRuns": 1,
+  "integrationTests": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 0
+  },
+  "observedSha256": "38c31cac842ef8930c81ccc5d8ce1d0e96d77067106528535f612af1b6f01ad8",
+  "resourceReceiptSha256": "3f12682ab4110cb09049d6fb6a5605bbcd7ac165a708c407943a02ffcc102563",
+  "resourceReceipt": {
+    "runId": "37c9db9a2fc34789bc6bbd7395293462",
+    "budgetSeconds": 900,
+    "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "containersRemoved": [
+      "6f58d565a0b4c4518af8f13e7fa1155f2fc11dad8edbad1a86a03464421fe0c2",
+      "f29b168f3f23fdec735e65ce928bf617432af8f9ec6992eda0dc09e4133e901a"
+    ],
+    "credentialsRemoved": true,
+    "windowsJobClosed": true,
+    "sourceHashes": {
+      "scripts/verify_worker_s3.py": "afef73a3fea18dba9b2c77493a12eba3e87f914d2da8b29ab6931c242c1930df",
+      "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "56c88695bcdab364dd366755992cd5b07759c3a59a6062ab69ad60b60721f9e6",
+      "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "d8ca286f71d8f9aa47c96e35ee59d5701c4f18a7106f4101bd991a6e79c267b4",
+      "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "4c19306421075ebcc044136d83cfbbccf3d5df1ffc17b82eca835e794ad151e4",
+      "scripts/worker_s3_fault_proxy.py": "b389cea7634e51d6902cc847a5aa36da97a693b348c6bafe88b7d4b4579d85b1",
+      "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "3384f5a702c42a117ebc8cbb1c3c0874d9f031d57ea5cfafbe61cf89b7124f8c",
+      "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50",
+      "server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java": "56fa6ed7d8b2580ae66f687df3a63c9625d217675d3fa9d0120dec9f535b5d08"
+    },
+    "testExitCode": 0,
+    "status": "PASS",
+    "cleanupFailureTypes": [],
+    "elapsedSeconds": 255.141
+  },
+  "observed": {
+    "candidateDeletionCANCEL_FIRST": {
+      "order": "CANCEL_FIRST",
+      "started": "2026-11-30T13:08:27.686626300Z",
+      "sourceWorkerPid": 22552,
+      "sourceAttempt": 1,
+      "sourceRenderPid": 8060,
+      "sourceStopped": true,
+      "sourceLease": "2026-11-30T13:09:39.982175Z",
+      "afterExpiry": {
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "finished_at": null
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:08:31.534Z",
+            "finished_at": "2026-11-30T13:09:44.145Z",
+            "lease_expires_at": "2026-11-30T13:09:39.982Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:08:40.164Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 1,
+            "status": "PENDING",
+            "current_attempt_id": 1,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 1,
+            "status": "OFFLINE",
+            "available_slots": 0
+          }
+        ],
+        "transfers": []
+      },
+      "replacementWorkerPid": 21932,
+      "replacementAttempt": 2,
+      "replacementWorkerId": 2,
+      "replacementRenderPid": 37340,
+      "replacementRenderStarted": "2026-11-30T13:09:56.340Z",
+      "activeBeforeReconnect": {
+        "attemptStatus": "RUNNING",
+        "started": true,
+        "finished": false,
+        "stopped": false,
+        "journalPhase": "RENDERING",
+        "sameLiveProcess": true,
+        "executionResult": false,
+        "terminalTask": false,
+        "committedOutput": false
+      },
+      "verifiedBeforeCancel": {
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "finished_at": null
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:08:31.534Z",
+            "finished_at": "2026-11-30T13:09:44.145Z",
+            "lease_expires_at": "2026-11-30T13:09:39.982Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:08:40.164Z",
+            "failure_reason": null
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "RUNNING",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:09:56.239Z",
+            "finished_at": null,
+            "lease_expires_at": "2026-11-30T13:10:55.970Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": null,
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "current_attempt_id": 2,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 2,
+            "status": "BUSY",
+            "available_slots": 0
+          },
+          {
+            "id": 1,
+            "status": "BUSY",
+            "available_slots": 0
+          }
+        ],
+        "transfers": [
+          {
+            "id": "6781afb9-9b19-49e0-8668-40fa876eebfa",
+            "purpose": "CANDIDATE",
+            "state": "VERIFIED",
+            "version_id": "67132b5099c76550206c937c9038db01",
+            "row_version": 1
+          }
+        ]
+      },
+      "cancelHttp": 202,
+      "lateAdoptDisposition": "CANCELLED",
+      "cancelledBeforeStop": {
+        "jobs": [
+          {
+            "id": 1,
+            "status": "CANCELLING",
+            "finished_at": null
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:08:31.534Z",
+            "finished_at": "2026-11-30T13:09:44.145Z",
+            "lease_expires_at": "2026-11-30T13:09:39.982Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:08:40.164Z",
+            "failure_reason": null
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "RUNNING",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:09:56.239Z",
+            "finished_at": null,
+            "lease_expires_at": "2026-11-30T13:10:55.970Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": null,
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "current_attempt_id": 2,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 2,
+            "status": "BUSY",
+            "available_slots": 0
+          },
+          {
+            "id": 1,
+            "status": "BUSY",
+            "available_slots": 0
+          }
+        ],
+        "transfers": [
+          {
+            "id": "6781afb9-9b19-49e0-8668-40fa876eebfa",
+            "purpose": "CANDIDATE",
+            "state": "VERIFIED",
+            "version_id": "67132b5099c76550206c937c9038db01",
+            "row_version": 1
+          }
+        ]
+      },
+      "deleteBeforeCancelAck": {
+        "http": 409,
+        "code": "JOB_DELETE_NOT_ALLOWED"
+      },
+      "replacementCancelResponses": 2,
+      "replacementInterruptedReports": 1,
+      "beforeDelete": {
+        "jobs": [
+          {
+            "id": 1,
+            "status": "CANCELLED",
+            "finished_at": "2026-11-30T13:10:03.894Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:08:31.534Z",
+            "finished_at": "2026-11-30T13:09:44.145Z",
+            "lease_expires_at": "2026-11-30T13:09:39.982Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:08:40.164Z",
+            "failure_reason": null
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "CANCELLED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:09:56.239Z",
+            "finished_at": "2026-11-30T13:10:03.883Z",
+            "lease_expires_at": "2026-11-30T13:11:03.094Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:10:03.785Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 1,
+            "status": "CANCELLED",
+            "current_attempt_id": 2,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 1,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 2,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": [
+          {
+            "id": "6781afb9-9b19-49e0-8668-40fa876eebfa",
+            "purpose": "CANDIDATE",
+            "state": "VERIFIED",
+            "version_id": "67132b5099c76550206c937c9038db01",
+            "row_version": 1
+          }
+        ]
+      },
+      "held": {
+        "transfer_id": "6781afb9-9b19-49e0-8668-40fa876eebfa",
+        "state": "HELD",
+        "reason": "DOMAIN_DELETION",
+        "bucket": "worker-s3-37c9db9a2fc34789bc6bbd7395293462",
+        "object_key": "attempt-results/1/transfers/6781afb9-9b19-49e0-8668-40fa876eebfa",
+        "version_id": "67132b5099c76550206c937c9038db01",
+        "output_version": null,
+        "output_sha": null,
+        "held_at": "2026-11-30T13:10:04.051Z"
+      },
+      "retainedObjectSha256": "d8e471b74af5b56fc00176390fa2dce1054b04ce4dea13ef10235c9c599e2e12",
+      "afterDelete": {
+        "jobs": [],
+        "attempts": [],
+        "tasks": [],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 1,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 2,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": []
+      },
+      "staleStopped": {
+        "http": 404,
+        "code": "RESULT_RECOVERY_TARGET_REMOVED"
+      },
+      "staleAdopt": {
+        "http": 409,
+        "code": "TASK_OWNERSHIP_INVALID"
+      },
+      "outcome": "PASS",
+      "sourceGateway": [
+        {
+          "status": 204,
+          "at": "2026-11-30T13:08:40.109656500Z",
+          "phase": "executionReport"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:08:40.169342300Z",
+          "phase": "physicalStopped"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:09:58.724238900Z",
+          "phase": "physicalStopped"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:09:59.764302600Z",
+          "phase": "candidateCheck"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:10:00.502453800Z",
+          "phase": "transferIssue"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:10:01.697428200Z",
+          "phase": "verify"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:10:02.080664100Z",
+          "phase": "adopt"
+        }
+      ],
+      "replacementGateway": [
+        {
+          "status": 409,
+          "at": "2026-11-30T13:10:03.694386400Z",
+          "phase": "executionReport"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:10:03.790133500Z",
+          "phase": "physicalStopped"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:10:03.901871700Z",
+          "phase": "cancelledAck"
+        }
+      ],
+      "beforeCleanup": {
+        "jobs": [],
+        "attempts": [],
+        "tasks": [],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 1,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 2,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": []
+      },
+      "sourceReceipts": [],
+      "replacementReceipts": [],
+      "finished": "2026-11-30T13:10:04.516371900Z"
+    },
+    "candidateDeletionADOPT_FIRST": {
+      "order": "ADOPT_FIRST",
+      "started": "2026-11-30T13:10:07.350926700Z",
+      "sourceWorkerPid": 37712,
+      "sourceAttempt": 3,
+      "sourceRenderPid": 33332,
+      "sourceStopped": true,
+      "sourceLease": "2026-11-30T13:11:19.179312Z",
+      "afterExpiry": {
+        "jobs": [
+          {
+            "id": 2,
+            "status": "RUNNING",
+            "finished_at": null
+          }
+        ],
+        "attempts": [
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:10:09.987Z",
+            "finished_at": "2026-11-30T13:11:19.554Z",
+            "lease_expires_at": "2026-11-30T13:11:19.179Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:10:19.547Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 2,
+            "status": "PENDING",
+            "current_attempt_id": 3,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 3,
+            "status": "OFFLINE",
+            "available_slots": 0
+          }
+        ],
+        "transfers": []
+      },
+      "replacementWorkerPid": 9548,
+      "replacementAttempt": 4,
+      "replacementWorkerId": 4,
+      "replacementRenderPid": 29740,
+      "replacementRenderStarted": "2026-11-30T13:11:31.963Z",
+      "activeBeforeReconnect": {
+        "attemptStatus": "RUNNING",
+        "started": true,
+        "finished": false,
+        "stopped": false,
+        "journalPhase": "RENDERING",
+        "sameLiveProcess": true,
+        "executionResult": false,
+        "terminalTask": false,
+        "committedOutput": false
+      },
+      "pendingStop": {
+        "jobs": [
+          {
+            "id": 2,
+            "status": "COMPLETED",
+            "finished_at": "2026-11-30T13:11:36.668Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:10:09.987Z",
+            "finished_at": "2026-11-30T13:11:19.554Z",
+            "lease_expires_at": "2026-11-30T13:11:19.179Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:10:19.547Z",
+            "failure_reason": null
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:11:31.890Z",
+            "finished_at": "2026-11-30T13:11:36.617Z",
+            "lease_expires_at": "2026-11-30T13:12:31.548Z",
+            "stop_requested_at": "2026-11-30T13:11:36.617Z",
+            "stop_confirmed_at": null,
+            "execution_stopped_at": null,
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 2,
+            "status": "COMPLETED",
+            "current_attempt_id": 4,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 3,
+            "storage_backend": "S3",
+            "storage_version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+            "sha256": "af53466488d53641a35446f225717a0cf240c28f31178efb56ab6b64a437687c"
+          }
+        ],
+        "workers": [
+          {
+            "id": 4,
+            "status": "BUSY",
+            "available_slots": 0
+          },
+          {
+            "id": 3,
+            "status": "BUSY",
+            "available_slots": 0
+          }
+        ],
+        "transfers": [
+          {
+            "id": "93221c17-4ea0-4569-b45f-f61a83766f22",
+            "purpose": "CANDIDATE",
+            "state": "VERIFIED",
+            "version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+            "row_version": 1
+          }
+        ]
+      },
+      "deletePendingStop": {
+        "http": 409,
+        "code": "JOB_EXECUTION_STOP_PENDING"
+      },
+      "cancelAfterAdopt": {
+        "http": 409,
+        "code": "JOB_CANCEL_NOT_ALLOWED"
+      },
+      "readerSha256": "af53466488d53641a35446f225717a0cf240c28f31178efb56ab6b64a437687c",
+      "afterLostStopAck": {
+        "jobs": [
+          {
+            "id": 2,
+            "status": "COMPLETED",
+            "finished_at": "2026-11-30T13:11:36.668Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:10:09.987Z",
+            "finished_at": "2026-11-30T13:11:19.554Z",
+            "lease_expires_at": "2026-11-30T13:11:19.179Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:10:19.547Z",
+            "failure_reason": null
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:11:31.890Z",
+            "finished_at": "2026-11-30T13:11:36.617Z",
+            "lease_expires_at": "2026-11-30T13:12:31.548Z",
+            "stop_requested_at": "2026-11-30T13:11:36.617Z",
+            "stop_confirmed_at": "2026-11-30T13:11:41.962Z",
+            "execution_stopped_at": "2026-11-30T13:11:41.962Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 2,
+            "status": "COMPLETED",
+            "current_attempt_id": 4,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 3,
+            "storage_backend": "S3",
+            "storage_version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+            "sha256": "af53466488d53641a35446f225717a0cf240c28f31178efb56ab6b64a437687c"
+          }
+        ],
+        "workers": [
+          {
+            "id": 3,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 4,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": [
+          {
+            "id": "93221c17-4ea0-4569-b45f-f61a83766f22",
+            "purpose": "CANDIDATE",
+            "state": "VERIFIED",
+            "version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+            "row_version": 1
+          }
+        ]
+      },
+      "responseDrops": {
+        "ack": 1,
+        "stopped": 1
+      },
+      "manualRepeatedStopAckIdempotent": true,
+      "replacementCancelResponses": 1,
+      "replacementInterruptedReports": 1,
+      "beforeDelete": {
+        "jobs": [
+          {
+            "id": 2,
+            "status": "COMPLETED",
+            "finished_at": "2026-11-30T13:11:36.668Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:10:09.987Z",
+            "finished_at": "2026-11-30T13:11:19.554Z",
+            "lease_expires_at": "2026-11-30T13:11:19.179Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T13:10:19.547Z",
+            "failure_reason": null
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "started_at": "2026-11-30T13:11:31.890Z",
+            "finished_at": "2026-11-30T13:11:36.617Z",
+            "lease_expires_at": "2026-11-30T13:12:31.548Z",
+            "stop_requested_at": "2026-11-30T13:11:36.617Z",
+            "stop_confirmed_at": "2026-11-30T13:11:41.962Z",
+            "execution_stopped_at": "2026-11-30T13:11:41.962Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 2,
+            "status": "COMPLETED",
+            "current_attempt_id": 4,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 3,
+            "storage_backend": "S3",
+            "storage_version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+            "sha256": "af53466488d53641a35446f225717a0cf240c28f31178efb56ab6b64a437687c"
+          }
+        ],
+        "workers": [
+          {
+            "id": 3,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 4,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": [
+          {
+            "id": "93221c17-4ea0-4569-b45f-f61a83766f22",
+            "purpose": "CANDIDATE",
+            "state": "VERIFIED",
+            "version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+            "row_version": 1
+          }
+        ]
+      },
+      "held": {
+        "transfer_id": "93221c17-4ea0-4569-b45f-f61a83766f22",
+        "state": "HELD",
+        "reason": "DOMAIN_DELETION",
+        "bucket": "worker-s3-37c9db9a2fc34789bc6bbd7395293462",
+        "object_key": "attempt-results/3/transfers/93221c17-4ea0-4569-b45f-f61a83766f22",
+        "version_id": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+        "output_version": "67132b3a81a12bbe4e18ddf9f14e0bd8",
+        "output_sha": "af53466488d53641a35446f225717a0cf240c28f31178efb56ab6b64a437687c",
+        "held_at": "2026-11-30T13:11:42.095Z"
+      },
+      "retainedObjectSha256": "af53466488d53641a35446f225717a0cf240c28f31178efb56ab6b64a437687c",
+      "afterDelete": {
+        "jobs": [],
+        "attempts": [],
+        "tasks": [],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 3,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 4,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": []
+      },
+      "staleStopped": {
+        "http": 404,
+        "code": "RESULT_RECOVERY_TARGET_REMOVED"
+      },
+      "staleAdopt": {
+        "http": 409,
+        "code": "TASK_OWNERSHIP_INVALID"
+      },
+      "outcome": "PASS",
+      "sourceGateway": [
+        {
+          "status": 204,
+          "at": "2026-11-30T13:10:19.494020100Z",
+          "phase": "executionReport"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:10:19.552258Z",
+          "phase": "physicalStopped"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:11:34.615717800Z",
+          "phase": "physicalStopped"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:11:34.660265600Z",
+          "phase": "candidateCheck"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:11:35.187535Z",
+          "phase": "transferIssue"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:11:36.459297100Z",
+          "phase": "verify"
+        },
+        {
+          "status": 200,
+          "at": "2026-11-30T13:11:36.674155Z",
+          "phase": "adopt"
+        }
+      ],
+      "replacementGateway": [
+        {
+          "status": 409,
+          "at": "2026-11-30T13:11:41.910423800Z",
+          "phase": "executionReport"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:11:41.967716400Z",
+          "phase": "physicalStopped"
+        },
+        {
+          "status": 204,
+          "at": "2026-11-30T13:11:41.996825500Z",
+          "phase": "cancelledAck"
+        }
+      ],
+      "beforeCleanup": {
+        "jobs": [],
+        "attempts": [],
+        "tasks": [],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 3,
+            "status": "IDLE",
+            "available_slots": 1
+          },
+          {
+            "id": 4,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": []
+      },
+      "sourceReceipts": [],
+      "replacementReceipts": [],
+      "finished": "2026-11-30T13:11:42.260197600Z"
+    }
+  },
+  "postRunLocalJournalProjection": [
+    {
+      "workerId": 2,
+      "taskId": 1,
+      "attemptId": 2,
+      "phase": "STOP_CONFIRMED",
+      "processIdPresent": false
+    },
+    {
+      "workerId": 4,
+      "taskId": 2,
+      "attemptId": 4,
+      "phase": "STOPPED",
+      "processIdPresent": false
+    }
+  ],
+  "fixtures": [
+    {
+      "sequence": 1,
+      "scriptSha256": "2f117cd36d0cdd534250e92a4c77b96c53516f9b1a10d5c160b56b0862d37289",
+      "blendBytes": 87781,
+      "blendSha256": "6851daefc8be8cba19002bed3ddd633b796a413e0c42228e8e4d7a17ccbe75a0"
+    },
+    {
+      "sequence": 2,
+      "scriptSha256": "2f117cd36d0cdd534250e92a4c77b96c53516f9b1a10d5c160b56b0862d37289",
+      "blendBytes": 87786,
+      "blendSha256": "6415332329b5daa80b62dbff8dcd834c40c75303b8048dd5d41008e48d308c5b"
+    }
+  ],
+  "scope": {
+    "initialSqlFixture": true,
+    "domainStateOrTimeInjection": false,
+    "actualProxyResponseDrops": true,
+    "commitUnknownTest": false,
+    "explicitDiagnosticRepeatedStopAck": true,
+    "automaticAckRetryProven": false,
+    "storageDeleteOrPermissionAttackRequestsIssued": 0
+  },
+  "productSourceChanges": 0
+}

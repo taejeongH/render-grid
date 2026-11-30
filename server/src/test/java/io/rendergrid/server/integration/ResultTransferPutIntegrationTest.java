@@ -300,6 +300,100 @@ class ResultTransferPutIntegrationTest {
             evidence.put("finished",Instant.now().toString());OBSERVED.put("candidateRace"+order,evidence);
         }
     }
+    private static boolean candidateDeletionAborted;
+    @ParameterizedTest @ValueSource(strings={"CANCEL_FIRST","ADOPT_FIRST"})
+    void realWorkerCandidateDeletion(String order) throws Exception {
+        LiveWorker source=prepareLiveWorker();Map<String,Object> evidence=new LinkedHashMap<>();
+        evidence.put("order",order);evidence.put("started",Instant.now().toString());Process first=null,second=null;
+        CandidateRaceProxy[] proxies=new CandidateRaceProxy[2];Path work=source.root().resolve("replacement");Files.createDirectories(work);
+        try(var a=new CandidateRaceProxy(base,true);var b=new CandidateRaceProxy(base,false)){
+            proxies[0]=a;proxies[1]=b;
+            source.builder().environment().put("SERVER_URL",a.base());first=source.builder().start();evidence.put("sourceWorkerPid",first.pid());
+            assertTrue(a.candidateReached.await(90,TimeUnit.SECONDS));Path original=pendingPng(source.work());
+            var journal=MAPPER.readTree(original.getParent().getParent().resolve("submission.json").toFile());
+            long old=journal.path("task").path("attemptId").longValue(),taskId=journal.path("task").path("taskId").longValue();
+            String secret=journal.path("task").path("recoverySecret").asString(),hash=journal.path("sha256").asString();
+            long render=journal.path("processId").longValue();Instant renderStart=Instant.parse(journal.path("processStartedAt").asString());
+            assertTrue(WorkerRestartSafety.renderStopped(render,renderStart));assertTrue(jdbcTemplate.queryForObject("SELECT execution_stopped_at IS NOT NULL FROM task_attempt WHERE id=?",Boolean.class,old));
+            var lease=jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,old);
+            evidence.put("sourceAttempt",old);evidence.put("sourceRenderPid",render);evidence.put("sourceStopped",true);evidence.put("sourceLease",lease.toInstant().toString());
+            waitUntil(()->"EXPIRED".equals(jdbcTemplate.queryForObject("SELECT status FROM task_attempt WHERE id=?",String.class,old)),80);
+            evidence.put("afterExpiry",candidateSnapshot());
+            var builder=new ProcessBuilder(source.builder().command()).redirectErrorStream(true).redirectOutput(source.root().resolve("private-replacement.log").toFile());
+            builder.environment().putAll(source.builder().environment());builder.environment().put("WORKER_NAME","owned-delete-replacement");builder.environment().put("WORKER_WORK_DIRECTORY",work.toString());builder.environment().put("SERVER_URL",b.base());
+            second=builder.start();evidence.put("replacementWorkerPid",second.pid());
+            waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt WHERE id<>? AND started_at IS NOT NULL",Long.class,old)==1,30);
+            long replacement=jdbcTemplate.queryForObject("SELECT id FROM task_attempt WHERE id<>?",Long.class,old);
+            long worker=jdbcTemplate.queryForObject("SELECT worker_id FROM task_attempt WHERE id=?",Long.class,replacement);
+            evidence.put("replacementAttempt",replacement);evidence.put("replacementWorkerId",worker);
+            waitUntil(()->{try{return liveJournal(work)!=null;}catch(IOException failure){throw new UncheckedIOException(failure);}},30);
+            var replacementJournal=liveJournal(work);long pid=replacementJournal.path("processId").longValue();Instant start=Instant.parse(replacementJournal.path("processStartedAt").asString());
+            String replacementSecret=replacementJournal.path("task").path("recoverySecret").asString();
+            evidence.put("replacementRenderPid",pid);evidence.put("replacementRenderStarted",start.toString());
+            b.pauseHeartbeats(true);var active=activeReplacement(work,replacement,pid,start);evidence.put("activeBeforeReconnect",active);assertTrue(CandidateRenderEvidence.active(active));
+            assertTrue(WorkerRestartSafety.renderStopped(render,renderStart));assertTrue(Files.isRegularFile(original));
+            assertEquals(hash,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original))));
+            if(order.equals("CANCEL_FIRST"))a.holdNextAdopt();
+            a.reconnect();
+            if(order.equals("CANCEL_FIRST")){
+                assertTrue(a.adoptReached.await(30,TimeUnit.SECONDS));
+                assertEquals("VERIFIED",jdbcTemplate.queryForObject("SELECT state FROM result_transfer WHERE attempt_id=?",String.class,old));
+                evidence.put("verifiedBeforeCancel",candidateSnapshot());
+                var cancel=jobRequest("POST","/cancel");assertEquals(202,cancel.statusCode());evidence.put("cancelHttp",cancel.statusCode());
+                a.adoptRelease.countDown();waitUntil(()->"CANCELLED".equals(a.adoptDisposition.get()),15);
+                assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+                evidence.put("lateAdoptDisposition",a.adoptDisposition.get());evidence.put("cancelledBeforeStop",candidateSnapshot());
+                var denied=jobRequest("DELETE","");assertEquals(409,denied.statusCode());assertEquals("JOB_DELETE_NOT_ALLOWED",errorCode(denied));evidence.put("deleteBeforeCancelAck",Map.of("http",409,"code",errorCode(denied)));
+                b.pauseHeartbeats(false);waitUntil(()->"CANCELLED".equals(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)),30);
+                assertTrue(WorkerRestartSafety.renderStopped(pid,start));assertTrue(b.interruptedReports.get()>0);assertTrue(b.cancelResponses.get()>0);
+            }else{
+                waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class)==1,30);
+                assertEquals(old,jdbcTemplate.queryForObject("SELECT attempt_id FROM render_output",Long.class));
+                assertTrue(jdbcTemplate.queryForObject("SELECT stop_requested_at IS NOT NULL AND stop_confirmed_at IS NULL FROM task_attempt WHERE id=?",Boolean.class,replacement));
+                assertFalse(WorkerRestartSafety.renderStopped(pid,start));evidence.put("pendingStop",candidateSnapshot());
+                var denied=jobRequest("DELETE","");assertEquals(409,denied.statusCode());assertEquals("JOB_EXECUTION_STOP_PENDING",errorCode(denied));evidence.put("deletePendingStop",Map.of("http",409,"code",errorCode(denied)));
+                var cancel=jobRequest("POST","/cancel");assertEquals(409,cancel.statusCode());assertEquals("JOB_CANCEL_NOT_ALLOWED",errorCode(cancel));evidence.put("cancelAfterAdopt",Map.of("http",409,"code",errorCode(cancel)));
+                var read=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());assertEquals(200,read.statusCode());assertEquals(hash,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(read.body())));evidence.put("readerSha256",hash);
+                assertFalse(WorkerRestartSafety.renderStopped(pid,start));b.dropNextStopAndAck();b.pauseHeartbeats(false);
+                waitUntil(()->b.stoppedResponseDrops.get()==1 && b.ackResponseDrops.get()==1,30);
+                assertTrue(WorkerRestartSafety.renderStopped(pid,start));assertTrue(b.interruptedReports.get()>0);
+                var before=jdbcTemplate.queryForMap("SELECT stop_requested_at,stop_confirmed_at,execution_stopped_at FROM task_attempt WHERE id=?",replacement);assertNotNull(before.get("stop_confirmed_at"));
+                evidence.put("afterLostStopAck",candidateSnapshot());evidence.put("responseDrops",Map.of("stopped",b.stoppedResponseDrops.get(),"ack",b.ackResponseDrops.get()));
+                assertEquals(204,physicalStop(replacement,taskId,replacementSecret).statusCode());
+                var repeatedAck=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+replacement+"/cancelled")).header("Authorization","Bearer temporary-internal-token").header("X-Worker-Id",Long.toString(worker)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());assertEquals(204,repeatedAck.statusCode());
+                assertEquals(before,jdbcTemplate.queryForMap("SELECT stop_requested_at,stop_confirmed_at,execution_stopped_at FROM task_attempt WHERE id=?",replacement));evidence.put("manualRepeatedStopAckIdempotent",true);
+            }
+            waitUntil(()->jdbcTemplate.queryForObject("SELECT available_slots FROM worker WHERE id=?",Integer.class,worker)==1,15);
+            evidence.put("replacementCancelResponses",b.cancelResponses.get());evidence.put("replacementInterruptedReports",b.interruptedReports.get());
+            assertEquals(lease,jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,old));
+            evidence.put("beforeDelete",candidateSnapshot());
+            var transfer=jdbcTemplate.queryForMap("SELECT id,bucket,object_key,version_id,worker_whole_sha256 FROM result_transfer WHERE attempt_id=?",old);assertNotNull(transfer.get("version_id"));
+            var deletion=jobRequest("DELETE","");assertEquals(204,deletion.statusCode());
+            assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM job WHERE id=?",Long.class,jobId));assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt",Long.class));assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer",Long.class));
+            var held=jdbcTemplate.queryForMap("SELECT transfer_id,state,reason,source_snapshot->>'bucket' AS bucket,source_snapshot->>'object_key' AS object_key,source_snapshot->>'version_id' AS version_id,source_snapshot->'confirmed_output'->>'storage_version_id' AS output_version,source_snapshot->'confirmed_output'->>'sha256' AS output_sha,held_at FROM held_result_transfer WHERE job_id=?",jobId);
+            assertEquals("HELD",held.get("state"));assertEquals(transfer.get("id"),held.get("transfer_id"));assertEquals(transfer.get("version_id"),held.get("version_id"));assertEquals(transfer.get("bucket"),held.get("bucket"));assertEquals(transfer.get("object_key"),held.get("object_key"));
+            if(order.equals("ADOPT_FIRST")){assertEquals(transfer.get("version_id"),held.get("output_version"));assertEquals(hash,held.get("output_sha"));}else assertNull(held.get("output_version"));
+            byte[] object=fixtureClient.getObjectAsBytes(r->r.bucket((String)held.get("bucket")).key((String)held.get("object_key")).versionId((String)held.get("version_id"))).asByteArray();assertEquals(hash,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(object)));
+            evidence.put("held",held);evidence.put("retainedObjectSha256",hash);evidence.put("afterDelete",candidateSnapshot());
+            var stale=physicalStop(old,taskId,secret);assertEquals(404,stale.statusCode());assertEquals("RESULT_RECOVERY_TARGET_REMOVED",errorCode(stale));evidence.put("staleStopped",Map.of("http",404,"code",errorCode(stale)));
+            var late=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+old+"/result-transfers/"+transfer.get("id")+"/adopt")).header("Authorization","Bearer temporary-internal-token").header("X-Recovery-Secret",secret).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());assertEquals(409,late.statusCode());evidence.put("staleAdopt",Map.of("http",late.statusCode(),"code",errorCode(late)));
+            assertEquals(204,jobRequest("DELETE","").statusCode());assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE job_id=?",Long.class,jobId));assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM task",Long.class));
+            evidence.put("outcome","PASS");
+        }catch(Exception | Error failure){candidateDeletionAborted=true;evidence.put("outcome","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
+        finally{
+            if(proxies[0]!=null)evidence.put("sourceGateway",proxies[0].events());if(proxies[1]!=null)evidence.put("replacementGateway",proxies[1].events());
+            evidence.put("beforeCleanup",candidateSnapshot());evidence.put("sourceReceipts",WorkerS3Evidence.receiptStages(source.work()));evidence.put("replacementReceipts",WorkerS3Evidence.receiptStages(work));
+            for(Process process:new Process[]{first,second})if(process!=null && process.isAlive()){process.destroyForcibly();assertTrue(process.waitFor(10,TimeUnit.SECONDS));}
+            evidence.put("finished",Instant.now().toString());OBSERVED.put("candidateDeletion"+order,evidence);
+        }
+    }
+    private HttpResponse<String> jobRequest(String method,String suffix) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+suffix)).method(method,HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+    }
+    private HttpResponse<String> physicalStop(long attempt,long task,String secret) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+attempt+"/candidate/stopped")).header("Authorization","Bearer temporary-internal-token").header("X-Recovery-Secret",secret).header("X-Recovery-Task-Id",Long.toString(task)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+    }
+    private String errorCode(HttpResponse<String> response){return MAPPER.readTree(response.body()).path("code").asString();}
     private JsonNode liveJournal(Path work) throws IOException {
         Path root=work.resolve("result-recovery");if(!Files.isDirectory(root))return null;
         try(var rows=Files.list(root)){for(Path directory:rows.toList()){Path file=directory.resolve("submission.json");if(Files.isRegularFile(file)){var node=MAPPER.readTree(file.toFile());if(node.path("processId").isNumber() && node.path("phase").asString().equals("RENDERING"))return node;}}}return null;
@@ -325,6 +419,7 @@ class ResultTransferPutIntegrationTest {
     }
     private Map<String,Object> candidateSnapshot(){
         Map<String,Object> result=new LinkedHashMap<>();
+        result.put("jobs",jdbcTemplate.queryForList("SELECT id,status,finished_at FROM job"));
         result.put("attempts",jdbcTemplate.queryForList("SELECT id,worker_id,status,execution_round,started_at,finished_at,lease_expires_at,stop_requested_at,stop_confirmed_at,execution_stopped_at,failure_reason FROM task_attempt ORDER BY id"));
         result.put("tasks",jdbcTemplate.queryForList("SELECT id,status,current_attempt_id,execution_round FROM task"));result.put("outputs",jdbcTemplate.queryForList("SELECT id,attempt_id,storage_backend,storage_version_id,sha256 FROM render_output"));
         result.put("workers",jdbcTemplate.queryForList("SELECT id,status,available_slots FROM worker"));result.put("transfers",jdbcTemplate.queryForList("SELECT id,purpose,state,version_id,row_version FROM result_transfer"));return result;
@@ -781,6 +876,10 @@ class ResultTransferPutIntegrationTest {
         finally { if (fixtureClient != null) fixtureClient.close(); }
     }
     @BeforeEach void fixture(TestInfo testInfo) {
+        if(testInfo.getTestMethod().orElseThrow().getName().equals("realWorkerCandidateDeletion")){
+            Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_CANDIDATE_DELETION")));
+            Assumptions.assumeFalse(candidateDeletionAborted);
+        }
         if(testInfo.getTestMethod().orElseThrow().getName().equals("realWorkerCandidateRace")){
             Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_CANDIDATE_RACE")));
             Assumptions.assumeFalse(candidateRaceAborted);
