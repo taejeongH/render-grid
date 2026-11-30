@@ -94,6 +94,13 @@ class S3TransferReceiptStoreTest {
         assertArrayEquals(before,Files.readAllBytes(file()));
         try(var files=Files.list(journal.directory(entry))){assertFalse(files.anyMatch(path->path.getFileName().toString().endsWith(".tmp")));}
     }
+    @Test void unpublishedPartialFilesDoNotReplaceLastDurableSubmissionAndPutStartedReceipt() throws Exception {
+        store.save(entry,receipt(S3TransferReceipt.Stage.AUTHORIZED,null,false));store.save(entry,receipt(S3TransferReceipt.Stage.PUT_STARTED,null,false));
+        Files.writeString(journal.directory(entry).resolve("submission-partial.tmp"),"{partial");
+        var restarted=new ResultJournal(directory);assertEquals(entry,restarted.entries().getFirst());
+        assertEquals(S3TransferReceipt.Stage.PUT_STARTED,new S3TransferReceiptStore(restarted).inspect(entry,S3TransferReceipt.Purpose.NORMAL).receipt().stage());
+        assertTrue(Files.isRegularFile(journal.output(entry)));assertTrue(Files.exists(journal.directory(entry).resolve("submission-partial.tmp")));
+    }
     @Test void changedLocalResultIsHeldAndInvalidVersionOrStageCannotBePublished() throws Exception {
         assertThrows(IllegalArgumentException.class,()->receipt(S3TransferReceipt.Stage.UPLOADED,null,false));
         assertThrows(IllegalArgumentException.class,()->receipt(S3TransferReceipt.Stage.UPLOADED,"null",false));
