@@ -1,0 +1,160 @@
+{
+  "baselineMain": "90f9facd89ff336271a3b06f3a435dec20f86ab9",
+  "actualRuns": 1,
+  "actualSummary": {
+    "SOURCE_FIRST": "HARNESS_FAIL_ADOPTION_BLOCKED",
+    "SUCCESSOR_FIRST": "SKIP",
+    "candidateIssueRequests": 0,
+    "candidateAdoptionRequests": 0,
+    "replacementProductStopRequests": 0,
+    "permissionOrVersionDeleteAttackRequests": 0
+  },
+  "observedSha256": "c3028982aa1a8ab1c56560c99d94127b0fc11e9ddc927c4316ccc9a15281acff",
+  "resourceReceiptSha256": "441f6f379de202bed49fa97ae2b3e11b2c992d5da1906fffe59dea59fa590e9c",
+  "resourceReceipt": {
+    "runId": "e1695756ce0d4daf96c6eccdc27ac0b7",
+    "budgetSeconds": 900,
+    "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "containersRemoved": [
+      "281d2002db7a687d0319e81c5aa508b33b9aff763a50290e755e25e23da0e82e",
+      "6dda60571a852a4ab4270e9fb527573df120c0ecc0a8f11d26152721ad0198dd"
+    ],
+    "credentialsRemoved": true,
+    "windowsJobClosed": true,
+    "sourceHashes": {
+      "scripts/verify_worker_s3.py": "83d74c8d86b13a0e3efbaf9764ea2cd7ef11e69d17fe70c8a1dd718fc1e49177",
+      "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "e13e22fd328d356faef82f9170015202d0642d74fe264dce5689fd94e1d92892",
+      "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "d8ca286f71d8f9aa47c96e35ee59d5701c4f18a7106f4101bd991a6e79c267b4",
+      "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "4c19306421075ebcc044136d83cfbbccf3d5df1ffc17b82eca835e794ad151e4",
+      "scripts/worker_s3_fault_proxy.py": "b389cea7634e51d6902cc847a5aa36da97a693b348c6bafe88b7d4b4579d85b1",
+      "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "3384f5a702c42a117ebc8cbb1c3c0874d9f031d57ea5cfafbe61cf89b7124f8c",
+      "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50",
+      "server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java": "5ddae7599f30c35b4084de07df7995c13b9241b57e18f5a7a35e89fbb38e0f1b"
+    },
+    "testExitCode": 1,
+    "status": "FAIL",
+    "cleanupFailureTypes": [],
+    "elapsedSeconds": 154.625
+  },
+  "observed": {
+    "candidateRaceSOURCE_FIRST": {
+      "order": "SOURCE_FIRST",
+      "started": "2026-11-30T02:27:09.843739600Z",
+      "sourceWorkerPid": 26748,
+      "sourceAttempt": 1,
+      "sourceWorkerId": 1,
+      "sourceRenderPid": 772,
+      "sourceRenderStopped": true,
+      "sourceLease": "2026-11-30T02:28:18.323155Z",
+      "expiredObserved": "2026-11-30T02:28:19.204718500Z",
+      "afterExpiry": {
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-11-30T02:28:18.323Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T02:27:18.746Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 1,
+            "status": "PENDING",
+            "current_attempt_id": 1,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [],
+        "workers": [
+          {
+            "id": 1,
+            "status": "OFFLINE",
+            "available_slots": 0
+          }
+        ],
+        "transfers": []
+      },
+      "replacementWorkerPid": 9912,
+      "replacementAttempt": 2,
+      "replacementWorkerId": 2,
+      "outcome": "FAIL",
+      "failureType": "AssertionFailedError",
+      "beforeCleanup": {
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-11-30T02:28:18.323Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T02:27:18.746Z",
+            "failure_reason": null
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "COMPLETED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-11-30T02:29:37.467Z",
+            "stop_requested_at": null,
+            "stop_confirmed_at": null,
+            "execution_stopped_at": "2026-11-30T02:28:37.109Z",
+            "failure_reason": null
+          }
+        ],
+        "tasks": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "current_attempt_id": 2,
+            "execution_round": 1
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 2,
+            "storage_backend": "S3",
+            "storage_version_id": "67134e50a5d14ae28dff0ab95bca6da1",
+            "sha256": "831ac79e31fde96dc0c5afbea267a938cf8f14958e30a85bee0bb55887309e43"
+          }
+        ],
+        "workers": [
+          {
+            "id": 1,
+            "status": "OFFLINE",
+            "available_slots": 0
+          },
+          {
+            "id": 2,
+            "status": "IDLE",
+            "available_slots": 1
+          }
+        ],
+        "transfers": [
+          {
+            "id": "4c474883-7494-43a4-8701-866dfd134b01",
+            "purpose": "NORMAL",
+            "state": "VERIFIED",
+            "version_id": "67134e50a5d14ae28dff0ab95bca6da1",
+            "row_version": 1
+          }
+        ]
+      },
+      "sourceReceipts": [],
+      "replacementReceipts": [],
+      "finished": "2026-11-30T02:29:01.087275400Z"
+    }
+  },
+  "postRunChanges": {
+    "executedAgain": false,
+    "purpose": "explicit opt-in/skip guard; record B render PID before log gate; preserve log read IOException cause"
+  }
+}
