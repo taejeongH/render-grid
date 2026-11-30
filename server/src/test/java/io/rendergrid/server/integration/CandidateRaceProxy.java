@@ -6,11 +6,15 @@ import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /** 자신의 Worker만 격리한다. 비밀값과 본문은 기록하지 않고 서버에는 가짜 중단을 보고하지 않는다. */
 final class CandidateRaceProxy implements AutoCloseable {
@@ -24,6 +28,8 @@ final class CandidateRaceProxy implements AutoCloseable {
     final CountDownLatch candidateReached=new CountDownLatch(1);
     final AtomicInteger forwarded=new AtomicInteger(),blocked=new AtomicInteger();
     final AtomicInteger acceptedChecks=new AtomicInteger(),completedChecks=new AtomicInteger(),cancelResponses=new AtomicInteger();
+    final AtomicInteger interruptedReports=new AtomicInteger();
+    private final List<Map<String,Object>> events=new CopyOnWriteArrayList<>();
 
     CandidateRaceProxy(String target,boolean isolateFirstCheck) throws IOException {
         this.target=URI.create(target);this.isolateFirstCheck=isolateFirstCheck;
@@ -37,8 +43,12 @@ final class CandidateRaceProxy implements AutoCloseable {
                 connection.setRequestMethod(exchange.getRequestMethod());connection.setConnectTimeout(3000);connection.setReadTimeout(10000);connection.setInstanceFollowRedirects(false);
                 for(var header:exchange.getRequestHeaders().entrySet())if(!header.getKey().equalsIgnoreCase("Host") && !header.getKey().equalsIgnoreCase("Content-Length"))for(String value:header.getValue())connection.addRequestProperty(header.getKey(),value);
                 byte[] request=exchange.getRequestBody().readNBytes(16*1024*1024+1);if(request.length>16*1024*1024)throw new IOException("검증 요청 상한 초과");
+                if(exchange.getRequestURI().getPath().endsWith("/execution") && new String(request,StandardCharsets.UTF_8).contains("EXECUTION_INTERRUPTED"))interruptedReports.incrementAndGet();
                 if(request.length>0){connection.setDoOutput(true);connection.setFixedLengthStreamingMode(request.length);try(var output=connection.getOutputStream()){output.write(request);}}
                 int status=connection.getResponseCode();forwarded.incrementAndGet();
+                String path=exchange.getRequestURI().getPath();
+                String phase=path.endsWith("/candidate/check")?"candidateCheck":path.endsWith("/candidate/stopped")?"physicalStopped":path.endsWith("/result-transfers")?"transferIssue":path.endsWith("/verify")?"verify":path.endsWith("/adopt")?"adopt":path.endsWith("/cancelled")?"cancelledAck":path.endsWith("/execution")?"executionReport":null;
+                if(phase!=null && events.size()<256)events.add(Map.of("phase",phase,"status",status,"at",Instant.now().toString()));
                 var input=status>=400?connection.getErrorStream():connection.getInputStream();byte[] response;
                 try(input){response=input==null?new byte[0]:input.readNBytes(16*1024*1024+1);}if(response.length>16*1024*1024)throw new IOException("검증 응답 상한 초과");
                 if(status==200){
@@ -57,5 +67,6 @@ final class CandidateRaceProxy implements AutoCloseable {
     String base(){return "http://127.0.0.1:"+server.getAddress().getPort();}
     void reconnect(){isolated.set(false);}
     void pauseHeartbeats(boolean pause){pauseHeartbeat.set(pause);}
+    List<Map<String,Object>> events(){return List.copyOf(events);}
     @Override public void close(){server.stop(0);executor.shutdownNow();}
 }

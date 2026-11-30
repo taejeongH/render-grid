@@ -1,18 +1,23 @@
 package io.rendergrid.server.integration;
 
-import java.nio.charset.MalformedInputException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CandidateRenderEvidenceTest {
-    @TempDir Path directory;
-    @Test void unreadableEncodingDoesNotBecomeAnAbsentProgressMarker() throws Exception {
-        Path log=directory.resolve("own.log");
-        Files.writeString(log,"Blender\n");assertFalse(CandidateRenderEvidence.hasSampleLine(log));
-        Files.writeString(log,"Sample 1/1024\n");assertTrue(CandidateRenderEvidence.hasSampleLine(log));
-        Files.write(log,new byte[]{(byte)0xc3,0x28});assertThrows(MalformedInputException.class,()->CandidateRenderEvidence.hasSampleLine(log));
+    @Test void completeEvidenceNeedsNoStdoutMarkerOrDecoder() {
+        assertTrue(CandidateRenderEvidence.active(state("valid")));
+    }
+    @ParameterizedTest
+    @ValueSource(strings={"status","notStarted","finished","stopped","journal","process","result","terminal","output"})
+    void rejectsEachMissingOrTerminalPieceEvenIfOtherEvidenceLooksActive(String invalid) {
+        assertFalse(CandidateRenderEvidence.active(state(invalid)));
+    }
+    private CandidateRenderEvidence.State state(String invalid) {
+        return new CandidateRenderEvidence.State(invalid.equals("status")?"COMPLETED":"RUNNING",
+                !invalid.equals("notStarted"),invalid.equals("finished"),invalid.equals("stopped"),
+                invalid.equals("journal")?"PENDING":"RENDERING",!invalid.equals("process"),
+                invalid.equals("result"),invalid.equals("terminal"),invalid.equals("output"));
     }
 }

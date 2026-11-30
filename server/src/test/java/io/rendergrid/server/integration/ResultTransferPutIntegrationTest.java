@@ -223,8 +223,10 @@ class ResultTransferPutIntegrationTest {
         Assumptions.assumeFalse(candidateRaceAborted,"앞선 실제 경합 실패로 후속 검증을 생략합니다.");
         LiveWorker source=prepareLiveWorker();Map<String,Object> evidence=new LinkedHashMap<>();
         evidence.put("order",order);evidence.put("started",Instant.now().toString());Process first=null,second=null;
+        CandidateRaceProxy[] observedProxies=new CandidateRaceProxy[2];
         Path replacementWork=source.root().resolve("replacement");Files.createDirectories(replacementWork);
         try(var sourceProxy=new CandidateRaceProxy(base,true);var replacementProxy=new CandidateRaceProxy(base,false)){
+            observedProxies[0]=sourceProxy;observedProxies[1]=replacementProxy;
             source.builder().environment().put("SERVER_URL",sourceProxy.base());first=source.builder().start();evidence.put("sourceWorkerPid",first.pid());
             assertTrue(sourceProxy.candidateReached.await(90,TimeUnit.SECONDS),"결과와 실제 중단 보고 이후의 check 경계가 필요합니다.");
             Path original=pendingPng(source.work());var journal=MAPPER.readTree(original.getParent().getParent().resolve("submission.json").toFile());
@@ -249,10 +251,16 @@ class ResultTransferPutIntegrationTest {
                 waitUntil(()->{try{return liveJournal(replacementWork)!=null;}catch(IOException failure){throw new UncheckedIOException(failure);}},30);
                 var replacementJournal=liveJournal(replacementWork);long replacementRender=replacementJournal.path("processId").longValue();Instant replacementStart=Instant.parse(replacementJournal.path("processStartedAt").asString());
                 evidence.put("replacementRenderPid",replacementRender);evidence.put("replacementRenderStarted",replacementStart.toString());
-                assertFalse(WorkerRestartSafety.renderStopped(replacementRender,replacementStart),"채택 전 실제 B 렌더 프로세스가 필요합니다.");
-                waitUntil(()->{try(var paths=Files.walk(replacementWork)){return paths.filter(path->path.getFileName().toString().equals("blender.log")).anyMatch(path->{try{return CandidateRenderEvidence.hasSampleLine(path);}catch(IOException failure){throw new UncheckedIOException(failure);}});}catch(IOException failure){throw new UncheckedIOException(failure);}},30);
-                assertFalse(WorkerRestartSafety.renderStopped(replacementRender,replacementStart));evidence.put("replacementCyclesSampleObserved",true);
-                replacementProxy.pauseHeartbeats(true);sourceProxy.reconnect();
+                replacementProxy.pauseHeartbeats(true);
+                assertTrue(WorkerRestartSafety.renderStopped(renderPid,renderStart));
+                assertEquals("PENDING",MAPPER.readTree(original.getParent().getParent().resolve("submission.json").toFile()).path("phase").asString());
+                assertEquals(hash,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original))));
+                assertTrue(jdbcTemplate.queryForObject("SELECT status='EXPIRED' AND execution_stopped_at IS NOT NULL AND lease_expires_at<=now() FROM task_attempt WHERE id=?",Boolean.class,sourceAttempt));
+                assertEquals(lease,jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,sourceAttempt));
+                var activeGate=activeReplacement(replacementWork,replacementAttempt,replacementRender,replacementStart);
+                evidence.put("replacementActiveGate",activeGate);evidence.put("sourceReconnectAt",Instant.now().toString());
+                assertTrue(CandidateRenderEvidence.active(activeGate),"자연 완료 또는 불완전한 관측이면 SOURCE_FIRST는 성립하지 않습니다.");
+                sourceProxy.reconnect();
                 waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class)==1,30);
                 evidence.put("afterAdoptionBeforeHeartbeat",candidateSnapshot());
                 assertTrue(jdbcTemplate.queryForObject("SELECT stop_requested_at IS NOT NULL AND stop_confirmed_at IS NULL FROM task_attempt WHERE id=?",Boolean.class,replacementAttempt));
@@ -260,6 +268,8 @@ class ResultTransferPutIntegrationTest {
                 replacementProxy.pauseHeartbeats(false);
                 waitUntil(()->jdbcTemplate.queryForObject("SELECT stop_confirmed_at IS NOT NULL AND execution_stopped_at IS NOT NULL FROM task_attempt WHERE id=?",Boolean.class,replacementAttempt),30);
                 assertTrue(WorkerRestartSafety.renderStopped(replacementRender,replacementStart));evidence.put("replacementRenderPid",replacementRender);evidence.put("replacementStoppedByProtocol",true);
+                assertTrue(replacementProxy.interruptedReports.get()>0,"자연 종료와 구분할 실행 인터럽트 보고가 필요합니다.");
+                evidence.put("replacementInterruptedReports",replacementProxy.interruptedReports.get());
             }else{
                 waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class)==1,90);
                 var before=completedSnapshot();sourceProxy.reconnect();
@@ -280,8 +290,11 @@ class ResultTransferPutIntegrationTest {
             evidence.put("sourceCheckReplay",MAPPER.readTree(replay.body()).path("status").asString());evidence.put("replacementCancelResponses",replacementProxy.cancelResponses.get());
             if(order.equals("SOURCE_FIRST"))assertTrue(replacementProxy.cancelResponses.get()>0);
             evidence.put("downloadSha256",expected);evidence.put("final",candidateSnapshot());evidence.put("outcome","PASS");
+            evidence.put("sourceGateway",sourceProxy.events());evidence.put("replacementGateway",replacementProxy.events());
         }catch(Exception | Error failure){candidateRaceAborted=true;evidence.put("outcome","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
         finally{
+            if(observedProxies[0]!=null)evidence.put("sourceGateway",observedProxies[0].events());
+            if(observedProxies[1]!=null)evidence.put("replacementGateway",observedProxies[1].events());
             evidence.put("beforeCleanup",candidateSnapshot());evidence.put("sourceReceipts",WorkerS3Evidence.receiptStages(source.work()));evidence.put("replacementReceipts",WorkerS3Evidence.receiptStages(replacementWork));
             for(Process process:new Process[]{first,second})if(process!=null && process.isAlive()){process.destroyForcibly();assertTrue(process.waitFor(10,TimeUnit.SECONDS));}
             evidence.put("finished",Instant.now().toString());OBSERVED.put("candidateRace"+order,evidence);
@@ -291,9 +304,28 @@ class ResultTransferPutIntegrationTest {
         Path root=work.resolve("result-recovery");if(!Files.isDirectory(root))return null;
         try(var rows=Files.list(root)){for(Path directory:rows.toList()){Path file=directory.resolve("submission.json");if(Files.isRegularFile(file)){var node=MAPPER.readTree(file.toFile());if(node.path("processId").isNumber() && node.path("phase").asString().equals("RENDERING"))return node;}}}return null;
     }
+    private CandidateRenderEvidence.State activeReplacement(Path work,long attemptId,long pid,Instant started) throws IOException {
+        var row=jdbcTemplate.queryForMap("SELECT status,started_at,finished_at,execution_stopped_at FROM task_attempt WHERE id=?",attemptId);
+        JsonNode journal=liveJournal(work);
+        boolean sameLive=false,result=false;
+        String phase=null;
+        if(journal!=null){
+            phase=journal.path("phase").asString();
+            boolean sameJournal=journal.path("processId").longValue()==pid && journal.path("processStartedAt").asString().equals(started.toString())
+                    && journal.path("task").path("attemptId").longValue()==attemptId;
+            ProcessHandle handle=ProcessHandle.of(pid).orElse(null);
+            sameLive=sameJournal && handle!=null && handle.isAlive() && handle.info().startInstant().filter(started::equals).isPresent();
+            Path directory=work.resolve("result-recovery").resolve(journal.path("directoryName").asString()).normalize();
+            assertTrue(directory.startsWith(work.resolve("result-recovery").toAbsolutePath().normalize()));
+            result=Files.exists(directory.resolve("execution.json"));
+        }
+        boolean terminal=!"RUNNING".equals(jdbcTemplate.queryForObject("SELECT status FROM task WHERE job_id=?",String.class,jobId));
+        boolean output=jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class)>0;
+        return new CandidateRenderEvidence.State((String)row.get("status"),row.get("started_at")!=null,row.get("finished_at")!=null,row.get("execution_stopped_at")!=null,phase,sameLive,result,terminal,output);
+    }
     private Map<String,Object> candidateSnapshot(){
         Map<String,Object> result=new LinkedHashMap<>();
-        result.put("attempts",jdbcTemplate.queryForList("SELECT id,worker_id,status,execution_round,lease_expires_at,stop_requested_at,stop_confirmed_at,execution_stopped_at,failure_reason FROM task_attempt ORDER BY id"));
+        result.put("attempts",jdbcTemplate.queryForList("SELECT id,worker_id,status,execution_round,started_at,finished_at,lease_expires_at,stop_requested_at,stop_confirmed_at,execution_stopped_at,failure_reason FROM task_attempt ORDER BY id"));
         result.put("tasks",jdbcTemplate.queryForList("SELECT id,status,current_attempt_id,execution_round FROM task"));result.put("outputs",jdbcTemplate.queryForList("SELECT id,attempt_id,storage_backend,storage_version_id,sha256 FROM render_output"));
         result.put("workers",jdbcTemplate.queryForList("SELECT id,status,available_slots FROM worker"));result.put("transfers",jdbcTemplate.queryForList("SELECT id,purpose,state,version_id,row_version FROM result_transfer"));return result;
     }

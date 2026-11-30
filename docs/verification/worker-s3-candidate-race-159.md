@@ -1,4 +1,63 @@
-# 두 실제 Worker의 S3 후보 채택 경합 검증 준비와 안전 중단 (#159)
+# 두 실제 Worker의 S3 후보 채택과 제품 중단 경합 검증 (#159)
+
+## 최신 후속 결과: 두 정상 경합 시나리오 PASS
+
+사용자가 PR #169의 최소 gate 보완과 실제 재검증을 승인한 뒤, 같은 브랜치에서 2026-11-30 후속 run `d863a98779064d4d920dca14a12e63eb`을 한 번 실행했다. **SOURCE_FIRST와 SUCCESSOR_FIRST 각 1건이 실제 PASS**다. 최초 `e169…`의 하네스 FAIL/후속 SKIP와 원시 JSON은 그대로 보존한다. 두 실행을 합쳐 최초 실패가 없었던 것처럼 집계하지 않는다. 제품 코드 변경은 없다.
+
+후속 [공개 증거](worker-s3-candidate-race-159-followup-evidence.json)는 실제 raw observed/resource receipt의 별도 해시와 원본 필드를 보존한다. 이번 run은 222.000초, 두 run 합계는 376.625초다. 추가 반복·권한 공격·버전 삭제·새 정책은 없다.
+
+### 보완한 관측 gate
+
+`Sample ` 로그 문구와 디코딩에 대한 의존성을 제거했다. A 재연결 직전에 다음 조건을 함께 재검사했다.
+
+1. A의 실제 렌더 PID가 종료됐고 서버 물리 종료 기록이 존재한다. 저널은 PENDING이며 기존 파일 SHA와 원래 EXPIRED Lease가 유지된다.
+2. B Attempt는 RUNNING이고 started_at이 존재한다. finished_at과 execution_stopped_at은 없다.
+3. B 저널은 RENDERING이며 저장된 PID·시작 시각·Attempt ID와 실제 살아 있는 프로세스의 시작 시각이 일치한다.
+4. B execution.json, terminal Task, 확정 Output이 아직 없다.
+
+이 gate는 **서버·저널·OS가 함께 가리키는 활성 렌더 프로세스 구간**이며 Cycles 내부의 모든 샘플 계산을 증명하지 않는다. 여러 관측은 비원자적이다. 이후 B가 자연 완료되면 SOURCE_FIRST를 성공으로 취급하지 않도록 채택 후에도 PID 생존, 제품 cancel 명령, 인터럽트 보고와 실제 종료를 따로 검사했다. 렌더를 멈추거나 stop 보고를 합성하지 않았다.
+
+단위 양성 1건은 stdout 없이도 충분한 상태를 인정한다. 음성 9건은 잘못된 status/시작 부재/완료 시각/물리 종료/저널 phase/PID identity/결과 파일/terminal Task/기존 Output을 각각 거부한다. 원래 부하 256×256·1024 samples·1 thread는 B가 채택 및 Heartbeat STOP 전에 자연 완료되지 않는 소규모 구간 확보용으로 유지했으며 증가시키지 않았다. fixture 생성 스크립트 SHA는 최초와 같은 `2f117cd36d0cdd534250e92a4c77b96c53516f9b1a10d5c160b56b0862d37289`다. 두 새 blend는 각각 87,783바이트이고 바이트 SHA는 별도 증거에 있다.
+
+### SOURCE_FIRST: 이전 결과 채택 후 실제 제품 stop
+
+아래 시각은 모두 **UTC**이며 DB 시각과 gateway 수신 시각을 같은 정밀도로 취급하지 않는다.
+
+| 사건 | 실제 관측 |
+|---|---|
+| A | Worker 1 / JVM 33692 / Blender 33060. 07:37:09.426에 서버 물리 종료 기록 |
+| A Lease | 07:38:09.010329 만료. 07:38:11.0336259에 EXPIRED 관측 |
+| B | Worker 2 / JVM 33348 / Blender 5640, 시작 07:38:23.234. A 재연결 전 모든 active gate 충족 |
+| A 재연결 | 07:38:23.6363192 |
+| 자동 복구 | stopped 204 → check 200 → CANDIDATE transfer issue 200 → verify 200 → adopt 200 |
+| 요청만 기록된 상태 | 07:38:27.927 B stop_requested_at, stop_confirmed_at/execution_stopped_at은 null. B PID는 여전히 생존 |
+| 제품의 실제 중단 | Heartbeat cancel 응답 1건, EXECUTION_INTERRUPTED 실행 보고 요청 1건, B 렌더 PID 종료 |
+| 실제 종료 기록 | 07:38:28.564 stop_confirmed_at=execution_stopped_at, stopped 204 및 cancelled ack 204 |
+| 최종 | B 슬롯1/IDLE, Task COMPLETED/current_attempt=2, Output 하나/attempt=1/CANDIDATE VERIFIED, A EXPIRED·원래 Lease 유지 |
+
+B 실행 보고 응답은 409였다. 권한 회수 뒤의 일반 실행 보고 API가 거부된 것으로 소스 계약과 부합하지만 **런타임 오류 코드는 별도 수집하지 않았다**. 이를 stopped 204·cancelled ack 204와 혼동하지 않는다. 인터럽트 보고는 서버가 저장했다는 뜻이 아니라 실제 Worker가 전송한 요청 내용의 안전한 분류다. 해당 응답 거부에도 별도 물리 종료/ack 계약으로 확인이 완료됐다. 하네스가 B를 kill하기 전에 위 상태와 슬롯1을 관측했다.
+
+확정 exact version은 `67133d6874244b117ea0d26418ba679b`, Reader HTTP 200 SHA는 `392ffcfb96f9b76b7d4110235d816f54de3796f9d3d6ea129e965cc63a192183`다. A 원본과 일치했다. 같은 후보 check 재요청은 ACCEPTED였고 비교한 Output/Task/Job/transfer identity·시각이 변하지 않았다. 별도 다른 후보나 두 adopt 요청의 동시 실행까지 검증한 것은 아니다.
+
+### SUCCESSOR_FIRST: 이미 완료된 정상 결과 우선
+
+A Worker 3/JVM 33660/Blender 17228의 결과와 물리 종료를 보존하고 실제 Lease 만료를 기다렸다. B Worker 4/JVM 33736/Attempt 4가 NORMAL 결과를 먼저 확정한 뒤 A를 재연결했다. A는 자동 check에서 ALREADY_COMPLETED로 로컬 결과를 정리했고, 명시적 check replay도 ALREADY_COMPLETED였다. A의 CANDIDATE 전송을 새로 만들지 않았다.
+
+Output은 하나/attempt=4/current_attempt=4, exact version `67133d5326fac0dad6eb05fef0184ef6`을 유지했다. Reader HTTP 200 SHA는 `da775d02b8629fe65b689ea76fb2e48bdf921de9eaa62149ef0b90ddb2b31e08`이며 비교한 Output ID/version/hash/createdAt, Task updatedAt, 결과 Attempt finishedAt, Job finishedAt, transfer rowVersion이 불변이었다. 모든 DB 컬럼의 무변경을 증명한 것은 아니다. B의 렌더 PID는 이 시나리오에서 별도 공개 필드로 수집하지 않았다. B의 실행·정상 보고와 실제 출력은 Worker 경로로 생성됐다.
+
+### 후속 검증 종류·정리·남은 한계
+
+- 실제 PG17·SeaweedFS4.55·WorkerApplication·Blender, 기본 Lease60초/offline60초/감지5초를 사용했다. Project/Job/PENDING 초기 입력만 SQL fixture이며 이후 시각·상태·current Attempt를 주입하지 않았다.
+- source 통신 격리와 B Heartbeat 보류/재개는 실제 loopback HTTP proxy다. A OS 재시작, OS crash나 실제 네트워크 장비 장애를 재현하지 않는다. 자격·stop 판단은 제품 API 그대로이며 secrets/URL은 기록하지 않았다.
+- API gateway의 phase·응답 status·시각은 실제 관측했다. 직접 S3 PUT과 version-specific HEAD의 raw HTTP status는 별도 proxy 계측하지 않았다. 실제 Worker의 정확한 version 저장/검증 흐름, CANDIDATE VERIFIED DB 증거와 Reader 해시로 결과를 확인했다.
+- 두 case 모두 소유권 인증된 최종 처분 후 A/B receipt 목록이 비었고, 완료된 Task의 Output은 하나였다. 로컬 두 파일의 전원 장애 원자성이나 동시 writer를 증명한 결과는 아니다.
+- Java 고유 68 PASS(서버36건은 이번 최종 실행, Worker32건은 제품 변경이 없어 이전 관련 통과 결과를 Gradle UP-TO-DATE로 재사용), Python2 PASS. 후속 실제 2 PASS/0 FAIL/0 SKIP. 최초 실제 1 FAIL/1 SKIP는 별도다.
+- 새 PG/S3 컨테이너2개·자격 파일·Windows Job을 회수했다. 동일900초/3GiB/CPU·tmpfs 상한을 유지했다. 기존 종료 컨테이너·볼륨·다른 Draft/루트 main은 변경하지 않았다. 권한/version DELETE 공격 요청0.
+- wrong secret/round/fingerprint, 취소·삭제, 다른 후보 경쟁은 기존 관련 단위 회귀와 이번 실제 결과를 구분한다. 실제 동시 취소·삭제 pending-stop, 두 후보 동시 adopt, finalizer commit unknown, 대형 EXR·Multipart·GC·운영 권한/보존 검증은 남아 있다.
+
+## 최초 실행 기록: e169…의 실패 판정 보존
+
+아래는 gate 보완 이전의 기록이다. 당시 FAIL/BLOCKED/SKIP 판정과 연결된 원시 증거는 변경하지 않았다.
 
 ## 결론
 
