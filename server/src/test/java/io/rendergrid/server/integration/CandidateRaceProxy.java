@@ -27,7 +27,10 @@ final class CandidateRaceProxy implements AutoCloseable {
     private final AtomicBoolean firstCheck=new AtomicBoolean(true);
     private final AtomicBoolean pauseHeartbeat=new AtomicBoolean();
     private final AtomicBoolean holdAdopt=new AtomicBoolean(),dropStop=new AtomicBoolean(),dropAck=new AtomicBoolean(),closed=new AtomicBoolean();
+    private final AtomicBoolean holdStart=new AtomicBoolean();
     private final boolean isolateFirstCheck;
+    private final CompetingAdoptionGate competingGate;
+    private final String actor;
     final CountDownLatch candidateReached=new CountDownLatch(1);
     final AtomicInteger forwarded=new AtomicInteger(),blocked=new AtomicInteger();
     final AtomicInteger acceptedChecks=new AtomicInteger(),completedChecks=new AtomicInteger(),cancelResponses=new AtomicInteger();
@@ -35,16 +38,27 @@ final class CandidateRaceProxy implements AutoCloseable {
     final AtomicInteger stoppedResponseDrops=new AtomicInteger(),ackResponseDrops=new AtomicInteger();
     final AtomicReference<String> adoptDisposition=new AtomicReference<>();
     final CountDownLatch adoptReached=new CountDownLatch(1),adoptRelease=new CountDownLatch(1);
+    final CountDownLatch startReached=new CountDownLatch(1),startRelease=new CountDownLatch(1);
     private final List<Map<String,Object>> events=new CopyOnWriteArrayList<>();
 
     CandidateRaceProxy(String target,boolean isolateFirstCheck) throws IOException {
+        this(target,isolateFirstCheck,null,null);
+    }
+    CandidateRaceProxy(String target,boolean isolateFirstCheck,CompetingAdoptionGate competingGate,String actor) throws IOException {
         this.target=URI.create(target);this.isolateFirstCheck=isolateFirstCheck;
+        this.competingGate=competingGate;this.actor=actor;
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.setExecutor(executor);
         server.createContext("/",exchange->{
             HttpURLConnection connection=null;
             try{
                 if(this.isolateFirstCheck && exchange.getRequestURI().getPath().endsWith("/candidate/check") && firstCheck.compareAndSet(true,false)){isolated.set(true);candidateReached.countDown();}
                 if(isolated.get() || pauseHeartbeat.get() && exchange.getRequestURI().getPath().endsWith("/heartbeat")){blocked.incrementAndGet();exchange.sendResponseHeaders(503,-1);return;}
+                if(exchange.getRequestURI().getPath().endsWith("/start") && holdStart.compareAndSet(true,false)){
+                    startReached.countDown();
+                    if(!startRelease.await(10,TimeUnit.SECONDS))throw new IOException("검증 start gate 대기 상한 초과");
+                    if(closed.get())return;
+                }
+                if(competingGate!=null && exchange.getRequestURI().getPath().endsWith("/adopt") && !competingGate.await(actor))return;
                 if(exchange.getRequestURI().getPath().endsWith("/adopt") && holdAdopt.compareAndSet(true,false)){
                     adoptReached.countDown();
                     if(!adoptRelease.await(10,TimeUnit.SECONDS))throw new IOException("검증 adopt gate 대기 상한 초과");
@@ -52,6 +66,7 @@ final class CandidateRaceProxy implements AutoCloseable {
                 }
                 connection=(HttpURLConnection)this.target.resolve(exchange.getRequestURI().toString()).toURL().openConnection();
                 connection.setRequestMethod(exchange.getRequestMethod());connection.setConnectTimeout(3000);connection.setReadTimeout(10000);connection.setInstanceFollowRedirects(false);
+                if(competingGate!=null && exchange.getRequestURI().getPath().endsWith("/adopt"))connection.setRequestProperty("X-RenderGrid-Test-Actor",actor);
                 for(var header:exchange.getRequestHeaders().entrySet())if(!header.getKey().equalsIgnoreCase("Host") && !header.getKey().equalsIgnoreCase("Content-Length"))for(String value:header.getValue())connection.addRequestProperty(header.getKey(),value);
                 byte[] request=exchange.getRequestBody().readNBytes(16*1024*1024+1);if(request.length>16*1024*1024)throw new IOException("검증 요청 상한 초과");
                 if(exchange.getRequestURI().getPath().endsWith("/execution") && new String(request,StandardCharsets.UTF_8).contains("EXECUTION_INTERRUPTED"))interruptedReports.incrementAndGet();
@@ -84,6 +99,7 @@ final class CandidateRaceProxy implements AutoCloseable {
     void pauseHeartbeats(boolean pause){pauseHeartbeat.set(pause);}
     List<Map<String,Object>> events(){return List.copyOf(events);}
     void holdNextAdopt(){holdAdopt.set(true);}
+    void holdNextStart(){holdStart.set(true);}
     void dropNextStopAndAck(){dropStop.set(true);dropAck.set(true);}
-    @Override public void close(){closed.set(true);adoptRelease.countDown();server.stop(0);executor.shutdownNow();}
+    @Override public void close(){closed.set(true);startRelease.countDown();adoptRelease.countDown();server.stop(0);executor.shutdownNow();}
 }

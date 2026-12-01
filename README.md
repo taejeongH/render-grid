@@ -417,4 +417,6 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 
 후속 [Job 취소·삭제 검증](docs/verification/worker-s3-candidate-deletion-159.md)은 취소 우선/채택 우선 두 선후관계에서 late adopt 처분, pending-stop 삭제 거부, stopped/ack 응답 유실 뒤 서버 확인 기준, exact S3 소유권 HELD 인계를 확인했다. 무작위 동시 잠금 경합이나 GC·운영 활성화를 검증한 결과는 아니다.
 
+[두 과거 S3 후보의 동시 adopt 검증](docs/verification/worker-s3-competing-candidates-159.md)은 최초 입력 로딩 실패를 보존한 뒤 짧은 소유 루트와 사전 경로 검사로 한 번 재검증했다. TEST 하네스로 유도한 실제 PostgreSQL Lock 경합에서 단일 Output·승자/패자 멱등성·exact version 바이트 보존과 대체 Worker의 실제 제품 중단을 확인했다. 무작위 운영 경합과 스토리지 권한·보존 gate 전체를 검증한 결과는 아니다.
+
 서버와 Worker의 공통 PNG/EXR 검증기와 내구성 영수증을 사용한 TEST 단일 PUT 자동 경로를 추가했다. 기본값은 기존 HTTP이며 명시적 opt-in만 사용한다. 초기 실제 FAIL은 보존했다. 새 재현에서 테스트 입력의 외부 브러시 참조를 확인해 fixture만 수정했고, 실제 Worker/Blender PNG1프레임의 자동 PUT·검증·확정·다운로드 SHA 일치를 확인했다. 이후 NORMAL PNG의 다섯 종료/응답 유실 지점에서 실제 JVM 재시작을 확인했다. 네 경로는 완료했고 version 없는 경로는 HELD로 보존했다. CANDIDATE의 모든 경합·취소·전원 장애와 운영 활성화는 미검증이다. [실제 재시작의 범위와 한계](docs/verification/worker-s3-restart-159.md)를 따른다.

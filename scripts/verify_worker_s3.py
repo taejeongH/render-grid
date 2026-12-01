@@ -22,19 +22,32 @@ def owned(info,identifier,name,run):
             and labels.get("io.rendergrid.run")==run and labels.get("io.rendergrid.disposable")=="true"
             and all(mount.get("Type")!="volume" for mount in info.get("Mounts",[])))
 
+def run_root(run,configured=None):
+    """명시한 짧은 경로도 새 UUID leaf만 허용하며 기존 경로와 링크를 재사용하지 않는다."""
+    validate_run(run)
+    root=Path(configured) if configured else ROOT/"data"/("worker-s3-"+run)
+    if not root.is_absolute() or ".." in root.parts or root.name!="worker-s3-"+run:raise ValueError("새 실행 UUID의 절대 경로가 필요합니다.")
+    if root.exists() or root.is_symlink():raise ValueError("이미 존재하는 실행 경로는 사용할 수 없습니다.")
+    if not root.parent.is_dir() or root.parent.resolve()!=root.parent.absolute():raise ValueError("실행 경로의 부모 디렉터리를 확인할 수 없습니다.")
+    if any(parent.is_symlink() for parent in root.parents):raise ValueError("링크를 거치는 실행 경로는 사용할 수 없습니다.")
+    return root
+
 def main():
-    if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true":os.environ["TEST_WORKER_CANDIDATE_RACE"]="true"
+    if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" or os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true":os.environ["TEST_WORKER_CANDIDATE_RACE"]="true"
     run=os.environ.get("WORKER_S3_RUN",uuid.uuid4().hex);validate_run(run)
     blender=os.environ.get("BLENDER_EXECUTABLE")
     if not blender or not Path(blender).is_file():raise ValueError("BLENDER_EXECUTABLE 실행 파일이 필요합니다.")
     if not (ROOT/"worker/build/install/worker/lib").is_dir():raise ValueError("먼저 :worker:installDist를 실행해야 합니다.")
-    if shutil.disk_usage(ROOT).free<8*1024**3:raise RuntimeError("전용 실험의 디스크 여유가 부족합니다.")
-    root=ROOT/"data"/("worker-s3-"+run);root.mkdir(parents=True,exist_ok=False)
+    configured=os.environ.get("WORKER_S3_RUN_ROOT")
+    if not configured:(ROOT/"data").mkdir(parents=True,exist_ok=True)
+    root=run_root(run,configured)
+    if shutil.disk_usage(root.parent).free<8*1024**3:raise RuntimeError("전용 실험의 디스크 여유가 부족합니다.")
+    root.mkdir(exist_ok=False)
     config=root/"private-s3.json";access,secret,password=[secrets.token_hex(24) for _ in range(3)]
     config.write_text(json.dumps({"identities":[{"name":"owned-normal","credentials":[{"accessKey":access,"secretKey":secret}],"actions":["Admin","Read","List","Write"]}]}),encoding="utf-8")
     pg_port,s3_port=free_port(),free_port();identifiers=[];scope=None;s3_proxy=None;failure=None;started=time.monotonic()
     result={"runId":run,"budgetSeconds":900,"image":IMAGE,"containersRemoved":[],"credentialsRemoved":False,"windowsJobClosed":False}
-    result["sourceHashes"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ["scripts/verify_worker_s3.py","server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java","worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java","worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java","scripts/worker_s3_fault_proxy.py","server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java","server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java","server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java"]}
+    result["sourceHashes"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ["scripts/verify_worker_s3.py","server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java","worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java","worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java","scripts/worker_s3_fault_proxy.py","server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java","server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java","server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java"]}
     try:
         for role,image,options in [
             ("pg","postgres:17-alpine",["--memory","512m","--tmpfs","/var/lib/postgresql/data:rw,size=192m","-p",f"127.0.0.1:{pg_port}:5432","-e","POSTGRES_USER=rendergrid","-e",f"POSTGRES_PASSWORD={password}","-e","POSTGRES_DB=rendergrid"]),
@@ -59,7 +72,7 @@ def main():
              "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
         scope=WindowsScope()
         with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
-            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
             result["testExitCode"]=process.wait(timeout=max(1,900-(time.monotonic()-started)))
         result["status"]="PASS" if result["testExitCode"]==0 else "FAIL"
     except Exception as caught:
