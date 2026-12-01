@@ -1,0 +1,2614 @@
+{
+  "baselineMain": "b6d94ae563f6a62b26cecd26fcae6d00981f98b5",
+  "unitTestsPassed": 12,
+  "actualSmoke": {
+    "failed": 2,
+    "passed": 1
+  },
+  "productionChanges": 0,
+  "transferExecutions": 0,
+  "largeFixturesGenerated": 0,
+  "dockerStarted": false,
+  "runs": [
+    {
+      "runId": "88a6bd7c09bc4cb599c434596cd469b1",
+      "rawSha256": {
+        "config.json": "707ac1cf14287a5eae67e8c64158c8544f0888df5e82db3261fdbbada9af6038",
+        "measurement.json": "aa1a408c6786b6708b135941311a8f042bedd98a58b6697c228f705c2094dc88",
+        "measurement.csv": "18628c2b08ff68b9b0fd1a917aa358c96abc466f8fe97eee86950aef226f48a4",
+        "resource-receipt.json": "5457caddbef9d42028152af35ce124b25a5e4b7d0fb6a429dc6ad8cf2f8662de"
+      },
+      "resourceReceipt": {
+        "runId": "88a6bd7c09bc4cb599c434596cd469b1",
+        "processes": [
+          {
+            "role": "blender",
+            "pid": 36272,
+            "creationFileTime": 134405836625179203,
+            "exitCode": 0
+          }
+        ],
+        "windowsJobClosed": true,
+        "cleanupErrorType": null,
+        "failureType": "FileNotFoundError",
+        "toolHashes": {
+          "create_exr_fixture.py": "f9d69d21034037f29fee5a84dfa3554e519c8367552cd4bf63ac1e99a5568a5c",
+          "prepare_exr_measurement.py": "e8c064985d341dc4bdad3829e1be575ef25b29a7470a4539a4a53107c2105833",
+          "exr_measurement.py": "5cd45f825e8d2ac5f5019bcdcf1b3f2c37eb6b32833a587a3ffb06b34a710103",
+          "ValidateExrFixture.java": "a9f2d195502f20d0a48dfc7d4b674bf3a7ab0fd3ef9fd45464cc3791540896e6"
+        },
+        "generatedBytesAtEnd": 1096
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "runId": "88a6bd7c09bc4cb599c434596cd469b1",
+        "commit": "b6d94ae563f6a62b26cecd26fcae6d00981f98b5",
+        "configSha256": "707ac1cf14287a5eae67e8c64158c8544f0888df5e82db3261fdbbada9af6038",
+        "manifestSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "route": "FIXTURE_ONLY",
+        "warmup": false,
+        "environment": {
+          "topology": "LOCAL_FIXTURE_ONLY",
+          "productionServicesStarted": false
+        },
+        "outcome": "FAIL",
+        "rows": [
+          {
+            "stage": "generation",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "MEASURED",
+            "value": 2467.9999999971187,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 2.078125,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 209453056,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          }
+        ]
+      }
+    },
+    {
+      "runId": "a7fa86f3ba7b4478a1f63607b82507ce",
+      "rawSha256": {
+        "config.json": "707ac1cf14287a5eae67e8c64158c8544f0888df5e82db3261fdbbada9af6038",
+        "measurement.json": "3807fbbeeed6b6fa466cd7d83704a73f6650fd4d9817efac1a2d51e14f363589",
+        "measurement.csv": "d0c1f308337a1650a2270942d039fbcb61c34d7f3e1c4978dfedd211f9c23274",
+        "resource-receipt.json": "f3502f2a76e8de4bd8f5d92e30baf205bfdb1b5119eb01a773c9a9c5564d39a7"
+      },
+      "resourceReceipt": {
+        "runId": "a7fa86f3ba7b4478a1f63607b82507ce",
+        "processes": [],
+        "windowsJobClosed": true,
+        "cleanupErrorType": null,
+        "failureType": "RuntimeError",
+        "toolHashes": {
+          "create_exr_fixture.py": "8c87866f72922879df15651b25a9f4eb5a58df8efef60e8cec46a71ff8da6bea",
+          "prepare_exr_measurement.py": "57ac767b8bfe31823c453bfbdc0fc974cb06e652e22785d7dcf67518cf0fca2b",
+          "exr_measurement.py": "5cd45f825e8d2ac5f5019bcdcf1b3f2c37eb6b32833a587a3ffb06b34a710103",
+          "ValidateExrFixture.java": "a9f2d195502f20d0a48dfc7d4b674bf3a7ab0fd3ef9fd45464cc3791540896e6"
+        },
+        "generatedBytesAtEnd": 9987
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "runId": "a7fa86f3ba7b4478a1f63607b82507ce",
+        "commit": "b6d94ae563f6a62b26cecd26fcae6d00981f98b5",
+        "configSha256": "707ac1cf14287a5eae67e8c64158c8544f0888df5e82db3261fdbbada9af6038",
+        "manifestSha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "route": "FIXTURE_ONLY",
+        "warmup": false,
+        "environment": {
+          "topology": "LOCAL_FIXTURE_ONLY",
+          "productionServicesStarted": false
+        },
+        "outcome": "FAIL",
+        "rows": [
+          {
+            "stage": "generation",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "MEASURED",
+            "value": 2296.999999998661,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 1.875,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 275365888,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          }
+        ]
+      }
+    },
+    {
+      "runId": "1b2fa2fba83d4017b329a4a1ff298d08",
+      "rawSha256": {
+        "config.json": "707ac1cf14287a5eae67e8c64158c8544f0888df5e82db3261fdbbada9af6038",
+        "measurement.json": "b87fa0ee181d68f5cb9795f2c06b8f3c16aec4347dfe6870830874d48f8185b0",
+        "measurement.csv": "77d81f82aaf418f10e6bf13a54d70df16aae9b408a4547e10efb5bcefb644e78",
+        "resource-receipt.json": "a5d89bc4a8258183a8f6c1c75a6de522e347d899cc3b0b0c0369312e33e31c16",
+        "input-manifest.json": "b4cf80c38db43799e54db0250fa192fa15ff775e9d6996f47e862faf7720240a"
+      },
+      "resourceReceipt": {
+        "runId": "1b2fa2fba83d4017b329a4a1ff298d08",
+        "processes": [
+          {
+            "role": "blender",
+            "pid": 32480,
+            "creationFileTime": 134405838197872587,
+            "exitCode": 0
+          },
+          {
+            "role": "java-validator",
+            "pid": 37648,
+            "creationFileTime": 134405838224224428,
+            "exitCode": 0
+          }
+        ],
+        "windowsJobClosed": true,
+        "cleanupErrorType": null,
+        "failureType": null,
+        "toolHashes": {
+          "create_exr_fixture.py": "f70775096fc8362a42ffcce5024477fc2a908c38f28fe0db459fd1f08641b206",
+          "prepare_exr_measurement.py": "57ac767b8bfe31823c453bfbdc0fc974cb06e652e22785d7dcf67518cf0fca2b",
+          "exr_measurement.py": "845523618e941c158a9fe42490c95585feb563c2a433057d255fe6d14175f171",
+          "ValidateExrFixture.java": "a9f2d195502f20d0a48dfc7d4b674bf3a7ab0fd3ef9fd45464cc3791540896e6"
+        },
+        "generatedBytesAtEnd": 40916
+      },
+      "measurement": {
+        "schemaVersion": 1,
+        "runId": "1b2fa2fba83d4017b329a4a1ff298d08",
+        "commit": "b6d94ae563f6a62b26cecd26fcae6d00981f98b5",
+        "configSha256": "707ac1cf14287a5eae67e8c64158c8544f0888df5e82db3261fdbbada9af6038",
+        "manifestSha256": "b4cf80c38db43799e54db0250fa192fa15ff775e9d6996f47e862faf7720240a",
+        "route": "FIXTURE_ONLY",
+        "warmup": false,
+        "environment": {
+          "topology": "LOCAL_FIXTURE_ONLY",
+          "productionServicesStarted": false
+        },
+        "outcome": "PASS",
+        "rows": [
+          {
+            "stage": "generation",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "MEASURED",
+            "value": 2625.0,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 2.15625,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 292679680,
+            "reason": null
+          },
+          {
+            "stage": "generation",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "generation",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "MEASURED",
+            "value": 890.9999999996217,
+            "reason": null
+          },
+          {
+            "stage": "preflight",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 0.75,
+            "reason": null
+          },
+          {
+            "stage": "preflight",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "MEASURED",
+            "value": 95928320,
+            "reason": null
+          },
+          {
+            "stage": "preflight",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "preflight",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "MEASURED",
+            "value": 0.0,
+            "reason": null
+          },
+          {
+            "stage": "hash",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "hash",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "authorize",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "transfer",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "verify",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "finalize_adopt",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "elapsed_ms",
+            "unit": "ms",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "process_cpu_seconds",
+            "unit": "s",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "sampled_rss_peak_bytes",
+            "unit": "bytes",
+            "scope": "OWN_CHILD_PROCESS",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "heap_peak_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "network_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "actual_body_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "retry_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "timeout_count",
+            "unit": "count",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          },
+          {
+            "stage": "reader",
+            "metric": "disk_physical_bytes",
+            "unit": "bytes",
+            "scope": "STAGE",
+            "status": "UNMEASURED",
+            "value": null,
+            "reason": "NOT_EXECUTED"
+          }
+        ]
+      },
+      "manifest": {
+        "generatorVersion": 1,
+        "generationKind": "ACTUAL_CYCLES_CPU_RENDER",
+        "blenderVersion": "5.2.3 LTS",
+        "samples": 1,
+        "threads": 1,
+        "adaptiveSampling": false,
+        "inputs": [
+          {
+            "logicalPath": "fixture-16.exr",
+            "width": 32,
+            "height": 32,
+            "frame": 1,
+            "requestedDepth": "16",
+            "requestedCompression": "ZIP",
+            "blenderReopened": true,
+            "decodedCombinedViaPng": true,
+            "allAovPixelsDecoded": false,
+            "decodedPixelFinite": true,
+            "header": {
+              "exrVersionField": 5122,
+              "parts": [
+                {
+                  "partName": "Fixture.Combined",
+                  "channels": [
+                    {
+                      "name": "Fixture.Combined.A",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Combined.B",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Combined.G",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Combined.R",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Depth",
+                  "channels": [
+                    {
+                      "name": "Fixture.Depth.Z",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Normal",
+                  "channels": [
+                    {
+                      "name": "Fixture.Normal.X",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Normal.Y",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Normal.Z",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Noisy Image",
+                  "channels": [
+                    {
+                      "name": "Fixture.Noisy Image.A",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Noisy Image.B",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Noisy Image.G",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Noisy Image.R",
+                      "pixelType": "HALF",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Energy",
+                  "channels": [
+                    {
+                      "name": "Fixture.Energy.X",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                }
+              ],
+              "channels": [
+                {
+                  "name": "Fixture.Combined.A",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.B",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.G",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.R",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Depth.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Y",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.A",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.B",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.G",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.R",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Energy.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            "physicalFileBytes": 8633,
+            "sha256": "9a476443005dc08b5d32b3410e4c738819e4eb627ed4bbd9c1da0c036069ae8a"
+          },
+          {
+            "logicalPath": "fixture-32.exr",
+            "width": 32,
+            "height": 32,
+            "frame": 1,
+            "requestedDepth": "32",
+            "requestedCompression": "ZIP",
+            "blenderReopened": true,
+            "decodedCombinedViaPng": true,
+            "allAovPixelsDecoded": false,
+            "decodedPixelFinite": true,
+            "header": {
+              "exrVersionField": 5122,
+              "parts": [
+                {
+                  "partName": "Fixture.Combined",
+                  "channels": [
+                    {
+                      "name": "Fixture.Combined.A",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Combined.B",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Combined.G",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Combined.R",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Depth",
+                  "channels": [
+                    {
+                      "name": "Fixture.Depth.Z",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Normal",
+                  "channels": [
+                    {
+                      "name": "Fixture.Normal.X",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Normal.Y",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Normal.Z",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Noisy Image",
+                  "channels": [
+                    {
+                      "name": "Fixture.Noisy Image.A",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Noisy Image.B",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Noisy Image.G",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    },
+                    {
+                      "name": "Fixture.Noisy Image.R",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                },
+                {
+                  "partName": "Fixture.Energy",
+                  "channels": [
+                    {
+                      "name": "Fixture.Energy.X",
+                      "pixelType": "FLOAT",
+                      "xSampling": 1,
+                      "ySampling": 1
+                    }
+                  ],
+                  "compressionCode": 3,
+                  "dataWindow": [
+                    0,
+                    0,
+                    31,
+                    31
+                  ]
+                }
+              ],
+              "channels": [
+                {
+                  "name": "Fixture.Combined.A",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.B",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.G",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.R",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Depth.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Y",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.A",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.B",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.G",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.R",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Energy.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            "physicalFileBytes": 13251,
+            "sha256": "6e865623c196d67d8582b4b0994cfe31300df91f49a29fddbcf274a6d571607d"
+          }
+        ]
+      }
+    }
+  ],
+  "failureClassification": [
+    {
+      "runId": "88a6bd7c09bc4cb599c434596cd469b1",
+      "phase": "BEFORE_RENDER",
+      "cause": "MULTILAYER_MEDIA_TYPE_NOT_SET_BEFORE_FORMAT",
+      "productionBug": false
+    },
+    {
+      "runId": "a7fa86f3ba7b4478a1f63607b82507ce",
+      "phase": "AFTER_FIRST_RENDER",
+      "cause": "MULTILAYER_PIXEL_EXPOSURE_ASSUMPTION",
+      "productionBug": false
+    }
+  ],
+  "limits": [
+    "Combined decoded via PNG; not all AOV pixels.",
+    "File bytes are logical file length, not physical allocated/write bytes.",
+    "Sampled child RSS is not OS peak; no server/storage metric.",
+    "No HTTP/S3 transfer or performance comparison."
+  ]
+}
