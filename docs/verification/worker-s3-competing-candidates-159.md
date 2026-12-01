@@ -1,6 +1,57 @@
-# 같은 Task의 두 과거 S3 후보 동시 채택 준비와 안전 중단 (#159)
+# 같은 Task의 두 과거 S3 후보 동시 채택 검증 (#159)
 
-## 결론
+## 후속 결론: 제한된 실제 경합 PASS
+
+사용자 승인 후 짧은 새 UUID 소유 루트와 렌더 직전 경로 검사를 추가하고 **한 번만** 다시 실행했다. 실제 PostgreSQL17·SeaweedFS4.55·WorkerApplication 3개·Blender5.2에서 A/B 두 과거 후보의 동시 adopt와 C의 제품 stop을 확인했다. 실제 통합 **1 PASS / 0 FAIL / 0 SKIP**, 245.891초다. 아래 최초 실패와 원시 증거는 그대로 보존한다. [후속 evidence](worker-s3-competing-candidates-159-followup-evidence.json)에 raw SHA와 코드 해시가 있다.
+
+제품 코드·DB 스키마·Lease/재시도/복구 정책은 변경하지 않았다. 기본 HTTP_DISK/PULL, S3 TEST opt-in OFF를 유지했다. 초기 Project/Job/PENDING Task만 SQL fixture이며 이후 상태·시각·Lease/current_attempt를 조작하지 않았다.
+
+### 최소 하네스 수정
+
+- `WORKER_S3_RUN_ROOT`는 정확한 새 `worker-s3-{UUID}` leaf, 기존 부모, 절대 경로, 미존재·symlink/경로 순회 검사를 요구한다. 기존 파일 이동이나 OS LongPaths 설정 변경은 없다.
+- A/B/C의 실제 `/start` 요청을 서버 전달 전에 단발 gate로 멈추고 추출된 blend의 존재·정규 파일·읽기·실제 open·SHA·소유 루트·경로 길이를 검사한다. 260자 이상은 TEST 하네스에서 보수적으로 차단한다. cleanup/timeout에서는 실행 허가를 주지 않는다.
+- 렌더 입력 경로는 A210/B210/C214자였고 모두 직접 읽기에 성공했다. 세 blend는87,822바이트, SHA `7d0ca64cdfbcd4e505838cdf97e9089fe4c1c464c8392b9418c19fba18eb0011`로 같았다. fixture 생성 script SHA와 256×256/CPU1thread/time_limit12 설정은 최초 실행과 같다. 새 저장 시 생성된 blend 바이트는 최초 파일과 다르다.
+- source의 실제 종료·PENDING 결과·SHA·EXPIRED Lease를 공동 release 직전에 다시 검사한다. C의 DB RUNNING/started, 저널 RENDERING, 같은 PID/startInstant 생존, 완료 결과·terminal 부재도 재검사한다. 이는 매 순간 CPU 계산 중임을 증명하지는 않는다.
+
+짧은 경로에서 성공했지만 최초263자 실패를 동일 바이트의 통제된 장단 경로 비교로 재현하지는 않았다. **경로 길이는 여전히 유력한 원인 가설**이며 Windows 전체의 한계를 확정하지 않는다.
+
+### 실제 타임라인과 DB 경합
+
+모든 시각은 **UTC, 2026-12-01**이다.
+
+| 항목 | 실제 관측 |
+|---|---|
+| run | `a5830726e66f4510af62d7d6337a9b46` |
+| A | Worker1/JVM31580/Attempt1/Blender29868, 실제 종료·physical stop05:43:27.999, 기본 Lease 만료05:44:27.914131 후 EXPIRED |
+| B | Worker2/JVM25924/Attempt2/Blender31560, 실제 종료·physical stop05:44:58.352, 기본 Lease 만료05:45:58.091711 후 EXPIRED |
+| C | Worker3/JVM4556/Attempt3/Blender12568, 실제 시작05:46:22.093, release 전 같은 PID 생존 |
+| HTTP gate | A05:46:24.9984319, B05:46:25.0844795 도착, 공동 release05:46:25.0999326 |
+| 실제 PG | A backend82가 실제 Project FOR UPDATE를 보유, B83이 Lock/transactionid에서 `blocking_pids={82}`로 대기 |
+| 채택 | A ACCEPTED / B ALREADY_COMPLETED. Output1개·sourceAttempt1·currentAttempt3·Task/Job COMPLETED |
+| C 제품 stop | stop_requested05:46:25.127에는 PID 생존/stop_confirmed null. 이후 heartbeat 취소 전달, PID 종료, stop_confirmed/execution_stopped05:46:28.567, slot1/IDLE |
+
+TEST Repository wrapper가 첫 실제 Project Lock 획득 직후 유한 보류해 두 요청을 충돌시켰다. 실제 JPA/JDBC TX와 PG blocking을 관측했으므로 단순 순차 replay가 아니다. 다만 **하네스가 유도한 경합**이며 자연 발생 빈도·성능·무작위 모든 실행 순서를 검증한 것은 아니다. SQL/Project→Job 잠금 순서/정책은 그대로다.
+
+### 결과 바이트·멱등성·중단의 구분
+
+- 승자 exact version `6712f4f149f01c8b334c0841ed16e1c0`, SHA `0904a13692d1e353d95c6522867083d6e1f424ab4a0dabf28263865e86660dfd`. 패자 exact version `6712f4f1231a6ec1e8dc8469c26a7ee7`, SHA `d0b0b0bffdeb7066221309bd01242858796b42aa668159ebf5db9fb6de40ddfc`.
+- 두 exact-version GET은 각 원본 SHA와 일치했고 Reader HTTP200은 승자 SHA였다. latest 추측은 없다. A/B Lease는 EXPIRED 그대로이고 currentAttempt3을 복원하지 않았다.
+- 승자·패자 동일 transfer/version의 명시적 진단 replay는 각각 HTTP200 ACCEPTED/ALREADY_COMPLETED. Output identity/version/createdAt, Task.updatedAt, Attempt.finishedAt, Job.finishedAt, transfer rowVersion/updatedAt 불변을 검사했다. 진단 replay와 Worker 자동 재시도를 구분한다.
+- 두 transfer는 모두 **VERIFIED/rowVersion1**로 남았고 HELD 행0이었다. 패자 객체 보존을 확인했지만 자동 HELD 전이나 GC 구현을 주장하지 않는다. 임시 컨테이너 회수 전의 보존 관측이다.
+- C gateway는 실행 report409, physicalStopped204, cancelledAck204였다. 409의 runtime errorCode는 기록하지 않아 추측하지 않는다. report 거부와 제품 heartbeat→실 PID 종료→stopped/ack/slot 반환을 별도 증거로 구분한다. cleanup kill을 제품 stop 성공으로 세지 않았다. 이미 물리 종료된 B의 즉시 stop 확인도 C의 실제 프로세스 중단과 다르다.
+
+### 검증·안전·남은 범위
+
+후속 관련 Java 단위/HTTP 대역 **39 PASS**, Python 안전 **4 PASS**, 컴파일 성공. 실제 PG/S3/3Worker/Blender **1 PASS**다. 최초 실제1 FAIL은 별도로 유지하며 두 실행을 합쳐 성공으로 바꾸지 않는다. 기존 Worker 제품 코드 회귀 근거는 재사용하고 불필요한 전체 실험을 반복하지 않았다.
+
+후속 실행은 기존900초/Windows Job3GiB·CPU affinity/서버512MiB·Worker각256MiB·PG512MiB·S3768MiB 상한에서245.891초였다. 자기 컨테이너2개 회수, 임시 credentials 제거, Windows Job 종료, cleanup 오류0을 receipt로 확인했다. 원시 민감 로그·저널은 자기 run에 보존하고 공개 evidence에는 secret·서명 URL·개인 절대 경로를 넣지 않았다. 기존 자원/과거 raw는 변경하지 않았다.
+
+권한·version DELETE 공격은 기존 BLOCKED/요청0, 객체 DELETE/GC0이다. Multipart/큰 EXR/무작위 스트레스/두 후보와 취소삭제의 추가 동시 경합/실제 JDBC commit unknown·전원 장애/운영 권한·보존 정책은 미검증이다. 이번 성공은 B 운영 활성화나 스토리지 보존 gate 완료를 의미하지 않는다.
+
+## 최초 실패 기록 (변경하지 않은 근거)
+
+
+## 최초 실행 결론 (이력 보존)
 
 **실제 단일 검증은 FAIL이며 동시 adopt/TX 경합 목표는 BLOCKED다.** 실제 A/B의 완료 결과와 물리 중단·기본 Lease 만료, 서로 다른 두 S3 CANDIDATE의 VERIFIED·SERVER_VERIFIED 영수증, 두 adopt 요청의 공유 pre-TX gate 도착 검사까지 진행했다. 이후 C 활성 상태 재검사가 실패해 **공동 release·실제 adopt TX·winner/loser 확정·C 제품 stop을 실행하지 않았다.**
 

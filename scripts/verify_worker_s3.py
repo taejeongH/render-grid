@@ -22,14 +22,27 @@ def owned(info,identifier,name,run):
             and labels.get("io.rendergrid.run")==run and labels.get("io.rendergrid.disposable")=="true"
             and all(mount.get("Type")!="volume" for mount in info.get("Mounts",[])))
 
+def run_root(run,configured=None):
+    """명시한 짧은 경로도 새 UUID leaf만 허용하며 기존 경로와 링크를 재사용하지 않는다."""
+    validate_run(run)
+    root=Path(configured) if configured else ROOT/"data"/("worker-s3-"+run)
+    if not root.is_absolute() or ".." in root.parts or root.name!="worker-s3-"+run:raise ValueError("새 실행 UUID의 절대 경로가 필요합니다.")
+    if root.exists() or root.is_symlink():raise ValueError("이미 존재하는 실행 경로는 사용할 수 없습니다.")
+    if not root.parent.is_dir() or root.parent.resolve()!=root.parent.absolute():raise ValueError("실행 경로의 부모 디렉터리를 확인할 수 없습니다.")
+    if any(parent.is_symlink() for parent in root.parents):raise ValueError("링크를 거치는 실행 경로는 사용할 수 없습니다.")
+    return root
+
 def main():
     if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" or os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true":os.environ["TEST_WORKER_CANDIDATE_RACE"]="true"
     run=os.environ.get("WORKER_S3_RUN",uuid.uuid4().hex);validate_run(run)
     blender=os.environ.get("BLENDER_EXECUTABLE")
     if not blender or not Path(blender).is_file():raise ValueError("BLENDER_EXECUTABLE 실행 파일이 필요합니다.")
     if not (ROOT/"worker/build/install/worker/lib").is_dir():raise ValueError("먼저 :worker:installDist를 실행해야 합니다.")
-    if shutil.disk_usage(ROOT).free<8*1024**3:raise RuntimeError("전용 실험의 디스크 여유가 부족합니다.")
-    root=ROOT/"data"/("worker-s3-"+run);root.mkdir(parents=True,exist_ok=False)
+    configured=os.environ.get("WORKER_S3_RUN_ROOT")
+    if not configured:(ROOT/"data").mkdir(parents=True,exist_ok=True)
+    root=run_root(run,configured)
+    if shutil.disk_usage(root.parent).free<8*1024**3:raise RuntimeError("전용 실험의 디스크 여유가 부족합니다.")
+    root.mkdir(exist_ok=False)
     config=root/"private-s3.json";access,secret,password=[secrets.token_hex(24) for _ in range(3)]
     config.write_text(json.dumps({"identities":[{"name":"owned-normal","credentials":[{"accessKey":access,"secretKey":secret}],"actions":["Admin","Read","List","Write"]}]}),encoding="utf-8")
     pg_port,s3_port=free_port(),free_port();identifiers=[];scope=None;s3_proxy=None;failure=None;started=time.monotonic()

@@ -48,4 +48,11 @@ class CandidateRaceProxyTest {
             var first=executor.submit(()->post(client,a,"/adopt"));var second=executor.submit(()->post(client,b,"/adopt"));assertTrue(gate.bothArrived.await(2,TimeUnit.SECONDS));assertEquals(0,calls.get());gate.releaseTogether();assertEquals(204,first.get(2,TimeUnit.SECONDS));assertEquals(204,second.get(2,TimeUnit.SECONDS));assertEquals(2,calls.get());
         }finally{backend.stop(0);}
     }
+    @Test void prelaunchGateDoesNotAuthorizeStartUntilInputInspectionFinishes() throws Exception {
+        AtomicInteger calls=new AtomicInteger();var backend=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        backend.createContext("/",exchange->{calls.incrementAndGet();exchange.sendResponseHeaders(204,-1);exchange.close();});backend.start();
+        try(var proxy=new CandidateRaceProxy("http://127.0.0.1:"+backend.getAddress().getPort(),false);var client=HttpClient.newHttpClient();var executor=Executors.newSingleThreadExecutor()){
+            proxy.holdNextStart();var pending=executor.submit(()->post(client,proxy,"/start"));assertTrue(proxy.startReached.await(2,TimeUnit.SECONDS));assertEquals(0,calls.get());proxy.startRelease.countDown();assertEquals(204,pending.get(2,TimeUnit.SECONDS));assertEquals(1,calls.get());
+        }finally{backend.stop(0);}
+    }
 }

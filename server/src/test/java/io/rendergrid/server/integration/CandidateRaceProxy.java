@@ -27,6 +27,7 @@ final class CandidateRaceProxy implements AutoCloseable {
     private final AtomicBoolean firstCheck=new AtomicBoolean(true);
     private final AtomicBoolean pauseHeartbeat=new AtomicBoolean();
     private final AtomicBoolean holdAdopt=new AtomicBoolean(),dropStop=new AtomicBoolean(),dropAck=new AtomicBoolean(),closed=new AtomicBoolean();
+    private final AtomicBoolean holdStart=new AtomicBoolean();
     private final boolean isolateFirstCheck;
     private final CompetingAdoptionGate competingGate;
     private final String actor;
@@ -37,6 +38,7 @@ final class CandidateRaceProxy implements AutoCloseable {
     final AtomicInteger stoppedResponseDrops=new AtomicInteger(),ackResponseDrops=new AtomicInteger();
     final AtomicReference<String> adoptDisposition=new AtomicReference<>();
     final CountDownLatch adoptReached=new CountDownLatch(1),adoptRelease=new CountDownLatch(1);
+    final CountDownLatch startReached=new CountDownLatch(1),startRelease=new CountDownLatch(1);
     private final List<Map<String,Object>> events=new CopyOnWriteArrayList<>();
 
     CandidateRaceProxy(String target,boolean isolateFirstCheck) throws IOException {
@@ -51,6 +53,11 @@ final class CandidateRaceProxy implements AutoCloseable {
             try{
                 if(this.isolateFirstCheck && exchange.getRequestURI().getPath().endsWith("/candidate/check") && firstCheck.compareAndSet(true,false)){isolated.set(true);candidateReached.countDown();}
                 if(isolated.get() || pauseHeartbeat.get() && exchange.getRequestURI().getPath().endsWith("/heartbeat")){blocked.incrementAndGet();exchange.sendResponseHeaders(503,-1);return;}
+                if(exchange.getRequestURI().getPath().endsWith("/start") && holdStart.compareAndSet(true,false)){
+                    startReached.countDown();
+                    if(!startRelease.await(10,TimeUnit.SECONDS))throw new IOException("검증 start gate 대기 상한 초과");
+                    if(closed.get())return;
+                }
                 if(competingGate!=null && exchange.getRequestURI().getPath().endsWith("/adopt") && !competingGate.await(actor))return;
                 if(exchange.getRequestURI().getPath().endsWith("/adopt") && holdAdopt.compareAndSet(true,false)){
                     adoptReached.countDown();
@@ -92,6 +99,7 @@ final class CandidateRaceProxy implements AutoCloseable {
     void pauseHeartbeats(boolean pause){pauseHeartbeat.set(pause);}
     List<Map<String,Object>> events(){return List.copyOf(events);}
     void holdNextAdopt(){holdAdopt.set(true);}
+    void holdNextStart(){holdStart.set(true);}
     void dropNextStopAndAck(){dropStop.set(true);dropAck.set(true);}
-    @Override public void close(){closed.set(true);adoptRelease.countDown();server.stop(0);executor.shutdownNow();}
+    @Override public void close(){closed.set(true);startRelease.countDown();adoptRelease.countDown();server.stop(0);executor.shutdownNow();}
 }
