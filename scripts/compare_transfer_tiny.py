@@ -150,6 +150,7 @@ def main(arguments=None):
     parser=argparse.ArgumentParser();parser.add_argument('--run-id',default=uuid.uuid4().hex)
     parser.add_argument('--parent',type=Path,required=True);parser.add_argument('--classpath-file',type=Path,required=True)
     parser.add_argument('--source-root',type=Path);parser.add_argument('--blocks',type=int,choices=(1,3),default=1)
+    parser.add_argument('--server-spans',action='store_true')
     args=parser.parse_args(arguments);run=args.run_id
     cp=checked_classpath(args.classpath_file)
     if uuid.UUID(hex=run).hex!=run or not args.parent.is_absolute() or args.parent.resolve()!=args.parent:raise ValueError('전용 루트 식별자가 유효하지 않습니다.')
@@ -162,7 +163,7 @@ def main(arguments=None):
     root.mkdir();(root/'.transfer-compare-owned').write_text(run,encoding='ascii')
     shutil.copyfile(source,root/'input.exr');shutil.copyfile(manifest,root/'input-manifest.json')
     config={'routes':['HTTP_DISK','S3_PUT'],'sequence':[{'block':b,'route':r} for b,r in sequence],'repeats':args.blocks,'warmup':False,'inputSha256':digest(source),'inputBytes':source.stat().st_size,
-            'workerApplication':False,'serverClientSameJvm':False,'pollMillis':50,'budgetSeconds':900,'maxHostFilesBytes':LIMIT,
+            'workerApplication':False,'serverClientSameJvm':False,'serverSpans':args.server_spans,'pollMillis':50,'budgetSeconds':900,'maxHostFilesBytes':LIMIT,
             'pgMemoryMiB':512,'s3MemoryMiB':768,'serverHeapMiB':512,'clientHeapMiB':256,'putTimeoutSeconds':5,'connectTimeoutSeconds':5}
     (root/'config.json').write_text(json.dumps(config,sort_keys=True),encoding='utf-8')
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -172,9 +173,14 @@ def main(arguments=None):
     pg_port,s3_port=free_port(),free_port();ids=[];scope=None;errors=[];started=time.monotonic();deadline=started+(600 if args.blocks==3 else 870)
     receipt={'runId':run,'containersRemoved':[],'windowsJobClosed':False,'credentialsRemoved':False,'failureType':None,'clientObservations':{}}
     receipt['toolHashes']={p:digest(ROOT/p) for p in ('scripts/compare_transfer_tiny.py','scripts/transfer_measurement.py','server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java')}
+    if args.server_spans:
+        for name in ('TransferServerSpans.java','TransferSpanCollector.java'):
+            relative='server/src/test/java/io/rendergrid/server/diagnostics/'+name
+            receipt['toolHashes'][relative]=digest(ROOT/relative)
     environment={**os.environ,'TEST_DB_URL':f'jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid','TEST_DB_PASSWORD':password,
         'INTERNAL_API_TOKEN':token,'TEST_S3_ENDPOINT':f'http://127.0.0.1:{s3_port}','TEST_S3_BUCKET':'comparison-'+run,
         'TEST_S3_ACCESS_KEY':access,'TEST_S3_SECRET_KEY':secret}
+    if args.server_spans:environment['TEST_SERVER_SPANS']='true'
     logs=[];samples=[]
     try:
         for role,image,options in [('pg','postgres:17-alpine',['--memory','512m','--tmpfs','/var/lib/postgresql/data:rw,size=192m','-p',f'127.0.0.1:{pg_port}:5432','-e','POSTGRES_USER=rendergrid','-e',f'POSTGRES_PASSWORD={password}','-e','POSTGRES_DB=rendergrid']),
@@ -206,6 +212,7 @@ def main(arguments=None):
         client_env['TEST_SERVER_URL']='http://127.0.0.1:'+str(ready['port'])
         for sequence_index,(block,route) in enumerate(sequence,1):
             sample_id=f'b{block}-{route}' if args.blocks==3 else route
+            if args.server_spans:(root/'active-sample.json').write_text(json.dumps({'sampleId':sample_id}),encoding='utf-8')
             storage_before=storage_snapshot(ids[1][0]) if args.blocks==3 else None
             interval_start=datetime.now(timezone.utc).isoformat()
             begin=time.perf_counter_ns();server_cpu=scope.cpu_seconds(ctypes.c_void_p(int(server._handle)));peaks={'SERVER':0,'CLIENT':0}
@@ -226,6 +233,14 @@ def main(arguments=None):
                 receipt['clientObservations'][sample_id]=observed
                 rawfile=root/('client-'+sample_id+'.json');raw=json.loads(rawfile.read_text()) if rawfile.exists() else {'outcome':'FAIL','failureType':'CLIENT_EVIDENCE_MISSING'}
                 write(schema_result(run,commit,root,route,raw,observed),root/('measurement-'+sample_id+'.json'))
+                if args.server_spans:
+                    (root/'flush-spans').write_text(sample_id,encoding='utf-8');flush_deadline=time.monotonic()+3
+                    while time.monotonic()<flush_deadline:
+                        done=root/'flushed-spans.json'
+                        if done.exists() and json.loads(done.read_text())['sampleId']==sample_id:break
+                        time.sleep(.05)
+                    else:raise RuntimeError('서버 span 증거 flush를 확인하지 못했습니다.')
+                    if json.loads((root/'server-spans.json').read_text())['droppedRows']!=0:raise RuntimeError('서버 span 용량을 넘었습니다.')
                 if args.blocks==3 and raw.get('outcome')=='PASS':
                     events={e['stage']:e['elapsedMs'] for e in raw['rows']}
                     samples.append({'block':block,'route':route,'metrics':{'routeTotalMs':observed['elapsedMs'],'uploadMs':events['upload'],

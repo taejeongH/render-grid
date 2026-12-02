@@ -74,12 +74,26 @@ public final class TransferComparisonProbe {
             Map.entry("rendergrid.s3-put.bucket",System.getenv("TEST_S3_BUCKET")),Map.entry("rendergrid.s3-put.access-key",System.getenv("TEST_S3_ACCESS_KEY")),
             Map.entry("rendergrid.s3-put.secret-key",System.getenv("TEST_S3_SECRET_KEY")),Map.entry("rendergrid.s3-put.url-ttl","30s"),
             Map.entry("rendergrid.s3-put.max-file-size",16*1024*1024));
-        try(ConfigurableApplicationContext context=new SpringApplicationBuilder(ServerApplication.class).profiles("s3-direct-test")
+        boolean spans="true".equals(System.getenv("TEST_SERVER_SPANS"));
+        if(spans)TransferServerSpans.root=root;
+        var builder=new SpringApplicationBuilder(ServerApplication.class).profiles(spans?new String[]{"s3-direct-test","transfer-server-spans"}:new String[]{"s3-direct-test"});
+        if(spans)builder.sources(TransferServerSpans.class);
+        try(ConfigurableApplicationContext context=builder
                 .web(WebApplicationType.SERVLET).initializers(c->c.getEnvironment().getPropertySources().addFirst(new MapPropertySource("owned-comparison",properties))).run()) {
             int port=((WebServerApplicationContext)context).getWebServer().getPort();
             write(root.resolve("server-ready.json"),Map.of("port",port,"pid",ProcessHandle.current().pid()));
             long deadline=System.nanoTime()+Duration.ofSeconds(600).toNanos();
-            while(!Files.exists(root.resolve("stop-server")) && System.nanoTime()<deadline)Thread.sleep(100);
+            String flushed="";
+            while(!Files.exists(root.resolve("stop-server")) && System.nanoTime()<deadline){
+                if(spans && Files.exists(root.resolve("flush-spans"))){
+                    String request=Files.readString(root.resolve("flush-spans"));
+                    if(!request.equals(flushed)){
+                        write(root.resolve("server-spans.json"),TransferServerSpans.COLLECTOR.snapshot());
+                        write(root.resolve("flushed-spans.json"),Map.of("sampleId",request));flushed=request;
+                    }
+                }
+                Thread.sleep(100);
+            }
         }
     }
 
