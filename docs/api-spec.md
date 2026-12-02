@@ -872,7 +872,7 @@ SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실�
 
 ### 서버 Multipart 제어 API (TEST 전용, 실제 통합 검증 미완료)
 
-기존 `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`가 모두 필요하다. 기본값은 변경하지 않는다. 공통 Bearer와 기존 NORMAL Worker ID / CANDIDATE recovery secret을 사용한다. 새 장기 Worker 자격은 발급하지 않는다. 아래 API는 **전송 VERIFIED 기록까지만** 구현하며 Multipart Output 최종 확정, Worker 자동 전송 및 저널 연결은 지원하지 않는다. 실제 실행은 fixture 초기 Heartbeat 누락으로 claim 전에 중단되어 Multipart API 요청은0이다. 동작 검증 완료를 뜻하지 않으며 [검증 기록](verification/s3-server-multipart-159.md)의 gate를 먼저 통과해야 한다.
+기존 `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`가 모두 필요하다. 기본값은 변경하지 않는다. 공통 Bearer와 기존 NORMAL Worker ID / CANDIDATE recovery secret을 사용한다. 새 장기 Worker 자격은 발급하지 않는다. 아래 API는 **전송 VERIFIED 기록까지만** 구현하며 Multipart Output 최종 확정, Worker 자동 전송 및 저널 연결은 지원하지 않는다. 최초 실행의 Heartbeat 누락 실패는 [기존 기록](verification/s3-server-multipart-159.md)에 보존했다. 별도 승인된 [재검증](verification/s3-server-multipart-followup-159.md)에서 실제 NORMAL Create/3파트/Complete/exact HEAD/DB VERIFIED와 중복 무변경은 통과했다. 이후 취소·삭제 fixture에서 중단되어 Abort/삭제 경합은 아직 미검증이다. 전체 서버 통합 완료나 운영 활성화를 뜻하지 않는다.
 
 | 메서드와 경로 | 요청과 책임 |
 |---|---|
@@ -885,7 +885,7 @@ SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실�
 
 Project→Job 잠금 안에서 기존 자격을 검사하고 CREATING/COMPLETING/ABORTING 진행권을 커밋한 뒤 외부 SDK를 호출한다. 응답 후 새 TX에서 동일 binding과 권한을 재검사한다. 이미 진행 중인 요청은409이며 Create 자동 재호출을 하지 않는다. 저장소 제어 SDK의 자동 재시도도 끈다. READY인 동일 계획은 동일 transfer/uploadId의 URL만 재발급한다. 완료된 동일 manifest 재요청은 현재 권한도 유효할 때만 영속 상태를 바꾸지 않는다. 취소·삭제·Lease 만료 후 권한을 되살리지 않는다.
 
-ListParts는 bucket/key/uploadId와 파트 번호/크기/ETag를 대조하며 체크섬이 있으면 반드시 대조한다. 체크섬 null만으로 승인하지 않는다. 고정 plan의 서명된 part SHA, Complete 요청의 ordered part SHA 및 예상 COMPOSITE, Complete 응답의 명시 COMPOSITE와 정확한 versionId, 그 버전 HEAD의 동일 COMPOSITE·크기·version이 모두 필요하다. missing/404/timeout/불명은 HELD 또는 보존 실패가 딸린 오류이며 latest HEAD/GET으로 추측하지 않는다. whole SHA는 관리 Worker의 별도 주장이다. COMPOSITE로부터 whole SHA를 도출하지 않는다. 실제 신규 서비스의 이 연쇄는 아직 대역 테스트만 통과했다.
+ListParts는 bucket/key/uploadId와 파트 번호/크기/ETag를 대조하며 체크섬이 있으면 반드시 대조한다. 체크섬 null만으로 승인하지 않는다. 고정 plan의 서명된 part SHA, Complete 요청의 ordered part SHA 및 예상 COMPOSITE, Complete 응답의 명시 COMPOSITE와 정확한 versionId, 그 버전 HEAD의 동일 COMPOSITE·크기·version이 모두 필요하다. missing/404/timeout/불명은 HELD 또는 보존 실패가 딸린 오류이며 latest HEAD/GET으로 추측하지 않는다. whole SHA는 관리 Worker의 별도 주장이다. COMPOSITE로부터 whole SHA를 도출하지 않는다. 신규 서비스의 정상 연쇄는 실제 SeaweedFS4.55와 PG에서1건 통과했고 ListParts의 part checksum은 세 개 모두 null이었다. 부정 요청·저장소 실패 행렬은 대역 테스트와 구분한다.
 
 외부 호출 뒤 권한 철회·DB 확정 실패는 HELD 보존을 시도하며 오류의 cause/suppressed를 유지한다. DB 자체 불능이면 보존 커밋도 보장할 수 없으므로 기존 진행권이 남을 수 있다. HELD/미완료 진행권은 자동 재개·GC하지 않는다. 도메인이 이미 삭제됐다면 기존 HELD snapshot의 동일 transfer/bucket/key/operation 안에 후속 관측만 append한다. 다른 관측으로 덮어쓰지 않는다. 객체 처분 권한은 추가하지 않는다. 오류는 기존400/413/409와503 `RESULT_TRANSFER_DISABLED`/`RESULT_TRANSFER_UNAVAILABLE`를 재사용한다. Multipart VERIFIED를 기존 PUT finalize/adopt로 넘기면 계속409다.
 

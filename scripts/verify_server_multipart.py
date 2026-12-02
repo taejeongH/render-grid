@@ -1,5 +1,6 @@
 """새 전용 PG/S3에서 서버 Multipart API 한 번만 검증한다. 기존 파일·자원은 변경하지 않는다."""
 import argparse
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -17,6 +18,19 @@ from verify_seaweedfs_s3_145 import IMAGE, command
 from windows_e2e_scope import WindowsScope
 
 ROOT=Path(__file__).resolve().parents[1]
+SOURCE_SHA='b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c'
+SOURCE_BYTES=13685571
+
+
+def source_projection(source):
+    if source.stat().st_size!=SOURCE_BYTES or digest(source)!=SOURCE_SHA:raise ValueError('승인된 EXR 원본 크기나 SHA가 다릅니다.')
+    parts=[]
+    with source.open('rb') as file:
+        for number in range(1,4):
+            block=file.read(5*1024*1024);parts.append({'partNumber':number,'size':len(block),'sha256':hashlib.sha256(block).hexdigest()})
+        if file.read(1):raise ValueError('승인된 파트 범위를 넘었습니다.')
+    if [p['size'] for p in parts]!=[5242880,5242880,3199811]:raise ValueError('고정 파트 경계가 다릅니다.')
+    return parts
 
 
 def owned(info, identifier, name, run):
@@ -33,16 +47,23 @@ def main():
     args=parser.parse_args();cp=checked_classpath(args.classpath_file)
     if not args.parent.is_absolute() or args.parent.resolve()!=args.parent or args.parent.is_symlink():raise ValueError('전용 부모 경로가 유효하지 않습니다.')
     if shutil.disk_usage(args.parent).free<2*1024**3 or free_memory()<5*1024**3:raise RuntimeError('전용 실행 여유가 부족합니다.')
-    source,_=medium_source(args.source_root);run=uuid.uuid4().hex;root=args.parent/('server-multipart-'+run)
+    source,_=medium_source(args.source_root);parts=source_projection(source);run=uuid.uuid4().hex;root=args.parent/('server-multipart-'+run)
     root.mkdir();(root/'.transfer-compare-owned').write_text(run,encoding='ascii');shutil.copyfile(source,root/'input.exr')
     started=time.monotonic();deadline=started+600;ids=[];logs=[];scope=None;failures=[]
     receipt={'runId':run,'issue':159,'status':'FAIL','sourceSha256':digest(source),'inputBytes':source.stat().st_size,
         'budgetSeconds':600,'hostFileLimitBytes':128*1024**2,'containersRemoved':[],'windowsJobClosed':False,
         'actualWorkerApplication':False,'newBlenderRender':False,'serverGetRequests':0,'objectDeleteRequests':0,'permissionAttackRequests':0}
     receipt['sourceCommit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    receipt['sourceWorkingTreeDirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())
+    receipt['parts']=parts;receipt['seaweedImage']=IMAGE
     receipt['toolSha256']={p:digest(ROOT/p) for p in ('scripts/verify_server_multipart.py',
         'server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java',
-        'server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java')}
+        'server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java',
+        'server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java',
+        'server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java',
+        'server/src/main/resources/db/migration/V20__multipart_server_plan.sql')}
+    # 자원 생성 이전에 원장부터 남긴다. credential·URL·개인 절대 경로는 포함하지 않는다.
+    (root/'preflight.json').write_text(json.dumps(receipt,indent=2),encoding='utf-8')
     access,secret,password,token=[secrets.token_hex(24) for _ in range(4)]
     private=root/'private-s3.json';private.write_text(json.dumps({'identities':[{'name':'owned-multipart','credentials':[{'accessKey':access,'secretKey':secret}], 'actions':['Admin','Read','List','Write']}]}))
     pg,s3=free_port(),free_port()

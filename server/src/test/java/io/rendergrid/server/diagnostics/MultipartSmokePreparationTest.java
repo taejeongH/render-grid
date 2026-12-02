@@ -28,4 +28,15 @@ class MultipartSmokePreparationTest {
         doThrow(new IllegalStateException("슬롯 보고 대역 실패")).when(worker).call(eq("heartbeat"),any(),any(),any(),any(),any());
         assertThrows(IllegalStateException.class,()->MultipartServerSmoke.registerReady(worker));
     }
+    @Test void cancelled_ack_is_required_for_fixture_deletion()throws Exception{
+        var worker=mock(HttpResultTransferProbe.Worker.class);MultipartServerSmoke.workerId=7;
+        when(worker.call(eq("cancelled"),any(),eq(2L),eq(7L))).thenReturn("CANCELLED");
+        MultipartServerSmoke.confirmFixtureCancellation(worker,2);
+        verify(worker).call(eq("cancelled"),any(),eq(2L),eq(7L));
+    }
+    @Test void missing_cancelled_ack_cannot_be_claimed_as_deletable()throws Exception{
+        var worker=mock(HttpResultTransferProbe.Worker.class);MultipartServerSmoke.workerId=7;
+        when(worker.call(eq("cancelled"),any(),eq(2L),eq(7L))).thenReturn("ALREADY_COMPLETED");
+        assertThrows(IllegalStateException.class,()->MultipartServerSmoke.confirmFixtureCancellation(worker,2));
+    }
 }
