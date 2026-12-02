@@ -208,6 +208,11 @@ final class ResultJournal {
         if (!List.of("NORMAL", "CANDIDATE").contains(purpose)) throw new IOException("전송 목적이 유효하지 않습니다.");
         writeDocument(entry, "s3-transfer-" + purpose + ".json", document);
     }
+    /** 단일 PUT 영수증과 다른 파일에 Multipart 진행을 보존한다. */
+    void writeMultipartReceipt(Entry entry,String purpose,String document)throws IOException{
+        if(!List.of("NORMAL","CANDIDATE").contains(purpose))throw new IOException("전송 목적이 유효하지 않습니다.");
+        writeDocument(entry,"s3-multipart-"+purpose+".json",document);
+    }
 
     private void writeDocument(Entry entry, String name, String document) throws IOException {
         Path directory = directory(entry);

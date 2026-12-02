@@ -49,6 +49,19 @@ final class SubmissionRecovery {
     void submit(ResultJournal.Entry entry, BooleanSupplier cancelled) throws IOException, InterruptedException {
         if (!"PENDING".equals(entry.phase())) throw new IOException("실제 렌더 종료 뒤 게시한 결과만 제출할 수 있습니다.");
         resultJournal.verify(entry);
+        var multipartStore=new MultipartReceiptStore(resultJournal);
+        if(multipartStore.hasAny(entry)){
+            if(new S3TransferReceiptStore(resultJournal).hasAny(entry))throw new IOException("서로 다른 전송 방식 기록이 함께 있어 자동 선택하지 않습니다.");
+            if(!submissionConfiguration.s3DirectTestEnabled()||!submissionConfiguration.multipartConfiguration().enabled())throw new IOException("Multipart 기록이 있는 결과는 HTTP 또는 단일 PUT으로 자동 전환하지 않습니다.");
+            for(var purpose:S3TransferReceipt.Purpose.values()){
+                var receipt=multipartStore.load(entry,purpose);
+                if(receipt==null)continue;
+                if(receipt.held()||receipt.stage()==MultipartReceipt.Stage.SERVER_VERIFIED)throw new IOException("Multipart 원본은 보존 중이며 최종 확정 연결을 기다립니다.");
+                if(receipt.stage()==MultipartReceipt.Stage.PREPARED||receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
+                    MultipartSubmission.hold(entry,multipartStore,receipt);throw new IOException("이전 Multipart 제어 응답이 불명확해 원본을 보존합니다.");
+                }
+            }
+        }
         if (!submissionConfiguration.s3DirectTestEnabled() && new S3TransferReceiptStore(resultJournal).hasAny(entry))
             throw new IOException("S3 영수증이 있는 결과는 HTTP 경로로 자동 전환하지 않고 보존합니다.");
         Round round = new Round(cancelled);
@@ -96,6 +109,13 @@ final class SubmissionRecovery {
 
     /** 각 응답의 정확한 version을 저장한 뒤 다음 단계로 진행하고 불명확한 PUT은 반복하지 않는다. */
     private String submitS3(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,Round round) throws IOException,InterruptedException {
+        var multipart=submissionConfiguration.multipartConfiguration();
+        boolean existingPut=new S3TransferReceiptStore(resultJournal).hasAny(entry);
+        if(new MultipartReceiptStore(resultJournal).hasAny(entry)||(multipart.enabled()&&entry.fileSize()>=multipart.thresholdBytes()&&!existingPut)){
+            if(new S3TransferReceiptStore(resultJournal).hasAny(entry))throw new IOException("단일 PUT 기록을 Multipart로 자동 전환하지 않습니다.");
+            new MultipartSubmission(resultJournal,workerApiClient,multipart).transfer(entry,purpose,round::beforeRequest);
+            throw new IOException("Multipart 서버 검증을 기록했으며 최종 Output 확정은 후속 연결을 기다립니다.");
+        }
         new LocalResultValidator().validate(resultJournal.output(entry),entry.fileFormat());
         S3TransferReceiptStore store=new S3TransferReceiptStore(resultJournal);
         var inspection=store.inspect(entry,purpose);
@@ -156,13 +176,15 @@ final class SubmissionRecovery {
         private int requests;
         Round(BooleanSupplier cancelled) { this.cancelled = cancelled; }
         <T> T request(Request<T> request) throws IOException, InterruptedException {
+            beforeRequest();return request.send();
+        }
+        void beforeRequest()throws IOException,InterruptedException{
             if (cancelled.getAsBoolean() || Thread.currentThread().isInterrupted()) throw new InterruptedException("결과 제출이 중단되었습니다.");
             if (requests >= submissionConfiguration.retryPolicy().maxAttempts()
                     || System.nanoTime() - started >= submissionConfiguration.retryPolicy().maxElapsed().toNanos()) {
                 throw new SubmissionRetry.LimitExceededException();
             }
             requests++;
-            return request.send();
         }
     }
 
