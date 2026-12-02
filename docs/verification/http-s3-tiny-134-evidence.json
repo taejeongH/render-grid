@@ -1,0 +1,4511 @@
+{
+  "baselineMain": "043da0ffeb814e13507abe7499f3a0364a679d7c",
+  "actualRuns": 1,
+  "runtimeResult": "FAIL_BEFORE_HTTP_READY",
+  "comparisonResult": "BLOCKED",
+  "subsequentRuns": 0,
+  "resourceReceipt": {
+    "runId": "b4cb09a57a844f9798817431f5cded1d",
+    "containersRemoved": [
+      "1214d6b899d10f78f9090d4c606772654391f8f3e52a69da0b782e8af011ecec",
+      "1f97c328973032a00cca263182ff3e0fdc1cf3b9c69dc95944f570a674d96155"
+    ],
+    "windowsJobClosed": true,
+    "credentialsRemoved": true,
+    "failureType": "RuntimeError",
+    "clientObservations": {},
+    "toolHashes": {
+      "scripts/compare_transfer_tiny.py": "6f3b73b4f86e3f0bb144a9d8c407c4f24618becfab5e3ac26e4125586c02384c",
+      "scripts/transfer_measurement.py": "3424c571c432355e82e74c7c5029a09aa71e1872486e30b50d001f903227c7ef",
+      "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "fd6b880662179920d15f0687c386c453a10d1eb342f635b3ce269a7231bfe6d2"
+    },
+    "serverPid": 30032,
+    "status": "FAIL",
+    "elapsedSeconds": 20.67200000000014,
+    "cleanupFailureTypes": []
+  },
+  "config": {
+    "budgetSeconds": 900,
+    "clientHeapMiB": 256,
+    "connectTimeoutSeconds": 5,
+    "inputBytes": 13251,
+    "inputSha256": "6e865623c196d67d8582b4b0994cfe31300df91f49a29fddbcf274a6d571607d",
+    "maxHostFilesBytes": 134217728,
+    "pgMemoryMiB": 512,
+    "pollMillis": 50,
+    "putTimeoutSeconds": 5,
+    "repeats": 1,
+    "routes": [
+      "HTTP_DISK",
+      "S3_PUT"
+    ],
+    "s3MemoryMiB": 768,
+    "serverClientSameJvm": false,
+    "serverHeapMiB": 512,
+    "warmup": false,
+    "workerApplication": false
+  },
+  "inputManifest": {
+    "generatorVersion": 1,
+    "generationKind": "ACTUAL_CYCLES_CPU_RENDER",
+    "blenderVersion": "5.2.3 LTS",
+    "samples": 1,
+    "threads": 1,
+    "adaptiveSampling": false,
+    "inputs": [
+      {
+        "logicalPath": "fixture-16.exr",
+        "width": 32,
+        "height": 32,
+        "frame": 1,
+        "requestedDepth": "16",
+        "requestedCompression": "ZIP",
+        "blenderReopened": true,
+        "decodedCombinedViaPng": true,
+        "allAovPixelsDecoded": false,
+        "decodedPixelFinite": true,
+        "header": {
+          "exrVersionField": 5122,
+          "parts": [
+            {
+              "partName": "Fixture.Combined",
+              "channels": [
+                {
+                  "name": "Fixture.Combined.A",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.B",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.G",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.R",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Depth",
+              "channels": [
+                {
+                  "name": "Fixture.Depth.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Normal",
+              "channels": [
+                {
+                  "name": "Fixture.Normal.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Y",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Noisy Image",
+              "channels": [
+                {
+                  "name": "Fixture.Noisy Image.A",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.B",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.G",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.R",
+                  "pixelType": "HALF",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Energy",
+              "channels": [
+                {
+                  "name": "Fixture.Energy.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            }
+          ],
+          "channels": [
+            {
+              "name": "Fixture.Combined.A",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.B",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.G",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.R",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Depth.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Y",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.A",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.B",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.G",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.R",
+              "pixelType": "HALF",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Energy.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 3,
+          "dataWindow": [
+            0,
+            0,
+            31,
+            31
+          ]
+        },
+        "physicalFileBytes": 8633,
+        "sha256": "9a476443005dc08b5d32b3410e4c738819e4eb627ed4bbd9c1da0c036069ae8a"
+      },
+      {
+        "logicalPath": "fixture-32.exr",
+        "width": 32,
+        "height": 32,
+        "frame": 1,
+        "requestedDepth": "32",
+        "requestedCompression": "ZIP",
+        "blenderReopened": true,
+        "decodedCombinedViaPng": true,
+        "allAovPixelsDecoded": false,
+        "decodedPixelFinite": true,
+        "header": {
+          "exrVersionField": 5122,
+          "parts": [
+            {
+              "partName": "Fixture.Combined",
+              "channels": [
+                {
+                  "name": "Fixture.Combined.A",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.B",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.G",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Combined.R",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Depth",
+              "channels": [
+                {
+                  "name": "Fixture.Depth.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Normal",
+              "channels": [
+                {
+                  "name": "Fixture.Normal.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Y",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Normal.Z",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Noisy Image",
+              "channels": [
+                {
+                  "name": "Fixture.Noisy Image.A",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.B",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.G",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                },
+                {
+                  "name": "Fixture.Noisy Image.R",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            },
+            {
+              "partName": "Fixture.Energy",
+              "channels": [
+                {
+                  "name": "Fixture.Energy.X",
+                  "pixelType": "FLOAT",
+                  "xSampling": 1,
+                  "ySampling": 1
+                }
+              ],
+              "compressionCode": 3,
+              "dataWindow": [
+                0,
+                0,
+                31,
+                31
+              ]
+            }
+          ],
+          "channels": [
+            {
+              "name": "Fixture.Combined.A",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.B",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.G",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.R",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Depth.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Y",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.A",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.B",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.G",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.R",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Energy.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 3,
+          "dataWindow": [
+            0,
+            0,
+            31,
+            31
+          ]
+        },
+        "physicalFileBytes": 13251,
+        "sha256": "6e865623c196d67d8582b4b0994cfe31300df91f49a29fddbcf274a6d571607d"
+      }
+    ]
+  },
+  "rawSha256": {
+    "resource-receipt.json": "44805b2668db6c8f8c78507797e61187e6d2bb88ecd8f7e049d50b41741bde67",
+    "config.json": "481d1096888409b2800a9302a5a478e6d7b2c1475bdb4dd7f1f9420131f876d5",
+    "input-manifest.json": "b4cf80c38db43799e54db0250fa192fa15ff775e9d6996f47e862faf7720240a",
+    "input.exr": "6e865623c196d67d8582b4b0994cfe31300df91f49a29fddbcf274a6d571607d",
+    "private-server.log": "908b2b534d85adbe2e97b437d3deca031d0579bb89d05000526b2726cc7f4c53"
+  },
+  "confirmedCause": {
+    "type": "NoClassDefFoundError",
+    "missingClass": "io/rendergrid/validation/InvalidOutputFormatException",
+    "scope": "TEST_RUNTIME_CLASSPATH_JAR_NOT_BUILT",
+    "productionBug": false
+  },
+  "unitTests": {
+    "schema": 6,
+    "ownershipAndProjection": 6,
+    "newPassed": 12,
+    "v1RegressionPassed": 12
+  },
+  "buildAfterFailure": "PASS_WITH_EXPLICIT_OUTPUT_VALIDATION_JAR",
+  "runtimeAfterBuildFix": "NOT_TESTED",
+  "actualWorkerApplication": false,
+  "actualBlenderThisRun": false,
+  "actualServerJvm": true,
+  "actualPostgresContainer": true,
+  "actualSeaweedContainer": true,
+  "workerApiCalls": 0,
+  "resultUploads": 0,
+  "readerRequests": 0,
+  "dbCompletionSnapshots": "NOT_COLLECTED_BEFORE_BOOTSTRAP_FAILURE",
+  "largeInputsGenerated": 0,
+  "blockedRouteProjections": [
+    {
+      "schemaVersion": 2,
+      "runId": "b4cb09a57a844f9798817431f5cded1d",
+      "commit": "043da0ffeb814e13507abe7499f3a0364a679d7c",
+      "configSha256": "481d1096888409b2800a9302a5a478e6d7b2c1475bdb4dd7f1f9420131f876d5",
+      "manifestSha256": "b4cf80c38db43799e54db0250fa192fa15ff775e9d6996f47e862faf7720240a",
+      "route": "HTTP_DISK",
+      "warmup": false,
+      "environment": {
+        "topology": "LOCAL_LOOPBACK",
+        "serverClientSameJvm": false,
+        "workerApplication": false,
+        "workerApiClient": true,
+        "database": "POSTGRESQL_17",
+        "storage": "SEAWEEDFS_4_55"
+      },
+      "outcome": "BLOCKED",
+      "lastStage": null,
+      "failureType": "ServerBootstrapFailed",
+      "rows": [
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        }
+      ]
+    },
+    {
+      "schemaVersion": 2,
+      "runId": "b4cb09a57a844f9798817431f5cded1d",
+      "commit": "043da0ffeb814e13507abe7499f3a0364a679d7c",
+      "configSha256": "481d1096888409b2800a9302a5a478e6d7b2c1475bdb4dd7f1f9420131f876d5",
+      "manifestSha256": "b4cf80c38db43799e54db0250fa192fa15ff775e9d6996f47e862faf7720240a",
+      "route": "S3_PUT",
+      "warmup": false,
+      "environment": {
+        "topology": "LOCAL_LOOPBACK",
+        "serverClientSameJvm": false,
+        "workerApplication": false,
+        "workerApiClient": true,
+        "database": "POSTGRESQL_17",
+        "storage": "SEAWEEDFS_4_55"
+      },
+      "outcome": "BLOCKED",
+      "lastStage": null,
+      "failureType": "ServerBootstrapFailed",
+      "rows": [
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "preparation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "local_validation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "hash",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "authorize",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "upload",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "verify",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "finalize_adopt",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "reader",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "CLIENT",
+          "stage": "route_total",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "preparation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "local_validation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "hash",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "authorize",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "upload",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "verify",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "finalize_adopt",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "reader",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "SERVER",
+          "stage": "route_total",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "preparation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "local_validation",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "hash",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "authorize",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "upload",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "verify",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "finalize_adopt",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "reader",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "elapsed_ms",
+          "unit": "ms",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "process_cpu_seconds",
+          "unit": "s",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "sampled_rss_peak_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "heap_used_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "wire_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "physical_disk_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "successful_payload_bytes",
+          "unit": "bytes",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        },
+        {
+          "actor": "STORAGE",
+          "stage": "route_total",
+          "metric": "application_retries",
+          "unit": "count",
+          "status": "UNMEASURED",
+          "value": null,
+          "reason": "NOT_EXECUTED"
+        }
+      ]
+    }
+  ]
+}
