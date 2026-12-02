@@ -872,7 +872,7 @@ SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실�
 
 ### 서버 Multipart 제어 API (TEST 전용, 실제 통합 검증 미완료)
 
-기존 `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`가 모두 필요하다. 기본값은 변경하지 않는다. 공통 Bearer와 기존 NORMAL Worker ID / CANDIDATE recovery secret을 사용한다. 새 장기 Worker 자격은 발급하지 않는다. 아래 API는 **전송 VERIFIED 기록까지만** 구현하며 Multipart Output 최종 확정, Worker 자동 전송 및 저널 연결은 지원하지 않는다. 최초 실행의 Heartbeat 누락 실패는 [기존 기록](verification/s3-server-multipart-159.md)에 보존했다. 별도 승인된 [재검증](verification/s3-server-multipart-followup-159.md)에서 실제 NORMAL Create/3파트/Complete/exact HEAD/DB VERIFIED와 중복 무변경은 통과했다. 이후 취소·삭제 fixture에서 중단되어 Abort/삭제 경합은 아직 미검증이다. 전체 서버 통합 완료나 운영 활성화를 뜻하지 않는다.
+기존 `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`가 모두 필요하다. 기본값은 변경하지 않는다. 공통 Bearer와 기존 NORMAL Worker ID / CANDIDATE recovery secret을 사용한다. 새 장기 Worker 자격은 발급하지 않는다. 아래 API는 **전송 VERIFIED 기록까지만** 구현하며 Multipart Output 최종 확정, Worker 자동 전송 및 저널 연결은 지원하지 않는다. 최초 실행의 Heartbeat 누락 실패는 [기존 기록](verification/s3-server-multipart-159.md)에 보존했다. 별도 승인된 [재검증](verification/s3-server-multipart-followup-159.md)에서 실제 NORMAL Create/3파트/Complete/exact HEAD/DB VERIFIED와 중복 무변경은 통과했다. 이 run은 취소·삭제 fixture에서 중단됐지만, 별도 승인된 [남은 gate](verification/s3-server-multipart-gates-159.md)에서 미완료 Abort·취소 확인 후 DELETE204·late receipt CAS를 실제 검증했다. 전체 장애 행렬이나 Worker 연결·운영 활성화를 뜻하지 않는다.
 
 | 메서드와 경로 | 요청과 책임 |
 |---|---|

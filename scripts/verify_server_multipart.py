@@ -44,6 +44,7 @@ def owned(info, identifier, name, run):
 def main():
     parser=argparse.ArgumentParser();parser.add_argument('--parent',type=Path,required=True)
     parser.add_argument('--source-root',type=Path,required=True);parser.add_argument('--classpath-file',type=Path,required=True)
+    parser.add_argument('--remaining-gates',action='store_true')
     args=parser.parse_args();cp=checked_classpath(args.classpath_file)
     if not args.parent.is_absolute() or args.parent.resolve()!=args.parent or args.parent.is_symlink():raise ValueError('전용 부모 경로가 유효하지 않습니다.')
     if shutil.disk_usage(args.parent).free<2*1024**3 or free_memory()<5*1024**3:raise RuntimeError('전용 실행 여유가 부족합니다.')
@@ -55,6 +56,7 @@ def main():
         'actualWorkerApplication':False,'newBlenderRender':False,'serverGetRequests':0,'objectDeleteRequests':0,'permissionAttackRequests':0}
     receipt['sourceCommit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     receipt['sourceWorkingTreeDirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())
+    receipt['mode']='REMAINING_GATES' if args.remaining_gates else 'NORMAL_AND_GATES'
     receipt['parts']=parts;receipt['seaweedImage']=IMAGE
     receipt['toolSha256']={p:digest(ROOT/p) for p in ('scripts/verify_server_multipart.py',
         'server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java',
@@ -70,6 +72,7 @@ def main():
     env={**os.environ,'TEST_DB_URL':f'jdbc:postgresql://127.0.0.1:{pg}/rendergrid','TEST_DB_PASSWORD':password,
         'TEST_S3_ENDPOINT':f'http://127.0.0.1:{s3}','TEST_S3_ACCESS_KEY':access,'TEST_S3_SECRET_KEY':secret,'TEST_S3_BUCKET':'multipart-'+run,
         'INTERNAL_API_TOKEN':token,'TEST_MULTIPART_SMOKE':'true','TEST_MULTIPART_ROOT':str(root)}
+    if args.remaining_gates:env['TEST_MULTIPART_REMAINING_GATES']='true'
     try:
         for role,image,options in [('pg','postgres:17-alpine',['--memory','512m','--tmpfs','/var/lib/postgresql/data:rw,size=192m','-p',f'127.0.0.1:{pg}:5432','-e','POSTGRES_USER=rendergrid','-e',f'POSTGRES_PASSWORD={password}','-e','POSTGRES_DB=rendergrid']),
             ('s3',IMAGE,['--memory','768m','--tmpfs','/data:rw,size=256m','--tmpfs','/tmp:rw,size=16m','-p',f'127.0.0.1:{s3}:8333','--mount',f'type=bind,source={private},target=/config/s3.json,readonly'])]:

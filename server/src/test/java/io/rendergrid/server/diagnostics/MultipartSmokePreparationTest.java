@@ -1,6 +1,8 @@
 package io.rendergrid.server.diagnostics;
 
 import java.util.List;
+import java.util.Map;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
@@ -38,5 +40,15 @@ class MultipartSmokePreparationTest {
         var worker=mock(HttpResultTransferProbe.Worker.class);MultipartServerSmoke.workerId=7;
         when(worker.call(eq("cancelled"),any(),eq(2L),eq(7L))).thenReturn("ALREADY_COMPLETED");
         assertThrows(IllegalStateException.class,()->MultipartServerSmoke.confirmFixtureCancellation(worker,2));
+    }
+    @Test void cancelling_job_is_not_a_terminal_deletion_fixture(){
+        var jdbc=mock(JdbcTemplate.class);MultipartServerSmoke.jdbc=jdbc;
+        when(jdbc.queryForMap(anyString(),eq(1L),eq(2L))).thenReturn(Map.of("job_status","CANCELLING","task_status","RUNNING","attempt_status","RUNNING"));
+        assertThrows(IllegalStateException.class,()->MultipartServerSmoke.terminal(1,2));
+    }
+    @Test void all_three_cancelled_states_are_required_before_deletion(){
+        var jdbc=mock(JdbcTemplate.class);MultipartServerSmoke.jdbc=jdbc;
+        when(jdbc.queryForMap(anyString(),eq(1L),eq(2L))).thenReturn(Map.of("job_status","CANCELLED","task_status","CANCELLED","attempt_status","CANCELLED"));
+        assertEquals("CANCELLED",MultipartServerSmoke.terminal(1,2).get("job_status"));
     }
 }

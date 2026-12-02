@@ -63,6 +63,9 @@ public final class MultipartServerSmoke {
                 }
             }
             evidence.put("inputBytes",Files.size(input));evidence.put("workerWholeSha256",whole);evidence.put("parts",parts);
+            if("true".equals(System.getenv("TEST_MULTIPART_REMAINING_GATES"))){
+                remainingGates(worker,input,whole,parts);evidence.put("outcome","PASS");return;
+            }
             phase("CLAIM_START_STOPPED_FIXTURE");long job=HttpResultTransferProbe.pending();Object task=assign(worker,input);long attempt=number(task,"attemptId");
             evidence.put("attemptId",attempt);evidence.put("jobId",job);
             // 기존 컬럼만 쓰는 SQL fixture다. V20 이전 행에 새 필드가 없던 nullable 형태를 재조회한다.
@@ -144,6 +147,78 @@ public final class MultipartServerSmoke {
             }catch(RuntimeException failure){evidence.put("snapshotFailureType",failure.getClass().getSimpleName());if(primary!=null)primary.addSuppressed(failure);else throw failure;}
             finally{evidence.put("httpEvents",httpEvents);Files.writeString(root.resolve("multipart-evidence.json"),JSON.writerWithDefaultPrettyPrinter().writeValueAsString(evidence));}
         }
+    }
+    /** 이미 실제 통과한 Complete는 반복하지 않고, 미완료 세션 중단과 늦은 Create 관측만 검증한다. */
+    static void remainingGates(HttpResultTransferProbe.Worker worker,Path input,String whole,List<Map<String,Object>> parts)throws Exception{
+        evidence.put("mode","REMAINING_GATES");phase("ABORT_CREATE");
+        long job=HttpResultTransferProbe.pending();Object task=assign(worker,input);long attempt=number(task,"attemptId");
+        String prefix="/api/v1/internal/attempts/"+attempt+"/result-transfers/multipart";
+        JsonNode created=post(prefix,plan(task,input,whole,parts),200);UUID id=UUID.fromString(created.get("transferId").asString());
+        var issued=jdbc.queryForMap("SELECT state,multipart_operation,multipart_upload_id,version_id,row_version,updated_at FROM result_transfer WHERE id=?",id);
+        require("ISSUED".equals(issued.get("state"))&&"READY".equals(issued.get("multipart_operation"))&&issued.get("multipart_upload_id")!=null&&issued.get("version_id")==null,"미완료 세션이 아닙니다.");
+        phase("ABORT_AND_DUPLICATE");JsonNode aborted=post(prefix+"/"+id+"/abort",Map.of(),200);
+        var before=jdbc.queryForMap("SELECT state,multipart_operation,multipart_upload_id,version_id,row_version,updated_at,multipart_receipt FROM result_transfer WHERE id=?",id);
+        post(prefix+"/"+id+"/abort",Map.of(),200);
+        var after=jdbc.queryForMap("SELECT state,multipart_operation,multipart_upload_id,version_id,row_version,updated_at,multipart_receipt FROM result_transfer WHERE id=?",id);
+        require(before.equals(after)&&"HELD".equals(after.get("state"))&&"ABORTED".equals(after.get("multipart_operation"))&&after.get("version_id")==null,"Abort 또는 중복 상태가 다릅니다.");
+        evidence.put("abortIssued",safeRow(issued));evidence.put("abortBeforeReplay",safeRow(before));evidence.put("abortAfterReplay",safeRow(after));evidence.put("abortResponse",aborted);
+        JsonNode sdk=JSON.readTree(Files.readString(root.resolve("server-sdk-observations.json")));
+        require(sdkCount(sdk,"abort_ENTER")==1&&sdkCount(sdk,"complete_ENTER")==0&&sdkCount(sdk,"getVersion_ENTER")==0,"미완료 Abort 호출 범위가 다릅니다.");
+        evidence.put("abortGatewayEntries",1);phase("CANCEL_ACK_DELETE_ABORTED");
+        post("/api/v1/jobs/"+job+"/cancel",Map.of(),202);confirmFixtureCancellation(worker,attempt);
+        evidence.put("abortTerminalBeforeDelete",terminal(job,attempt));delete(job);
+        JsonNode abortHeld=heldSnapshot(id);
+        require("ABORTED".equals(abortHeld.get("multipart_operation").asString())&&"HELD".equals(abortHeld.get("state").asString())
+            &&issued.get("multipart_upload_id").equals(abortHeld.get("multipart_upload_id").asString()),"중단 세션의 삭제 소유권이 다릅니다.");
+        requireAbsent(job,id);evidence.put("abortHeldSnapshot",abortHeld);
+
+        worker.call("heartbeat",new Class<?>[]{long.class,List.class,Double.class,Long.class},workerId,List.of(),null,null);
+        phase("LATE_CREATE_ENTER");long lateJob=HttpResultTransferProbe.pending();Object next=assign(worker,input);long nextAttempt=number(next,"attemptId");
+        Map<String,Object> latePlan=plan(next,input,whole,parts);Files.writeString(root.resolve("arm-create"),"once");
+        UUID lateId;JsonNode original;
+        try(var executor=Executors.newSingleThreadExecutor()){
+            var future=executor.submit(()->post("/api/v1/internal/attempts/"+nextAttempt+"/result-transfers/multipart",latePlan,503));
+            try{
+                long deadline=System.nanoTime()+Duration.ofSeconds(8).toNanos();
+                while(!Files.exists(root.resolve("create-entered"))&&System.nanoTime()<deadline)Thread.sleep(20);
+                require(Files.exists(root.resolve("create-entered")),"실제 Create 응답 후 관측 지점이 없습니다.");
+                var pending=jdbc.queryForMap("SELECT id,state,multipart_operation,multipart_upload_id FROM result_transfer WHERE attempt_id=? AND upload_mode='MULTIPART'",nextAttempt);
+                require("ISSUED".equals(pending.get("state"))&&"CREATING".equals(pending.get("multipart_operation"))&&pending.get("multipart_upload_id")==null,"Create 진행권이 다릅니다.");
+                lateId=(UUID)pending.get("id");evidence.put("lateCreateReserved",safeRow(pending));phase("CANCEL_ACK_DELETE_DURING_CREATE");
+                post("/api/v1/jobs/"+lateJob+"/cancel",Map.of(),202);confirmFixtureCancellation(worker,nextAttempt);
+                evidence.put("lateTerminalBeforeDelete",terminal(lateJob,nextAttempt));delete(lateJob);
+                requireAbsent(lateJob,lateId);original=heldSnapshot(lateId);
+                require(!original.has("late_multipart_receipt"),"외부 응답 전에 늦은 관측이 생겼습니다.");
+                evidence.put("heldBeforeLateResponse",original);
+            }finally{Files.writeString(root.resolve("release-create"),"release");}
+            future.get(10,TimeUnit.SECONDS);
+        }
+        phase("LATE_RECEIPT_CAS");JsonNode current=heldSnapshot(lateId);JsonNode receipt=current.get("late_multipart_receipt");
+        require(receipt!=null&&!receipt.get("uploadId").isNull()&&!receipt.get("uploadId").asString().isBlank(),"늦은 uploadId가 보존되지 않았습니다.");
+        String without=jdbc.queryForObject("SELECT (source_snapshot-'late_multipart_receipt')::text FROM held_result_transfer WHERE transfer_id=?",String.class,lateId);
+        require(original.equals(JSON.readTree(without)),"원 소유권 snapshot이 바뀌었습니다.");
+        var repository=new MultipartReceiptRepository(jdbc);String bucket=current.get("bucket").asString(),key=current.get("object_key").asString();
+        String stable=current.toString();String retained=receipt.toString();
+        require(repository.retain(lateId,bucket,key,"CREATING",retained),"동일 관측 재요청이 거부됐습니다.");
+        require(!repository.retain(lateId,bucket,key,"CREATING","{\"operation\":\"OTHER\"}"),"다른 관측이 덮어썼습니다.");
+        require(!repository.retain(lateId,"other-fixture-bucket",key,"CREATING",retained),"다른 bucket이 허용됐습니다.");
+        require(!repository.retain(lateId,bucket,key+"-other","CREATING",retained),"다른 key가 허용됐습니다.");
+        require(!repository.retain(lateId,bucket,key,"READY",retained),"다른 operation이 허용됐습니다.");
+        require(stable.equals(heldSnapshot(lateId).toString()),"CAS 음성 재요청이 원장을 바꿨습니다.");
+        requireAbsent(lateJob,lateId);evidence.put("heldAfterLateResponse",current);evidence.put("lateReceiptCasPositiveAndFourNegative",true);
+        evidence.put("normalCompleteRepeated",false);phase("DONE");
+    }
+    static JsonNode heldSnapshot(UUID id){return JSON.readTree(jdbc.queryForObject("SELECT source_snapshot::text FROM held_result_transfer WHERE transfer_id=?",String.class,id));}
+    static void requireAbsent(long job,UUID id){
+        require(jdbc.queryForObject("SELECT count(*) FROM job WHERE id=?",Long.class,job)==0&&jdbc.queryForObject("SELECT count(*) FROM result_transfer WHERE id=?",Long.class,id)==0,"삭제된 도메인이나 전송이 부활했습니다.");
+    }
+    static Map<String,Object> terminal(long job,long attempt){
+        var row=jdbc.queryForMap("""
+            SELECT j.status AS job_status,t.status AS task_status,a.status AS attempt_status,a.execution_stopped_at,a.stop_confirmed_at
+            FROM job j JOIN task t ON t.job_id=j.id JOIN task_attempt a ON a.task_id=t.id WHERE j.id=? AND a.id=?
+            """,job,attempt);
+        require(List.of("job_status","task_status","attempt_status").stream().allMatch(key->"CANCELLED".equals(row.get(key))),"삭제 전 종료 상태가 아닙니다.");
+        return safeRow(row);
     }
     /** 등록만으로 슬롯이 열리지 않는다. 첫 claim 전에 제품 Heartbeat로 가용 슬롯을 보고한다. */
     static long registerReady(HttpResultTransferProbe.Worker worker)throws Exception{

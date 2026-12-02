@@ -2,6 +2,8 @@
 
 ## 결과와 남은 gate
 
+이 문서는 이 run의 부분 PASS/전체 FAIL을 보존한다. 이후 별도 승인된 [남은 Abort·삭제·late receipt 실행](s3-server-multipart-gates-159.md)은 PASS했으며, 이 문서의 과거 실패/미실행 결과를 변경한 것은 아니다.
+
 **NORMAL Multipart의 Create→3파트 PUT→Complete→exact version HEAD→PG VERIFIED/COMPLETED는 실제 통과했다.** 동일 완료 재요청과 다른 manifest 거부 뒤 영속 행도 변하지 않았다. 그러나 다음 취소/삭제 fixture 단계에서 비204 삭제 응답을 받아 승인된 단1회 실행을26.25초에 중단했다. **전체 run은 FAIL이며 Abort와 삭제 중 late receipt CAS는 NOT TESTED**다. 성공 단계만으로 P1-1 전체 완료·운영 활성화·Worker 연결 완료를 주장하지 않는다.
 
 run은 `088a5434a0cc486797cf114abc3573cb`다. [별도 raw projection](server-multipart-159-followup-evidence.json)에 preflight 원장, 실제 HTTP/SDK 관측, DB projection, 자원 영수증 및 원시 파일 SHA를 저장했다. 최초 `91c573d284264fefb0ff5abbe822f61f`의 JSON/원시 해시는 그대로이며 [최초 실패 기록](s3-server-multipart-159.md)을 대체하지 않는다. 이번 승인에서 실제 실행1회, 실패 뒤 실제 추가 실행0이다.
