@@ -90,4 +90,8 @@ class MultipartSubmissionTest {
         failPart=true;assertThrows(WorkerApiException.class,this::transfer);wrongUpload=true;assertThrows(IOException.class,this::transfer);assertEquals(1,puts);assertTrue(new MultipartReceiptStore(journal).load(entry,purpose()).held());
     }
     @Test void candidate_uses_existing_recovery_credentials()throws Exception{decision="UPLOAD";assertEquals(S3TransferReceipt.Purpose.CANDIDATE,transfer().purpose());assertEquals(1,creates);}
+    @Test void prepared_record_with_unknown_create_result_never_recreates()throws Exception{
+        var store=new MultipartReceiptStore(journal);store.save(entry,MultipartReceipt.prepare(entry,journal.output(entry),purpose(),config.partBytes()));
+        assertThrows(IOException.class,this::transfer);assertTrue(store.load(entry,purpose()).held());assertEquals(0,requests);assertEquals(0,creates);
+    }
 }

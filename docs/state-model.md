@@ -328,6 +328,14 @@ VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RU
 
 동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. Worker/Blender 연결·Multipart·reader/GC와 운영 활성화는 후속이다.
 
+## Worker Multipart 영속 진행 (#159, TEST slice)
+
+기존 submission.json과 별도인 목적별 `s3-multipart-NORMAL.json`/`s3-multipart-CANDIDATE.json`을 쓴다. 기존 ResultJournal의 임시 파일→force→atomic rename을 재사용하며 두 문서의 동시 commit은 보장하지 않는다. Windows JDK의 디렉터리 fsync 제한도 기존과 같다. 새 기록에는 secret/URL을 복사하지 않고 Task/Attempt/Worker/회차/fingerprint·whole SHA·고정 part/offset/size/SHA·ETag·transfer/uploadId/target fingerprint를 저장한다.
+
+PREPARED를 먼저 저장하고 서버 Create를 요청한다. PREPARED가 재기동에서 발견되면 실제 요청 전이었더라도 Create 결과를 알 수 없으므로 HELD다. 새 Create를 자동 발급하지 않는다. AUTHORIZED 뒤 UPLOADING에서 part 성공마다 ETag를 원자적으로 추가한다. 성공 ETag와 고정 결합은 변경하지 않는다. 응답/저장 전에 중단된 part는 같은 세션·같은 checksum으로 덮어쓸 수 있을 때만 재허가 후 재전송한다. 서로 다른 세션/목적으로 자동 넘어가지 않는다.
+
+모든 part가 성공하면 COMPLETE_STARTED를 먼저 저장한다. 이 단계에서 응답이 없거나 확정 근거가 없으면 HELD이며 자동 Complete/재Create/버전 추측은 없다. 정상 근거는 SERVER_VERIFIED로 기록하지만 최종 Task/Output 완료로 해석하지 않는다. 다음 복구는 외부 호출 전에 원본/기록을 보존하고 claim 불가를 반환한다. 삭제·취소의 명시적 처분은 기존 recovery 계약을 따르며, 새로운 자동 파일 삭제나 스토리지 정리 정책은 없다. 실제 WorkerApplication·OS restart/최종 확정은 [미검증 범위](verification/worker-multipart-159.md)를 따른다.
+
 ## TEST 서버 Multipart 진행권 (#159 / V20, 통합 검증 미완료)
 
 `ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니며 기존 PUT-only finalizer는 Multipart를 거부한다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.

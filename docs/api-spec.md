@@ -927,6 +927,16 @@ Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED/PUT 소유권·설
 
 최초 실제 FAIL은 보존했다. 이후 새 재현에서 fixture의 외부 에셋 참조를 확인해 테스트 입력만 수정했고 작은 NORMAL PNG1프레임의 실제 자동 제출/다운로드를 검증했다. 실제 재시작/CANDIDATE 복구나 운영 활성화 근거로 확대하지 않는다. 원래 FAIL과 새 실제/대역/미검증은 [후속 보고서](verification/s3-worker-single-put-159-diagnosis.md)를 따른다. Multipart/GC/버전 삭제/권한 공격은 수행하지 않는다.
 
+### Worker Multipart TEST 첫 단계 (#159, 최종 확정 미구현)
+
+Worker의 별도 Multipart TEST flag와 필수 threshold/part 크기는 [README](../README.md)의 제출 설정을 따른다. 기존 S3 직접 전송 TEST도 함께 필요하다. 새 파일만 threshold로 선택하며, 기존 단일 PUT 영수증이 있으면 그 PUT을 계속한다. Multipart 영수증이 있는 파일은 threshold 변경으로 PUT에 돌아가지 않으며 opt-out 시에도 HTTP fallback하지 않는다. 두 방식의 기록이 동시에 있으면 자동 선택하지 않고 보존한다.
+
+새 서버 API/DB 변경 없이 앞의 Multipart create/part-urls/complete를 호출한다. Worker가 형식과 whole SHA를 검사한 뒤 연속 offset/size/part SHA를 계산한다. 서버가 반환한 각 URL의 transferId, uploadId/partNumber, 같은 target, 크기/part SHA, 필수 서명 헤더와 만료를 대조한다. URL은 메모리에만 두고 로컬 기록에는 target의 fingerprint만 남긴다. 외부 PUT에 내부 Bearer/recovery secret/장기 S3 credential을 넣지 않는다. part body는 고정 파일 범위를 스트리밍하며 전체 파일이나 part 크기의 배열을 만들지 않는다. 응답 part SHA가 있으면 대조하고 ETag는 별도 식별값으로 기록한다.
+
+한 라운드의 기존 요청 수/시간 예산은 stopped/check와 Create·URL 재발급·각 part PUT·Complete를 모두 포함한다. 기존5초 HTTP timeout과 정책 초기값은 바꾸지 않는다. 객체 재생성 대역에서 성공 ETag가 없는 part는 현재 권한으로 URL을 재발급받고 **같은 uploadId/part/size/SHA**만 다시 쓴다. 이미 성공한 ETag가 있는 part는 건너뛴다. 원본/계획이 달라지면 진행하지 않는다. 목적이 바뀐 기존 Multipart를 새 transfer로 자동 전환하지 않는다.
+
+Complete 전에 별도 기록을 영속화한다. 응답 불명·필수 version/type/checksum 누락은 HELD로 보존하며 status 조회나 latest HEAD/GET·새 Create/Complete를 추측 호출하지 않는다. 정상 Complete의 VERIFIED/COMPLETED·exact version·명시 COMPOSITE가 예상값과 같으면 로컬 SERVER_VERIFIED로 기록한다. **이 단계는 Output finalize/adopt를 호출하지 않는다.** 원본과 저널을 보존하고 복구는 claim 불가를 반환한다. 서버 reader는 확정 Output에만 적용되므로 이 파일을 다운로드/ZIP/preview할 수 있게 된 것은 아니다. 실제 범위는 [검증 기록](verification/worker-multipart-159.md)을 따른다.
+
 ### S3 확정 결과 Reader (#159)
 
 `s3-direct-test` profile과 `rendergrid.s3-read.test-enabled=true`를 모두 지정할 때만 S3 원본 PNG/EXR 다운로드, PNG 미리보기, DISK/S3 혼합 ZIP을 지원한다. 기본값은 false다. 기존 `rendergrid.s3-put`의 endpoint/region/bucket/서버 자격을 읽기에도 사용하며 해당 저장소의 fingerprint가 원본 전송 기록과 일치해야 한다. 읽기 활성에는 PUT TTL/크기 설정이 필요하지 않다. 업로드 활성 플래그를 false로 되돌려도 읽기만 true이면 기존 S3 결과를 조회할 수 있다. endpoint/자격을 제거하거나 target이 다르면503 `OUTPUT_STORAGE_UNAVAILABLE`다. Worker에 읽기 credential이나 URL을 반환하지 않는다.
