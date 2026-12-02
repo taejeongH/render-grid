@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "runId": "91c573d284264fefb0ff5abbe822f61f",
+  "baselineCommit": "08867492313b5536a536263df5446f2de6fb8b6a",
+  "executionWorkingTreeDirty": true,
+  "actualStatus": "FAIL",
+  "phase": "INITIAL_FIXTURE_CLAIM",
+  "cause": "FIRST_IDLE_HEARTBEAT_MISSING",
+  "multipartApiRequests": 0,
+  "resourceReceipt": {
+    "runId": "91c573d284264fefb0ff5abbe822f61f",
+    "issue": 159,
+    "status": "FAIL",
+    "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+    "inputBytes": 13685571,
+    "budgetSeconds": 600,
+    "hostFileLimitBytes": 134217728,
+    "containersRemoved": [
+      "rendergrid-multipart-s3-91c573d284264fefb0ff5abbe822f61f",
+      "rendergrid-multipart-pg-91c573d284264fefb0ff5abbe822f61f"
+    ],
+    "windowsJobClosed": true,
+    "actualWorkerApplication": false,
+    "newBlenderRender": false,
+    "serverGetRequests": 0,
+    "objectDeleteRequests": 0,
+    "permissionAttackRequests": 0,
+    "serverPid": 10432,
+    "clientPid": 18508,
+    "failureType": "RuntimeError",
+    "elapsedSeconds": 22.625,
+    "generatedHostBytes": 27382598,
+    "cleanupErrors": []
+  },
+  "clientEvidence": {
+    "inputBytes": 13685571,
+    "workerWholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+    "parts": [
+      {
+        "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+        "size": 5242880,
+        "partNumber": 1
+      },
+      {
+        "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+        "size": 5242880,
+        "partNumber": 2
+      },
+      {
+        "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+        "size": 3199811,
+        "partNumber": 3
+      }
+    ],
+    "outcome": "FAIL",
+    "failureType": "IllegalStateException"
+  },
+  "originalFileSha256": {
+    "multipart-evidence.json": "708ac8e5ce72db9dadd4179c18cd2cd0bba6d0768b1e136c217d822cba4e1b13",
+    "resource-receipt.json": "536278ac7ff5e71f390b6bdc9dcd03a7e7b090daf3007e76573a035dc1b73104"
+  },
+  "originalPrivateLogSha256": {
+    "private-server.log": "79ac733ae4b3eea5de9b06afed977db784b17bdf894eeb1bc2f9aa32fdad70cb",
+    "private-client.log": "683c4410fde3cc514d22ab262d0d6d3041f85936c755b7d6c43287d634f18070"
+  },
+  "laterChangesActuallyRerun": false,
+  "runtimeMultipartStatus": "NOT_TESTED",
+  "actualJobDeletionRace": "NOT_TESTED",
+  "permissionAttackRequests": 0,
+  "objectDeleteRequests": 0,
+  "migrationV20AndServerReadyObserved": true,
+  "actualDatabaseSnapshotCaptured": false,
+  "executionToolSha256Recorded": false,
+  "javaRelatedTests": {
+    "tests": 86,
+    "failures": 0,
+    "newMultipartTests": 22,
+    "existingRegressionTests": 64
+  },
+  "pythonOwnershipTests": {
+    "tests": 4,
+    "failures": 0
+  }
+}

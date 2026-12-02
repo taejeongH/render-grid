@@ -1,0 +1,354 @@
+{
+  "schemaVersion": 1,
+  "runId": "088a5434a0cc486797cf114abc3573cb",
+  "overallRuntimeStatus": "FAIL",
+  "lastStage": "DELETE_AFTER_VERIFIED",
+  "deleteResponseStatus": null,
+  "deleteResponseStatusObservation": "UNMEASURED",
+  "productChanges": false,
+  "actualRunsThisApproval": 1,
+  "runtimeAfterFailure": 0,
+  "normalMultipartVerification": "PASS",
+  "abortRuntime": "NOT_TESTED",
+  "lateReceiptDeletionRaceRuntime": "NOT_TESTED",
+  "newEvidence": {
+    "preflight.json": {
+      "runId": "088a5434a0cc486797cf114abc3573cb",
+      "issue": 159,
+      "status": "FAIL",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [],
+      "windowsJobClosed": false,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": 0,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "efcce40ae73b6609d8c6738853a861c22f745736",
+      "sourceWorkingTreeDirty": true,
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "d55ffca1dc5685c38c2e79e104d0d7a95e75185f7f7e293a486c2c65a35e0d9c",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "0e66418448dbc940c005954220e9a1922bc2b155ff637ca159108e64e49c7b11",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "78b9d27b6701583c43e3a951e1dcabb4ed3d1a653bad1982321a629b2897ab20",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "3bb1135a84a53e9417c6f6428f34fc8fb53270706ae3fd7b80c4cca6e8465438",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "96a76e2cf7e72ae01767bf1aa1c157fe65f43137184151c51e0ca2745f09229c"
+      }
+    },
+    "multipart-evidence.json": {
+      "lastStage": "DELETE_AFTER_VERIFIED",
+      "inputBytes": 13685571,
+      "workerWholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "parts": [
+        {
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+          "partNumber": 1
+        },
+        {
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+          "partNumber": 2
+        },
+        {
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+          "partNumber": 3
+        }
+      ],
+      "attemptId": 1,
+      "jobId": 1,
+      "legacyPutNullableSqlFixture": {
+        "upload_mode": "PUT",
+        "multipart_plan": null,
+        "multipart_operation": null,
+        "multipart_receipt": null
+      },
+      "lastHttpStatus": 202,
+      "transferId": "5a903408-27d7-4c60-98a3-ec0819e074c0",
+      "orderedManifest": [
+        {
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+          "partNumber": 1,
+          "etag": "\"2345cfa3c337e090570c9c258e3ee9d3\""
+        },
+        {
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+          "partNumber": 2,
+          "etag": "\"586429fa32217f77a99b93ebdd411051\""
+        },
+        {
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+          "partNumber": 3,
+          "etag": "\"1053ea2da5b95e34d82aeda60dedb784\""
+        }
+      ],
+      "verifiedDatabase": {
+        "state": "VERIFIED",
+        "row_version": "4",
+        "updated_at": "2026-12-02 15:41:44.703934",
+        "version_id": "6712a357a1977f7431426b595e05c93f",
+        "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "worker_whole_sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "multipart_receipt": "{\"operation\":\"COMPLETE\",\"uploadId\":\"d234e94e40cea1f00160af8632bf6d1c57e1e71b_01a2357cd7397334b660e05de1de10a6\",\"versionId\":\"6712a357a1977f7431426b595e05c93f\",\"checksum\":\"UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3\",\"checksumType\":\"COMPOSITE\",\"listParts\":[{\"partNumber\":1,\"size\":5242880,\"etag\":\"\\\"2345cfa3c337e090570c9c258e3ee9d3\\\"\",\"checksumSHA256\":null},{\"partNumber\":2,\"size\":5242880,\"etag\":\"\\\"586429fa32217f77a99b93ebdd411051\\\"\",\"checksumSHA256\":null},{\"partNumber\":3,\"size\":3199811,\"etag\":\"\\\"1053ea2da5b95e34d82aeda60dedb784\\\"\",\"checksumSHA256\":null}]}",
+        "multipart_operation": "COMPLETED"
+      },
+      "duplicateExternalCompleteCalls": 0,
+      "duplicateExternalHeadCalls": 0,
+      "completed": {
+        "transferId": "5a903408-27d7-4c60-98a3-ec0819e074c0",
+        "state": "VERIFIED",
+        "operation": "COMPLETED",
+        "versionId": "6712a357a1977f7431426b595e05c93f",
+        "checksumType": "COMPOSITE",
+        "checksumValue": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "parts": []
+      },
+      "duplicateUnchanged": true,
+      "taskStillRunning": true,
+      "serverGetRequests": 0,
+      "outcome": "FAIL",
+      "failureType": "IllegalStateException",
+      "databaseBeforeCleanup": [
+        {
+          "id": "ea46a402-601e-4052-87fc-c04094ba758e",
+          "state": "ISSUED",
+          "upload_mode": "PUT",
+          "multipart_operation": null,
+          "row_version": 0,
+          "version_id": null,
+          "storage_checksum_type": null,
+          "storage_checksum_value": null
+        },
+        {
+          "id": "5a903408-27d7-4c60-98a3-ec0819e074c0",
+          "state": "VERIFIED",
+          "upload_mode": "MULTIPART",
+          "multipart_operation": "COMPLETED",
+          "row_version": 4,
+          "version_id": "6712a357a1977f7431426b595e05c93f",
+          "storage_checksum_type": "COMPOSITE",
+          "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3"
+        }
+      ],
+      "heldCount": 0,
+      "renderOutputCount": 0,
+      "httpEvents": [
+        {
+          "label": "CONTROL",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "UPLOAD_PART_1",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "UPLOAD_PART_2",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "UPLOAD_PART_3",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 409,
+          "errorCode": "OUTPUT_CONFLICT"
+        },
+        {
+          "label": "CONTROL",
+          "status": 409,
+          "errorCode": "OUTPUT_CONFLICT"
+        },
+        {
+          "label": "CONTROL",
+          "status": 202,
+          "errorCode": null
+        }
+      ]
+    },
+    "server-sdk-observations.json": [
+      {
+        "method": "requireVersioning_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "requireVersioning_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "create_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "create_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "list_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "list_RETURN",
+        "transactionActive": false,
+        "parts": [
+          {
+            "partNumber": 1,
+            "size": 5242880,
+            "etag": "\"2345cfa3c337e090570c9c258e3ee9d3\"",
+            "checksumSHA256": null
+          },
+          {
+            "partNumber": 2,
+            "size": 5242880,
+            "etag": "\"586429fa32217f77a99b93ebdd411051\"",
+            "checksumSHA256": null
+          },
+          {
+            "partNumber": 3,
+            "size": 3199811,
+            "etag": "\"1053ea2da5b95e34d82aeda60dedb784\"",
+            "checksumSHA256": null
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "method": "complete_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "complete_RETURN",
+        "transactionActive": false,
+        "versionId": "6712a357a1977f7431426b595e05c93f",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "status": 200
+      },
+      {
+        "method": "headVersion_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "headVersion_RETURN",
+        "transactionActive": false,
+        "versionId": "6712a357a1977f7431426b595e05c93f",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "contentLength": 13685571,
+        "status": 200
+      }
+    ],
+    "resource-receipt.json": {
+      "runId": "088a5434a0cc486797cf114abc3573cb",
+      "issue": 159,
+      "status": "FAIL",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [
+        "rendergrid-multipart-s3-088a5434a0cc486797cf114abc3573cb",
+        "rendergrid-multipart-pg-088a5434a0cc486797cf114abc3573cb"
+      ],
+      "windowsJobClosed": true,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": 0,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "efcce40ae73b6609d8c6738853a861c22f745736",
+      "sourceWorkingTreeDirty": true,
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "d55ffca1dc5685c38c2e79e104d0d7a95e75185f7f7e293a486c2c65a35e0d9c",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "0e66418448dbc940c005954220e9a1922bc2b155ff637ca159108e64e49c7b11",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "78b9d27b6701583c43e3a951e1dcabb4ed3d1a653bad1982321a629b2897ab20",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "3bb1135a84a53e9417c6f6428f34fc8fb53270706ae3fd7b80c4cca6e8465438",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "96a76e2cf7e72ae01767bf1aa1c157fe65f43137184151c51e0ca2745f09229c"
+      },
+      "serverPid": 14668,
+      "clientPid": 22524,
+      "failureType": "RuntimeError",
+      "elapsedSeconds": 26.25,
+      "generatedHostBytes": 27390261,
+      "cleanupErrors": []
+    }
+  },
+  "originalFileSha256": {
+    "preflight.json": "cadd90612858fd61babd4ee02a690e0f43f4412b54250cb42771b1c189e4d625",
+    "multipart-evidence.json": "3ddeb57851c9131fcc33ff36f00eec636499adfe55632f8a6954e27d2faa7691",
+    "server-sdk-observations.json": "12762617dbceab0aeb0b181afec94320227ee5523864b7575608be8b440cabe6",
+    "resource-receipt.json": "12225014b405be400fcd093b40afe1ff16d59b0ff2cfd88e5e1564815cd1ded7"
+  },
+  "privateLogSha256": {
+    "private-server.log": "765f5181ba6136d7c1a8b52a2d2e3992850356c9eb1d2261a06347207bcbb5da",
+    "private-client.log": "0bd7bee8549fef1be4f3d1a49cfff60787bb2f7eacacbb43781a0bfa994d170f"
+  },
+  "postRunUnitTests": {
+    "javaMultipart": 24,
+    "pythonOwnership": 4,
+    "failures": 0
+  },
+  "postRunFixtureCancellationAckActuallyRerun": false,
+  "privateCredentialsAndArgsAbsent": true,
+  "fullObjectGetGatewayEntries": 0,
+  "previousFailureRawShaVerifiedUnchanged": true,
+  "deleteCauseEvidence": "CANCELLED_ACK_MISSING_IN_EXECUTED_FIXTURE_SOURCE_RESPONSE_CODE_NOT_CAPTURED"
+}

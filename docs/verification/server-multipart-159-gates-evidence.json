@@ -1,0 +1,412 @@
+{
+  "schemaVersion": 1,
+  "runId": "56c71f7133fa43beaf49182def8b31e2",
+  "runtimeStatus": "PASS",
+  "scope": "REMAINING_GATES_ONLY",
+  "actualRunsThisApproval": 1,
+  "normalCompleteRepeated": false,
+  "productChanges": false,
+  "rawProjection": {
+    "preflight.json": {
+      "runId": "56c71f7133fa43beaf49182def8b31e2",
+      "issue": 159,
+      "status": "FAIL",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [],
+      "windowsJobClosed": false,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": 0,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "44ee941a6cfba60fb883695551ab7a4faba59837",
+      "sourceWorkingTreeDirty": true,
+      "mode": "REMAINING_GATES",
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "4fb382ba36ce5c9166e483be01dcf311d0f5b9a768b1943c258ee7eb8e0dcc16",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "cb7d4d67ba4ff3b93e3f2b46c93afd0f0cab54c11ab9fd6996f59ccd7e9953f5",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "78b9d27b6701583c43e3a951e1dcabb4ed3d1a653bad1982321a629b2897ab20",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "3bb1135a84a53e9417c6f6428f34fc8fb53270706ae3fd7b80c4cca6e8465438",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "96a76e2cf7e72ae01767bf1aa1c157fe65f43137184151c51e0ca2745f09229c"
+      }
+    },
+    "multipart-evidence.json": {
+      "lastStage": "DONE",
+      "inputBytes": 13685571,
+      "workerWholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "parts": [
+        {
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+          "size": 5242880,
+          "partNumber": 1
+        },
+        {
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+          "size": 5242880,
+          "partNumber": 2
+        },
+        {
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+          "size": 3199811,
+          "partNumber": 3
+        }
+      ],
+      "mode": "REMAINING_GATES",
+      "lastHttpStatus": 503,
+      "abortIssued": {
+        "state": "ISSUED",
+        "multipart_operation": "READY",
+        "multipart_upload_id": "55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24",
+        "version_id": null,
+        "row_version": "2",
+        "updated_at": "2026-12-02 16:30:37.499937"
+      },
+      "abortBeforeReplay": {
+        "state": "HELD",
+        "multipart_operation": "ABORTED",
+        "multipart_upload_id": "55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24",
+        "version_id": null,
+        "row_version": "4",
+        "updated_at": "2026-12-02 16:30:37.650187",
+        "multipart_receipt": "{\"operation\":\"ABORT\",\"uploadId\":\"55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24\",\"disposition\":\"ABORTED\",\"failureType\":null}"
+      },
+      "abortAfterReplay": {
+        "state": "HELD",
+        "multipart_operation": "ABORTED",
+        "multipart_upload_id": "55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24",
+        "version_id": null,
+        "row_version": "4",
+        "updated_at": "2026-12-02 16:30:37.650187",
+        "multipart_receipt": "{\"operation\":\"ABORT\",\"uploadId\":\"55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24\",\"disposition\":\"ABORTED\",\"failureType\":null}"
+      },
+      "abortResponse": {
+        "transferId": "201a9513-040a-4ba1-a280-7e783fb3f810",
+        "state": "HELD",
+        "operation": "ABORTED",
+        "versionId": null,
+        "checksumType": null,
+        "checksumValue": null,
+        "parts": []
+      },
+      "abortGatewayEntries": 1,
+      "abortTerminalBeforeDelete": {
+        "job_status": "CANCELLED",
+        "task_status": "CANCELLED",
+        "attempt_status": "CANCELLED",
+        "execution_stopped_at": "2026-12-02 16:30:37.099486",
+        "stop_confirmed_at": null
+      },
+      "abortHeldSnapshot": {
+        "id": "201a9513-040a-4ba1-a280-7e783fb3f810",
+        "state": "HELD",
+        "bucket": "multipart-56c71f7133fa43beaf49182def8b31e2",
+        "purpose": "NORMAL",
+        "task_id": 1,
+        "attempt_id": 1,
+        "created_at": "2026-12-02T16:30:37.241291+09:00",
+        "object_key": "attempt-results/1/transfers/201a9513-040a-4ba1-a280-7e783fb3f810",
+        "updated_at": "2026-12-02T16:30:37.650187+09:00",
+        "version_id": null,
+        "file_format": "EXR",
+        "row_version": 4,
+        "upload_mode": "MULTIPART",
+        "expected_size": 13685571,
+        "multipart_plan": "{\"metadata\":{\"purpose\":\"NORMAL\",\"inputFingerprint\":\"395c60501f96bab8aee7e29b233a506ddb40c2fff605075790b05a1c4f596e4d\",\"executionRound\":1,\"fileFormat\":\"EXR\",\"fileSize\":13685571,\"sha256\":\"b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c\"},\"parts\":[{\"partNumber\":1,\"size\":5242880,\"sha256\":\"0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5\"},{\"partNumber\":2,\"size\":5242880,\"sha256\":\"3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be\"},{\"partNumber\":3,\"size\":3199811,\"sha256\":\"8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d\"}]}",
+        "execution_round": 1,
+        "input_fingerprint": "395c60501f96bab8aee7e29b233a506ddb40c2fff605075790b05a1c4f596e4d",
+        "multipart_receipt": "{\"operation\":\"ABORT\",\"uploadId\":\"55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24\",\"disposition\":\"ABORTED\",\"failureType\":null}",
+        "verification_proof": null,
+        "multipart_operation": "ABORTED",
+        "multipart_upload_id": "55a39b3d7d80e0492ca6baf73a06e71791bc990b_01a235a99a6e71e290476e9856eadc24",
+        "worker_whole_sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "storage_checksum_type": null,
+        "storage_checksum_value": null,
+        "upload_authorized_until": "2026-12-02T16:31:07.497938+09:00",
+        "storage_checksum_algorithm": null,
+        "storage_target_fingerprint": "f34a517d04ae24396cc5851bdcf48465be38089e276c0b1e9c4c28f764b233c6",
+        "multipart_completion_manifest": null
+      },
+      "lateCreateReserved": {
+        "id": "42e0ea4b-ecfe-44e1-adec-4bb87c43bde0",
+        "state": "ISSUED",
+        "multipart_operation": "CREATING",
+        "multipart_upload_id": null
+      },
+      "lateTerminalBeforeDelete": {
+        "job_status": "CANCELLED",
+        "task_status": "CANCELLED",
+        "attempt_status": "CANCELLED",
+        "execution_stopped_at": "2026-12-02 16:30:37.975346",
+        "stop_confirmed_at": null
+      },
+      "heldBeforeLateResponse": {
+        "id": "42e0ea4b-ecfe-44e1-adec-4bb87c43bde0",
+        "state": "ISSUED",
+        "bucket": "multipart-56c71f7133fa43beaf49182def8b31e2",
+        "purpose": "NORMAL",
+        "task_id": 2,
+        "attempt_id": 2,
+        "created_at": "2026-12-02T16:30:38.034542+09:00",
+        "object_key": "attempt-results/2/transfers/42e0ea4b-ecfe-44e1-adec-4bb87c43bde0",
+        "updated_at": "2026-12-02T16:30:38.036046+09:00",
+        "version_id": null,
+        "file_format": "EXR",
+        "row_version": 0,
+        "upload_mode": "MULTIPART",
+        "expected_size": 13685571,
+        "multipart_plan": "{\"metadata\":{\"purpose\":\"NORMAL\",\"inputFingerprint\":\"9c70845b6f8433df00efda1ecce22e9e827aaed4ae69eec0e3e5b8c3c801bafe\",\"executionRound\":1,\"fileFormat\":\"EXR\",\"fileSize\":13685571,\"sha256\":\"b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c\"},\"parts\":[{\"partNumber\":1,\"size\":5242880,\"sha256\":\"0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5\"},{\"partNumber\":2,\"size\":5242880,\"sha256\":\"3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be\"},{\"partNumber\":3,\"size\":3199811,\"sha256\":\"8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d\"}]}",
+        "execution_round": 1,
+        "input_fingerprint": "9c70845b6f8433df00efda1ecce22e9e827aaed4ae69eec0e3e5b8c3c801bafe",
+        "multipart_receipt": null,
+        "verification_proof": null,
+        "multipart_operation": "CREATING",
+        "multipart_upload_id": null,
+        "worker_whole_sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "storage_checksum_type": null,
+        "storage_checksum_value": null,
+        "upload_authorized_until": "2026-12-02T16:31:08.036046+09:00",
+        "storage_checksum_algorithm": null,
+        "storage_target_fingerprint": "f34a517d04ae24396cc5851bdcf48465be38089e276c0b1e9c4c28f764b233c6",
+        "multipart_completion_manifest": null
+      },
+      "heldAfterLateResponse": {
+        "id": "42e0ea4b-ecfe-44e1-adec-4bb87c43bde0",
+        "state": "ISSUED",
+        "bucket": "multipart-56c71f7133fa43beaf49182def8b31e2",
+        "purpose": "NORMAL",
+        "task_id": 2,
+        "attempt_id": 2,
+        "created_at": "2026-12-02T16:30:38.034542+09:00",
+        "object_key": "attempt-results/2/transfers/42e0ea4b-ecfe-44e1-adec-4bb87c43bde0",
+        "updated_at": "2026-12-02T16:30:38.036046+09:00",
+        "version_id": null,
+        "file_format": "EXR",
+        "row_version": 0,
+        "upload_mode": "MULTIPART",
+        "expected_size": 13685571,
+        "multipart_plan": "{\"metadata\":{\"purpose\":\"NORMAL\",\"inputFingerprint\":\"9c70845b6f8433df00efda1ecce22e9e827aaed4ae69eec0e3e5b8c3c801bafe\",\"executionRound\":1,\"fileFormat\":\"EXR\",\"fileSize\":13685571,\"sha256\":\"b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c\"},\"parts\":[{\"partNumber\":1,\"size\":5242880,\"sha256\":\"0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5\"},{\"partNumber\":2,\"size\":5242880,\"sha256\":\"3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be\"},{\"partNumber\":3,\"size\":3199811,\"sha256\":\"8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d\"}]}",
+        "execution_round": 1,
+        "input_fingerprint": "9c70845b6f8433df00efda1ecce22e9e827aaed4ae69eec0e3e5b8c3c801bafe",
+        "multipart_receipt": null,
+        "verification_proof": null,
+        "multipart_operation": "CREATING",
+        "multipart_upload_id": null,
+        "worker_whole_sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "storage_checksum_type": null,
+        "late_multipart_receipt": {
+          "uploadId": "81e190de399e6a0fa7172c77b72b928757146137_01a235a99d6976809ee50e961df3d1a0",
+          "operation": "CREATE",
+          "disposition": null,
+          "failureType": "BusinessException"
+        },
+        "storage_checksum_value": null,
+        "upload_authorized_until": "2026-12-02T16:31:08.036046+09:00",
+        "storage_checksum_algorithm": null,
+        "storage_target_fingerprint": "f34a517d04ae24396cc5851bdcf48465be38089e276c0b1e9c4c28f764b233c6",
+        "multipart_completion_manifest": null
+      },
+      "lateReceiptCasPositiveAndFourNegative": true,
+      "normalCompleteRepeated": false,
+      "outcome": "PASS",
+      "databaseBeforeCleanup": [],
+      "jobsBeforeCleanup": [],
+      "tasksBeforeCleanup": [],
+      "attemptsBeforeCleanup": [],
+      "heldCount": 2,
+      "renderOutputCount": 0,
+      "httpEvents": [
+        {
+          "label": "CONTROL",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 200,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 202,
+          "errorCode": null
+        },
+        {
+          "label": "DELETE_JOB",
+          "status": 204,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 202,
+          "errorCode": null
+        },
+        {
+          "label": "DELETE_JOB",
+          "status": 204,
+          "errorCode": null
+        },
+        {
+          "label": "CONTROL",
+          "status": 503,
+          "errorCode": "RESULT_TRANSFER_UNAVAILABLE"
+        }
+      ]
+    },
+    "server-sdk-observations.json": [
+      {
+        "method": "requireVersioning_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "requireVersioning_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "create_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "create_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "abort_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "abort_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "requireVersioning_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "requireVersioning_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "create_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "create_RETURN",
+        "transactionActive": false
+      }
+    ],
+    "resource-receipt.json": {
+      "runId": "56c71f7133fa43beaf49182def8b31e2",
+      "issue": 159,
+      "status": "PASS",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [
+        "rendergrid-multipart-s3-56c71f7133fa43beaf49182def8b31e2",
+        "rendergrid-multipart-pg-56c71f7133fa43beaf49182def8b31e2"
+      ],
+      "windowsJobClosed": true,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": 0,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "44ee941a6cfba60fb883695551ab7a4faba59837",
+      "sourceWorkingTreeDirty": true,
+      "mode": "REMAINING_GATES",
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "4fb382ba36ce5c9166e483be01dcf311d0f5b9a768b1943c258ee7eb8e0dcc16",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "cb7d4d67ba4ff3b93e3f2b46c93afd0f0cab54c11ab9fd6996f59ccd7e9953f5",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "78b9d27b6701583c43e3a951e1dcabb4ed3d1a653bad1982321a629b2897ab20",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "3bb1135a84a53e9417c6f6428f34fc8fb53270706ae3fd7b80c4cca6e8465438",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "96a76e2cf7e72ae01767bf1aa1c157fe65f43137184151c51e0ca2745f09229c"
+      },
+      "serverPid": 5696,
+      "clientPid": 15504,
+      "elapsedSeconds": 24.8279999999977,
+      "generatedHostBytes": 27404539,
+      "cleanupErrors": []
+    }
+  },
+  "sourceFileSha256": {
+    "preflight.json": "30b4dca8da20f791409dcc2d00d2e9e390961a970dcd81c9972c798ecd659262",
+    "multipart-evidence.json": "a18a1df5e5877cf1f87c632f355c8ba8a946553ee317751f6f63f03735cbcd3b",
+    "server-sdk-observations.json": "1a991fc781d432986ce3c51f880d9209d96c03e5e866b36dc12e023187d6da3a",
+    "resource-receipt.json": "5e3c187f34488db2aceb38a4653d850ccbd31ba41e318db520593602b66aff80"
+  },
+  "privateLogSha256": {
+    "private-server.log": "fc6f9e92695003987ff529a2d43a66dcbdf93e5dcd0495d4bbe010887c3d50ef",
+    "private-client.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "sdkGatewayEntryCounts": {
+    "requireVersioning_ENTER": 2,
+    "create_ENTER": 2,
+    "abort_ENTER": 1
+  },
+  "allObservedSdkCallsOutsideTransaction": true,
+  "privateCredentialsAndArgsAbsent": true,
+  "javaRelatedTests": 26,
+  "pythonOwnershipTests": 4,
+  "testFailures": 0,
+  "objectDeleteRequests": 0,
+  "permissionAttackRequests": 0,
+  "workerApplication": false,
+  "newBlenderRender": false,
+  "lateIncompleteUploadDisposition": "HELD_NO_AUTOMATIC_ABORT_OR_GC",
+  "databaseCasTestsScope": "DIRECT_REPOSITORY_ON_OWN_DISPOSABLE_POSTGRES_NO_S3_REQUESTS",
+  "olderRawHashChecks": {
+    "first_multipart-evidence.json": true,
+    "first_resource-receipt.json": true,
+    "second_preflight.json": true,
+    "second_multipart-evidence.json": true,
+    "second_server-sdk-observations.json": true,
+    "second_resource-receipt.json": true
+  }
+}
