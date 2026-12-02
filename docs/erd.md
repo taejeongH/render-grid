@@ -242,3 +242,11 @@ V19는 V15의 DISK-only CHECK를 backend별 locator CHECK로 대체한다. 기�
 S3 factory는 VERIFIED PUT의 검증 근거를 복사하는 저장 모델일 뿐 도메인 권한·완료를 수행하지 않는다. 후속 TEST NORMAL finalize API가 별도 Project→Job TX에서 기존 완료 권한을 검사한 뒤 이 factory와 Task/Attempt/Job 집계를 연결한다. 새 스키마 없이 V19의 exact locator/proof/복합 FK를 사용한다. S3 행의 메타데이터 조회는 가능하지만 파일 읽기는503으로 거부하며 Disk cleanup 목록은 DISK만 조회한다. S3 객체는 삭제하지 않고 HELD 소유권으로 남긴다. [선행 기반](verification/s3-output-foundation-159.md)과 [NORMAL 확정 검증](verification/s3-normal-finalizer-159.md)을 구분한다.
 
 별도 TEST CANDIDATE adopt도 같은 V19 위치/proof/복합 FK를 쓰며 새 컬럼은 추가하지 않는다. 기존 후보 도메인이 복구 secret·물리 중단 보고·회차/fingerprint와 기존 성공 우선을 검사한 뒤 정확한 출력과 다른 Attempt 중단 요청을 같은 TX에 저장한다. current Attempt 참조와 이전 Lease를 복원하지 않는다. [CANDIDATE 검증](verification/s3-candidate-finalizer-159.md)의 실제 protocol과 fixture 범위를 따른다.
+
+## TEST Multipart 서버 진행권 (#159 / V20)
+
+`result_transfer`에 nullable TEXT인 multipart_plan, multipart_completion_manifest, multipart_receipt와 nullable enum 문자열 multipart_operation을 추가한다. 기존 PUT/과거 전송 행의 새 필드는 null이며 backfill하지 않는다. plan은 처음 받은 메타데이터와 순서·크기·SHA를 canonical JSON으로 저장해 서비스에서 동일 계획만 허용한다. Complete manifest는 정규화 ETag를 추가한 고정 JSON이다. receipt는 서버가 받은 uploadId/정확 version/체크섬 타입·값/ListParts 관측만 포함하며 credential/서명 URL/secret은 없다. 전체 JSON을 typed cleanup 정책으로 해석하지 않는다.
+
+V20 CHECK는 새 필드가 전부 null인 과거 행을 허용하거나, JSON object plan·MULTIPART·대상/만료 이력·허용 operation을 함께 요구한다. CREATING 이후는 uploadId, COMPLETING/COMPLETED는 manifest, COMPLETED는 version+COMPOSITE를 요구한다. 기존 target authorization CHECK를 PUT/MULTIPART로 확장하되 nullable 기존 행과 V18 proof/V19 Output CHECK는 그대로다. manifest 내용·파트 합계·canonical 비교는 모델/서비스 검증 책임이며 SQL만으로 전체 JSON 의미를 보장하지 않는다.
+
+삭제의 기존 `to_jsonb(moved)`는 새 필드도 원자적으로 HELD에 인계한다. 후속 서버 응답은 기존 source_snapshot 안의 `late_multipart_receipt`에만 CAS append한다. 동일 관측의 재요청만 허용하며 최초 snapshot 필드를 덮지 않는다. 이 관측 projection은64KiB UTF-8 상한과 고정 top-level 필드 목록을 적용한다. 이는 메모리/저장 관측의 방어 상한이며 제품 파일·part/보관 TTL 제한이 아니다. 초과 시 기존 근거/객체를 삭제하지 않고 보존 실패를 전파한다. 새 테이블/FK CASCADE/객체 처분 기능은 없다. 실제 PG에서 V20 적용·서버 부팅은 확인했으나 기존 데이터 이관·신규 행 및 late append CAS/동시 삭제의 실검증은 아직 미완료다.

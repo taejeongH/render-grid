@@ -26,6 +26,7 @@ public class ResultTransfer {
     public enum UploadMode { PUT, MULTIPART }
     public enum State { ISSUED, VERIFIED, HELD }
     public enum VerificationProof { STORAGE_CHECKSUM, AUTHORIZED_SINGLE_PUT }
+    public enum MultipartOperation { CREATING, READY, COMPLETING, COMPLETED, ABORTING, ABORTED }
 
     @Id
     private UUID id;
@@ -62,6 +63,14 @@ public class ResultTransfer {
     private Instant uploadAuthorizedUntil;
     @Column(name = "multipart_upload_id")
     private String multipartUploadId;
+    @Column(name="multipart_plan",columnDefinition="TEXT")
+    private String multipartPlan;
+    @Enumerated(EnumType.STRING) @Column(name="multipart_operation")
+    private MultipartOperation multipartOperation;
+    @Column(name="multipart_completion_manifest",columnDefinition="TEXT")
+    private String multipartCompletionManifest;
+    @Column(name="multipart_receipt",columnDefinition="TEXT")
+    private String multipartReceipt;
     @Column(name = "version_id")
     private String versionId;
     @Column(name = "storage_checksum_algorithm")
@@ -103,6 +112,50 @@ public class ResultTransfer {
         if (multipartUploadId != null && !multipartUploadId.equals(uploadId))
             throw new IllegalStateException("기존 Multipart 식별자를 바꿀 수 없습니다.");
         multipartUploadId = uploadId; uploadMode = UploadMode.MULTIPART; updatedAt = now;
+    }
+
+    /** 저장소 호출 전에 진행권을 영속 예약한다. 같은 계획의 재요청도 새 Create를 허용하지 않는다. */
+    public void reserveMultipart(String plan,String target,Instant expiresAt,Instant now) {
+        requireIssued();requireText(plan);requireSha(target);
+        if(multipartPlan!=null || multipartUploadId!=null || hasPutAuthorization()
+                || expiresAt==null || !expiresAt.isAfter(now))throw new IllegalStateException("새 Multipart 계획만 예약할 수 있습니다.");
+        uploadMode=UploadMode.MULTIPART;multipartPlan=plan;storageTargetFingerprint=target;
+        uploadAuthorizedUntil=expiresAt;multipartOperation=MultipartOperation.CREATING;updatedAt=now;
+    }
+    public void multipartCreated(String uploadId,Instant now) {
+        requireMultipart(MultipartOperation.CREATING);bindMultipartUpload(uploadId,now);multipartOperation=MultipartOperation.READY;
+    }
+    public void authorizeMultipartUntil(Instant expiresAt,Instant now) {
+        requireMultipart(MultipartOperation.READY);
+        if(expiresAt==null || !expiresAt.isAfter(now))throw new IllegalArgumentException("파트 URL 만료 시각이 유효하지 않습니다.");
+        if(expiresAt.isAfter(uploadAuthorizedUntil)){uploadAuthorizedUntil=expiresAt;updatedAt=now;}
+    }
+    public void reserveMultipartOperation(MultipartOperation next,String manifest,Instant now) {
+        requireMultipart(MultipartOperation.READY);
+        if(next!=MultipartOperation.COMPLETING && next!=MultipartOperation.ABORTING)throw new IllegalArgumentException("서버 완료 또는 중단만 예약할 수 있습니다.");
+        if(next==MultipartOperation.COMPLETING)requireText(manifest);
+        multipartOperation=next;multipartCompletionManifest=manifest;updatedAt=now;
+    }
+    public void completeMultipartEvidence(String version,String composite,String receipt,Instant now) {
+        requireMultipart(MultipartOperation.COMPLETING);requireText(receipt);
+        recordVerification(version,"SHA256","COMPOSITE",composite,now);
+        if(state==State.VERIFIED)multipartOperation=MultipartOperation.COMPLETED;
+        multipartReceipt=receipt;
+    }
+    public void abortMultipartEvidence(String receipt,Instant now) {
+        requireMultipart(MultipartOperation.ABORTING);requireText(receipt);
+        multipartReceipt=receipt;multipartOperation=MultipartOperation.ABORTED;hold(now);
+    }
+    /** 불명확 결과는 근거만 남기고 권한을 재발급하지 않는다. */
+    public void holdMultipart(String receipt,Instant now) {
+        if(multipartPlan==null)throw new IllegalStateException("Multipart 계획이 없습니다.");
+        if(receipt!=null)multipartReceipt=receipt;
+        hold(now);
+    }
+    private void requireMultipart(MultipartOperation expected) {
+        requireIssued();
+        if(uploadMode!=UploadMode.MULTIPART || multipartPlan==null || multipartOperation!=expected)
+            throw new IllegalStateException("Multipart 진행 상태가 요청과 다릅니다.");
     }
 
     public void recordPutAuthorization(String targetFingerprint, Instant expiresAt, Instant now) {

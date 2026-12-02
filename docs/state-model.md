@@ -327,3 +327,11 @@ VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RU
 별도 S3 채택은 기존 후보의 복구 secret·실제 중단 보고·회차/fingerprint·취소·기존 성공 우선 결정을 그대로 사용한다. Project→Job TX에서 VERIFIED PUT의 정확한 출력 근거를 확정하고 기존 후보 전이 helper로 다른 동일 회차 Attempt 중단 요청·Task 채택·Job 집계를 함께 커밋한다. 이전 source Lease/current 참조는 복원하지 않는다. 만료와 중단 요청은 실제 프로세스 종료 확인이 아니며 stop_confirmed를 임의로 만들지 않는다. 기존 pending-stop 슬롯/삭제 보호를 유지한다.
 
 동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. Worker/Blender 연결·Multipart·reader/GC와 운영 활성화는 후속이다.
+
+## TEST 서버 Multipart 진행권 (#159 / V20, 통합 검증 미완료)
+
+`ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니며 기존 PUT-only finalizer는 Multipart를 거부한다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.
+
+READY에서 ABORTING을 예약하고 미완료 세션 Abort 성공을 재검사한 뒤 HELD/ABORTED로 남긴다. 같은 Abort는 현재 자격도 여전히 유효할 때만 무변경 응답한다. 기발급 UploadPart URL 취소나 버전 삭제를 보장하지 않는다. 외부 결과/commit 불명·권한 철회는 HELD 보존을 우선하며 자동 재Create·자동 Complete 재진행·HELD 해제는 하지 않는다. 응답 없는 Create는 uploadId를 알 수 없으며 시간 경과만으로 정리하지 않는다.
+
+각 외부 제어 호출은 DB TX 밖이며 전후 Project→Job TX가 현재 자격과 동일 binding을 검사한다. 삭제는 기존 영속 소유권 인계와 pending-stop 검사를 유지한다. 이미 인계된 snapshot에 뒤늦은 서버 관측을 덧붙일 때는 같은 transfer/bucket/key/당시 operation과 일치해야 한다. append 대상이 없거나 기존 관측이 다르면 새로운 소유권을 만들지 않고 보존 오류를 원 오류의 suppressed로 남긴다. 관측 append는 객체 삭제/전송 재승인이 아니다. 현재 실제 MP API 및 삭제 경합은 [통합 검증 gate](verification/s3-server-multipart-159.md)가 남아 있다.
