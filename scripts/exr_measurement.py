@@ -14,6 +14,12 @@ METRICS = {'elapsed_ms': 'ms', 'process_cpu_seconds': 's', 'sampled_rss_peak_byt
 STATUSES = ('MEASURED', 'UNMEASURED', 'UNSUPPORTED')
 
 
+def fixture_settings(profile):
+    if profile=='tiny':return {'resolution':32,'depths':['16','32'],'minimumFileBytes':1,'compression':'ZIP'}
+    if profile=='medium':return {'resolution':512,'depths':['32'],'minimumFileBytes':1024*1024,'compression':'NONE'}
+    raise ValueError('승인된 입력 프로필이 아닙니다.')
+
+
 def digest(path):
     value = hashlib.sha256()
     with Path(path).open('rb') as stream:

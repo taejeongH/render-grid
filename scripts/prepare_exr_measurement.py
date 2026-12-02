@@ -9,7 +9,7 @@ import subprocess
 import time
 import uuid
 
-from exr_measurement import digest, inspect_exr, measure, new_record, write_record
+from exr_measurement import digest, inspect_exr, measure, new_record, write_record, fixture_settings
 from windows_e2e_scope import WindowsScope
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -62,6 +62,7 @@ def run_child(scope, root, label, args, seconds, deadline, record, stage):
 
 def main(arguments=None):
     parser=argparse.ArgumentParser();parser.add_argument('--blender',type=Path,required=True)
+    parser.add_argument('--profile',choices=('tiny','medium'),default='tiny')
     parser.add_argument('--parent',type=Path,default=ROOT/'data');parser.add_argument('--run-id',default=uuid.uuid4().hex)
     args=parser.parse_args(arguments)
     if os.name!='nt':raise RuntimeError('이번 smoke는 기존 Windows Job 소유권 제한을 사용합니다.')
@@ -69,7 +70,8 @@ def main(arguments=None):
     if shutil.disk_usage(args.parent).free<512*1024*1024 or free_memory()<4*1024**3:
         raise RuntimeError('작은 검증을 위한 디스크 또는 메모리 여유가 없습니다.')
     path=owned_root(args.parent,args.run_id);path.mkdir();(path/'.exr-fixture-owned').write_text(args.run_id,encoding='ascii')
-    config={'width':32,'height':32,'depths':['16','32'],'samples':1,'threads':1,'compression':'ZIP','maxGeneratedBytes':MAX_BYTES,
+    settings=fixture_settings(args.profile)
+    config={'width':settings['resolution'],'height':settings['resolution'],'depths':settings['depths'],'profile':args.profile,'samples':1,'threads':1,'compression':settings['compression'],'maxGeneratedBytes':MAX_BYTES,
             'childSeconds':120,'totalSeconds':900,'javaHeapMiB':128,'windowsJobGiB':3,'dockerStarted':False}
     (path/'config.json').write_text(json.dumps(config,sort_keys=True),encoding='utf-8')
     commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
@@ -79,13 +81,14 @@ def main(arguments=None):
     scope=None;primary=None;deadline=time.monotonic()+880
     try:
         scope=WindowsScope()
-        receipt['processes'].append(run_child(scope,path,'blender',[str(args.blender),'--background','--factory-startup','--disable-autoexec','--python-exit-code','20','-t','1','--python',str(ROOT/'scripts/create_exr_fixture.py'),'--',str(path)],120,deadline,record,'generation'))
+        receipt['processes'].append(run_child(scope,path,'blender',[str(args.blender),'--background','--factory-startup','--disable-autoexec','--python-exit-code','20','-t','1','--python',str(ROOT/'scripts/create_exr_fixture.py'),'--',str(path),args.profile],120,deadline,record,'generation'))
         manifest=json.loads((path/'blender-manifest.json').read_text(encoding='utf-8'))
         inputs=[];hash_time=0
         for item in manifest['inputs']:
             file=path/item['logicalPath']
             if file.parent!=path or file.is_symlink() or not file.is_file() or file.stat().st_size>MAX_BYTES:raise ValueError('입력 경로 또는 크기가 유효하지 않습니다.')
             item['header']=inspect_exr(file);item['physicalFileBytes']=file.stat().st_size
+            if item['physicalFileBytes']<settings['minimumFileBytes']:raise ValueError('고정 프로필의 실제 파일이 목표 최소 크기에 미달했습니다. 자동 확대하지 않습니다.')
             started=time.monotonic();item['sha256']=digest(file);hash_time+=time.monotonic()-started
             channels=item['header']['channels']
             if not any('Energy' in c['name'] for c in channels) or not any('Depth' in c['name'] for c in channels):raise ValueError('요청한 AOV 또는 깊이 패스가 없습니다.')
