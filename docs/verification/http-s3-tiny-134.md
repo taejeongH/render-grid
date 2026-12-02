@@ -1,5 +1,44 @@
 # HTTP_DISK와 S3 단일 PUT 계측 연결 준비 (#134 P0-2)
 
+## 승인 후속: tiny 실제 두 경로 PASS, 성능 비교는 미완료
+
+사용자 별도 승인 후 동일 브랜치 `ecb9a12acd02923c55af078f4d2b2a52ad7a9055`에서 후속 **한 쌍만** 실행했다. run `2bb1416079534ccca231d685f05b5354`, 실제 준비·정리 전체27.172초다. 수정된 JAR/classpath preflight 후 독립 Server JVM PID12096,HTTP Client JVM29904,S3 Client JVM7232와 전용 PostgreSQL17/SeaweedFS4.55를 사용했다. 원래20.672초 실패·raw·evidence·CSV는 변경하지 않았다. [후속 JSON](http-s3-tiny-134-followup-evidence.json)과 [후속 CSV](http-s3-tiny-134-followup-measurements.csv)는 별도다.
+
+실제 동일13,251B EXR SHA `6e865623c196d67d8582b4b0994cfe31300df91f49a29fddbcf274a6d571607d`를 두 경로로 제출했다. 제품 WorkerApiClient의 register/claim/start/stopped/check와 NORMAL upload/complete 또는 S3 authorize/PUT/verify/finalize,제품 Reader HTTP200을 모두 거쳤다. 두 결과 모두 Reader SHA가 입력과 같고 DB Job/Task/Attempt가 COMPLETED였다. DISK1행과 S3 1행이 생겼으며 S3의 exact version은 `6712b11dd4cf83736650b328be2cbb1c`였다. DISK complete는 SHA를 DB에 저장하지 않는 기존 계약이므로 해당 sha256 null을 S3와 같다고 바꾸지 않았다. DISK 바이트는 Reader SHA로 검증했다.
+
+공통 검증기의 실제 multilayer EXR 구조 검사와 whole SHA 계산도 두 Client에서 수행했다. 새 WorkerApplication/Blender 실행,ResultJournal 내구성·재시작·CANDIDATE 검증은 아니다. 기존 Cycles EXR 파일을 읽기 전용 hash 확인 후 복사한 것이며 초기 SQL fixture와 in-memory Entry/receipt의 한계를 유지한다. lease/회차/currentAttempt를 SQL로 바꾸지 않았다.
+
+| 실제 Client 단계(ms) | HTTP_DISK N1 | S3_PUT N1 |
+|---|---:|---:|
+| local_validation |6.9972|6.6717|
+| hash |1.3157|1.2976|
+| preparation |1004.2293|778.6197|
+| authorize |해당 없음|265.6593|
+| upload |114.3333|215.3853|
+| verify |해당 없음|232.1472|
+| finalize_adopt(NORMAL) |43.7522|34.5158|
+| reader(본문 SHA 포함) |44.0935|55.0463|
+
+preparation은 register와 초기 DB fixture·첫 Heartbeat 범위다. claim/start/stopped/check와 Entry 생성의 추가 hash는 별도 단계 timer 밖에 있으므로 표를 합산해 전송 전체 시간이라고 하지 않는다. HTTP의 형식검증·stage/force·install은 upload/complete 안에 포함되며 S3 authorize/verify와 동등한 내부 단계로 분해 측정하지 않았다. 원격 HEAD와 DB TX의 내부 비용/Lock 대기는 미측정이다.
+
+| 실제 route_total 관측 | HTTP_DISK | S3_PUT |
+|---|---:|---:|
+| Client 프로세스 실행 구간(ms) |2948.4839|3159.9450|
+| Server CPU 증가(초) |0.546875|0.375000|
+| Server RSS 표본 peak(B) |487,534,592|488,431,616|
+| Client 전체 프로세스 CPU(초) |2.140625|2.250000|
+| Client RSS 표본 peak(B) |193,695,744|194,043,904|
+
+Server CPU는 **각 Client JVM 기동 직전부터 종료 후까지 서버 process handle의 CPU 증가**다. 이 구간의 백그라운드 작업과 idle을 포함하며 upload만의 CPU가 아니다. Client CPU는 각 독립 JVM의 전체 CPU여서 JVM 기동/JIT/클래스 로딩/fixture를 포함한다. RSS는50ms 표본이며 OS peak가 아니다. Client heap은 단계 종료 시 used 값(원시 JSON)으로,peak나 서버 heap이 아니다. Server/Storage는 같은 JVM으로 합산하지 않았다.
+
+각 upload 성공 payload13,251B를 기록했지만 실제 NIC wire bytes·SDK 재전송·물리 디스크 I/O는 여전히 null이다. 하네스의 application retry0은 네트워크 모든 재전송0을 뜻하지 않는다. Storage CPU/RSS,Server heap,DB Lock wait/hold,동시 Heartbeat/취소 지연,관측 overhead도 미측정이다. 두 경로 모두 실제 timeout은 없었다. 요청 PUT5초와 connect5초를 변경하지 않았다.
+
+HTTP→S3 고정 순서 N1에 cache/JIT/서버 기동 편향이 있어 **성능 우열·개선율·통계 결론을 내리지 않는다.** warmup=false이며 AB/BA 반복은0이다. tiny가 정상 연결됐다는 기능/계측 범위의 PASS다. 중간1~16MiB와 대형256MiB/1GiB,Multipart·GC·권한/버전 삭제 공격은0회다. 결과에 따라 조건을 바꾸거나 추가 반복하지 않았다.
+
+후속 실행 전 running 컨테이너0,C약25.83GB/E463.55GB 여유·RAM gate를 확인했다. 동일900초/호스트파일128MiB/Job3GiB·PG512MiB·S3768MiB·Server512MiB·Client256MiB·loopback 예산을 유지했다. 자기 컨테이너2개,Windows Job,임시 credentials 회수 성공·cleanup 오류0이다. 과거 자료/사용자 DB/볼륨/다른 Draft는 변경하지 않았다. 제품 코드·정책 수정0,추가 실제 실행0이다. 이번에는 문서·후속 evidence/CSV만 갱신했으며 이미 통과한 관련 단위를 중복 실행하지 않았다.
+
+이후 최소 단계는 대표 EXR1~16MiB를 별도 승인된 예산으로 준비하고 동일 파일·같은 조건·AB/BA3~5개 대응 블록을 구성하는 것이다. 현재 N1 값으로 큰 파일 시간이나 병목을 외삽하지 않는다. 아래는 **최초 실패 실행 당시 기록**으로 보존한다.
+
 ## 결론: 계측 기반 Draft, 실제 비교 BLOCKED
 
 main `043da0ffeb814e13507abe7499f3a0364a679d7c`에서 독립 도구만 추가했다. **실제 tiny 실행1회는 서버 bootstrap에서 FAIL(20.672초)**했다. WorkerApiClient 요청·HTTP 결과 업로드·S3 결과 PUT·finalize·Reader는0회다. HTTP/S3 성능 비교, 성공한 EXR E2E 또는 병목 발견을 주장하지 않는다. 첫 예상 밖 실패 뒤 추가 서비스 기동·실측을 하지 않았다.
