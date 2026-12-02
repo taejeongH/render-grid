@@ -2,6 +2,11 @@ package io.rendergrid.worker;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.FilterInputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
+import java.net.URLDecoder;
 import java.nio.file.Path;
 import java.net.URI;
 import java.time.Instant;
@@ -14,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Locale;
 import java.util.HashMap;
+import java.util.HashSet;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -231,6 +237,92 @@ public final class WorkerApiClient implements AutoCloseable {
     private HttpRequest.Builder transferRequest(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,String suffix) {
         var builder=request("/api/v1/internal/attempts/"+entry.task().attemptId()+suffix);
         return purpose==S3TransferReceipt.Purpose.NORMAL?builder.header("X-Worker-Id",Long.toString(entry.workerId())):builder.header("X-Recovery-Secret",entry.task().recoverySecret());
+    }
+
+    record MultipartPartAuthorization(int partNumber,long size,String sha256,URI uploadUrl,Map<String,List<String>> requiredHeaders,Instant expiresAt){
+        @Override public String toString(){return "MultipartPartAuthorization[partNumber="+partNumber+", URL 보호됨]";}
+    }
+    record MultipartAuthorization(UUID transferId,String state,String operation,String versionId,String checksumType,String checksumValue,List<MultipartPartAuthorization> parts){
+        @Override public String toString(){return "MultipartAuthorization[transferId="+transferId+", URL 보호됨]";}
+    }
+    record MultipartVerified(String versionId,String composite){}
+    MultipartAuthorization authorizeMultipart(ResultJournal.Entry entry,MultipartReceipt receipt,boolean existing)throws IOException,InterruptedException{
+        Map<String,Object> body;
+        String suffix="/result-transfers/multipart";
+        if(existing){suffix+="/"+receipt.transferId()+"/part-urls";body=Map.of();}
+        else{
+            var metadata=new HashMap<String,Object>(candidateBody(entry));metadata.put("purpose",receipt.purpose().name());
+            body=Map.of("metadata",metadata,"parts",receipt.parts().stream().map(p->Map.of("partNumber",p.partNumber(),"size",p.size(),"sha256",p.sha256())).toList());
+        }
+        var result=jsonMapper.treeToValue(multipartPost(entry,receipt.purpose(),suffix,body),MultipartAuthorization.class);
+        if(result.transferId()==null||existing&&!result.transferId().equals(receipt.transferId())||!"ISSUED".equals(result.state())||!"READY".equals(result.operation())
+            ||result.parts()==null||result.parts().size()!=receipt.parts().size())throw new IOException("Multipart 허가 단계나 식별자가 다릅니다.");
+        String upload=null,target=null;
+        for(int i=0;i<result.parts().size();i++){
+            var p=result.parts().get(i);var expected=receipt.parts().get(i);
+            if(p.partNumber()!=expected.partNumber()||p.size()!=expected.size()||!expected.sha256().equals(p.sha256()))throw new IOException("Multipart 허가 계획이 다릅니다.");
+            validatePartAuthorization(p);String actual=queryValue(p.uploadUrl(),"uploadId");String fingerprint=multipartTarget(p.uploadUrl());
+            if(!Integer.toString(p.partNumber()).equals(queryValue(p.uploadUrl(),"partNumber"))||actual.isBlank()||upload!=null&&!upload.equals(actual)||target!=null&&!target.equals(fingerprint))throw new IOException("파트 대상이나 uploadId가 다릅니다.");
+            upload=actual;target=fingerprint;
+        }
+        if(existing&&(!upload.equals(receipt.uploadId())||!target.equals(receipt.targetFingerprint())))throw new IOException("기존 Multipart 대상을 변경할 수 없습니다.");
+        return result;
+    }
+    static void validatePartAuthorization(MultipartPartAuthorization part)throws IOException{
+        URI uri=part.uploadUrl();
+        if(uri==null||uri.getHost()==null||uri.getUserInfo()!=null||uri.getFragment()!=null||!("http".equals(uri.getScheme())||"https".equals(uri.getScheme()))
+            ||part.expiresAt()==null||!part.expiresAt().isAfter(Instant.now())||part.requiredHeaders()==null)throw new IOException("파트 URL 또는 만료가 유효하지 않습니다.");
+        var seen=new HashSet<String>();
+        for(var header:part.requiredHeaders().entrySet()){
+            String name=header.getKey().toLowerCase(Locale.ROOT);String expected=switch(name){
+                case "content-length"->Long.toString(part.size());case "x-amz-checksum-sha256"->Base64.getEncoder().encodeToString(HexFormat.of().parseHex(part.sha256()));case "host"->uri.getAuthority();default->null;};
+            if(!seen.add(name)||expected==null||!List.of(expected).equals(header.getValue()))throw new IOException("Multipart 서명 헤더가 고정 계획과 다릅니다.");
+        }
+        if(!seen.containsAll(List.of("content-length","x-amz-checksum-sha256")))throw new IOException("Multipart 필수 서명 헤더가 없습니다.");
+    }
+    static String queryValue(URI uri,String name)throws IOException{
+        String found=null;
+        if(uri.getRawQuery()!=null)for(String item:uri.getRawQuery().split("&")){
+            String[] pair=item.split("=",2);String key=URLDecoder.decode(pair[0],StandardCharsets.UTF_8);
+            if(key.equals(name)){if(found!=null||pair.length!=2)throw new IOException("파트 URL 결합이 중복되거나 누락됐습니다.");found=URLDecoder.decode(pair[1],StandardCharsets.UTF_8);}
+        }
+        if(found==null)throw new IOException("파트 URL에 필수 결합이 없습니다.");return found;
+    }
+    static String multipartTarget(URI uri){return HexFormat.of().formatHex(MultipartReceipt.digest().digest((uri.getScheme()+"://"+uri.getAuthority()+uri.getRawPath()).getBytes(StandardCharsets.UTF_8)));}
+    String uploadMultipartPart(MultipartPartAuthorization authorization,MultipartReceipt.Part part,Path file)throws IOException,InterruptedException{
+        validatePartAuthorization(authorization);
+        var builder=HttpRequest.newBuilder(authorization.uploadUrl()).timeout(Duration.ofSeconds(5));
+        for(var header:authorization.requiredHeaders().entrySet())if(!List.of("host","content-length").contains(header.getKey().toLowerCase(Locale.ROOT)))builder.header(header.getKey(),header.getValue().getFirst());
+        // 전체 파일이나 전체 파트를 적재하지 않고 고정 범위만 공급한다. 내부 인증은 외부 요청에 넣지 않는다.
+        var publisher=HttpRequest.BodyPublishers.fromPublisher(HttpRequest.BodyPublishers.ofInputStream(()->{
+            try{return partStream(file,part.offset(),part.size());}catch(IOException failure){throw new UncheckedIOException(failure);}
+        }),part.size());
+        var response=send(builder.PUT(publisher).build(),HttpResponse.BodyHandlers.discarding());checkStatus(response.statusCode(),200);
+        String observed=response.headers().firstValue("x-amz-checksum-sha256").orElse(null);
+        if(observed!=null&&!Base64.getEncoder().encodeToString(HexFormat.of().parseHex(part.sha256())).equals(observed))throw new IOException("파트 응답 체크섬이 계획과 다릅니다.");
+        String etag=response.headers().firstValue("etag").orElse(null);
+        if(etag==null||etag.isBlank()||etag.chars().anyMatch(Character::isISOControl))throw new IOException("성공 파트의 ETag가 없습니다.");
+        etag=etag.strip();if(etag.startsWith("\"")&&etag.endsWith("\"")&&etag.length()>1)etag=etag.substring(1,etag.length()-1);
+        if(etag.isBlank())throw new IOException("성공 파트 ETag가 비었습니다.");return etag;
+    }
+    static InputStream partStream(Path file,long offset,long size)throws IOException{
+        if(offset<0||size<1||offset>Files.size(file)||size>Files.size(file)-offset)throw new IOException("파트 파일 범위가 다릅니다.");
+        InputStream input=Files.newInputStream(file);
+        try{input.skipNBytes(offset);return new FilterInputStream(input){long remaining=size;
+            @Override public int read()throws IOException{if(remaining==0)return -1;int value=super.read();if(value<0)throw new IOException("파트 원본이 일찍 끝났습니다.");remaining--;return value;}
+            @Override public int read(byte[] bytes,int start,int length)throws IOException{if(length==0)return 0;if(remaining==0)return -1;int n=in.read(bytes,start,(int)Math.min(length,remaining));if(n<0)throw new IOException("파트 원본이 일찍 끝났습니다.");remaining-=n;return n;}
+        };}catch(IOException|RuntimeException failure){try{input.close();}catch(IOException cleanup){failure.addSuppressed(cleanup);}throw failure;}
+    }
+    MultipartVerified completeMultipart(ResultJournal.Entry entry,MultipartReceipt receipt)throws IOException,InterruptedException{
+        var result=multipartPost(entry,receipt.purpose(),"/result-transfers/multipart/"+receipt.transferId()+"/complete",Map.of("parts",receipt.parts().stream().map(p->Map.of("partNumber",p.partNumber(),"size",p.size(),"sha256",p.sha256(),"etag",p.etag())).toList()));
+        String version=result.path("versionId").asString();String composite=MultipartReceipt.expectedComposite(receipt.parts());
+        if(!receipt.transferId().toString().equals(result.path("transferId").asString())||!"VERIFIED".equals(result.path("state").asString())||!"COMPLETED".equals(result.path("operation").asString())
+            ||version==null||version.isBlank()||"null".equals(version)||!"COMPOSITE".equals(result.path("checksumType").asString())||!composite.equals(result.path("checksumValue").asString()))throw new IOException("Multipart 서버 완료 근거가 유효하지 않습니다.");
+        return new MultipartVerified(version,composite);
+    }
+    private JsonNode multipartPost(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,String suffix,Map<String,Object> body)throws IOException,InterruptedException{
+        var response=send(transferRequest(entry,purpose,suffix).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
+        checkStatus(response.statusCode(),200);return jsonMapper.readTree(response.body());
     }
 
     void uploadCandidate(ResultJournal.Entry entry, Path output) throws IOException, InterruptedException {

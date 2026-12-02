@@ -1,0 +1,97 @@
+package io.rendergrid.worker;
+
+import com.sun.net.httpserver.HttpServer;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import javax.imageio.ImageIO;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import tools.jackson.databind.json.JsonMapper;
+import static org.junit.jupiter.api.Assertions.*;
+
+/** HTTP 대역과 객체 재생성으로 중단 경계를 검증한다. OS 재시작/실제 S3 증거가 아니다. */
+class MultipartSubmissionTest {
+    @TempDir Path root;
+    HttpServer server;WorkerApiClient client;ResultJournal journal;ResultJournal.Entry entry;
+    final JsonMapper json=JsonMapper.builder().build();final UUID transfer=UUID.randomUUID();
+    int creates,urls,puts,completes,requests;boolean failPart,failComplete,missingVersion,wrongUpload;String decision="NORMAL";
+    final MultipartConfiguration config=new MultipartConfiguration(true,1,5242880);
+    @BeforeEach void setup()throws Exception{
+        server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.createContext("/",exchange->{
+            requests++;int status=200;Object body=Map.of();
+            try{
+                String path=exchange.getRequestURI().getPath();byte[] bytes=exchange.getRequestBody().readAllBytes();
+                if(path.equals("/owned")){
+                    puts++;assertNull(exchange.getRequestHeaders().getFirst("Authorization"));assertArrayEquals(Files.readAllBytes(journal.output(entry)),bytes);
+                    String expected=Base64.getEncoder().encodeToString(HexFormat.of().parseHex(entry.sha256()));assertEquals(expected,exchange.getRequestHeaders().getFirst("x-amz-checksum-sha256"));
+                    if(failPart){failPart=false;status=503;}else{exchange.getResponseHeaders().add("ETag","\"part-etag\"");exchange.getResponseHeaders().add("x-amz-checksum-sha256",expected);}
+                }else{
+                    assertEquals("Bearer test-token",exchange.getRequestHeaders().getFirst("Authorization"));
+                    if(path.endsWith("/stopped"))status=204;
+                    else if(path.endsWith("/check"))body=Map.of("status",decision);
+                    else if(path.endsWith("/complete")){
+                        completes++;if(failComplete)status=503;
+                        else body=Map.of("transferId",transfer,"state","VERIFIED","operation","COMPLETED","versionId",missingVersion?"null":"exact-version","checksumType","COMPOSITE","checksumValue",MultipartReceipt.expectedComposite(new MultipartReceiptStore(journal).load(entry,purpose()).parts()));
+                    }else if(path.endsWith("/multipart")||path.endsWith("/part-urls")){
+                        if(path.endsWith("/multipart")){creates++;assertEquals(purpose().name(),json.readTree(bytes).get("metadata").get("purpose").asString());}else urls++;
+                        if(purpose()==S3TransferReceipt.Purpose.NORMAL)assertEquals("7",exchange.getRequestHeaders().getFirst("X-Worker-Id"));else assertEquals("s".repeat(43),exchange.getRequestHeaders().getFirst("X-Recovery-Secret"));
+                        body=Map.of("transferId",transfer,"state","ISSUED","operation","READY","parts",List.of(Map.of("partNumber",1,"size",entry.fileSize(),"sha256",entry.sha256(),"uploadUrl",base()+"/owned?uploadId="+(wrongUpload?"other":"fixed-upload")+"&partNumber=1&signature=private", "requiredHeaders",Map.of("content-length",List.of(Long.toString(entry.fileSize())),"x-amz-checksum-sha256",List.of(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(entry.sha256())))),"expiresAt",Instant.now().plusSeconds(30).toString())));
+                    }else fail("예상하지 않은 API 호출입니다.");
+                }
+                byte[] response=json.writeValueAsBytes(body);exchange.sendResponseHeaders(status,status==204?-1:response.length);if(status!=204)exchange.getResponseBody().write(response);
+            }catch(Exception failure){throw new RuntimeException(failure);}finally{exchange.close();}
+        });server.start();
+        client=new WorkerApiClient(new WorkerConfiguration("fixture",URI.create(base()),root,"unused","test-token",Duration.ofSeconds(10)));
+        journal=new ResultJournal(root);Path directory=journal.createDirectory(1);var assigned=new AssignedTask(1,1,1,"fixture.blend","Scene",1,"CYCLES","CPU","s".repeat(43),"a".repeat(64),1);
+        entry=journal.prepare(assigned,7,directory);Files.createDirectories(directory.resolve("output"));ImageIO.write(new BufferedImage(2,2,BufferedImage.TYPE_INT_ARGB),"png",directory.resolve("output/result.png").toFile());entry=journal.ready(entry,"PNG");
+    }
+    @AfterEach void close(){client.close();server.stop(0);}
+    String base(){return "http://127.0.0.1:"+server.getAddress().getPort();}
+    S3TransferReceipt.Purpose purpose(){return decision.equals("NORMAL")?S3TransferReceipt.Purpose.NORMAL:S3TransferReceipt.Purpose.CANDIDATE;}
+    MultipartReceipt transfer()throws Exception{return new MultipartSubmission(new ResultJournal(root),client,config).transfer(entry,purpose(),()->{});}
+    @Test void server_verified_is_not_final_output_and_restart_sends_no_more_requests()throws Exception{
+        var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        var recovery=new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{});
+        assertThrows(IOException.class,()->recovery.submit(entry,()->false));
+        var receipt=new MultipartReceiptStore(journal).load(entry,purpose());assertEquals(MultipartReceipt.Stage.SERVER_VERIFIED,receipt.stage());assertEquals("exact-version",receipt.exactVersionId());
+        int before=requests;assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));assertEquals(before,requests);
+        assertTrue(Files.exists(journal.output(entry)));assertEquals(1,creates);assertEquals(1,puts);assertEquals(1,completes);
+        assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,false),delay->{}).submit(entry,()->false));assertEquals(before,requests);
+    }
+    @Test void unknown_part_response_resumes_same_upload_and_checksum_after_new_object()throws Exception{
+        failPart=true;assertThrows(WorkerApiException.class,this::transfer);assertEquals(MultipartReceipt.Stage.UPLOADING,new MultipartReceiptStore(journal).load(entry,purpose()).stage());
+        assertEquals(MultipartReceipt.Stage.SERVER_VERIFIED,transfer().stage());assertEquals(1,creates);assertEquals(1,urls);assertEquals(2,puts);assertEquals(1,completes);
+    }
+    @Test void durable_successful_part_is_skipped_after_simulated_interruption()throws Exception{
+        AtomicInteger budget=new AtomicInteger();assertThrows(IOException.class,()->new MultipartSubmission(journal,client,config).transfer(entry,purpose(),()->{if(budget.incrementAndGet()==3)throw new IOException("완료 요청 전 중단 대역");}));
+        assertNotNull(new MultipartReceiptStore(journal).load(entry,purpose()).parts().getFirst().etag());
+        transfer();assertEquals(1,puts);assertEquals(1,creates);assertEquals(0,urls);assertEquals(1,completes);
+    }
+    @Test void complete_response_failure_is_held_and_never_guessed_or_repeated()throws Exception{
+        failComplete=true;assertThrows(WorkerApiException.class,this::transfer);var stored=new MultipartReceiptStore(journal).load(entry,purpose());assertTrue(stored.held());assertEquals(MultipartReceipt.Stage.COMPLETE_STARTED,stored.stage());
+        int before=requests;assertThrows(IOException.class,this::transfer);assertEquals(before,requests);assertEquals(1,completes);assertTrue(Files.exists(journal.output(entry)));
+    }
+    @Test void missing_exact_version_is_held()throws Exception{missingVersion=true;assertThrows(IOException.class,this::transfer);assertTrue(new MultipartReceiptStore(journal).load(entry,purpose()).held());}
+    @Test void changed_upload_id_is_rejected_without_reupload()throws Exception{
+        failPart=true;assertThrows(WorkerApiException.class,this::transfer);wrongUpload=true;assertThrows(IOException.class,this::transfer);assertEquals(1,puts);assertTrue(new MultipartReceiptStore(journal).load(entry,purpose()).held());
+    }
+    @Test void candidate_uses_existing_recovery_credentials()throws Exception{decision="UPLOAD";assertEquals(S3TransferReceipt.Purpose.CANDIDATE,transfer().purpose());assertEquals(1,creates);}
+    @Test void prepared_record_with_unknown_create_result_never_recreates()throws Exception{
+        var store=new MultipartReceiptStore(journal);store.save(entry,MultipartReceipt.prepare(entry,journal.output(entry),purpose(),config.partBytes()));
+        assertThrows(IOException.class,this::transfer);assertTrue(store.load(entry,purpose()).held());assertEquals(0,requests);assertEquals(0,creates);
+    }
+}

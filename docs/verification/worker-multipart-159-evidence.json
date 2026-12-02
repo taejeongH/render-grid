@@ -1,0 +1,360 @@
+{
+  "schemaVersion": 1,
+  "runId": "fb98392abb7144ef8f33e5b15d891e1b",
+  "status": "PASS",
+  "scope": "WORKER_CODE_TO_VERIFIED_TRANSFER_FILE_FIXTURE",
+  "actualRuns": 1,
+  "sourceCommit": "54be0304ff0d1f23fc7f59c0dcb55a8a4ea9f9e8",
+  "runtimeSourceWorkingTreeClean": true,
+  "rawProjection": {
+    "preflight.json": {
+      "runId": "fb98392abb7144ef8f33e5b15d891e1b",
+      "issue": 159,
+      "status": "FAIL",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [],
+      "windowsJobClosed": false,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": 0,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "54be0304ff0d1f23fc7f59c0dcb55a8a4ea9f9e8",
+      "sourceWorkingTreeDirty": false,
+      "mode": "WORKER_VERIFIED_SLICE",
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "625c07606c12b7f638f6a61dfaab5bc059b6a169d468edfbc8a282782a205530",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "0a725b44c30535635f53814108755f6fd79e07466fb67d212523e59ecde34159",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "78b9d27b6701583c43e3a951e1dcabb4ed3d1a653bad1982321a629b2897ab20",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "1e962fb9921895df59016a55392e2606df81ec776900c2f03c931979da00c436",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "d7169efee022fb2e645a677faf52d2246b967b13da64ee14a02ebd44b8671495",
+        "server/src/test/java/io/rendergrid/server/diagnostics/WorkerMultipartSmoke.java": "2678893c65e35851ba1ac98157c22feaeacde63642f446d80d2c8db76b7abb40",
+        "worker/src/main/java/io/rendergrid/worker/MultipartConfiguration.java": "e379ac64603f52abe9270f84fd4df35cf040fd839c4c9a35142fba8779e3551a",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceipt.java": "407db34257ee12ab8b2896fa5c7ffbbf1dc929b4e97da747bad1213be02e652f",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceiptStore.java": "7ac2fc788782c542266c98f286da848b15042dc3d66937d84025087560c59fda",
+        "worker/src/main/java/io/rendergrid/worker/MultipartSubmission.java": "6bceb4b62d85c4c8e46b0eb943f8881056e52c4f37bedfef777075a4b3c7b5c9",
+        "worker/src/main/java/io/rendergrid/worker/ResultJournal.java": "e08b466b01162b8b55bf6ceb1bb2872801a3af38095a7741780138b39bba6945",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionConfiguration.java": "0fd861f187d41e46910e84bc641fe312f5572b6ea1c1a5558e1705458f57a187",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "8d1716290f02b63bd68b512595f13466859df603b0544359cb6c36ce63d65533",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "5b1b400dd8c1b31e54342146ad4d4a7ecc5e61fd59de43de5890fca956acb03b"
+      }
+    },
+    "multipart-evidence.json": {
+      "settings": {
+        "WORKER_S3_MULTIPART_TEST_ENABLED": "true",
+        "WORKER_S3_DIRECT_TEST_ENABLED": "true",
+        "WORKER_S3_MULTIPART_PART_BYTES": "5242880",
+        "WORKER_S3_MULTIPART_THRESHOLD_BYTES": "1048576"
+      },
+      "workerId": 1,
+      "attemptId": 1,
+      "jobId": 1,
+      "receipt": {
+        "purpose": "NORMAL",
+        "taskId": 1,
+        "attemptId": 1,
+        "workerId": 1,
+        "executionRound": 1,
+        "inputFingerprint": "395c60501f96bab8aee7e29b233a506ddb40c2fff605075790b05a1c4f596e4d",
+        "fileFormat": "EXR",
+        "fileSize": 13685571,
+        "wholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "parts": [
+          {
+            "partNumber": 1,
+            "offset": 0,
+            "size": 5242880,
+            "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+            "etag": "2345cfa3c337e090570c9c258e3ee9d3"
+          },
+          {
+            "partNumber": 2,
+            "offset": 5242880,
+            "size": 5242880,
+            "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+            "etag": "586429fa32217f77a99b93ebdd411051"
+          },
+          {
+            "partNumber": 3,
+            "offset": 10485760,
+            "size": 3199811,
+            "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+            "etag": "1053ea2da5b95e34d82aeda60dedb784"
+          }
+        ],
+        "stage": "SERVER_VERIFIED",
+        "transferId": "b2cf68bb-61fd-4f6a-a5a0-56933a23cda6",
+        "uploadId": "7a2ce340fc5ff88d261dfeb1a0b36e0022e627f4_01a23653f8987d00b105f55d7e87dbe7",
+        "targetFingerprint": "cb8b31af21d4630726665984843468cb0752bcc3e40d2fe71c99729d01ab1b64",
+        "exactVersionId": "67129684dbd492b5a935f5f85aa617f3",
+        "composite": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "held": false
+      },
+      "expectedFinalizationWaitException": "IOException",
+      "verifiedDatabase": {
+        "id": "b2cf68bb-61fd-4f6a-a5a0-56933a23cda6",
+        "row_version": "4",
+        "updated_at": "2026-12-02 19:36:44.161701",
+        "state": "VERIFIED",
+        "upload_mode": "MULTIPART",
+        "multipart_operation": "COMPLETED",
+        "version_id": "67129684dbd492b5a935f5f85aa617f3",
+        "storage_checksum_type": "COMPOSITE",
+        "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3"
+      },
+      "localSourcePreservedSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "claimSafeAfterObjectReconstruction": false,
+      "localReceiptBytesAndTimeUnchanged": true,
+      "databaseUnchangedAfterReconstruction": true,
+      "sdkGatewayCallsUnchangedAfterReconstruction": true,
+      "actualOsRestart": false,
+      "workerApplication": false,
+      "newBlenderRender": false,
+      "readerExecuted": false,
+      "outcome": "PASS",
+      "lastStage": "DONE",
+      "localReceiptBeforeCleanup": {
+        "purpose": "NORMAL",
+        "taskId": 1,
+        "attemptId": 1,
+        "workerId": 1,
+        "executionRound": 1,
+        "inputFingerprint": "395c60501f96bab8aee7e29b233a506ddb40c2fff605075790b05a1c4f596e4d",
+        "fileFormat": "EXR",
+        "fileSize": 13685571,
+        "wholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "parts": [
+          {
+            "partNumber": 1,
+            "offset": 0,
+            "size": 5242880,
+            "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+            "etag": "2345cfa3c337e090570c9c258e3ee9d3"
+          },
+          {
+            "partNumber": 2,
+            "offset": 5242880,
+            "size": 5242880,
+            "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+            "etag": "586429fa32217f77a99b93ebdd411051"
+          },
+          {
+            "partNumber": 3,
+            "offset": 10485760,
+            "size": 3199811,
+            "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+            "etag": "1053ea2da5b95e34d82aeda60dedb784"
+          }
+        ],
+        "stage": "SERVER_VERIFIED",
+        "transferId": "b2cf68bb-61fd-4f6a-a5a0-56933a23cda6",
+        "uploadId": "7a2ce340fc5ff88d261dfeb1a0b36e0022e627f4_01a23653f8987d00b105f55d7e87dbe7",
+        "targetFingerprint": "cb8b31af21d4630726665984843468cb0752bcc3e40d2fe71c99729d01ab1b64",
+        "exactVersionId": "67129684dbd492b5a935f5f85aa617f3",
+        "composite": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "held": false
+      },
+      "jobsBeforeCleanup": [
+        {
+          "id": 1,
+          "status": "RUNNING"
+        }
+      ],
+      "attemptsBeforeCleanup": [
+        {
+          "id": 1,
+          "status": "RUNNING"
+        }
+      ],
+      "outputCount": 0
+    },
+    "server-sdk-observations.json": [
+      {
+        "method": "requireVersioning_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "requireVersioning_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "create_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "create_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "list_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "list_RETURN",
+        "transactionActive": false,
+        "parts": [
+          {
+            "partNumber": 1,
+            "size": 5242880,
+            "etag": "\"2345cfa3c337e090570c9c258e3ee9d3\"",
+            "checksumSHA256": null
+          },
+          {
+            "partNumber": 2,
+            "size": 5242880,
+            "etag": "\"586429fa32217f77a99b93ebdd411051\"",
+            "checksumSHA256": null
+          },
+          {
+            "partNumber": 3,
+            "size": 3199811,
+            "etag": "\"1053ea2da5b95e34d82aeda60dedb784\"",
+            "checksumSHA256": null
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "method": "complete_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "complete_RETURN",
+        "transactionActive": false,
+        "versionId": "67129684dbd492b5a935f5f85aa617f3",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "status": 200
+      },
+      {
+        "method": "headVersion_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "headVersion_RETURN",
+        "transactionActive": false,
+        "versionId": "67129684dbd492b5a935f5f85aa617f3",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "contentLength": 13685571,
+        "status": 200
+      }
+    ],
+    "resource-receipt.json": {
+      "runId": "fb98392abb7144ef8f33e5b15d891e1b",
+      "issue": 159,
+      "status": "PASS",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [
+        "rendergrid-multipart-s3-fb98392abb7144ef8f33e5b15d891e1b",
+        "rendergrid-multipart-pg-fb98392abb7144ef8f33e5b15d891e1b"
+      ],
+      "windowsJobClosed": true,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": 0,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "54be0304ff0d1f23fc7f59c0dcb55a8a4ea9f9e8",
+      "sourceWorkingTreeDirty": false,
+      "mode": "WORKER_VERIFIED_SLICE",
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "625c07606c12b7f638f6a61dfaab5bc059b6a169d468edfbc8a282782a205530",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "0a725b44c30535635f53814108755f6fd79e07466fb67d212523e59ecde34159",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "78b9d27b6701583c43e3a951e1dcabb4ed3d1a653bad1982321a629b2897ab20",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "1e962fb9921895df59016a55392e2606df81ec776900c2f03c931979da00c436",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "d7169efee022fb2e645a677faf52d2246b967b13da64ee14a02ebd44b8671495",
+        "server/src/test/java/io/rendergrid/server/diagnostics/WorkerMultipartSmoke.java": "2678893c65e35851ba1ac98157c22feaeacde63642f446d80d2c8db76b7abb40",
+        "worker/src/main/java/io/rendergrid/worker/MultipartConfiguration.java": "e379ac64603f52abe9270f84fd4df35cf040fd839c4c9a35142fba8779e3551a",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceipt.java": "407db34257ee12ab8b2896fa5c7ffbbf1dc929b4e97da747bad1213be02e652f",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceiptStore.java": "7ac2fc788782c542266c98f286da848b15042dc3d66937d84025087560c59fda",
+        "worker/src/main/java/io/rendergrid/worker/MultipartSubmission.java": "6bceb4b62d85c4c8e46b0eb943f8881056e52c4f37bedfef777075a4b3c7b5c9",
+        "worker/src/main/java/io/rendergrid/worker/ResultJournal.java": "e08b466b01162b8b55bf6ceb1bb2872801a3af38095a7741780138b39bba6945",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionConfiguration.java": "0fd861f187d41e46910e84bc641fe312f5572b6ea1c1a5558e1705458f57a187",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "8d1716290f02b63bd68b512595f13466859df603b0544359cb6c36ce63d65533",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "5b1b400dd8c1b31e54342146ad4d4a7ecc5e61fd59de43de5890fca956acb03b"
+      },
+      "serverPid": 10472,
+      "clientPid": 30272,
+      "elapsedSeconds": 33.15599999999904,
+      "generatedHostBytes": 27393510,
+      "cleanupErrors": []
+    }
+  },
+  "originalFileSha256": {
+    "preflight.json": "d481a9ee94ee2f9c8b64dbcfe1ae10ff031b05fced34d96c2f1dc4fb63b0c02d",
+    "multipart-evidence.json": "88ff497347cc9a87de0977333905a2baa2b5c68b084f5fa240b43897a4ca6200",
+    "server-sdk-observations.json": "f8a12cb2e5d688d67740b6b41c576a21c7737f4eb20a2d5e967e5b2246b280e8",
+    "resource-receipt.json": "81f3949fbae52902ad4e149d7e20a1cbafa4252d55a3e4b40ff1ff051a113c1e"
+  },
+  "privateLogSha256": {
+    "private-server.log": "4824dbfb595366feb18746de3a095777af88081a44f2d81e23122c0bde3e2608",
+    "private-client.log": "90f1efb2678ee398b0cb1c36c859ddc2f7a7340451ffa034faaf7e6a54bcebc0"
+  },
+  "sdkGatewayEntryCounts": {
+    "requireVersioning_ENTER": 1,
+    "create_ENTER": 1,
+    "list_ENTER": 1,
+    "complete_ENTER": 1,
+    "headVersion_ENTER": 1
+  },
+  "allObservedSdkCallsOutsideDatabaseTransaction": true,
+  "privateCredentialsAndArgsAbsent": true,
+  "tests": {
+    "fullWorkerSuitePassed": 116,
+    "additionalPreparedUnknownNegativePassed": 1,
+    "pythonOwnershipPassed": 4,
+    "failuresAtCompletion": 0
+  },
+  "workerApplicationExecuted": false,
+  "osRestartExecuted": false,
+  "newBlenderRender": false,
+  "finalOutputCompleted": false,
+  "readerExecuted": false,
+  "gcOrVersionDeleteRequests": 0,
+  "permissionAttackRequests": 0
+}

@@ -45,7 +45,9 @@ def main():
     parser=argparse.ArgumentParser();parser.add_argument('--parent',type=Path,required=True)
     parser.add_argument('--source-root',type=Path,required=True);parser.add_argument('--classpath-file',type=Path,required=True)
     parser.add_argument('--remaining-gates',action='store_true')
+    parser.add_argument('--worker-slice',action='store_true')
     args=parser.parse_args();cp=checked_classpath(args.classpath_file)
+    if args.remaining_gates and args.worker_slice:raise ValueError('서로 다른 검증 모드를 함께 실행할 수 없습니다.')
     if not args.parent.is_absolute() or args.parent.resolve()!=args.parent or args.parent.is_symlink():raise ValueError('전용 부모 경로가 유효하지 않습니다.')
     if shutil.disk_usage(args.parent).free<2*1024**3 or free_memory()<5*1024**3:raise RuntimeError('전용 실행 여유가 부족합니다.')
     source,_=medium_source(args.source_root);parts=source_projection(source);run=uuid.uuid4().hex;root=args.parent/('server-multipart-'+run)
@@ -56,7 +58,7 @@ def main():
         'actualWorkerApplication':False,'newBlenderRender':False,'serverGetRequests':0,'objectDeleteRequests':0,'permissionAttackRequests':0}
     receipt['sourceCommit']=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
     receipt['sourceWorkingTreeDirty']=bool(subprocess.check_output(['git','status','--porcelain'],cwd=ROOT,text=True).strip())
-    receipt['mode']='REMAINING_GATES' if args.remaining_gates else 'NORMAL_AND_GATES'
+    receipt['mode']='WORKER_VERIFIED_SLICE' if args.worker_slice else 'REMAINING_GATES' if args.remaining_gates else 'NORMAL_AND_GATES'
     receipt['parts']=parts;receipt['seaweedImage']=IMAGE
     receipt['toolSha256']={p:digest(ROOT/p) for p in ('scripts/verify_server_multipart.py',
         'server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java',
@@ -64,6 +66,10 @@ def main():
         'server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java',
         'server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java',
         'server/src/main/resources/db/migration/V20__multipart_server_plan.sql')}
+    if args.worker_slice:
+        for file in ['server/src/test/java/io/rendergrid/server/diagnostics/WorkerMultipartSmoke.java',
+            *['worker/src/main/java/io/rendergrid/worker/'+name+'.java' for name in ('MultipartConfiguration','MultipartReceipt','MultipartReceiptStore','MultipartSubmission','ResultJournal','SubmissionConfiguration','SubmissionRecovery','WorkerApiClient')]]:
+            receipt['toolSha256'][file]=digest(ROOT/file)
     # 자원 생성 이전에 원장부터 남긴다. credential·URL·개인 절대 경로는 포함하지 않는다.
     (root/'preflight.json').write_text(json.dumps(receipt,indent=2),encoding='utf-8')
     access,secret,password,token=[secrets.token_hex(24) for _ in range(4)]
@@ -100,7 +106,7 @@ def main():
             time.sleep(.1)
         client_env={k:v for k,v in env.items() if not k.startswith(('TEST_S3_','AWS_'))}
         client_env['TEST_SERVER_URL']='http://127.0.0.1:'+str(json.loads((root/'server-ready.json').read_text())['port'])
-        client=spawn('client','io.rendergrid.server.diagnostics.MultipartServerSmoke',[str(root),run],client_env)
+        client=spawn('client','io.rendergrid.server.diagnostics.'+('WorkerMultipartSmoke' if args.worker_slice else 'MultipartServerSmoke'),[str(root),run],client_env)
         while client.poll() is None:
             if time.monotonic()>deadline or generated_bytes(root)>128*1024**2:raise TimeoutError('전용 검증 예산을 넘었습니다.')
             time.sleep(.1)

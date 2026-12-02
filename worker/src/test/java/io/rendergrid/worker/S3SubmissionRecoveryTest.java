@@ -120,4 +120,12 @@ class S3SubmissionRecoveryTest {
             assertThrows(Exception.class,()->recovery.submit(entry,()->false));assertEquals(0,puts.get());assertEquals(0,authorizations.get());
         }finally{server.stop(0);}
     }
+    @Test void enablingMultipartPreservesExistingPutReceiptRoute()throws Exception{
+        start();try(var client=client()){
+            var configured=new SubmissionConfiguration(new SubmissionRetry.Policy(12,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0),1024,true,new MultipartConfiguration(true,1,5242880));
+            var recovery=new SubmissionRecovery(directory,client,configured,delay->{});entry=ready(recovery,"PNG");
+            new S3TransferReceiptStore(recovery.journal()).save(entry,new S3TransferReceipt(transfer,S3TransferReceipt.Purpose.NORMAL,S3TransferReceipt.UploadMode.PUT,1,1,7,1,"f".repeat(64),"PNG",entry.fileSize(),entry.sha256(),S3TransferReceipt.Stage.AUTHORIZED,null,false));
+            recovery.submit(entry,()->false);assertTrue(recovery.journal().entries().isEmpty());assertEquals(1,puts.get());
+        }finally{server.stop(0);}
+    }
 }
