@@ -320,6 +320,12 @@ public final class WorkerApiClient implements AutoCloseable {
             ||version==null||version.isBlank()||"null".equals(version)||!"COMPOSITE".equals(result.path("checksumType").asString())||!composite.equals(result.path("checksumValue").asString()))throw new IOException("Multipart 서버 완료 근거가 유효하지 않습니다.");
         return new MultipartVerified(version,composite);
     }
+    void finishMultipart(ResultJournal.Entry entry,MultipartReceipt receipt)throws IOException,InterruptedException{
+        if(receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL||receipt.stage()!=MultipartReceipt.Stage.FINISH_STARTED||receipt.held())throw new IOException("지원되는 NORMAL 확정 intent가 아닙니다.");
+        var response=send(transferRequest(entry,receipt.purpose(),"/result-transfers/"+receipt.transferId()+"/finalize").POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
+        checkStatus(response.statusCode(),200);var result=jsonMapper.readTree(response.body());
+        if(!"COMPLETED".equals(result.path("status").asString())||result.path("taskId").longValue()!=entry.task().taskId())throw new IOException("Multipart 최종 확정 응답이 작업과 다릅니다.");
+    }
     private JsonNode multipartPost(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,String suffix,Map<String,Object> body)throws IOException,InterruptedException{
         var response=send(transferRequest(entry,purpose,suffix).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
         checkStatus(response.statusCode(),200);return jsonMapper.readTree(response.body());

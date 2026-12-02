@@ -99,13 +99,14 @@ public class ResultTransferFinalizeService {
     private void requireVerified(Locked context, ResultTransfer.Purpose purpose, S3PutGateway gateway) {
         var transfer = context.transfer();
         if (transfer.getPurpose() != purpose || transfer.getState() != ResultTransfer.State.VERIFIED
-                || !transfer.hasPutAuthorization()
+                || !(transfer.hasPutAuthorization()||purpose==ResultTransfer.Purpose.NORMAL&&transfer.getUploadMode()==ResultTransfer.UploadMode.MULTIPART
+                    &&transfer.getMultipartOperation()==ResultTransfer.MultipartOperation.COMPLETED&&transfer.getStorageTargetFingerprint()!=null&&transfer.getUploadAuthorizedUntil()!=null)
                 || transfer.getAttemptId() != context.attempt().getId() || transfer.getTaskId() != context.task().getId()
                 || !s3PutProperties.bucket().equals(transfer.getBucket())
                 || !gateway.targetFingerprint().equals(transfer.getStorageTargetFingerprint())) throw conflict();
     }
     private RenderOutput expected(ResultTransfer transfer) {
-        try { return RenderOutput.verifiedS3(transfer, clock.instant()); }
+        try { return transfer.getUploadMode()==ResultTransfer.UploadMode.MULTIPART?RenderOutput.verifiedMultipartS3(transfer,clock.instant()):RenderOutput.verifiedS3(transfer, clock.instant()); }
         catch (IllegalArgumentException invalidEvidence) { throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT, invalidEvidence); }
     }
 
