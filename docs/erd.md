@@ -250,3 +250,11 @@ S3 factory는 VERIFIED PUT의 검증 근거를 복사하는 저장 모델일 뿐
 V20 CHECK는 새 필드가 전부 null인 과거 행을 허용하거나, JSON object plan·MULTIPART·대상/만료 이력·허용 operation을 함께 요구한다. CREATING 이후는 uploadId, COMPLETING/COMPLETED는 manifest, COMPLETED는 version+COMPOSITE를 요구한다. 기존 target authorization CHECK를 PUT/MULTIPART로 확장하되 nullable 기존 행과 V18 proof/V19 Output CHECK는 그대로다. manifest 내용·파트 합계·canonical 비교는 모델/서비스 검증 책임이며 SQL만으로 전체 JSON 의미를 보장하지 않는다.
 
 삭제의 기존 `to_jsonb(moved)`는 새 필드도 원자적으로 HELD에 인계한다. 후속 서버 응답은 기존 source_snapshot 안의 `late_multipart_receipt`에만 CAS append한다. 동일 관측의 재요청만 허용하며 최초 snapshot 필드를 덮지 않는다. 이 관측 projection은64KiB UTF-8 상한과 고정 top-level 필드 목록을 적용한다. 이는 메모리/저장 관측의 방어 상한이며 제품 파일·part/보관 TTL 제한이 아니다. 초과 시 기존 근거/객체를 삭제하지 않고 보존 실패를 전파한다. 새 테이블/FK CASCADE/객체 처분 기능은 없다. 실제 PG의 V20 적용·서버 부팅과 별도 재검증의 신규 Multipart VERIFIED 행/기존 컬럼만 쓰는 nullable PUT SQL fixture 재조회는 확인했다. 실제 기존 데이터가 들어 있는 V19→V20 이관 전체는 미검증이다. 별도 [남은 gate](verification/s3-server-multipart-gates-159.md)에서 실제 제품 취소·삭제 TX의 snapshot 인계 및 늦은 Create 관측 CAS를 확인했다. controlled proxy 경계와 비결정적 DB 동시성 전체를 구분한다. [이전 재검증](verification/s3-server-multipart-followup-159.md)의 부분 PASS/전체 FAIL도 그대로 보존한다.
+
+## NORMAL Multipart Output 근거 (#159 / V21)
+
+V21은 기존 ck_output_locator에 `TRUSTED_WORKER_MULTIPART` Output 분기만 추가한다. 새 컬럼·backfill·FK 변경은 없다. 기존 DISK와 PUT의 `AUTHORIZED_SINGLE_PUT`/nullable type, `STORAGE_CHECKSUM`/FULL_OBJECT 형태를 유지한다. 새 Output 분기는 명시 COMPOSITE와 기존 exact bucket/key/version/transfer FK를 요구한다. SQL CHECK의 null 통과를 막기 위해 해당 타입의 IS NOT NULL도 검사한다.
+
+Output sha256은 신뢰 Worker의 전체 파일 SHA다. storage_checksum_value는 검증된 파트 COMPOSITE이고 둘을 동일시하지 않는다. `TRUSTED_WORKER_MULTIPART`는 Output 신뢰 출처이며 ResultTransfer의 저장소 검증 proof는 계속 `STORAGE_CHECKSUM`이다. 전송의 enum 공유 때문에 새 식별자가 보이더라도 V18 transfer CHECK와 recordVerification은 이 값을 transfer 저장 근거로 허용하지 않는다. 모델은 영속 plan/manifest/receipt와 transfer 결합을 검사하며 도메인 권한은 finalizer가 검사한다.
+
+기존 V19 복합 FK/unique Output 및 삭제 TX의 confirmed_output snapshot 인계를 그대로 사용한다. S3를 DISK 삭제 경로로 보내거나 객체를 삭제하지 않는다. 기존 Reader의 정확 version 조회를 재사용한다. 새 빈 PG에서 V1~V21 적용과 rollback-only legacy PUT 형태 제약은 확인했으며 기존 데이터가 채워진 V20→V21 이관 전체는 미검증이다.

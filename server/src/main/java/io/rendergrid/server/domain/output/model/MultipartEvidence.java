@@ -4,6 +4,10 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
 import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
+import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import java.util.Objects;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
@@ -14,6 +18,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 /** whole-file SHA를 유도하지 않는다. 계획·서명된 파트·완료 COMPOSITE·정확 버전 HEAD의 연결만 검사한다. */
 public final class MultipartEvidence {
+    private static final JsonMapper JSON=JsonMapper.builder().build();
     private MultipartEvidence(){}
     public static String base64(String hex){return Base64.getEncoder().encodeToString(HexFormat.of().parseHex(hex));}
     public static String composite(MultipartTransferRequest plan) {
@@ -52,5 +57,33 @@ public final class MultipartEvidence {
         if(value==null)return null;String clean=value.strip();
         return clean.startsWith("\"") && clean.endsWith("\"") && clean.length()>1?clean.substring(1,clean.length()-1):clean;
     }
+    /** 원격 재검증 없이 서버가 보존한 계획·manifest·완료 근거를 다시 연결한다. whole SHA는 Worker 주장이다. */
+    public static void requireVerifiedNormalTransfer(ResultTransfer transfer){
+        try{
+            if(transfer.getPurpose()!=ResultTransfer.Purpose.NORMAL||transfer.getState()!=ResultTransfer.State.VERIFIED
+                ||transfer.getUploadMode()!=ResultTransfer.UploadMode.MULTIPART||transfer.getMultipartOperation()!=ResultTransfer.MultipartOperation.COMPLETED
+                ||transfer.getMultipartUploadId()==null||transfer.getMultipartUploadId().isBlank()||transfer.getStorageTargetFingerprint()==null||transfer.getUploadAuthorizedUntil()==null
+                ||transfer.getVerificationProof()!=ResultTransfer.VerificationProof.STORAGE_CHECKSUM||!"SHA256".equals(transfer.getStorageChecksumAlgorithm())||!"COMPOSITE".equals(transfer.getStorageChecksumType()))throw invalidProof();
+            var plan=JSON.readValue(transfer.getMultipartPlan(),MultipartTransferRequest.class);
+            var manifest=JSON.readValue(transfer.getMultipartCompletionManifest(),MultipartCompletionRequest.class);requireManifest(plan,manifest);
+            var metadata=plan.metadata();
+            if(metadata.purpose()!=transfer.getPurpose()||metadata.executionRound()!=transfer.getExecutionRound()||!metadata.inputFingerprint().equals(transfer.getInputFingerprint())
+                ||metadata.fileSize()!=transfer.getExpectedSize()||!metadata.fileFormat().equals(transfer.getFileFormat())||!metadata.sha256().equals(transfer.getWorkerWholeSha256())
+                ||!composite(plan).equals(transfer.getStorageChecksumValue()))throw invalidProof();
+            JsonNode receipt=JSON.readTree(transfer.getMultipartReceipt());
+            if(!"COMPLETE".equals(receipt.path("operation").asString())||!Objects.equals(transfer.getMultipartUploadId(),receipt.path("uploadId").asString())
+                ||!Objects.equals(transfer.getVersionId(),receipt.path("versionId").asString())||!"COMPOSITE".equals(receipt.path("checksumType").asString())
+                ||!composite(plan).equals(receipt.path("checksum").asString())||!receipt.path("listParts").isArray()||receipt.path("listParts").size()!=manifest.parts().size())throw invalidProof();
+            for(int i=0;i<manifest.parts().size();i++){
+                var expected=manifest.parts().get(i);var actual=receipt.path("listParts").get(i);
+                if(!actual.path("partNumber").isIntegralNumber()||actual.path("partNumber").intValue()!=expected.partNumber()
+                    ||!actual.path("size").isIntegralNumber()||actual.path("size").longValue()!=expected.size()
+                    ||!expected.etag().equals(normalizeEtag(actual.path("etag").asString()))||!actual.has("checksumSHA256")
+                    ||!actual.get("checksumSHA256").isNull()&&!base64(expected.sha256()).equals(actual.get("checksumSHA256").asString()))throw invalidProof();
+            }
+            transfer.recordedLocator().orElseThrow(MultipartEvidence::invalidProof);
+        }catch(IllegalArgumentException failure){throw failure;}catch(RuntimeException failure){throw new IllegalArgumentException("서버 Multipart 완료 근거가 유효하지 않습니다.",failure);}
+    }
+    private static IllegalArgumentException invalidProof(){return new IllegalArgumentException("서버 Multipart 완료 근거가 유효하지 않습니다.");}
     private static BusinessException conflict(){return new BusinessException(OutputErrorCode.OUTPUT_CONFLICT);}
 }

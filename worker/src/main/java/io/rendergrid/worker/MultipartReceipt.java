@@ -18,7 +18,7 @@ import java.util.UUID;
 record MultipartReceipt(S3TransferReceipt.Purpose purpose,long taskId,long attemptId,long workerId,int executionRound,
         String inputFingerprint,String fileFormat,long fileSize,String wholeSha256,List<Part> parts,
         Stage stage,UUID transferId,String uploadId,String targetFingerprint,String exactVersionId,String composite,boolean held) {
-    enum Stage { PREPARED, AUTHORIZED, UPLOADING, COMPLETE_STARTED, SERVER_VERIFIED }
+    enum Stage { PREPARED, AUTHORIZED, UPLOADING, COMPLETE_STARTED, SERVER_VERIFIED, FINISH_STARTED, FINAL_ACKNOWLEDGED }
     record Part(int partNumber,long offset,long size,String sha256,String etag){
         Part{
             if(partNumber<1||partNumber>10000||offset<0||size<1||size>5L*1024*1024*1024||sha256==null||!sha256.matches("[0-9a-f]{64}")
@@ -41,7 +41,7 @@ record MultipartReceipt(S3TransferReceipt.Purpose purpose,long taskId,long attem
         if(stage==Stage.PREPARED?(transferId!=null||uploadId!=null||targetFingerprint!=null):
             transferId==null||uploadId==null||uploadId.isBlank()||targetFingerprint==null||!targetFingerprint.matches("[0-9a-f]{64}"))
             throw new IllegalArgumentException("Multipart 허가 기록이 단계와 다릅니다.");
-        if(stage==Stage.SERVER_VERIFIED?(exactVersionId==null||exactVersionId.isBlank()||"null".equals(exactVersionId)||!expectedComposite(parts).equals(composite)):
+        if(stage.ordinal()>=Stage.SERVER_VERIFIED.ordinal()?(exactVersionId==null||exactVersionId.isBlank()||"null".equals(exactVersionId)||!expectedComposite(parts).equals(composite)):
             exactVersionId!=null||composite!=null)throw new IllegalArgumentException("Multipart 버전 근거가 단계와 다릅니다.");
         if(stage.ordinal()>=Stage.COMPLETE_STARTED.ordinal()&&parts.stream().anyMatch(p->p.etag()==null))
             throw new IllegalArgumentException("완료 요청 전에 모든 파트 관측이 필요합니다.");

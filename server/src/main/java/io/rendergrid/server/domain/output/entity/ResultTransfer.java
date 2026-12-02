@@ -25,7 +25,8 @@ public class ResultTransfer {
     public enum Purpose { NORMAL, CANDIDATE }
     public enum UploadMode { PUT, MULTIPART }
     public enum State { ISSUED, VERIFIED, HELD }
-    public enum VerificationProof { STORAGE_CHECKSUM, AUTHORIZED_SINGLE_PUT }
+    // 마지막 값은 Output의 whole SHA 신뢰 출처다. transfer 자체의 저장소 검증 proof로 기록하지 않는다.
+    public enum VerificationProof { STORAGE_CHECKSUM, AUTHORIZED_SINGLE_PUT, TRUSTED_WORKER_MULTIPART }
     public enum MultipartOperation { CREATING, READY, COMPLETING, COMPLETED, ABORTING, ABORTED }
 
     @Id

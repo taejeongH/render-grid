@@ -79,6 +79,7 @@ public final class TransferComparisonProbe {
         var builder=new SpringApplicationBuilder(ServerApplication.class).profiles(spans?new String[]{"s3-direct-test","transfer-server-spans"}:new String[]{"s3-direct-test"});
         if(spans)builder.sources(TransferServerSpans.class);
         if("true".equals(System.getenv("TEST_MULTIPART_SMOKE")))builder.sources(MultipartServerSmoke.FaultConfiguration.class);
+        if("true".equals(System.getenv("TEST_WORKER_MULTIPART_FINALIZE")))builder.sources(WorkerMultipartFinalizeSmoke.PostCommitFault.class);
         try(ConfigurableApplicationContext context=builder
                 .web(WebApplicationType.SERVLET).initializers(c->c.getEnvironment().getPropertySources().addFirst(new MapPropertySource("owned-comparison",properties))).run()) {
             int port=((WebServerApplicationContext)context).getWebServer().getPort();

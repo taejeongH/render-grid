@@ -1,0 +1,391 @@
+{
+  "schemaVersion": 1,
+  "kind": "NORMAL_MULTIPART_FINALIZATION_FILE_FIXTURE",
+  "rawSha256": {
+    "resource-receipt.json": "a3d6e112cc172ce8891a771016ccfff554591d5f21a226b88b4ce5d336512980",
+    "multipart-evidence.json": "ce68ca624cc1ab1ff23e137ef84fed694e13c249092fec148876361ca68887e1",
+    "server-sdk-observations.json": "5e80fc9c87263866c369e477f85cffff131318596e975f93bbd4d5b5d2ebd39b",
+    "normal-finalize-observations.json": "d4c28c5768820dec6f1396f19a77b923a0dcdc3cdc41fca34d3dbcb8bb32c5ef"
+  },
+  "raw": {
+    "resource-receipt.json": {
+      "runId": "c1f1d84099ec46328caa2ed4a7c4ac0a",
+      "issue": 159,
+      "status": "PASS",
+      "sourceSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "inputBytes": 13685571,
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "containersRemoved": [
+        "rendergrid-multipart-s3-c1f1d84099ec46328caa2ed4a7c4ac0a",
+        "rendergrid-multipart-pg-c1f1d84099ec46328caa2ed4a7c4ac0a"
+      ],
+      "windowsJobClosed": true,
+      "actualWorkerApplication": false,
+      "newBlenderRender": false,
+      "serverGetRequests": null,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceCommit": "de240f82f33f7e9a44e802b3f9b63f673795067e",
+      "sourceWorkingTreeDirty": false,
+      "mode": "WORKER_NORMAL_FINALIZE",
+      "serverGetScope": "SDK_GATEWAY_OBSERVATIONS_SEPARATE_FROM_WIRE_REQUESTS",
+      "parts": [
+        {
+          "partNumber": 1,
+          "size": 5242880,
+          "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5"
+        },
+        {
+          "partNumber": 2,
+          "size": 5242880,
+          "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be"
+        },
+        {
+          "partNumber": 3,
+          "size": 3199811,
+          "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d"
+        }
+      ],
+      "seaweedImage": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "toolSha256": {
+        "scripts/verify_server_multipart.py": "be1d7a43476f16d36ec067e30b20c6d78610858b54010ab0ff99998d7ec083d8",
+        "server/src/test/java/io/rendergrid/server/diagnostics/MultipartServerSmoke.java": "0a725b44c30535635f53814108755f6fd79e07466fb67d212523e59ecde34159",
+        "server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java": "45ee05de711be12bd0276c67def88ec2be3b801e8e420760f61cb8c3dd0f3a4f",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "1e962fb9921895df59016a55392e2606df81ec776900c2f03c931979da00c436",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/S3MultipartGateway.java": "571e803735a4e8b3b7148258e7bd372a1ce557fe60abd2972f2db81da900cf09",
+        "server/src/main/resources/db/migration/V20__multipart_server_plan.sql": "d7169efee022fb2e645a677faf52d2246b967b13da64ee14a02ebd44b8671495",
+        "server/src/test/java/io/rendergrid/server/diagnostics/WorkerMultipartSmoke.java": "2e82e6511b36280fff127fc43f9f6457920695f3424aae34df6bba4667c4ae62",
+        "worker/src/main/java/io/rendergrid/worker/MultipartConfiguration.java": "4ccae8bc7dad9b1fd33ff415ce04f0c14d48998e98e9d9ef587c9d668b5412ce",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceipt.java": "a0b9b297f0d9061801f8755cdb7577e158387e90c2ff77fdcdb38e9ff9d00df9",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceiptStore.java": "fde013890ace7f06c93431c575b4cb03092d3e1a57408557d9fb6345463b500f",
+        "worker/src/main/java/io/rendergrid/worker/MultipartSubmission.java": "64810819ed98ff1c57df131ace3209c0f4f70e3697eab9b895b1c5ca98f7fb02",
+        "worker/src/main/java/io/rendergrid/worker/ResultJournal.java": "e08b466b01162b8b55bf6ceb1bb2872801a3af38095a7741780138b39bba6945",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionConfiguration.java": "0fd861f187d41e46910e84bc641fe312f5572b6ea1c1a5558e1705458f57a187",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "e4ef19546be3a681c1eee8b619370cbe97616382c88f86de434b275578fb33d0",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "2eb7f565b273d7a9034a088e4bd9db1ba7bcae577db639637e4552a02a78a3e1",
+        "server/src/test/java/io/rendergrid/server/diagnostics/WorkerMultipartFinalizeSmoke.java": "190d100b59c383f53bd8c160997a617b03157ceab93c5eca8400324829a1f777",
+        "server/src/main/java/io/rendergrid/server/domain/output/entity/RenderOutput.java": "9019bb48496ac17a916fe258b66efb3a53478053bed34e54a1384338e2b5e04d",
+        "server/src/main/java/io/rendergrid/server/domain/output/model/MultipartEvidence.java": "761890b42062600c17a5124283d3a10a7d9dc15fab739d656ead90eefbee2659",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferFinalizeService.java": "ece547dbc9b78543d30f02edaad41edb8a583f1ec833484f464abc343579594c",
+        "server/src/main/resources/db/migration/V21__normal_multipart_output_proof.sql": "6f973411d3be562cb067dccd2f21855c33616869d5812ce32226a265dc35968c"
+      },
+      "serverPid": 5384,
+      "clientPid": 32108,
+      "elapsedSeconds": 31.7809999999954,
+      "generatedHostBytes": 13710950,
+      "cleanupErrors": []
+    },
+    "multipart-evidence.json": {
+      "finishIntentAfterCommittedHttp503": {
+        "purpose": "NORMAL",
+        "taskId": 1,
+        "attemptId": 1,
+        "workerId": 1,
+        "executionRound": 1,
+        "inputFingerprint": "395c60501f96bab8aee7e29b233a506ddb40c2fff605075790b05a1c4f596e4d",
+        "fileFormat": "EXR",
+        "fileSize": 13685571,
+        "wholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "parts": [
+          {
+            "partNumber": 1,
+            "offset": 0,
+            "size": 5242880,
+            "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+            "etag": "2345cfa3c337e090570c9c258e3ee9d3"
+          },
+          {
+            "partNumber": 2,
+            "offset": 5242880,
+            "size": 5242880,
+            "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+            "etag": "586429fa32217f77a99b93ebdd411051"
+          },
+          {
+            "partNumber": 3,
+            "offset": 10485760,
+            "size": 3199811,
+            "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+            "etag": "1053ea2da5b95e34d82aeda60dedb784"
+          }
+        ],
+        "stage": "FINISH_STARTED",
+        "transferId": "91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+        "uploadId": "261f5c80ceda6c22b3c558bf24252d68908bcccc_01a236ae1c537cdaa1466c508fc2fed9",
+        "targetFingerprint": "c16a96175754cb4f969ac4652893f8c2894aed3345aca5cef4e4867ba08097c9",
+        "exactVersionId": "6712912573f0ed39e66876b8137e0af6",
+        "composite": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "held": false
+      },
+      "actualCommittedResponseHttp": 503,
+      "finalizeEvents": [
+        {
+          "responseStatus": 503,
+          "transactionActiveAfterReturn": false,
+          "call": 1,
+          "database": {
+            "id": "1",
+            "result_transfer_id": "91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+            "storage_backend": "S3",
+            "storage_bucket": "multipart-c1f1d84099ec46328caa2ed4a7c4ac0a",
+            "storage_object_key": "attempt-results/1/transfers/91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+            "storage_version_id": "6712912573f0ed39e66876b8137e0af6",
+            "sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+            "verification_proof": "TRUSTED_WORKER_MULTIPART",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+            "created_at": "2026-12-02 21:15:11.70327",
+            "task_status": "COMPLETED",
+            "task_updated_at": "2026-12-02 21:15:11.70327",
+            "attempt_status": "COMPLETED",
+            "attempt_finished_at": "2026-12-02 21:15:11.70327",
+            "job_status": "COMPLETED",
+            "job_finished_at": "2026-12-02 21:15:11.728935",
+            "transfer_row_version": "4",
+            "transfer_updated_at": "2026-12-02 21:15:11.444717"
+          },
+          "storageCallsChanged": false
+        },
+        {
+          "responseStatus": 200,
+          "transactionActiveAfterReturn": false,
+          "call": 2,
+          "database": {
+            "id": "1",
+            "result_transfer_id": "91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+            "storage_backend": "S3",
+            "storage_bucket": "multipart-c1f1d84099ec46328caa2ed4a7c4ac0a",
+            "storage_object_key": "attempt-results/1/transfers/91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+            "storage_version_id": "6712912573f0ed39e66876b8137e0af6",
+            "sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+            "verification_proof": "TRUSTED_WORKER_MULTIPART",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+            "created_at": "2026-12-02 21:15:11.70327",
+            "task_status": "COMPLETED",
+            "task_updated_at": "2026-12-02 21:15:11.70327",
+            "attempt_status": "COMPLETED",
+            "attempt_finished_at": "2026-12-02 21:15:11.70327",
+            "job_status": "COMPLETED",
+            "job_finished_at": "2026-12-02 21:15:11.728935",
+            "transfer_row_version": "4",
+            "transfer_updated_at": "2026-12-02 21:15:11.444717"
+          },
+          "storageCallsChanged": false
+        }
+      ],
+      "completedDatabase": {
+        "id": "1",
+        "result_transfer_id": "91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+        "storage_backend": "S3",
+        "storage_bucket": "multipart-c1f1d84099ec46328caa2ed4a7c4ac0a",
+        "storage_object_key": "attempt-results/1/transfers/91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+        "storage_version_id": "6712912573f0ed39e66876b8137e0af6",
+        "sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+        "verification_proof": "TRUSTED_WORKER_MULTIPART",
+        "storage_checksum_type": "COMPOSITE",
+        "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "created_at": "2026-12-02 21:15:11.70327",
+        "task_status": "COMPLETED",
+        "task_updated_at": "2026-12-02 21:15:11.70327",
+        "attempt_status": "COMPLETED",
+        "attempt_finished_at": "2026-12-02 21:15:11.70327",
+        "job_status": "COMPLETED",
+        "job_finished_at": "2026-12-02 21:15:11.728935",
+        "transfer_row_version": "4",
+        "transfer_updated_at": "2026-12-02 21:15:11.444717"
+      },
+      "settings": {
+        "WORKER_SUBMISSION_MAX_ATTEMPTS": "8",
+        "WORKER_S3_DIRECT_TEST_ENABLED": "true",
+        "WORKER_S3_MULTIPART_PART_BYTES": "5242880",
+        "WORKER_S3_MULTIPART_THRESHOLD_BYTES": "1048576",
+        "WORKER_S3_MULTIPART_TEST_ENABLED": "true"
+      },
+      "journalRemovedAfterAck": true,
+      "readerHttp": 200,
+      "readerSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+      "wrongWorkerHttp": 409,
+      "v21RollbackOnlyPutNullableAndTwoInvalidChecks": true,
+      "workerApplication": false,
+      "newBlenderRender": false,
+      "osRestart": false,
+      "actualNetworkDrop": false,
+      "outcome": "PASS",
+      "lastStage": "DONE",
+      "jobsBeforeCleanup": [
+        {
+          "id": 1,
+          "status": "COMPLETED"
+        }
+      ],
+      "outputsBeforeCleanup": [
+        {
+          "id": 1,
+          "storage_backend": "S3",
+          "verification_proof": "TRUSTED_WORKER_MULTIPART",
+          "storage_checksum_type": "COMPOSITE"
+        }
+      ]
+    },
+    "server-sdk-observations.json": [
+      {
+        "method": "requireVersioning_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "requireVersioning_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "create_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "create_RETURN",
+        "transactionActive": false
+      },
+      {
+        "method": "list_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "list_RETURN",
+        "transactionActive": false,
+        "parts": [
+          {
+            "partNumber": 1,
+            "size": 5242880,
+            "etag": "\"2345cfa3c337e090570c9c258e3ee9d3\"",
+            "checksumSHA256": null
+          },
+          {
+            "partNumber": 2,
+            "size": 5242880,
+            "etag": "\"586429fa32217f77a99b93ebdd411051\"",
+            "checksumSHA256": null
+          },
+          {
+            "partNumber": 3,
+            "size": 3199811,
+            "etag": "\"1053ea2da5b95e34d82aeda60dedb784\"",
+            "checksumSHA256": null
+          }
+        ],
+        "truncated": false
+      },
+      {
+        "method": "complete_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "complete_RETURN",
+        "transactionActive": false,
+        "versionId": "6712912573f0ed39e66876b8137e0af6",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "status": 200
+      },
+      {
+        "method": "headVersion_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "headVersion_RETURN",
+        "transactionActive": false,
+        "versionId": "6712912573f0ed39e66876b8137e0af6",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "contentLength": 13685571,
+        "status": 200
+      },
+      {
+        "method": "headVersion_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "headVersion_RETURN",
+        "transactionActive": false,
+        "versionId": "6712912573f0ed39e66876b8137e0af6",
+        "checksumType": "COMPOSITE",
+        "checksumSHA256": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+        "contentLength": 13685571,
+        "status": 200
+      },
+      {
+        "method": "getVersion_ENTER",
+        "transactionActive": false
+      },
+      {
+        "method": "getVersion_RETURN",
+        "transactionActive": false
+      }
+    ],
+    "normal-finalize-observations.json": [
+      {
+        "responseStatus": 503,
+        "transactionActiveAfterReturn": false,
+        "call": 1,
+        "database": {
+          "id": "1",
+          "result_transfer_id": "91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+          "storage_backend": "S3",
+          "storage_bucket": "multipart-c1f1d84099ec46328caa2ed4a7c4ac0a",
+          "storage_object_key": "attempt-results/1/transfers/91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+          "storage_version_id": "6712912573f0ed39e66876b8137e0af6",
+          "sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+          "verification_proof": "TRUSTED_WORKER_MULTIPART",
+          "storage_checksum_type": "COMPOSITE",
+          "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+          "created_at": "2026-12-02 21:15:11.70327",
+          "task_status": "COMPLETED",
+          "task_updated_at": "2026-12-02 21:15:11.70327",
+          "attempt_status": "COMPLETED",
+          "attempt_finished_at": "2026-12-02 21:15:11.70327",
+          "job_status": "COMPLETED",
+          "job_finished_at": "2026-12-02 21:15:11.728935",
+          "transfer_row_version": "4",
+          "transfer_updated_at": "2026-12-02 21:15:11.444717"
+        },
+        "storageCallsChanged": false
+      },
+      {
+        "responseStatus": 200,
+        "transactionActiveAfterReturn": false,
+        "call": 2,
+        "database": {
+          "id": "1",
+          "result_transfer_id": "91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+          "storage_backend": "S3",
+          "storage_bucket": "multipart-c1f1d84099ec46328caa2ed4a7c4ac0a",
+          "storage_object_key": "attempt-results/1/transfers/91e481f9-1923-4010-80f7-5bf8b1c06d3f",
+          "storage_version_id": "6712912573f0ed39e66876b8137e0af6",
+          "sha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+          "verification_proof": "TRUSTED_WORKER_MULTIPART",
+          "storage_checksum_type": "COMPOSITE",
+          "storage_checksum_value": "UtVjpHZ09dNSOAzfUmvydZwHrd62aCjX3dyYunMnHOA=-3",
+          "created_at": "2026-12-02 21:15:11.70327",
+          "task_status": "COMPLETED",
+          "task_updated_at": "2026-12-02 21:15:11.70327",
+          "attempt_status": "COMPLETED",
+          "attempt_finished_at": "2026-12-02 21:15:11.70327",
+          "job_status": "COMPLETED",
+          "job_finished_at": "2026-12-02 21:15:11.728935",
+          "transfer_row_version": "4",
+          "transfer_updated_at": "2026-12-02 21:15:11.444717"
+        },
+        "storageCallsChanged": false
+      }
+    ]
+  },
+  "limitations": [
+    "WorkerApplication 미실행",
+    "새 Blender 미실행",
+    "OS restart 미실행",
+    "TCP drop 미실행",
+    "DB commit unknown 미검증",
+    "CANDIDATE Multipart 미지원",
+    "관리 권한 및 버전 삭제 공격 요청 0"
+  ]
+}

@@ -3,6 +3,7 @@ package io.rendergrid.server.domain.output.entity;
 import jakarta.persistence.*;
 import io.rendergrid.server.domain.output.model.ResultLocator;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
+import io.rendergrid.server.domain.output.model.MultipartEvidence;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -89,12 +90,21 @@ public class RenderOutput {
                     .equals(transfer.getStorageChecksumValue()))
             throw new IllegalArgumentException("단일 PUT 검증 근거가 있는 전송만 결과 위치로 기록할 수 있습니다.");
         ResultLocator locator = transfer.recordedLocator().orElseThrow();
+        return s3Record(transfer,locator,transfer.getVerificationProof(),now);
+    }
+
+    /** 저장소 COMPOSITE를 whole SHA로 해석하지 않고 관리 Worker의 whole SHA 신뢰 출처를 별도 표시한다. */
+    public static RenderOutput verifiedMultipartS3(ResultTransfer transfer,Instant now){
+        MultipartEvidence.requireVerifiedNormalTransfer(transfer);
+        return s3Record(transfer,transfer.recordedLocator().orElseThrow(),ResultTransfer.VerificationProof.TRUSTED_WORKER_MULTIPART,now);
+    }
+    private static RenderOutput s3Record(ResultTransfer transfer,ResultLocator locator,ResultTransfer.VerificationProof proof,Instant now){
         RenderOutput output = new RenderOutput(transfer.getTaskId(), transfer.getAttemptId(), null,
                 transfer.getFileFormat(), transfer.getExpectedSize(), now);
         output.storageBackend = ResultStorageBackend.S3;
         output.storageBucket = locator.bucket(); output.storageObjectKey = locator.objectKey();
         output.storageVersionId = locator.versionId(); output.resultTransferId = transfer.getId();
-        output.sha256 = transfer.getWorkerWholeSha256(); output.verificationProof = transfer.getVerificationProof();
+        output.sha256 = transfer.getWorkerWholeSha256(); output.verificationProof = proof;
         output.storageChecksumType = transfer.getStorageChecksumType(); output.storageChecksumValue = transfer.getStorageChecksumValue();
         return output;
     }

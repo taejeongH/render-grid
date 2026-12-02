@@ -28,7 +28,7 @@ class MultipartSubmissionTest {
     @TempDir Path root;
     HttpServer server;WorkerApiClient client;ResultJournal journal;ResultJournal.Entry entry;
     final JsonMapper json=JsonMapper.builder().build();final UUID transfer=UUID.randomUUID();
-    int creates,urls,puts,completes,requests;boolean failPart,failComplete,missingVersion,wrongUpload;String decision="NORMAL";
+    int creates,urls,puts,completes,finishes,requests;boolean failPart,failComplete,missingVersion,wrongUpload,loseFinish,conflictingOutput;String decision="NORMAL";
     final MultipartConfiguration config=new MultipartConfiguration(true,1,5242880);
     @BeforeEach void setup()throws Exception{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.createContext("/",exchange->{
@@ -43,6 +43,11 @@ class MultipartSubmissionTest {
                     assertEquals("Bearer test-token",exchange.getRequestHeaders().getFirst("Authorization"));
                     if(path.endsWith("/stopped"))status=204;
                     else if(path.endsWith("/check"))body=Map.of("status",decision);
+                    else if(path.endsWith("/finalize")){
+                        finishes++;assertEquals("7",exchange.getRequestHeaders().getFirst("X-Worker-Id"));
+                        if(conflictingOutput)status=409;
+                        else{decision="ALREADY_COMPLETED";body=Map.of("status","COMPLETED","taskId",entry.task().taskId());if(loseFinish&&finishes==1)status=503;}
+                    }
                     else if(path.endsWith("/complete")){
                         completes++;if(failComplete)status=503;
                         else body=Map.of("transferId",transfer,"state","VERIFIED","operation","COMPLETED","versionId",missingVersion?"null":"exact-version","checksumType","COMPOSITE","checksumValue",MultipartReceipt.expectedComposite(new MultipartReceiptStore(journal).load(entry,purpose()).parts()));
@@ -63,14 +68,10 @@ class MultipartSubmissionTest {
     String base(){return "http://127.0.0.1:"+server.getAddress().getPort();}
     S3TransferReceipt.Purpose purpose(){return decision.equals("NORMAL")?S3TransferReceipt.Purpose.NORMAL:S3TransferReceipt.Purpose.CANDIDATE;}
     MultipartReceipt transfer()throws Exception{return new MultipartSubmission(new ResultJournal(root),client,config).transfer(entry,purpose(),()->{});}
-    @Test void server_verified_is_not_final_output_and_restart_sends_no_more_requests()throws Exception{
+    @Test void normal_finalization_ack_allows_cleanup_without_fallback()throws Exception{
         var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
         var recovery=new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{});
-        assertThrows(IOException.class,()->recovery.submit(entry,()->false));
-        var receipt=new MultipartReceiptStore(journal).load(entry,purpose());assertEquals(MultipartReceipt.Stage.SERVER_VERIFIED,receipt.stage());assertEquals("exact-version",receipt.exactVersionId());
-        int before=requests;assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));assertEquals(before,requests);
-        assertTrue(Files.exists(journal.output(entry)));assertEquals(1,creates);assertEquals(1,puts);assertEquals(1,completes);
-        assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,false),delay->{}).submit(entry,()->false));assertEquals(before,requests);
+        recovery.submit(entry,()->false);assertTrue(recovery.journal().entries().isEmpty());assertEquals(1,creates);assertEquals(1,puts);assertEquals(1,completes);assertEquals(1,finishes);
     }
     @Test void unknown_part_response_resumes_same_upload_and_checksum_after_new_object()throws Exception{
         failPart=true;assertThrows(WorkerApiException.class,this::transfer);assertEquals(MultipartReceipt.Stage.UPLOADING,new MultipartReceiptStore(journal).load(entry,purpose()).stage());
@@ -93,5 +94,22 @@ class MultipartSubmissionTest {
     @Test void prepared_record_with_unknown_create_result_never_recreates()throws Exception{
         var store=new MultipartReceiptStore(journal);store.save(entry,MultipartReceipt.prepare(entry,journal.output(entry),purpose(),config.partBytes()));
         assertThrows(IOException.class,this::transfer);assertTrue(store.load(entry,purpose()).held());assertEquals(0,requests);assertEquals(0,creates);
+    }
+    @Test void lost_finish_response_replays_authenticated_finalizer_before_general_completed_check()throws Exception{
+        loseFinish=true;var first=new SubmissionConfiguration(new SubmissionRetry.Policy(6,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0),1024,true,config);
+        assertThrows(IOException.class,()->new SubmissionRecovery(root,client,first,delay->{}).submit(entry,()->false));
+        var pending=new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.NORMAL);assertEquals(MultipartReceipt.Stage.FINISH_STARTED,pending.stage());assertFalse(pending.held());assertEquals("ALREADY_COMPLETED",decision);
+        var next=new SubmissionConfiguration(new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0),1024,true,config);
+        assertTrue(new SubmissionRecovery(root,client,next,delay->{}).recover());assertEquals(2,finishes);assertEquals(1,creates);assertEquals(1,puts);assertEquals(1,completes);
+    }
+    @Test void conflicting_output_does_not_discard_local_source_via_general_candidate_decision()throws Exception{
+        conflictingOutput=true;var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));
+        assertTrue(Files.exists(journal.output(entry)));assertTrue(new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.NORMAL).held());assertEquals(1,finishes);
+    }
+    @Test void candidate_multipart_stays_unsupported_and_preserved()throws Exception{
+        decision="UPLOAD";var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));
+        assertEquals(MultipartReceipt.Stage.SERVER_VERIFIED,new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.CANDIDATE).stage());assertEquals(0,finishes);assertTrue(Files.exists(journal.output(entry)));
     }
 }

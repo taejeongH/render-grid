@@ -76,10 +76,10 @@ public final class WorkerMultipartSmoke {
         }
         if(failed)System.exit(1);
     }
-    private static Object recovery(Path root,Object client,Object configuration)throws Exception{
+    static Object recovery(Path root,Object client,Object configuration)throws Exception{
         var constructor=Class.forName("io.rendergrid.worker.SubmissionRecovery").getDeclaredConstructor(Path.class,client.getClass(),configuration.getClass());constructor.setAccessible(true);return constructor.newInstance(root,client,configuration);
     }
-    private static Object call(Object target,String name,Object...args)throws Exception{
+    static Object call(Object target,String name,Object...args)throws Exception{
         var method=Arrays.stream(target.getClass().getDeclaredMethods()).filter(m->m.getName().equals(name)&&m.getParameterCount()==args.length).findFirst().orElseThrow();method.setAccessible(true);
         try{return method.invoke(target,args);}catch(InvocationTargetException wrapper){if(wrapper.getCause() instanceof Exception failure)throw failure;throw wrapper;}
     }
