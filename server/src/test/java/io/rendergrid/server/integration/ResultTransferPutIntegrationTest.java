@@ -68,6 +68,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.regex.Pattern;
@@ -136,7 +137,7 @@ class ResultTransferPutIntegrationTest {
                     for(Path directory:directories.toList()){
                         Path receipt=directory.resolve("s3-multipart-NORMAL.json");
                         try{if(Files.isRegularFile(receipt))stages.add(MAPPER.readTree(Files.readString(receipt)).path("stage").asString());}
-                        catch(java.nio.file.NoSuchFileException expected){/* ACK 정리와의 파일 관측 경합이다. */}
+                        catch(NoSuchFileException expected){/* ACK 정리와의 파일 관측 경합이다. */}
                     }
                 }
                 String status=jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId);
@@ -148,7 +149,8 @@ class ResultTransferPutIntegrationTest {
             assertEquals("S3",output.get("storage_backend"));assertNull(output.get("storage_path"));assertEquals("TRUSTED_WORKER_MULTIPART",output.get("verification_proof"));assertEquals("COMPOSITE",output.get("storage_checksum_type"));
             assertEquals("COMPLETED",output.get("attempt_status"));assertEquals("COMPLETED",output.get("task_status"));assertEquals(0,output.get("process_exit_code"));
             assertFalse(renderProcesses.isEmpty());for(long pid:renderProcesses.keySet())assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false));
-            var transfer=jdbcTemplate.queryForMap("SELECT state,upload_mode,multipart_operation,multipart_plan,multipart_completion_manifest,storage_version_id,storage_checksum_value FROM result_transfer WHERE id=?",output.get("result_transfer_id"));
+            OBSERVED.put("multipartRuntimeBeforeTransferProjection",Map.of("workerPid",worker.pid(),"serverJvmPid",ProcessHandle.current().pid(),"renderProcesses",renderProcesses.values(),"renderExitCode",0));
+            var transfer=jdbcTemplate.queryForMap("SELECT state,upload_mode,multipart_operation,multipart_plan,multipart_completion_manifest,"+WorkerMultipartRuntimeProbe.TRANSFER_VERSION_COLUMN+",storage_checksum_value FROM result_transfer WHERE id=?",output.get("result_transfer_id"));
             assertEquals("VERIFIED",transfer.get("state"));assertEquals("MULTIPART",transfer.get("upload_mode"));assertEquals("COMPLETED",transfer.get("multipart_operation"));assertEquals(output.get("storage_version_id"),transfer.get("storage_version_id"));
             assertTrue(MAPPER.readTree((String)transfer.get("multipart_plan")).path("parts").size()>=2);
             int claimsBeforeAck=WorkerMultipartRuntimeProbe.emptyClaims();boolean empty=false;
@@ -162,7 +164,7 @@ class ResultTransferPutIntegrationTest {
             OBSERVED.put("multipartTransfer",transfer);OBSERVED.put("multipartFixture",Map.of("resolution",512,"samples",1,"threads",1,"requestedDepth","32","requestedCompression","NONE","externalAssets",0));OBSERVED.put("multipartStorageAfterReader",WorkerMultipartRuntimeProbe.storageCounts());
         }catch(Exception|Error failure){primary=failure;throw failure;}
         finally{
-            try{OBSERVED.put("multipartJobsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status FROM job"));OBSERVED.put("multipartAttemptsBeforeCleanup",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT id,status,failure_reason FROM task_attempt")));OBSERVED.put("multipartOutputsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,storage_backend,sha256,storage_version_id,verification_proof FROM render_output"));OBSERVED.put("multipartObservedStages",stages);OBSERVED.put("multipartTransfersBeforeCleanup",jdbcTemplate.queryForList("SELECT id,state,upload_mode,multipart_operation,storage_version_id,storage_checksum_type,storage_checksum_value FROM result_transfer"));}
+            try{OBSERVED.put("multipartJobsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status FROM job"));OBSERVED.put("multipartAttemptsBeforeCleanup",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT id,status,failure_reason FROM task_attempt")));OBSERVED.put("multipartOutputsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,storage_backend,sha256,storage_version_id,verification_proof FROM render_output"));OBSERVED.put("multipartObservedStages",stages);OBSERVED.put("multipartTransfersBeforeCleanup",jdbcTemplate.queryForList("SELECT id,state,upload_mode,multipart_operation,"+WorkerMultipartRuntimeProbe.TRANSFER_VERSION_COLUMN+",storage_checksum_type,storage_checksum_value FROM result_transfer"));}
             catch(RuntimeException capture){if(primary!=null)primary.addSuppressed(capture);else throw capture;}
             finally{worker.destroy();if(!worker.waitFor(20,TimeUnit.SECONDS)){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}OBSERVED.put("multipartWorkerExited",!worker.isAlive());}
         }

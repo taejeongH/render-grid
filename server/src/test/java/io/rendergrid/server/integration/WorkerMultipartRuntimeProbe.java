@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 final class WorkerMultipartRuntimeProbe {
     private static final Map<String,AtomicInteger> COUNTS=new ConcurrentHashMap<>();
     private static final AtomicInteger EMPTY_CLAIMS=new AtomicInteger();
+    static final String TRANSFER_VERSION_COLUMN="version_id AS storage_version_id";
     private WorkerMultipartRuntimeProbe(){}
     static Object wrap(Object bean){
         boolean storage=bean instanceof S3MultipartGateway||bean instanceof S3PutGateway;
