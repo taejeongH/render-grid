@@ -1,0 +1,175 @@
+"""새 전용 PG/S3와 별도 서버·클라이언트 JVM에서 tiny EXR 한 쌍만 전송한다."""
+import argparse
+import ctypes
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import time
+import uuid
+import zipfile
+
+from exr_measurement import digest
+from measure_result_storage import rss_bytes
+from prepare_exr_measurement import free_memory, generated_bytes
+from transfer_measurement import record,row,write,STAGES,UNITS
+from verify_result_recovery import free_port
+from verify_seaweedfs_s3_145 import IMAGE,command
+from windows_e2e_scope import WindowsScope
+
+ROOT=Path(__file__).resolve().parents[1]
+SOURCE_RUN='1b2fa2fba83d4017b329a4a1ff298d08'
+SOURCE_SHA='6e865623c196d67d8582b4b0994cfe31300df91f49a29fddbcf274a6d571607d'
+LIMIT=128*1024*1024
+
+
+def completion_status(errors, before_cleanup):
+    return {'status':'FAIL' if errors else 'PASS','cleanupFailureTypes':[type(e).__name__ for e in errors[before_cleanup:]]}
+
+
+def checked_classpath(file):
+    value=Path(file).read_text(encoding='utf-8').strip()
+    jars=[Path(item) for item in value.split(os.pathsep) if item.endswith('.jar')]
+    if not jars or any(not jar.is_file() for jar in jars):raise ValueError('실행 클래스패스 JAR가 누락됐습니다. 준비 빌드를 먼저 실행해야 합니다.')
+    validator=[jar for jar in jars if jar.name.startswith('output-validation-')]
+    if not validator:raise ValueError('공통 검증기 JAR 경로가 없습니다.')
+    for jar in validator:
+        with zipfile.ZipFile(jar) as archive:
+            if 'io/rendergrid/validation/InvalidOutputFormatException.class' not in archive.namelist():
+                raise ValueError('공통 검증기 실행 클래스가 누락됐습니다.')
+    return value
+
+
+def owned(info,identifier,name,run):
+    labels=info.get('Config',{}).get('Labels',{})
+    return (info.get('Id')==identifier and info.get('Name')=='/'+name and labels.get('io.rendergrid.issue')=='134'
+        and labels.get('io.rendergrid.run')==run and labels.get('io.rendergrid.disposable')=='true'
+        and all(m.get('Type')!='volume' for m in info.get('Mounts',[])))
+
+
+def source_file(base):
+    root=base/('exr-fixture-'+SOURCE_RUN)
+    if root.is_symlink() or root.resolve()!=root or (root/'.exr-fixture-owned').read_text()!=SOURCE_RUN:raise ValueError('기존 자기 입력 소유권이 다릅니다.')
+    file=root/'fixture-32.exr'
+    if file.is_symlink() or file.stat().st_size!=13251 or digest(file)!=SOURCE_SHA:raise ValueError('승인된 tiny 원본과 다릅니다.')
+    return file,root/'input-manifest.json'
+
+
+def schema_result(run,commit,root,route,raw,observed):
+    result=record(run,commit,digest(root/'config.json'),digest(root/'input-manifest.json'),route)
+    result.update(outcome=raw.get('outcome','FAIL'),lastStage=raw.get('lastStage'),failureType=raw.get('failureType'))
+    for event in raw.get('rows',[]):
+        stage=event['stage']
+        result['rows'].extend([row('CLIENT',stage,'elapsed_ms',event['elapsedMs']),
+            row('CLIENT',stage,'process_cpu_seconds',event['clientCpuSeconds']),row('CLIENT',stage,'heap_used_bytes',event['clientHeapUsedAtEnd'])])
+    for actor in ('SERVER','CLIENT'):
+        result['rows'].extend([row(actor,'route_total','process_cpu_seconds',observed[actor]['cpuSeconds']),
+            row(actor,'route_total','sampled_rss_peak_bytes',observed[actor]['rssPeakBytes'])])
+    result['rows'].append(row('CLIENT','route_total','elapsed_ms',observed['elapsedMs']))
+    result['rows'].append(row('CLIENT','upload','successful_payload_bytes',raw.get('successfulUploadPayloadBytes'),reason='NOT_EXECUTED'))
+    # 해석 가능한 성공 payload와 실제 NIC 전송량을 섞지 않는다. 실패 body 전송량은 추측하지 않는다.
+    result['rows'].append(row('CLIENT','route_total','application_retries',0))
+    existing={(r['actor'],r['stage'],r['metric']) for r in result['rows']}
+    for actor in ('CLIENT','SERVER','STORAGE'):
+        for stage in STAGES:
+            for metric in UNITS:
+                if (actor,stage,metric) not in existing:result['rows'].append(row(actor,stage,metric))
+    return result
+
+
+def main(arguments=None):
+    parser=argparse.ArgumentParser();parser.add_argument('--run-id',default=uuid.uuid4().hex)
+    parser.add_argument('--parent',type=Path,required=True);parser.add_argument('--classpath-file',type=Path,required=True)
+    args=parser.parse_args(arguments);run=args.run_id
+    cp=checked_classpath(args.classpath_file)
+    if uuid.UUID(hex=run).hex!=run or not args.parent.is_absolute() or args.parent.resolve()!=args.parent:raise ValueError('전용 루트 식별자가 유효하지 않습니다.')
+    if shutil.disk_usage(args.parent).free<2*1024**3 or free_memory()<5*1024**3:raise RuntimeError('전용 실측 여유가 부족합니다.')
+    source,manifest=source_file(args.parent)
+    root=args.parent/('transfer-compare-'+run)
+    if root.exists():raise ValueError('기존 실행 루트는 재사용하지 않습니다.')
+    root.mkdir();(root/'.transfer-compare-owned').write_text(run,encoding='ascii')
+    shutil.copyfile(source,root/'input.exr');shutil.copyfile(manifest,root/'input-manifest.json')
+    config={'routes':['HTTP_DISK','S3_PUT'],'repeats':1,'warmup':False,'inputSha256':SOURCE_SHA,'inputBytes':13251,
+            'workerApplication':False,'serverClientSameJvm':False,'pollMillis':50,'budgetSeconds':900,'maxHostFilesBytes':LIMIT,
+            'pgMemoryMiB':512,'s3MemoryMiB':768,'serverHeapMiB':512,'clientHeapMiB':256,'putTimeoutSeconds':5,'connectTimeoutSeconds':5}
+    (root/'config.json').write_text(json.dumps(config,sort_keys=True),encoding='utf-8')
+    commit=subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+    access,secret,password,token=[secrets.token_hex(24) for _ in range(4)]
+    credentials=root/'private-s3.json';credentials.write_text(json.dumps({'identities':[{'name':'owned-tiny','credentials':[{'accessKey':access,'secretKey':secret}],
+        'actions':['Admin','Read','List','Write']}]}),encoding='utf-8')
+    pg_port,s3_port=free_port(),free_port();ids=[];scope=None;errors=[];started=time.monotonic();deadline=started+870
+    receipt={'runId':run,'containersRemoved':[],'windowsJobClosed':False,'credentialsRemoved':False,'failureType':None,'clientObservations':{}}
+    receipt['toolHashes']={p:digest(ROOT/p) for p in ('scripts/compare_transfer_tiny.py','scripts/transfer_measurement.py','server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java')}
+    environment={**os.environ,'TEST_DB_URL':f'jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid','TEST_DB_PASSWORD':password,
+        'INTERNAL_API_TOKEN':token,'TEST_S3_ENDPOINT':f'http://127.0.0.1:{s3_port}','TEST_S3_BUCKET':'comparison-'+run,
+        'TEST_S3_ACCESS_KEY':access,'TEST_S3_SECRET_KEY':secret}
+    logs=[]
+    try:
+        for role,image,options in [('pg','postgres:17-alpine',['--memory','512m','--tmpfs','/var/lib/postgresql/data:rw,size=192m','-p',f'127.0.0.1:{pg_port}:5432','-e','POSTGRES_USER=rendergrid','-e',f'POSTGRES_PASSWORD={password}','-e','POSTGRES_DB=rendergrid']),
+            ('s3',IMAGE,['--memory','768m','--tmpfs','/data:rw,size=256m','--tmpfs','/tmp:rw,size=16m','-p',f'127.0.0.1:{s3_port}:8333','--mount',f'type=bind,source={credentials},target=/config/s3.json,readonly'])]:
+            name='rendergrid-transfer-tiny-'+role+'-'+run
+            identifier=command(['docker','create','--pull','never','--name',name,'--cpus','1','--pids-limit','128',
+                '--label','io.rendergrid.issue=134','--label','io.rendergrid.run='+run,'--label','io.rendergrid.disposable=true',*options,image,
+                *(['mini','-dir=/data','-ip=127.0.0.1','-ip.bind=0.0.0.0','-s3.config=/config/s3.json','-volume.max=2','-master.volumeSizeLimitMB=64'] if role=='s3' else [])])
+            ids.append((identifier,name))
+            if not owned(json.loads(command(['docker','inspect',identifier]))[0],identifier,name,run):raise RuntimeError('새 컨테이너 소유권이 다릅니다.')
+            command(['docker','start',identifier])
+        for _ in range(60):
+            probe=subprocess.run(['docker','exec',ids[0][0],'pg_isready','-U','rendergrid'],capture_output=True,timeout=5)
+            if probe.returncode==0:break
+            time.sleep(.5)
+        else:raise RuntimeError('새 DB가 준비되지 않았습니다.')
+        scope=WindowsScope()
+        def spawn(role,mode,env,extra=()):
+            log=(root/('private-'+role+'.log')).open('wb');logs.append(log)
+            argsfile=root/(role+'.private.args');argsfile.write_text('\n'.join('"'+x.replace('\\','\\\\').replace('"','\\"')+'"' for x in
+                ['-Xmx'+('512m' if mode=='server' else '256m'),'-XX:ActiveProcessorCount=1','-cp',cp,'io.rendergrid.server.diagnostics.TransferComparisonProbe',mode,str(root),run,*extra]),encoding='utf-8')
+            process,identity=scope.spawn([shutil.which('java') or 'java','@'+str(argsfile)],env,log,0 if mode=='server' else 1)
+            receipt[role+'Pid']=identity['pid'];return process
+        server=spawn('server','server',environment)
+        while not (root/'server-ready.json').exists():
+            if server.poll() is not None or time.monotonic()>min(deadline,started+100):raise RuntimeError('전용 서버 준비 실패입니다.')
+            time.sleep(.1)
+        ready=json.loads((root/'server-ready.json').read_text());client_env={k:v for k,v in environment.items() if not k.startswith(('TEST_S3_','AWS_'))}
+        client_env['TEST_SERVER_URL']='http://127.0.0.1:'+str(ready['port'])
+        for route in config['routes']:
+            begin=time.perf_counter_ns();server_cpu=scope.cpu_seconds(ctypes.c_void_p(int(server._handle)));peaks={'SERVER':0,'CLIENT':0}
+            client=spawn('client-'+route,'client',client_env,(route,));observed=None
+            try:
+                while client.poll() is None:
+                    peaks['SERVER']=max(peaks['SERVER'],rss_bytes(server));peaks['CLIENT']=max(peaks['CLIENT'],rss_bytes(client))
+                    if time.monotonic()>deadline or generated_bytes(root)>LIMIT:raise TimeoutError('전용 tiny 실행 예산을 넘었습니다.')
+                    time.sleep(.05)
+                if client.returncode:raise RuntimeError('제품 전송 클라이언트가 실패했습니다.')
+            finally:
+                observed={'SERVER':{'cpuSeconds':scope.cpu_seconds(ctypes.c_void_p(int(server._handle)))-server_cpu,'rssPeakBytes':peaks['SERVER']},
+                          'CLIENT':{'cpuSeconds':scope.cpu_seconds(ctypes.c_void_p(int(client._handle))),'rssPeakBytes':peaks['CLIENT']},'elapsedMs':(time.perf_counter_ns()-begin)/1e6}
+                receipt['clientObservations'][route]=observed
+                rawfile=root/('client-'+route+'.json');raw=json.loads(rawfile.read_text()) if rawfile.exists() else {'outcome':'FAIL','failureType':'CLIENT_EVIDENCE_MISSING'}
+                write(schema_result(run,commit,root,route,raw,observed),root/('measurement-'+route+'.json'))
+        receipt['status']='PASS'
+    except BaseException as failure:errors.append(failure);receipt['failureType']=type(failure).__name__;receipt['status']='FAIL'
+    finally:
+        before_cleanup=len(errors)
+        if scope:
+            try:scope.close();receipt['windowsJobClosed']=True
+            except BaseException as failure:errors.append(failure)
+        for log in logs:
+            try:log.close()
+            except BaseException as failure:errors.append(failure)
+        for identifier,name in reversed(ids):
+            try:
+                if not owned(json.loads(command(['docker','inspect',identifier]))[0],identifier,name,run):raise RuntimeError('기존 자원은 회수하지 않습니다.')
+                command(['docker','rm','-f',identifier]);receipt['containersRemoved'].append(identifier)
+            except BaseException as failure:errors.append(failure)
+        try:credentials.unlink();receipt['credentialsRemoved']=True
+        except BaseException as failure:errors.append(failure)
+        receipt['elapsedSeconds']=time.monotonic()-started;receipt.update(completion_status(errors,before_cleanup))
+        (root/'resource-receipt.json').write_text(json.dumps(receipt,indent=2),encoding='utf-8')
+    if errors:raise BaseExceptionGroup('tiny 비교 또는 소유 자원 회수 실패',errors)
+    print(json.dumps({'runId':run,'status':receipt['status'],'elapsedSeconds':receipt['elapsedSeconds']}))
+
+
+if __name__=='__main__':main()
