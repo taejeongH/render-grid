@@ -9,7 +9,8 @@ import time
 ACTORS=('CLIENT','SERVER','STORAGE','HOST')
 STAGES=('preparation','local_validation','hash','authorize','upload','verify','finalize_adopt','reader','route_total')
 UNITS={'elapsed_ms':'ms','process_cpu_seconds':'s','sampled_rss_peak_bytes':'bytes','heap_used_bytes':'bytes',
-       'wire_bytes':'bytes','physical_disk_bytes':'bytes','successful_payload_bytes':'bytes','application_retries':'count'}
+       'wire_bytes':'bytes','physical_disk_bytes':'bytes','successful_payload_bytes':'bytes','application_retries':'count',
+       'container_cpu_seconds':'s','container_memory_current_bytes':'bytes'}
 
 
 def record(run,commit,config_hash,manifest_hash,route):
@@ -49,7 +50,13 @@ def write(result,path):
     allowed={'schemaVersion','runId','commit','configSha256','manifestSha256','route','warmup','environment','outcome','lastStage','failureType','rows'}
     if set(result)!=allowed or result['schemaVersion']!=2:raise ValueError('v2 공개 필드가 유효하지 않습니다.')
     canonical=record(result['runId'],result['commit'],result['configSha256'],result['manifestSha256'],result['route'])
-    if result['environment']!=canonical['environment'] or type(result['warmup']) is not bool:
+    environment=dict(result['environment']);sample=environment.pop('sample',None)
+    if sample is not None and (set(sample)!={'sampleId','block','sequenceIndex','serverCpuIntervalStartUtc','serverCpuIntervalEndUtc'}
+            or not re.fullmatch('b[1-3]-(HTTP_DISK|S3_PUT)',sample['sampleId'])
+            or sample['block'] not in (1,2,3) or sample['sequenceIndex'] not in range(1,7)
+            or any(not re.fullmatch(r'[0-9TZ:.+\-]+',sample[key]) for key in ('serverCpuIntervalStartUtc','serverCpuIntervalEndUtc'))):
+        raise ValueError('대응 표본 식별자가 유효하지 않습니다.')
+    if environment!=canonical['environment'] or type(result['warmup']) is not bool:
         raise ValueError('검토되지 않은 실행 환경 필드입니다.')
     if result['outcome'] not in ('NOT_RUN','PASS','FAIL','BLOCKED') or result['lastStage'] not in (*STAGES,None):
         raise ValueError('실행 결과 또는 단계가 유효하지 않습니다.')
@@ -65,4 +72,5 @@ def write(result,path):
     path.write_text(json.dumps(result,indent=2),encoding='utf-8')
     with path.with_suffix('.csv').open('w',newline='',encoding='utf-8') as stream:
         fields=('actor','stage','metric','unit','status','value','reason')
-        writer=csv.DictWriter(stream,fieldnames=fields);writer.writeheader();writer.writerows(result['rows'])
+        prefix={key:sample[key] for key in ('sampleId','block','sequenceIndex')} if sample else {}
+        writer=csv.DictWriter(stream,fieldnames=(*prefix,*fields));writer.writeheader();writer.writerows({**prefix,**r} for r in result['rows'])

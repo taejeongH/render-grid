@@ -48,7 +48,7 @@ public final class TransferComparisonProbe {
         if(!run.matches("[a-f0-9]{32}") || !Files.readString(root.resolve(".transfer-compare-owned")).equals(run)
                 || !System.getenv("TEST_DB_URL").matches("jdbc:postgresql://127\\.0\\.0\\.1:[0-9]+/rendergrid"))
             throw new IllegalArgumentException("새 전용 실행 환경 소유권이 다릅니다.");
-        if(args[0].equals("server"))server();else client(args[3]);
+        if(args[0].equals("server"))server();else client(args[3],args.length>4?args[4]:args[3]);
     }
 
     private static void server() throws Exception {
@@ -83,13 +83,14 @@ public final class TransferComparisonProbe {
         }
     }
 
-    private static void client(String route) throws Exception {
+    private static void client(String route,String sampleId) throws Exception {
         if(!List.of("HTTP_DISK","S3_PUT").contains(route))throw new IllegalArgumentException("이번 비교 경로가 아닙니다.");
+        if(!sampleId.matches("(b[1-3]-)?(HTTP_DISK|S3_PUT)"))throw new IllegalArgumentException("표본 식별자가 유효하지 않습니다.");
         HttpResultTransferProbe.root=root;HttpResultTransferProbe.base=URI.create(System.getenv("TEST_SERVER_URL"));
         HttpResultTransferProbe.token=System.getenv("INTERNAL_API_TOKEN");
         HttpResultTransferProbe.jdbc=new JdbcTemplate(new DriverManagerDataSource(System.getenv("TEST_DB_URL"),"rendergrid",System.getenv("TEST_DB_PASSWORD")));
         var jdbc=HttpResultTransferProbe.jdbc;
-        RESULT.put("route",route);RESULT.put("workerApplication",false);RESULT.put("workerApiClient",true);RESULT.put("pid",ProcessHandle.current().pid());
+        RESULT.put("route",route);RESULT.put("sampleId",sampleId);RESULT.put("workerApplication",false);RESULT.put("workerApiClient",true);RESULT.put("pid",ProcessHandle.current().pid());
         Throwable primary=null;
         try(HttpResultTransferProbe.Worker worker=new HttpResultTransferProbe.Worker()) {
             Path input=root.resolve("input.exr");
@@ -151,7 +152,7 @@ public final class TransferComparisonProbe {
             try {
                 RESULT.put("rows",ROWS);
                 RESULT.put("database",jdbc.queryForList("SELECT j.id AS job_id,j.status AS job_status,t.status AS task_status,a.status AS attempt_status,o.storage_backend,o.file_size,o.sha256,o.storage_version_id FROM job j JOIN task t ON t.job_id=j.id LEFT JOIN task_attempt a ON a.id=t.current_attempt_id LEFT JOIN render_output o ON o.task_id=t.id ORDER BY j.id"));
-                write(root.resolve("client-"+route+".json"),RESULT);
+                write(root.resolve("client-"+sampleId+".json"),RESULT);
             }catch(Exception evidence){if(primary!=null)primary.addSuppressed(evidence);else throw evidence;}
         }
     }

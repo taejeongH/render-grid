@@ -3,15 +3,19 @@ import bpy
 import json
 from pathlib import Path
 import sys
+sys.path.insert(0,str(Path(__file__).parent))
+from exr_measurement import fixture_settings
 
 root = Path(sys.argv[sys.argv.index('--') + 1])
+profile=sys.argv[sys.argv.index('--')+2] if len(sys.argv)>sys.argv.index('--')+2 else 'tiny'
+settings=fixture_settings(profile);resolution=settings['resolution']
 if not (root / '.exr-fixture-owned').is_file(): raise RuntimeError('전용 루트 소유권 표식이 없습니다.')
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 scene.render.engine='CYCLES'; scene.cycles.device='CPU'; scene.cycles.samples=1
 scene.cycles.use_adaptive_sampling=False
 scene.render.threads_mode='FIXED'; scene.render.threads=1
-scene.render.resolution_x=32; scene.render.resolution_y=32; scene.render.resolution_percentage=100
+scene.render.resolution_x=resolution; scene.render.resolution_y=resolution; scene.render.resolution_percentage=100
 scene.frame_set(1)
 bpy.ops.mesh.primitive_cube_add()
 cube=bpy.context.object
@@ -29,9 +33,9 @@ layer=scene.view_layers[0]; layer.name='Fixture';layer.use_pass_z=True;layer.use
 aov=layer.aovs.add();aov.name='Energy';aov.type='VALUE'
 scene.render.image_settings.media_type='MULTI_LAYER_IMAGE'
 scene.render.image_settings.file_format='OPEN_EXR_MULTILAYER'
-scene.render.image_settings.color_mode='RGBA';scene.render.image_settings.exr_codec='ZIP'
+scene.render.image_settings.color_mode='RGBA';scene.render.image_settings.exr_codec=settings['compression']
 records=[]
-for depth in ('16','32'):
+for depth in settings['depths']:
     scene.render.image_settings.color_depth=depth
     target=root/('fixture-'+depth+'.exr'); scene.render.filepath=str(target)
     bpy.ops.render.render(write_still=True)
@@ -42,11 +46,11 @@ for depth in ('16','32'):
     decoded_path=root/('decoded-'+depth+'.png');image.save_render(str(decoded_path),scene=scene)
     bpy.data.images.remove(image)
     decoded=bpy.data.images.load(str(decoded_path),check_existing=False)
-    if tuple(decoded.size)!=(32,32) or len(decoded.pixels)==0:raise RuntimeError('Combined 재읽기에 실패했습니다.')
+    if tuple(decoded.size)!=(resolution,resolution) or len(decoded.pixels)==0:raise RuntimeError('Combined 재읽기에 실패했습니다.')
     pixel=list(decoded.pixels[:4]);bpy.data.images.remove(decoded)
     scene.render.image_settings.media_type='MULTI_LAYER_IMAGE';scene.render.image_settings.file_format='OPEN_EXR_MULTILAYER'
-    records.append({'logicalPath':target.name,'width':32,'height':32,'frame':1,'requestedDepth':depth,
-                    'requestedCompression':'ZIP','blenderReopened':True,'decodedCombinedViaPng':True,
+    records.append({'logicalPath':target.name,'width':resolution,'height':resolution,'frame':1,'requestedDepth':depth,
+                    'requestedCompression':settings['compression'],'blenderReopened':True,'decodedCombinedViaPng':True,
                     'allAovPixelsDecoded':False,'decodedPixelFinite':all(__import__('math').isfinite(x) for x in pixel)})
-(root/'blender-manifest.json').write_text(json.dumps({'generatorVersion':1,'generationKind':'ACTUAL_CYCLES_CPU_RENDER',
+(root/'blender-manifest.json').write_text(json.dumps({'generatorVersion':1 if profile=='tiny' else 2,'profile':profile,'generationKind':'ACTUAL_CYCLES_CPU_RENDER',
     'blenderVersion':bpy.app.version_string,'samples':1,'threads':1,'adaptiveSampling':False,'inputs':records},indent=2),encoding='utf-8')

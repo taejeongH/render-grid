@@ -10,8 +10,10 @@ import subprocess
 import time
 import uuid
 import zipfile
+import statistics
+from datetime import datetime,timezone
 
-from exr_measurement import digest
+from exr_measurement import digest,inspect_exr
 from measure_result_storage import rss_bytes
 from prepare_exr_measurement import free_memory, generated_bytes
 from transfer_measurement import record,row,write,STAGES,UNITS
@@ -57,9 +59,69 @@ def source_file(base):
     return file,root/'input-manifest.json'
 
 
+def medium_source(root):
+    if not root.is_absolute() or root.resolve()!=root or root.is_symlink() or not root.name.startswith('exr-fixture-'):
+        raise ValueError('새 소유 입력 루트가 유효하지 않습니다.')
+    run=root.name.removeprefix('exr-fixture-')
+    if uuid.UUID(hex=run).hex!=run or (root/'.exr-fixture-owned').read_text()!=run:raise ValueError('새 입력 소유권 표식이 다릅니다.')
+    manifest=root/'input-manifest.json';metadata=json.loads(manifest.read_text(encoding='utf-8'))
+    if metadata.get('profile')!='medium' or len(metadata['inputs'])!=1:raise ValueError('고정 중간 프로필만 사용할 수 있습니다.')
+    item=metadata['inputs'][0];name=item['logicalPath']
+    if Path(name).name!=name:raise ValueError('입력 상대 이름이 유효하지 않습니다.')
+    file=root/name
+    if file.is_symlink() or not file.is_file() or not 1024**2<=file.stat().st_size<=16*1024**2 or digest(file)!=item['sha256']:
+        raise ValueError('실제 중간 파일 크기 또는 해시가 다릅니다.')
+    if item['width']!=512 or item['height']!=512 or item['requestedCompression']!='NONE' or item['requestedDepth']!='32':
+        raise ValueError('사전에 고정한 중간 입력 설정과 다릅니다.')
+    header=inspect_exr(file)
+    if len(header['parts'])!=5 or len(header['channels'])!=13 or any(p['compressionCode']!=0 or p['dataWindow']!=[0,0,511,511] for p in header['parts']) or any(c['pixelType']!='FLOAT' for c in header['channels']):
+        raise ValueError('실제 EXR 헤더가 고정한 중간 입력과 다릅니다.')
+    return file,manifest
+
+
+def paired_sequence(blocks):
+    if blocks not in (1,3):raise ValueError('승인된 블록 수가 아닙니다.')
+    return [(block,route) for block in range(1,blocks+1) for route in
+            (['HTTP_DISK','S3_PUT'] if block%2 else ['S3_PUT','HTTP_DISK'])]
+
+
+def paired_summary(samples):
+    indexed={(s['block'],s['route']):s['metrics'] for s in samples}
+    if len(indexed)!=6 or len(samples)!=6 or set(indexed)!={(b,r) for b,r in paired_sequence(3)}:
+        raise ValueError('세 대응 블록이 완성되지 않았습니다.')
+    result={'blocks':3,'p95Computed':False,'pairedDifferenceDefinition':'S3_MINUS_HTTP','metrics':{}}
+    for metric in indexed[(1,'HTTP_DISK')]:
+        values={route:[indexed[(b,route)][metric] for b in (1,2,3)] for route in ('HTTP_DISK','S3_PUT')}
+        values['pairedS3MinusHttp']=[values['S3_PUT'][i]-values['HTTP_DISK'][i] for i in range(3)]
+        result['metrics'][metric]={name:{'n':3,'values':v,'median':statistics.median(v),'min':min(v),'max':max(v)} for name,v in values.items()}
+    return result
+
+
+def parse_container_counters(text):
+    cpu=None;memory=None
+    for line in text.splitlines():
+        parts=line.split()
+        if len(parts)==2 and parts[0]=='usage_usec':cpu=int(parts[1])/1e6
+        if len(parts)==2 and parts[0]=='memory_current':memory=int(parts[1])
+    if cpu is None or memory is None or cpu<0 or memory<0:raise ValueError('cgroup v2 관측 필드가 없습니다.')
+    return {'cpuSeconds':cpu,'memoryCurrentBytes':memory}
+
+
+def storage_snapshot(identifier):
+    # 자기 컨테이너 cgroup의 누적 CPU와 메모리 current다. RSS나 S3 요청만의 CPU가 아니다.
+    captured=datetime.now(timezone.utc).isoformat()
+    try:
+        values=parse_container_counters(command(['docker','exec',identifier,'sh','-c',
+            'cat /sys/fs/cgroup/cpu.stat; printf "memory_current "; cat /sys/fs/cgroup/memory.current'],timeout=3))
+        return {'capturedAtUtc':captured,'status':'MEASURED',**values}
+    except Exception as failure:
+        return {'capturedAtUtc':captured,'status':'UNMEASURED','failureType':type(failure).__name__,'cpuSeconds':None,'memoryCurrentBytes':None}
+
+
 def schema_result(run,commit,root,route,raw,observed):
     result=record(run,commit,digest(root/'config.json'),digest(root/'input-manifest.json'),route)
     result.update(outcome=raw.get('outcome','FAIL'),lastStage=raw.get('lastStage'),failureType=raw.get('failureType'))
+    if 'sample' in observed:result['environment']['sample']=observed['sample']
     for event in raw.get('rows',[]):
         stage=event['stage']
         result['rows'].extend([row('CLIENT',stage,'elapsed_ms',event['elapsedMs']),
@@ -68,6 +130,11 @@ def schema_result(run,commit,root,route,raw,observed):
         result['rows'].extend([row(actor,'route_total','process_cpu_seconds',observed[actor]['cpuSeconds']),
             row(actor,'route_total','sampled_rss_peak_bytes',observed[actor]['rssPeakBytes'])])
     result['rows'].append(row('CLIENT','route_total','elapsed_ms',observed['elapsedMs']))
+    if 'storageBefore' in observed:
+        before,after=observed['storageBefore'],observed['storageAfter']
+        delta=after['cpuSeconds']-before['cpuSeconds'] if before['cpuSeconds'] is not None and after['cpuSeconds'] is not None else None
+        result['rows'].append(row('STORAGE','route_total','container_cpu_seconds',delta))
+        result['rows'].append(row('STORAGE','route_total','container_memory_current_bytes',after['memoryCurrentBytes']))
     result['rows'].append(row('CLIENT','upload','successful_payload_bytes',raw.get('successfulUploadPayloadBytes'),reason='NOT_EXECUTED'))
     # 해석 가능한 성공 payload와 실제 NIC 전송량을 섞지 않는다. 실패 body 전송량은 추측하지 않는다.
     result['rows'].append(row('CLIENT','route_total','application_retries',0))
@@ -82,16 +149,19 @@ def schema_result(run,commit,root,route,raw,observed):
 def main(arguments=None):
     parser=argparse.ArgumentParser();parser.add_argument('--run-id',default=uuid.uuid4().hex)
     parser.add_argument('--parent',type=Path,required=True);parser.add_argument('--classpath-file',type=Path,required=True)
+    parser.add_argument('--source-root',type=Path);parser.add_argument('--blocks',type=int,choices=(1,3),default=1)
     args=parser.parse_args(arguments);run=args.run_id
     cp=checked_classpath(args.classpath_file)
     if uuid.UUID(hex=run).hex!=run or not args.parent.is_absolute() or args.parent.resolve()!=args.parent:raise ValueError('전용 루트 식별자가 유효하지 않습니다.')
     if shutil.disk_usage(args.parent).free<2*1024**3 or free_memory()<5*1024**3:raise RuntimeError('전용 실측 여유가 부족합니다.')
-    source,manifest=source_file(args.parent)
+    source,manifest=medium_source(args.source_root) if args.source_root else source_file(args.parent)
+    sequence=paired_sequence(args.blocks)
+    if args.blocks==3 and args.source_root is None:raise ValueError('중간 비교는 고정된 새 입력 manifest가 필요합니다.')
     root=args.parent/('transfer-compare-'+run)
     if root.exists():raise ValueError('기존 실행 루트는 재사용하지 않습니다.')
     root.mkdir();(root/'.transfer-compare-owned').write_text(run,encoding='ascii')
     shutil.copyfile(source,root/'input.exr');shutil.copyfile(manifest,root/'input-manifest.json')
-    config={'routes':['HTTP_DISK','S3_PUT'],'repeats':1,'warmup':False,'inputSha256':SOURCE_SHA,'inputBytes':13251,
+    config={'routes':['HTTP_DISK','S3_PUT'],'sequence':[{'block':b,'route':r} for b,r in sequence],'repeats':args.blocks,'warmup':False,'inputSha256':digest(source),'inputBytes':source.stat().st_size,
             'workerApplication':False,'serverClientSameJvm':False,'pollMillis':50,'budgetSeconds':900,'maxHostFilesBytes':LIMIT,
             'pgMemoryMiB':512,'s3MemoryMiB':768,'serverHeapMiB':512,'clientHeapMiB':256,'putTimeoutSeconds':5,'connectTimeoutSeconds':5}
     (root/'config.json').write_text(json.dumps(config,sort_keys=True),encoding='utf-8')
@@ -99,13 +169,13 @@ def main(arguments=None):
     access,secret,password,token=[secrets.token_hex(24) for _ in range(4)]
     credentials=root/'private-s3.json';credentials.write_text(json.dumps({'identities':[{'name':'owned-tiny','credentials':[{'accessKey':access,'secretKey':secret}],
         'actions':['Admin','Read','List','Write']}]}),encoding='utf-8')
-    pg_port,s3_port=free_port(),free_port();ids=[];scope=None;errors=[];started=time.monotonic();deadline=started+870
+    pg_port,s3_port=free_port(),free_port();ids=[];scope=None;errors=[];started=time.monotonic();deadline=started+(600 if args.blocks==3 else 870)
     receipt={'runId':run,'containersRemoved':[],'windowsJobClosed':False,'credentialsRemoved':False,'failureType':None,'clientObservations':{}}
     receipt['toolHashes']={p:digest(ROOT/p) for p in ('scripts/compare_transfer_tiny.py','scripts/transfer_measurement.py','server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java')}
     environment={**os.environ,'TEST_DB_URL':f'jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid','TEST_DB_PASSWORD':password,
         'INTERNAL_API_TOKEN':token,'TEST_S3_ENDPOINT':f'http://127.0.0.1:{s3_port}','TEST_S3_BUCKET':'comparison-'+run,
         'TEST_S3_ACCESS_KEY':access,'TEST_S3_SECRET_KEY':secret}
-    logs=[]
+    logs=[];samples=[]
     try:
         for role,image,options in [('pg','postgres:17-alpine',['--memory','512m','--tmpfs','/var/lib/postgresql/data:rw,size=192m','-p',f'127.0.0.1:{pg_port}:5432','-e','POSTGRES_USER=rendergrid','-e',f'POSTGRES_PASSWORD={password}','-e','POSTGRES_DB=rendergrid']),
             ('s3',IMAGE,['--memory','768m','--tmpfs','/data:rw,size=256m','--tmpfs','/tmp:rw,size=16m','-p',f'127.0.0.1:{s3_port}:8333','--mount',f'type=bind,source={credentials},target=/config/s3.json,readonly'])]:
@@ -134,9 +204,12 @@ def main(arguments=None):
             time.sleep(.1)
         ready=json.loads((root/'server-ready.json').read_text());client_env={k:v for k,v in environment.items() if not k.startswith(('TEST_S3_','AWS_'))}
         client_env['TEST_SERVER_URL']='http://127.0.0.1:'+str(ready['port'])
-        for route in config['routes']:
+        for sequence_index,(block,route) in enumerate(sequence,1):
+            sample_id=f'b{block}-{route}' if args.blocks==3 else route
+            storage_before=storage_snapshot(ids[1][0]) if args.blocks==3 else None
+            interval_start=datetime.now(timezone.utc).isoformat()
             begin=time.perf_counter_ns();server_cpu=scope.cpu_seconds(ctypes.c_void_p(int(server._handle)));peaks={'SERVER':0,'CLIENT':0}
-            client=spawn('client-'+route,'client',client_env,(route,));observed=None
+            client=spawn('client-'+sample_id,'client',client_env,(route,sample_id));observed=None
             try:
                 while client.poll() is None:
                     peaks['SERVER']=max(peaks['SERVER'],rss_bytes(server));peaks['CLIENT']=max(peaks['CLIENT'],rss_bytes(client))
@@ -146,9 +219,20 @@ def main(arguments=None):
             finally:
                 observed={'SERVER':{'cpuSeconds':scope.cpu_seconds(ctypes.c_void_p(int(server._handle)))-server_cpu,'rssPeakBytes':peaks['SERVER']},
                           'CLIENT':{'cpuSeconds':scope.cpu_seconds(ctypes.c_void_p(int(client._handle))),'rssPeakBytes':peaks['CLIENT']},'elapsedMs':(time.perf_counter_ns()-begin)/1e6}
-                receipt['clientObservations'][route]=observed
-                rawfile=root/('client-'+route+'.json');raw=json.loads(rawfile.read_text()) if rawfile.exists() else {'outcome':'FAIL','failureType':'CLIENT_EVIDENCE_MISSING'}
-                write(schema_result(run,commit,root,route,raw,observed),root/('measurement-'+route+'.json'))
+                interval_end=datetime.now(timezone.utc).isoformat()
+                if args.blocks==3:
+                    observed['sample']={'sampleId':sample_id,'block':block,'sequenceIndex':sequence_index,'serverCpuIntervalStartUtc':interval_start,'serverCpuIntervalEndUtc':interval_end}
+                    observed['storageBefore']=storage_before;observed['storageAfter']=storage_snapshot(ids[1][0])
+                receipt['clientObservations'][sample_id]=observed
+                rawfile=root/('client-'+sample_id+'.json');raw=json.loads(rawfile.read_text()) if rawfile.exists() else {'outcome':'FAIL','failureType':'CLIENT_EVIDENCE_MISSING'}
+                write(schema_result(run,commit,root,route,raw,observed),root/('measurement-'+sample_id+'.json'))
+                if args.blocks==3 and raw.get('outcome')=='PASS':
+                    events={e['stage']:e['elapsedMs'] for e in raw['rows']}
+                    samples.append({'block':block,'route':route,'metrics':{'routeTotalMs':observed['elapsedMs'],'uploadMs':events['upload'],
+                        'submissionCallSumMs':sum(events.get(s,0) for s in ('authorize','upload','verify','finalize_adopt')),
+                        'serverCpuSeconds':observed['SERVER']['cpuSeconds'],'clientCpuSeconds':observed['CLIENT']['cpuSeconds'],
+                        'serverSampledRssPeakBytes':observed['SERVER']['rssPeakBytes']}})
+        if args.blocks==3:(root/'paired-summary.json').write_text(json.dumps(paired_summary(samples),indent=2),encoding='utf-8')
         receipt['status']='PASS'
     except BaseException as failure:errors.append(failure);receipt['failureType']=type(failure).__name__;receipt['status']='FAIL'
     finally:
