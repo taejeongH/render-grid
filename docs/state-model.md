@@ -334,12 +334,20 @@ VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RU
 
 PREPARED를 먼저 저장하고 서버 Create를 요청한다. PREPARED가 재기동에서 발견되면 실제 요청 전이었더라도 Create 결과를 알 수 없으므로 HELD다. 새 Create를 자동 발급하지 않는다. AUTHORIZED 뒤 UPLOADING에서 part 성공마다 ETag를 원자적으로 추가한다. 성공 ETag와 고정 결합은 변경하지 않는다. 응답/저장 전에 중단된 part는 같은 세션·같은 checksum으로 덮어쓸 수 있을 때만 재허가 후 재전송한다. 서로 다른 세션/목적으로 자동 넘어가지 않는다.
 
-모든 part가 성공하면 COMPLETE_STARTED를 먼저 저장한다. 이 단계에서 응답이 없거나 확정 근거가 없으면 HELD이며 자동 Complete/재Create/버전 추측은 없다. 정상 근거는 SERVER_VERIFIED로 기록하지만 최종 Task/Output 완료로 해석하지 않는다. 다음 복구는 외부 호출 전에 원본/기록을 보존하고 claim 불가를 반환한다. 삭제·취소의 명시적 처분은 기존 recovery 계약을 따르며, 새로운 자동 파일 삭제나 스토리지 정리 정책은 없다. 실제 WorkerApplication·OS restart/최종 확정은 [미검증 범위](verification/worker-multipart-159.md)를 따른다.
+모든 part가 성공하면 COMPLETE_STARTED를 먼저 저장한다. 이 단계에서 응답이 없거나 확정 근거가 없으면 HELD이며 자동 Complete/재Create/버전 추측은 없다. 정상 근거는 SERVER_VERIFIED로 기록하지만 그 상태 자체는 최종 Task/Output 완료가 아니다. CANDIDATE의 다음 복구는 원본/기록을 보존하고 claim 불가를 반환한다. NORMAL은 아래 최종 확정 절을 따른다. 삭제·취소의 명시적 처분은 기존 recovery 계약을 따르며 새로운 스토리지 정리 정책은 없다. 최초 전송 slice의 실제 WorkerApplication·OS restart 미검증은 [기록](verification/worker-multipart-159.md)을 따른다.
 
 ## TEST 서버 Multipart 진행권 (#159 / V20, 통합 검증 미완료)
 
-`ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니며 기존 PUT-only finalizer는 Multipart를 거부한다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.
+`ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니다. NORMAL은 아래 최종 확정 계약을 추가로 통과해야 하며 CANDIDATE Multipart 확정은 거부한다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.
 
 READY에서 ABORTING을 예약하고 미완료 세션 Abort 성공을 재검사한 뒤 HELD/ABORTED로 남긴다. 같은 Abort는 현재 자격도 여전히 유효할 때만 무변경 응답한다. 기발급 UploadPart URL 취소나 버전 삭제를 보장하지 않는다. 외부 결과/commit 불명·권한 철회는 HELD 보존을 우선하며 자동 재Create·자동 Complete 재진행·HELD 해제는 하지 않는다. 응답 없는 Create는 uploadId를 알 수 없으며 시간 경과만으로 정리하지 않는다.
 
 각 외부 제어 호출은 DB TX 밖이며 전후 Project→Job TX가 현재 자격과 동일 binding을 검사한다. 삭제는 기존 영속 소유권 인계와 pending-stop 검사를 유지한다. 이미 인계된 snapshot에 뒤늦은 서버 관측을 덧붙일 때는 같은 transfer/bucket/key/당시 operation과 일치해야 한다. append 대상이 없거나 기존 관측이 다르면 새로운 소유권을 만들지 않고 보존 오류를 원 오류의 suppressed로 남긴다. 관측 append는 객체 삭제/전송 재승인이 아니다. 선택된 정상 MP API와 Abort·취소 후 삭제·late receipt 경계는 [실제 gate 기록](verification/s3-server-multipart-gates-159.md)을 따른다. Worker 생산자 연결·최종 Output·장애 행렬 전체를 검증한 것은 아니다.
+
+## NORMAL Multipart 최종 확정과 ACK (#159 / V21)
+
+NORMAL VERIFIED/MULTIPART/COMPLETED의 고정 plan·순서 manifest·Complete receipt·정확 version·COMPOSITE를 순수 검증한다. 기존 Project→Job TX와 현재 RUNNING/유효 Lease/Worker/회차/fingerprint 검사를 재사용해 Output·Task·Attempt·Job을 원자 확정한다. 저장소 네트워크 I/O는 없다. Worker whole SHA와 Storage COMPOSITE는 서로 다른 근거다.
+
+Worker는 SERVER_VERIFIED→FINISH_STARTED를 먼저 영속 저장한다. 재진입 때 일반 candidate/check에 앞서 authenticated finalize를 호출한다. 서버는 이미 완료된 같은 현재 소유자의 정확한 Output/transfer/version/proof를 먼저 조회하여 변경 없이 응답한다. 다른 Output을 발견한 성공은 로컬 정리 근거가 아니다. 기존 Output이 없으면 현재 완료 자격을 다시 검사한다. 영구 충돌은 HELD, 통신 오류는 FINISH_STARTED 보존이며 성공 뒤에만 FINAL_ACKNOWLEDGED→기존 ACK 정리→claim 재개다. 이미 영속 ACK된 경우만 원격 재호출 없이 정리할 수 있다.
+
+CANDIDATE Multipart는 SERVER_VERIFIED에서 원본/저널과 claim 차단을 유지한다. Complete 응답 불명은 여전히 HELD이고 새 Create/latest/HTTP fallback은 없다. 실제 OS 재시작·TCP drop·DB commit unknown은 이번 파일 fixture 검증 범위가 아니다. [근거와 제한](verification/s3-multipart-normal-finalizer-159.md).

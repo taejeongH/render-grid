@@ -378,7 +378,7 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 | `WORKER_SUBMISSION_INITIAL_DELAY_MILLIS` | `1000` | 일시 오류 후 최초 대기. 이후 2배 증가 |
 | `WORKER_SUBMISSION_MAX_DELAY_MILLIS` | `30000` | jitter를 포함한 실제 대기 상한 |
 | `WORKER_RESULT_PRESSURE_BYTES` | `10737418240` | 전용 복구 작업 영역의 보관 압력 기준 10GiB |
-| `WORKER_S3_MULTIPART_TEST_ENABLED` | `false` | S3 직접 전송 TEST가 켜진 경우만 허용하는 실험 분기. 현재 서버 VERIFIED까지만 전송하고 최종 확정 대기 |
+| `WORKER_S3_MULTIPART_TEST_ENABLED` | `false` | S3 직접 전송 TEST가 켜진 경우만 허용하는 실험 분기. NORMAL 최종 확정 지원, CANDIDATE는 검증 후 보존 대기 |
 | `WORKER_S3_MULTIPART_THRESHOLD_BYTES` | 미지정 | Multipart TEST 활성 시 양수를 직접 지정. 새 파일이 이 크기 이상이면 Multipart, 기존 PUT 영수증은 PUT 유지 |
 | `WORKER_S3_MULTIPART_PART_BYTES` | 미지정 | Multipart TEST 활성 시5MiB~5GiB를 직접 지정. 운영 기본 part 크기를 정한 것이 아님 |
 
@@ -424,4 +424,4 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 
 서버와 Worker의 공통 PNG/EXR 검증기와 내구성 영수증을 사용한 TEST 단일 PUT 자동 경로를 추가했다. 기본값은 기존 HTTP이며 명시적 opt-in만 사용한다. 초기 실제 FAIL은 보존했다. 새 재현에서 테스트 입력의 외부 브러시 참조를 확인해 fixture만 수정했고, 실제 Worker/Blender PNG1프레임의 자동 PUT·검증·확정·다운로드 SHA 일치를 확인했다. 이후 NORMAL PNG의 다섯 종료/응답 유실 지점에서 실제 JVM 재시작을 확인했다. 네 경로는 완료했고 version 없는 경로는 HELD로 보존했다. CANDIDATE의 모든 경합·취소·전원 장애와 운영 활성화는 미검증이다. [실제 재시작의 범위와 한계](docs/verification/worker-s3-restart-159.md)를 따른다.
 
-별도 [Worker Multipart 첫 단계](docs/verification/worker-multipart-159.md)는 고정 part와 성공 ETag를 로컬에 보존하고 서버 VERIFIED까지 전송한다. 실제13MiB EXR 파일 fixture에서 이 단계와 새 recovery 객체의 claim 차단을 확인했다. 실제 WorkerApplication/Blender 또는 OS 재시작을 검증한 결과가 아니다. **Multipart 최종 Output 확정은 미구현이므로 활성화하면 검증 뒤 원본을 보존하고 새 claim을 차단한다.** 일반 서비스 설정으로 사용하지 않는다. HTTP_DISK/PULL와 S3 TEST 비활성 기본값은 유지한다.
+별도 [Worker Multipart 첫 단계](docs/verification/worker-multipart-159.md)는 고정 part와 성공 ETag를 보존한다. 후속 [NORMAL 최종 확정](docs/verification/s3-multipart-normal-finalizer-159.md)은 실제13MiB EXR 파일 fixture로 Output 생성과 Reader SHA, commit 후 HTTP503 대역 뒤 동일 Output 재조회·ACK 정리를 확인했다. WorkerApplication/Blender 실행이나 OS 재시작 검증은 아니다. **CANDIDATE Multipart 채택은 계속 미지원이며 원본과 기록을 보존하고 claim을 차단한다.** 일반 서비스 설정으로 사용하지 않는다. HTTP_DISK/PULL와 S3 TEST 비활성 기본값은 유지한다.
