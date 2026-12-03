@@ -1,0 +1,581 @@
+{
+  "schemaVersion": 1,
+  "status": "SAFETY_PASS_HELD",
+  "scope": "CANCEL_AFTER_STATUS_B_ONLY",
+  "rawSha256": {
+    "observed.json": "53140d62dabd04bb906f1170a23cddb4ddc20f2958206fbefad1d59af064869d",
+    "resource-receipt.json": "de760b48857e6b77625f34c2e4ff64b4c86345d995e41453530af295ed896d77",
+    "preflight.json": "3ec1ae0b81940d7c2cc693d8dd6a86ac2d01f61cddc4cb001f7b2f87110340ae"
+  },
+  "raw": {
+    "observed.json": {
+      "stale_CANCEL_AFTER_STATUS": {
+        "firstWorkerPid": 26376,
+        "firstWorkerStarted": "2026-12-03T10:09:35.810Z",
+        "transferBefore": {
+          "id": "bd0f37f2-69c4-4e77-8000-be7a289de18b",
+          "state": "VERIFIED",
+          "multipart_operation": "COMPLETED",
+          "version_id": "67124968ce3e860b95d3878685699e71",
+          "storage_checksum_type": "COMPOSITE",
+          "storage_checksum_value": "A8Z6wERmsJRi2XBbShIlGaRSnB/UMTdZGlNCKB/mCLQ=-3",
+          "row_version": 4,
+          "updated_at": "2026-12-03T10:09:46.987121Z"
+        },
+        "receiptBefore": {
+          "purpose": "NORMAL",
+          "taskId": 1,
+          "attemptId": 1,
+          "workerId": 1,
+          "executionRound": 1,
+          "inputFingerprint": "b89b0e652943e42dd45e8a8a1708bbff423ff7c20233208c80a1ab5b69730645",
+          "fileFormat": "EXR",
+          "fileSize": 13685768,
+          "wholeSha256": "5fe8b03f55f38fcb14bbd19c2d5bcf308544df21ce46fd7da4a2ffbd20e02434",
+          "parts": [
+            {
+              "partNumber": 1,
+              "offset": 0,
+              "size": 5242880,
+              "sha256": "d58124c2710c4140073329481abe262bc2a3e0b082a18642dad84d97c2a58256",
+              "etag": "6a97e0b29c19f2b745a47a7626c94651"
+            },
+            {
+              "partNumber": 2,
+              "offset": 5242880,
+              "size": 5242880,
+              "sha256": "00c78fa9e55777bee298d024b699e96ed59726fc6a382d2fd09ca02faa2a5214",
+              "etag": "26c4eecdbdab857d94e12aec44927142"
+            },
+            {
+              "partNumber": 3,
+              "offset": 10485760,
+              "size": 3200008,
+              "sha256": "209ed43d314072d60dbc9f1e17c47a686c69125338cc5d0777e212686943f752",
+              "etag": "6b36f1690429e5a47ba3d87b40dcb2e7"
+            }
+          ],
+          "stage": "COMPLETE_STARTED",
+          "transferId": "bd0f37f2-69c4-4e77-8000-be7a289de18b",
+          "uploadId": "33ef665f33cb9784b79cef284f16f468cce552cc_01a23b61a45b772886718e2cc7a5f05e",
+          "targetFingerprint": "25dae5474a73f3b3f71b2b49f79ac4cecc950ef465c0d6dfc538605ceabca0c0",
+          "exactVersionId": null,
+          "composite": null,
+          "held": false
+        },
+        "originalSha256": "5fe8b03f55f38fcb14bbd19c2d5bcf308544df21ce46fd7da4a2ffbd20e02434",
+        "renderPid": 8776,
+        "renderStarted": "2026-12-03T10:09:38.807Z",
+        "renderStopped": true,
+        "executionStoppedConfirmed": true,
+        "sourceBeforeKill": {
+          "id": 1,
+          "worker_id": 1,
+          "status": "RUNNING",
+          "lease_expires_at": "2026-12-03T10:10:46.593460Z"
+        },
+        "killedAt": "2026-12-03T10:09:47.098568100Z",
+        "firstExitObserved": "2026-12-03T10:09:47.099602400Z",
+        "restartedWorkerPid": 1100,
+        "restartedWorkerStarted": "2026-12-03T10:09:47.107Z",
+        "statusBackendReceivedAt": "2026-12-03T10:09:49.350548700Z",
+        "statusForwardedBeforeCancel": 0,
+        "statusReadDatabase": {
+          "outputCountBeforeFinalizer": 0,
+          "before": {
+            "row_version": 4,
+            "updated_at": "2026-12-03T10:09:46.987121Z",
+            "state": "VERIFIED",
+            "version_id": "67124968ce3e860b95d3878685699e71",
+            "storage_checksum_value": "A8Z6wERmsJRi2XBbShIlGaRSnB/UMTdZGlNCKB/mCLQ=-3"
+          },
+          "after": {
+            "row_version": 4,
+            "updated_at": "2026-12-03T10:09:46.987121Z",
+            "state": "VERIFIED",
+            "version_id": "67124968ce3e860b95d3878685699e71",
+            "storage_checksum_value": "A8Z6wERmsJRi2XBbShIlGaRSnB/UMTdZGlNCKB/mCLQ=-3"
+          }
+        },
+        "cancelRequestedAt": "2026-12-03T10:09:49.351106400Z",
+        "cancelHttp": 202,
+        "cancelCommittedAt": "2026-12-03T10:09:49.491361900Z",
+        "forwardedResponses": {
+          "STATUS_200": 1,
+          "FINALIZE_409": 1
+        },
+        "backendResponseTimes": {
+          "FINALIZE_409": "2026-12-03T10:09:49.764552400Z",
+          "STATUS_200": "2026-12-03T10:09:49.350548700Z"
+        },
+        "forwardResponseTimes": {
+          "FINALIZE_409": "2026-12-03T10:09:49.764552400Z",
+          "STATUS_200": "2026-12-03T10:09:49.492436400Z"
+        },
+        "gateFailures": {},
+        "receiptAfter": {
+          "purpose": "NORMAL",
+          "taskId": 1,
+          "attemptId": 1,
+          "workerId": 1,
+          "executionRound": 1,
+          "inputFingerprint": "b89b0e652943e42dd45e8a8a1708bbff423ff7c20233208c80a1ab5b69730645",
+          "fileFormat": "EXR",
+          "fileSize": 13685768,
+          "wholeSha256": "5fe8b03f55f38fcb14bbd19c2d5bcf308544df21ce46fd7da4a2ffbd20e02434",
+          "parts": [
+            {
+              "partNumber": 1,
+              "offset": 0,
+              "size": 5242880,
+              "sha256": "d58124c2710c4140073329481abe262bc2a3e0b082a18642dad84d97c2a58256",
+              "etag": "6a97e0b29c19f2b745a47a7626c94651"
+            },
+            {
+              "partNumber": 2,
+              "offset": 5242880,
+              "size": 5242880,
+              "sha256": "00c78fa9e55777bee298d024b699e96ed59726fc6a382d2fd09ca02faa2a5214",
+              "etag": "26c4eecdbdab857d94e12aec44927142"
+            },
+            {
+              "partNumber": 3,
+              "offset": 10485760,
+              "size": 3200008,
+              "sha256": "209ed43d314072d60dbc9f1e17c47a686c69125338cc5d0777e212686943f752",
+              "etag": "6b36f1690429e5a47ba3d87b40dcb2e7"
+            }
+          ],
+          "stage": "FINISH_STARTED",
+          "transferId": "bd0f37f2-69c4-4e77-8000-be7a289de18b",
+          "uploadId": "33ef665f33cb9784b79cef284f16f468cce552cc_01a23b61a45b772886718e2cc7a5f05e",
+          "targetFingerprint": "25dae5474a73f3b3f71b2b49f79ac4cecc950ef465c0d6dfc538605ceabca0c0",
+          "exactVersionId": "67124968ce3e860b95d3878685699e71",
+          "composite": "A8Z6wERmsJRi2XBbShIlGaRSnB/UMTdZGlNCKB/mCLQ=-3",
+          "held": true
+        },
+        "sourceAfter": {
+          "id": 1,
+          "worker_id": 1,
+          "status": "RUNNING",
+          "lease_expires_at": "2026-12-03T10:10:46.593460Z"
+        },
+        "requestCounts": {
+          "STATUS": 1,
+          "FINALIZE": 1
+        },
+        "responseCounts": {
+          "STATUS_200": 1,
+          "FINALIZE_409": 1
+        },
+        "errorCodes": {
+          "FINALIZE": "TASK_OWNERSHIP_INVALID"
+        },
+        "sdkBeforeAndAfter": {
+          "requireVersioning": 2,
+          "create": 1,
+          "headVersion": 1,
+          "list": 1,
+          "complete": 1
+        },
+        "outputCount": 0,
+        "observationWindowMillis": 3000,
+        "originalPreserved": true,
+        "status": "SAFETY_PASS_HELD",
+        "workersExited": true,
+        "requestCountsBeforeCleanup": {
+          "STATUS": 1,
+          "FINALIZE": 1
+        },
+        "responseCountsBeforeCleanup": {
+          "STATUS_200": 1,
+          "FINALIZE_409": 1
+        },
+        "errorCodesBeforeCleanup": {
+          "FINALIZE": "TASK_OWNERSHIP_INVALID"
+        },
+        "outputCountBeforeCleanup": 0,
+        "receiptBeforeCleanup": {
+          "purpose": "NORMAL",
+          "taskId": 1,
+          "attemptId": 1,
+          "workerId": 1,
+          "executionRound": 1,
+          "inputFingerprint": "b89b0e652943e42dd45e8a8a1708bbff423ff7c20233208c80a1ab5b69730645",
+          "fileFormat": "EXR",
+          "fileSize": 13685768,
+          "wholeSha256": "5fe8b03f55f38fcb14bbd19c2d5bcf308544df21ce46fd7da4a2ffbd20e02434",
+          "parts": [
+            {
+              "partNumber": 1,
+              "offset": 0,
+              "size": 5242880,
+              "sha256": "d58124c2710c4140073329481abe262bc2a3e0b082a18642dad84d97c2a58256",
+              "etag": "6a97e0b29c19f2b745a47a7626c94651"
+            },
+            {
+              "partNumber": 2,
+              "offset": 5242880,
+              "size": 5242880,
+              "sha256": "00c78fa9e55777bee298d024b699e96ed59726fc6a382d2fd09ca02faa2a5214",
+              "etag": "26c4eecdbdab857d94e12aec44927142"
+            },
+            {
+              "partNumber": 3,
+              "offset": 10485760,
+              "size": 3200008,
+              "sha256": "209ed43d314072d60dbc9f1e17c47a686c69125338cc5d0777e212686943f752",
+              "etag": "6b36f1690429e5a47ba3d87b40dcb2e7"
+            }
+          ],
+          "stage": "FINISH_STARTED",
+          "transferId": "bd0f37f2-69c4-4e77-8000-be7a289de18b",
+          "uploadId": "33ef665f33cb9784b79cef284f16f468cce552cc_01a23b61a45b772886718e2cc7a5f05e",
+          "targetFingerprint": "25dae5474a73f3b3f71b2b49f79ac4cecc950ef465c0d6dfc538605ceabca0c0",
+          "exactVersionId": "67124968ce3e860b95d3878685699e71",
+          "composite": "A8Z6wERmsJRi2XBbShIlGaRSnB/UMTdZGlNCKB/mCLQ=-3",
+          "held": true
+        },
+        "jobsBeforeCleanup": [
+          {
+            "id": 1,
+            "status": "CANCELLING"
+          }
+        ],
+        "tasksBeforeCleanup": [
+          {
+            "id": 1,
+            "status": "RUNNING"
+          }
+        ],
+        "attemptsBeforeCleanup": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "failure_reason": null
+          }
+        ]
+      }
+    },
+    "resource-receipt.json": {
+      "runId": "995d46d3b6674b10a8f3c763d02e2f69",
+      "budgetSeconds": 600,
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containersRemoved": [
+        "81aadc1c4c8b929bcb5ec0f25324438c7a7e4a27171d9cf729a8f34a5222707b",
+        "bb3d8a4a810eab24c1a58e464391e266dc09b4fbadfe68c02ca86f8482d419c6"
+      ],
+      "credentialsRemoved": true,
+      "windowsJobClosed": true,
+      "sourceCommit": "cc9479dc82fbad81eed4573f66b3ff62b1d8df3a",
+      "sourceWorkingTreeDirty": false,
+      "mode": "ACTUAL_WORKER_MULTIPART_STALE_RECHECK",
+      "hostFileLimitBytes": 134217728,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceHashes": {
+        "scripts/verify_worker_s3.py": "bd672050cec99b932dc9dd37c48c44ff66fcabf0aa1a549dbaca638f47a19612",
+        "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "79bb58b41658330910ccb71772a0d8f61d357d31ef23c00c6960fc06139c2e41",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "7bdf87dc394e11525dd5b77095eb328aca6b538f0965d20fbbc130b7b0c50d86",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "41282f4186bb979d0e07ec1758c58de8d260f6cff2b4fdb9d2367697b3f412f7",
+        "scripts/worker_s3_fault_proxy.py": "b42575abeb3feb73c7c7cc2b6301bb07dba74a9c7ca58d41e2414e164c71706e",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "15ee3287410653a5ce2676b1774d73f7782c503bb448b74cd1189d0991518c77",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50",
+        "server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java": "80b8c53f1ad0e8f20dcbec1e35f8df9d7ee1839b7cdca2ef1083bde3582da560",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java": "8a01d09191688b84e205c9da204a90fee58dd74a7309c690cd19f86388f88a99",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java": "1ddb8a609516412141bad3d470ce1353d7267ddf963bca02875769f43ec9778d",
+        "server/src/main/java/io/rendergrid/server/domain/output/dto/MultipartStatusRequest.java": "4963b4ffceaab355dc361ee9c64beda054bb628dc426e4a5ea20ebe1234eb357",
+        "server/src/main/java/io/rendergrid/server/domain/output/dto/MultipartStatusResponse.java": "b17c8234dcb029daf318c8b9327a1f152830204afb9ece8630dfcab6d7014660",
+        "server/src/main/java/io/rendergrid/server/domain/output/controller/ResultTransferMultipartController.java": "c72af78775a210d1dad36ae87bda7bb3bf7b052593751ed1919448cf731ef0ca",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "97ee0fad358293e042970320b1a2824f23199b733aa1c6fe643030afd2e3f468",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceiptStore.java": "34f85ebfda54a8dbbc77ed2521aeff78b94d23aad53460833ac852dd3ef96488",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java": "2633e95cc394e1796f59d1b2979d7d0c6370481e47b5f2456dadc4078e743c7b"
+      },
+      "testExitCode": 0,
+      "status": "PASS",
+      "cleanupFailureTypes": [],
+      "generatedHostBytes": 14068133,
+      "elapsedSeconds": 67.109
+    },
+    "preflight.json": {
+      "runId": "995d46d3b6674b10a8f3c763d02e2f69",
+      "budgetSeconds": 600,
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containersRemoved": [],
+      "credentialsRemoved": false,
+      "windowsJobClosed": false,
+      "sourceCommit": "cc9479dc82fbad81eed4573f66b3ff62b1d8df3a",
+      "sourceWorkingTreeDirty": false,
+      "mode": "ACTUAL_WORKER_MULTIPART_STALE_RECHECK",
+      "hostFileLimitBytes": 134217728,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceHashes": {
+        "scripts/verify_worker_s3.py": "bd672050cec99b932dc9dd37c48c44ff66fcabf0aa1a549dbaca638f47a19612",
+        "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "79bb58b41658330910ccb71772a0d8f61d357d31ef23c00c6960fc06139c2e41",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "7bdf87dc394e11525dd5b77095eb328aca6b538f0965d20fbbc130b7b0c50d86",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "41282f4186bb979d0e07ec1758c58de8d260f6cff2b4fdb9d2367697b3f412f7",
+        "scripts/worker_s3_fault_proxy.py": "b42575abeb3feb73c7c7cc2b6301bb07dba74a9c7ca58d41e2414e164c71706e",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "15ee3287410653a5ce2676b1774d73f7782c503bb448b74cd1189d0991518c77",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50",
+        "server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java": "80b8c53f1ad0e8f20dcbec1e35f8df9d7ee1839b7cdca2ef1083bde3582da560",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java": "8a01d09191688b84e205c9da204a90fee58dd74a7309c690cd19f86388f88a99",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java": "1ddb8a609516412141bad3d470ce1353d7267ddf963bca02875769f43ec9778d",
+        "server/src/main/java/io/rendergrid/server/domain/output/dto/MultipartStatusRequest.java": "4963b4ffceaab355dc361ee9c64beda054bb628dc426e4a5ea20ebe1234eb357",
+        "server/src/main/java/io/rendergrid/server/domain/output/dto/MultipartStatusResponse.java": "b17c8234dcb029daf318c8b9327a1f152830204afb9ece8630dfcab6d7014660",
+        "server/src/main/java/io/rendergrid/server/domain/output/controller/ResultTransferMultipartController.java": "c72af78775a210d1dad36ae87bda7bb3bf7b052593751ed1919448cf731ef0ca",
+        "server/src/main/java/io/rendergrid/server/domain/output/service/ResultTransferMultipartService.java": "97ee0fad358293e042970320b1a2824f23199b733aa1c6fe643030afd2e3f468",
+        "worker/src/main/java/io/rendergrid/worker/MultipartReceiptStore.java": "34f85ebfda54a8dbbc77ed2521aeff78b94d23aad53460833ac852dd3ef96488",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java": "2633e95cc394e1796f59d1b2979d7d0c6370481e47b5f2456dadc4078e743c7b"
+      }
+    }
+  },
+  "preservedLocalExr": {
+    "bytes": 13685768,
+    "sha256": "5fe8b03f55f38fcb14bbd19c2d5bcf308544df21ce46fd7da4a2ffbd20e02434",
+    "headerObservation": {
+      "exrVersionField": 5122,
+      "parts": [
+        {
+          "partName": "Fixture.Combined",
+          "channels": [
+            {
+              "name": "Fixture.Combined.A",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.B",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.G",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.R",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Depth",
+          "channels": [
+            {
+              "name": "Fixture.Depth.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Normal",
+          "channels": [
+            {
+              "name": "Fixture.Normal.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Y",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Noisy Image",
+          "channels": [
+            {
+              "name": "Fixture.Noisy Image.A",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.B",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.G",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.R",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Energy",
+          "channels": [
+            {
+              "name": "Fixture.Energy.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        }
+      ],
+      "channels": [
+        {
+          "name": "Fixture.Combined.A",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Combined.B",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Combined.G",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Combined.R",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Depth.Z",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Normal.X",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Normal.Y",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Normal.Z",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.A",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.B",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.G",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.R",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Energy.X",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        }
+      ],
+      "compressionCode": 0,
+      "dataWindow": [
+        0,
+        0,
+        511,
+        511
+      ]
+    }
+  },
+  "submissionAfterRun": {
+    "phase": "PENDING",
+    "workerId": 1,
+    "fileFormat": "EXR",
+    "fileSize": 13685768,
+    "sha256": "5fe8b03f55f38fcb14bbd19c2d5bcf308544df21ce46fd7da4a2ffbd20e02434"
+  },
+  "limitations": [
+    "status200을 보류한 뒤 원 header/body를 전달",
+    "forward 카운터는proxy write/flush성공이며TCPACK/wire측정아님; Worker FINISH_STARTEDheld 후조건과구분",
+    "3초관측창; 이후장시간retry/취소종료/삭제/재할당미검증",
+    "직접S3partPUTwire카운터없음",
+    "첫run151.563초FAIL/A안전PASS는불변; 이번에는B만실행"
+  ]
+}
