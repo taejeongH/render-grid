@@ -1,0 +1,436 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS",
+  "runId": "e41dc26b6ce44c0a92ed27134ff60e93",
+  "rawSha256": {
+    "observed.json": "792d4c5f27c401aaa2cc0328b800a1c46ea957b0cb3347b74a16be51e718d383",
+    "resource-receipt.json": "92127111b5250be2464d49ad8646259218366f449d307dd498283202bbe9cf34",
+    "preflight.json": "104f8e79583d6ddc849a3a217cc474b984f5ea4bd5b1dbdbccabcb19f05a0fd1"
+  },
+  "raw": {
+    "observed.json": {
+      "multipartRuntimeBeforeTransferProjection": {
+        "renderProcesses": [
+          {
+            "started": "2026-12-02T13:36:14.318Z",
+            "pid": 26464
+          }
+        ],
+        "renderExitCode": 0,
+        "workerPid": 2860,
+        "serverJvmPid": 24704
+      },
+      "multipartStorageBeforeReader": {
+        "requireVersioning": 2,
+        "create": 1,
+        "headVersion": 1,
+        "list": 1,
+        "complete": 1
+      },
+      "multipartWorkerActual": {
+        "serverJvmPid": 24704,
+        "workerStarted": "2026-12-02T13:36:08.879025900Z",
+        "bytes": 13685770,
+        "renderProcesses": [
+          {
+            "started": "2026-12-02T13:36:14.318Z",
+            "pid": 26464
+          }
+        ],
+        "proof": "TRUSTED_WORKER_MULTIPART",
+        "workerApplication": true,
+        "storageChecksum": "zpNrjfRpyOWapCvXg3U3vzTmST60cTfN7HaxiZd9Ay8=-3",
+        "journalRemovedAfterAck": true,
+        "outputCount": 1,
+        "emptyClaimsAfterAck": 3,
+        "sha256": "cebcfaa223857709bf7fc097c52815e962e8c8b332aba6c2e737f3f81ade231d",
+        "newBlenderRender": true,
+        "jobStatus": "COMPLETED",
+        "exactVersionId": "67128cb6e39e2018a1df2b25ec9d1eca",
+        "readerHttp": 200,
+        "renderExitCode": 0,
+        "fixturePid": 19960,
+        "observedReceiptStages": [
+          "UPLOADING",
+          "SERVER_VERIFIED",
+          "COMPLETE_STARTED",
+          "FINISH_STARTED",
+          "PREPARED",
+          "AUTHORIZED"
+        ],
+        "workerPid": 2860
+      },
+      "multipartTransfer": {
+        "state": "VERIFIED",
+        "upload_mode": "MULTIPART",
+        "multipart_operation": "COMPLETED",
+        "multipart_plan": "{\"metadata\":{\"purpose\":\"NORMAL\",\"inputFingerprint\":\"b89b0e652943e42dd45e8a8a1708bbff423ff7c20233208c80a1ab5b69730645\",\"executionRound\":1,\"fileFormat\":\"EXR\",\"fileSize\":13685770,\"sha256\":\"cebcfaa223857709bf7fc097c52815e962e8c8b332aba6c2e737f3f81ade231d\"},\"parts\":[{\"partNumber\":1,\"size\":5242880,\"sha256\":\"ee7a2004e6fb1bc50ee41934023cb1d62c97f2e006d7ae86c6aeb645fd4be6ad\"},{\"partNumber\":2,\"size\":5242880,\"sha256\":\"da2ccdf2e00c7877c5c906e43430fa4a79878df7bd7849be5e397200b5efc6df\"},{\"partNumber\":3,\"size\":3200010,\"sha256\":\"9bfb3274f405008e732181f9fd71c7a10a3e15d0fd5c7fdeb8b3ef2dd7c42b42\"}]}",
+        "multipart_completion_manifest": "{\"parts\":[{\"partNumber\":1,\"size\":5242880,\"sha256\":\"ee7a2004e6fb1bc50ee41934023cb1d62c97f2e006d7ae86c6aeb645fd4be6ad\",\"etag\":\"f8e0b931ec187491197e7b3dd4f83155\"},{\"partNumber\":2,\"size\":5242880,\"sha256\":\"da2ccdf2e00c7877c5c906e43430fa4a79878df7bd7849be5e397200b5efc6df\",\"etag\":\"ee0da43c4deed19778df8d161c29470c\"},{\"partNumber\":3,\"size\":3200010,\"sha256\":\"9bfb3274f405008e732181f9fd71c7a10a3e15d0fd5c7fdeb8b3ef2dd7c42b42\",\"etag\":\"eeac5d2b814f3fb71a4f4b4104ea4fb8\"}]}",
+        "storage_version_id": "67128cb6e39e2018a1df2b25ec9d1eca",
+        "storage_checksum_value": "zpNrjfRpyOWapCvXg3U3vzTmST60cTfN7HaxiZd9Ay8=-3"
+      },
+      "multipartFixture": {
+        "externalAssets": 0,
+        "resolution": 512,
+        "samples": 1,
+        "requestedDepth": "32",
+        "threads": 1,
+        "requestedCompression": "NONE"
+      },
+      "multipartStorageAfterReader": {
+        "getVersion": 1,
+        "requireVersioning": 2,
+        "create": 1,
+        "headVersion": 2,
+        "list": 1,
+        "complete": 1
+      },
+      "multipartJobsBeforeCleanup": [
+        {
+          "id": 1,
+          "status": "COMPLETED"
+        }
+      ],
+      "multipartAttemptsBeforeCleanup": [
+        {
+          "id": 1,
+          "status": "COMPLETED",
+          "failure_reason": null
+        }
+      ],
+      "multipartOutputsBeforeCleanup": [
+        {
+          "id": 1,
+          "storage_backend": "S3",
+          "sha256": "cebcfaa223857709bf7fc097c52815e962e8c8b332aba6c2e737f3f81ade231d",
+          "storage_version_id": "67128cb6e39e2018a1df2b25ec9d1eca",
+          "verification_proof": "TRUSTED_WORKER_MULTIPART"
+        }
+      ],
+      "multipartObservedStages": [
+        "UPLOADING",
+        "SERVER_VERIFIED",
+        "COMPLETE_STARTED",
+        "FINISH_STARTED",
+        "PREPARED",
+        "AUTHORIZED"
+      ],
+      "multipartTransfersBeforeCleanup": [
+        {
+          "id": "6b492909-d7f7-4e89-b437-492ce2d1e940",
+          "state": "VERIFIED",
+          "upload_mode": "MULTIPART",
+          "multipart_operation": "COMPLETED",
+          "storage_version_id": "67128cb6e39e2018a1df2b25ec9d1eca",
+          "storage_checksum_type": "COMPOSITE",
+          "storage_checksum_value": "zpNrjfRpyOWapCvXg3U3vzTmST60cTfN7HaxiZd9Ay8=-3"
+        }
+      ],
+      "multipartWorkerExited": true
+    },
+    "resource-receipt.json": {
+      "runId": "e41dc26b6ce44c0a92ed27134ff60e93",
+      "budgetSeconds": 600,
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containersRemoved": [
+        "f001ee4a9394e350c919ae3b5ff27d4f337442f453bd9735dc55c07733d3d642",
+        "4ea635bb89a38a64d33fb8a1c52cdb9a313b7527bee74aeb550e5e5c2f20299d"
+      ],
+      "credentialsRemoved": true,
+      "windowsJobClosed": true,
+      "sourceCommit": "2525af78f7c31aa25185c881ffb7d2505b2b8a79",
+      "sourceWorkingTreeDirty": false,
+      "mode": "ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART",
+      "hostFileLimitBytes": 134217728,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceHashes": {
+        "scripts/verify_worker_s3.py": "ce73278053c98702c90faecfde1e1381bc440aeb60b264a9b4bd2c31c58148b7",
+        "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "02645603d849a4b9c9089d6417ba17fc5446535e570b3b7229d2326694d07213",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "e4ef19546be3a681c1eee8b619370cbe97616382c88f86de434b275578fb33d0",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "2eb7f565b273d7a9034a088e4bd9db1ba7bcae577db639637e4552a02a78a3e1",
+        "scripts/worker_s3_fault_proxy.py": "b389cea7634e51d6902cc847a5aa36da97a693b348c6bafe88b7d4b4579d85b1",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "3384f5a702c42a117ebc8cbb1c3c0874d9f031d57ea5cfafbe61cf89b7124f8c",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50",
+        "server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java": "80b8c53f1ad0e8f20dcbec1e35f8df9d7ee1839b7cdca2ef1083bde3582da560",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java": "8a01d09191688b84e205c9da204a90fee58dd74a7309c690cd19f86388f88a99",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java": "1ddb8a609516412141bad3d470ce1353d7267ddf963bca02875769f43ec9778d",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java": "2633e95cc394e1796f59d1b2979d7d0c6370481e47b5f2456dadc4078e743c7b"
+      },
+      "testExitCode": 0,
+      "status": "PASS",
+      "cleanupFailureTypes": [],
+      "generatedHostBytes": 13876084,
+      "elapsedSeconds": 71.562
+    },
+    "preflight.json": {
+      "runId": "e41dc26b6ce44c0a92ed27134ff60e93",
+      "budgetSeconds": 600,
+      "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+      "containersRemoved": [],
+      "credentialsRemoved": false,
+      "windowsJobClosed": false,
+      "sourceCommit": "2525af78f7c31aa25185c881ffb7d2505b2b8a79",
+      "sourceWorkingTreeDirty": false,
+      "mode": "ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART",
+      "hostFileLimitBytes": 134217728,
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "sourceHashes": {
+        "scripts/verify_worker_s3.py": "ce73278053c98702c90faecfde1e1381bc440aeb60b264a9b4bd2c31c58148b7",
+        "server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java": "02645603d849a4b9c9089d6417ba17fc5446535e570b3b7229d2326694d07213",
+        "worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java": "e4ef19546be3a681c1eee8b619370cbe97616382c88f86de434b275578fb33d0",
+        "worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java": "2eb7f565b273d7a9034a088e4bd9db1ba7bcae577db639637e4552a02a78a3e1",
+        "scripts/worker_s3_fault_proxy.py": "b389cea7634e51d6902cc847a5aa36da97a693b348c6bafe88b7d4b4579d85b1",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java": "3384f5a702c42a117ebc8cbb1c3c0874d9f031d57ea5cfafbe61cf89b7124f8c",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java": "602b28246d3daae9259bda1fc5c42fc9a29efe04ada46873135e2b5b084bec50",
+        "server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java": "80b8c53f1ad0e8f20dcbec1e35f8df9d7ee1839b7cdca2ef1083bde3582da560",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java": "8a01d09191688b84e205c9da204a90fee58dd74a7309c690cd19f86388f88a99",
+        "server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java": "1ddb8a609516412141bad3d470ce1353d7267ddf963bca02875769f43ec9778d",
+        "server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java": "2633e95cc394e1796f59d1b2979d7d0c6370481e47b5f2456dadc4078e743c7b"
+      }
+    }
+  },
+  "newRenderOutput": {
+    "bytes": 13685770,
+    "sha256": "cebcfaa223857709bf7fc097c52815e962e8c8b332aba6c2e737f3f81ade231d",
+    "headerObservation": {
+      "exrVersionField": 5122,
+      "parts": [
+        {
+          "partName": "Fixture.Combined",
+          "channels": [
+            {
+              "name": "Fixture.Combined.A",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.B",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.G",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Combined.R",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Depth",
+          "channels": [
+            {
+              "name": "Fixture.Depth.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Normal",
+          "channels": [
+            {
+              "name": "Fixture.Normal.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Y",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Normal.Z",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Noisy Image",
+          "channels": [
+            {
+              "name": "Fixture.Noisy Image.A",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.B",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.G",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            },
+            {
+              "name": "Fixture.Noisy Image.R",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        },
+        {
+          "partName": "Fixture.Energy",
+          "channels": [
+            {
+              "name": "Fixture.Energy.X",
+              "pixelType": "FLOAT",
+              "xSampling": 1,
+              "ySampling": 1
+            }
+          ],
+          "compressionCode": 0,
+          "dataWindow": [
+            0,
+            0,
+            511,
+            511
+          ]
+        }
+      ],
+      "channels": [
+        {
+          "name": "Fixture.Combined.A",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Combined.B",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Combined.G",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Combined.R",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Depth.Z",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Normal.X",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Normal.Y",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Normal.Z",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.A",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.B",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.G",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Noisy Image.R",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        },
+        {
+          "name": "Fixture.Energy.X",
+          "pixelType": "FLOAT",
+          "xSampling": 1,
+          "ySampling": 1
+        }
+      ],
+      "compressionCode": 0,
+      "dataWindow": [
+        0,
+        0,
+        511,
+        511
+      ]
+    },
+    "allAovPixelsDecoded": false
+  },
+  "limitations": [
+    "FINAL_ACKNOWLEDGED 순간 파일 직접 관측 없음; 저널 정리와 후속 claim의 후조건 관측",
+    "HTTP204 응답 수신 센서 없음; 실제 서비스 Optional.empty 반환3회",
+    "초기 Project/Job/Task는 SQL fixture",
+    "OS restart/TCP drop/commit unknown/CANDIDATE/GC/권한 공격 미실행",
+    "단일 기능 검증이며 성능 비교 아님"
+  ]
+}

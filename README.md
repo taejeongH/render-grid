@@ -426,4 +426,4 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 
 별도 [Worker Multipart 첫 단계](docs/verification/worker-multipart-159.md)는 고정 part와 성공 ETag를 보존한다. 후속 [NORMAL 최종 확정](docs/verification/s3-multipart-normal-finalizer-159.md)은 실제13MiB EXR 파일 fixture로 Output 생성과 Reader SHA, commit 후 HTTP503 대역 뒤 동일 Output 재조회·ACK 정리를 확인했다. WorkerApplication/Blender 실행이나 OS 재시작 검증은 아니다. **CANDIDATE Multipart 채택은 계속 미지원이며 원본과 기록을 보존하고 claim을 차단한다.** 일반 서비스 설정으로 사용하지 않는다. HTTP_DISK/PULL와 S3 TEST 비활성 기본값은 유지한다.
 
-[실제 WorkerApplication+Blender 후속 검증](docs/verification/worker-multipart-e2e-159.md)은 새 EXR 렌더와 NORMAL S3 Output/Job 완료를 관측했지만, 하네스 DB projection 오류로 전체 FAIL이다. Reader와 ACK 뒤 claim 재개는 미검증이며 정상 E2E 통과로 해석하지 않는다.
+[최초 실제 WorkerApplication+Blender 검증](docs/verification/worker-multipart-e2e-159.md)의 projection 오류 FAIL은 보존했다. 별도 승인된 [후속 정상 검증](docs/verification/worker-multipart-e2e-followup-159.md)은 새 EXR 렌더→NORMAL Multipart→Output/Job 완료→Reader SHA→저널 정리와 다음 claim 재개를71.562초 PASS로 확인했다. FINAL_ACK 순간 파일과 HTTP204 수신의 직접 관측, 실제 재시작/장애 경합과 운영 활성화는 이 결과에 포함하지 않는다.
