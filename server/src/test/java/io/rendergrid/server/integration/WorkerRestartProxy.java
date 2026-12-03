@@ -32,7 +32,7 @@ final class WorkerRestartProxy implements AutoCloseable {
             HttpURLConnection connection=null;
             try{
                 String path=exchange.getRequestURI().getPath();
-                String label=path.endsWith("/claim")?"CLAIM":path.endsWith("/finalize")?"FINALIZE":path.endsWith("/complete")&&path.contains("/result-transfers/multipart/")?"MULTIPART_COMPLETE":path.endsWith("/multipart")?"MULTIPART_CREATE":path.endsWith("/candidate/check")?"CANDIDATE_CHECK":path.endsWith("/output")?"HTTP_OUTPUT":null;
+                String label=path.endsWith("/status")?"STATUS":path.endsWith("/claim")?"CLAIM":path.endsWith("/finalize")?"FINALIZE":path.endsWith("/complete")&&path.contains("/result-transfers/multipart/")?"MULTIPART_COMPLETE":path.endsWith("/multipart")?"MULTIPART_CREATE":path.endsWith("/candidate/check")?"CANDIDATE_CHECK":path.endsWith("/output")?"HTTP_OUTPUT":null;
                 if(label!=null)counts.computeIfAbsent(label,key->new AtomicInteger()).incrementAndGet();
                 boolean selected=(gate==Gate.AUTH_RESPONSE && path.endsWith("/result-transfers") || gate==Gate.VERIFY_REQUEST && path.endsWith("/verify")
                         || gate==Gate.MULTIPART_COMPLETE_RESPONSE && path.contains("/result-transfers/multipart/") && path.endsWith("/complete")

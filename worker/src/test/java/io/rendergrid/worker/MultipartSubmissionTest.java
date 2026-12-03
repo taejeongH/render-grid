@@ -13,6 +13,7 @@ import java.util.Base64;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import javax.imageio.ImageIO;
@@ -28,7 +29,7 @@ class MultipartSubmissionTest {
     @TempDir Path root;
     HttpServer server;WorkerApiClient client;ResultJournal journal;ResultJournal.Entry entry;
     final JsonMapper json=JsonMapper.builder().build();final UUID transfer=UUID.randomUUID();
-    int creates,urls,puts,completes,finishes,requests;boolean failPart,failComplete,missingVersion,wrongUpload,loseFinish,conflictingOutput;String decision="NORMAL";
+    int creates,urls,puts,completes,finishes,requests,statusLookups;boolean allowStatus,badStatus;String alteredStatusField;int statusFailureCode=503;boolean statusTimeout;boolean failPart,failComplete,missingVersion,wrongUpload,loseFinish,conflictingOutput;String decision="NORMAL";
     final MultipartConfiguration config=new MultipartConfiguration(true,1,5242880);
     @BeforeEach void setup()throws Exception{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.createContext("/",exchange->{
@@ -47,6 +48,10 @@ class MultipartSubmissionTest {
                         finishes++;assertEquals("7",exchange.getRequestHeaders().getFirst("X-Worker-Id"));
                         if(conflictingOutput)status=409;
                         else{decision="ALREADY_COMPLETED";body=Map.of("status","COMPLETED","taskId",entry.task().taskId());if(loseFinish&&finishes==1)status=503;}
+                    }
+                    else if(path.endsWith("/status")){
+                        statusLookups++;if(statusTimeout)Thread.sleep(5500);if(!allowStatus)status=statusFailureCode;
+                        else{var binding=json.readValue(bytes,Map.class);var verification=new LinkedHashMap<String,Object>(Map.of("transferId",transfer,"state","VERIFIED","operation","COMPLETED","versionId","exact-version","checksumType","COMPOSITE","checksumValue",MultipartReceipt.expectedComposite(new MultipartReceiptStore(journal).load(entry,purpose()).parts()),"parts",List.of()));if(alteredStatusField!=null)verification.put(alteredStatusField,alteredStatusField.equals("versionId")?"null":"wrong");body=Map.of("binding",badStatus?Map.of("uploadId","wrong"):binding,"verification",verification);}
                     }
                     else if(path.endsWith("/complete")){
                         completes++;if(failComplete)status=503;
@@ -81,6 +86,28 @@ class MultipartSubmissionTest {
         AtomicInteger budget=new AtomicInteger();assertThrows(IOException.class,()->new MultipartSubmission(journal,client,config).transfer(entry,purpose(),()->{if(budget.incrementAndGet()==3)throw new IOException("완료 요청 전 중단 대역");}));
         assertNotNull(new MultipartReceiptStore(journal).load(entry,purpose()).parts().getFirst().etag());
         transfer();assertEquals(1,puts);assertEquals(1,creates);assertEquals(0,urls);assertEquals(1,completes);
+    }
+    @Test void complete_unknown_status_recovers_same_binding_without_second_complete()throws Exception{
+        failComplete=true;assertThrows(IOException.class,this::transfer);allowStatus=true;
+        var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        assertTrue(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());
+        assertEquals(1,statusLookups);assertEquals(1,creates);assertEquals(1,puts);assertEquals(1,completes);assertEquals(1,finishes);
+    }
+    @Test void malformed_verified_status_fields_leave_original_held_and_never_finish()throws Exception{
+        failComplete=true;assertThrows(IOException.class,this::transfer);allowStatus=true;var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        for(String field:List.of("versionId","checksumType","checksumValue","transferId")){alteredStatusField=field;assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());assertTrue(new MultipartReceiptStore(journal).load(entry,purpose()).held());assertTrue(Files.exists(journal.output(entry)));}
+        assertEquals(4,statusLookups);assertEquals(0,finishes);assertEquals(1,completes);
+    }
+    @Test void denied_missing_unavailable_and_timeout_status_keep_held_receipt_unchanged()throws Exception{
+        failComplete=true;assertThrows(IOException.class,this::transfer);var path=journal.directory(entry).resolve("s3-multipart-NORMAL.json");byte[] before=Files.readAllBytes(path);
+        var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        for(int code:List.of(403,404,503)){statusFailureCode=code;assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());assertArrayEquals(before,Files.readAllBytes(path));}
+        statusTimeout=true;assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());assertArrayEquals(before,Files.readAllBytes(path));assertEquals(4,statusLookups);assertEquals(1,creates);assertEquals(1,completes);assertEquals(0,finishes);assertTrue(Files.exists(journal.output(entry)));
+    }
+    @Test void changed_status_binding_preserves_held_source_and_never_finalizes()throws Exception{
+        failComplete=true;assertThrows(IOException.class,this::transfer);allowStatus=true;badStatus=true;
+        var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());assertTrue(Files.exists(journal.output(entry)));assertTrue(new MultipartReceiptStore(journal).load(entry,purpose()).held());assertEquals(1,statusLookups);assertEquals(0,finishes);assertEquals(1,completes);
     }
     @Test void complete_response_failure_is_held_and_never_guessed_or_repeated()throws Exception{
         failComplete=true;assertThrows(WorkerApiException.class,this::transfer);var stored=new MultipartReceiptStore(journal).load(entry,purpose());assertTrue(stored.held());assertEquals(MultipartReceipt.Stage.COMPLETE_STARTED,stored.stage());

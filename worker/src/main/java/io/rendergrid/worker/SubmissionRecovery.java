@@ -56,6 +56,13 @@ final class SubmissionRecovery {
             for(var purpose:S3TransferReceipt.Purpose.values()){
                 var receipt=multipartStore.load(entry,purpose);
                 if(receipt==null)continue;
+                if(receipt.purpose()==S3TransferReceipt.Purpose.NORMAL&&receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
+                    // 이 경계만 단 한 번 조회한다. 거부/유실/불명은 HELD 그대로이며 일반 보류는 재개하지 않는다.
+                    if(!receipt.held())MultipartSubmission.hold(entry,multipartStore,receipt);
+                    var held=multipartStore.load(entry,S3TransferReceipt.Purpose.NORMAL);
+                    var verified=workerApiClient.multipartStatus(entry,held);
+                    multipartStore.recoverCompleted(entry,held,verified);continue;
+                }
                 if(receipt.held()||receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL&&receipt.stage().ordinal()>=MultipartReceipt.Stage.SERVER_VERIFIED.ordinal())throw new IOException("Multipart 원본은 보존 중이며 지원되는 최종 확정 연결이 없습니다.");
                 if(receipt.stage()==MultipartReceipt.Stage.PREPARED||receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
                     MultipartSubmission.hold(entry,multipartStore,receipt);throw new IOException("이전 Multipart 제어 응답이 불명확해 원본을 보존합니다.");

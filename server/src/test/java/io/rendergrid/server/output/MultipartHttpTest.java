@@ -5,6 +5,8 @@ import io.rendergrid.server.common.config.WorkerProperties;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.output.controller.ResultTransferMultipartController;
 import io.rendergrid.server.domain.output.dto.MultipartTransferResponse;
+import io.rendergrid.server.domain.output.dto.MultipartStatusRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusResponse;
 import io.rendergrid.server.domain.output.service.ResultTransferMultipartService;
 import java.time.Duration;
 import java.util.List;
@@ -44,6 +46,14 @@ class MultipartHttpTest {
             mvc.perform(post(BASE).servletPath(BASE).header("Authorization","Bearer test-token").header("X-Worker-Id","7")
                 .contentType("application/json").content(value)).andExpect(status().isBadRequest());
         verifyNoInteractions(service);
+    }
+    @Test void status_requires_internal_auth_and_returns_no_store_without_urls()throws Exception{
+        UUID id=UUID.randomUUID();String path=BASE+"/"+id+"/status";var request=new MultipartStatusRequest("upload","e".repeat(64),MultipartPlanTest.plan(),MultipartPlanTest.manifest());String body=JsonMapper.builder().build().writeValueAsString(request);
+        mvc.perform(post(path).servletPath(path).contentType("application/json").content(body)).andExpect(status().isUnauthorized());
+        when(service.status(eq(2L),eq(id),eq(7L),any())).thenReturn(new MultipartStatusResponse(request,new MultipartTransferResponse(id,"VERIFIED","COMPLETED","v1","COMPOSITE","fixture-composite",List.of())));
+        mvc.perform(post(path).servletPath(path).header("Authorization","Bearer test-token").header("X-Worker-Id","7").contentType("application/json").content(body)).andExpect(status().isOk()).andExpect(header().string("Cache-Control","no-store")).andExpect(jsonPath("$.verification.parts").isEmpty());
+        mvc.perform(post(path).servletPath(path).header("Authorization","Bearer test-token").header("X-Worker-Id","7").contentType("application/json").content(body.substring(0,body.length()-1)+",\"bucket\":\"forged\"}")).andExpect(status().isBadRequest());
+        verify(service,times(1)).status(eq(2L),eq(id),eq(7L),any());
     }
     @Test void empty_control_bodies_cannot_override_locator_or_upload_id()throws Exception{
         String path=BASE+"/"+UUID.randomUUID()+"/abort";

@@ -3,6 +3,8 @@ package io.rendergrid.server.output;
 import io.rendergrid.server.common.config.S3PutProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusRequest;
+import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
 import io.rendergrid.server.domain.output.dto.MultipartTransferResponse.PartUrl;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
 import io.rendergrid.server.domain.output.entity.ResultTransfer.MultipartOperation;
@@ -115,6 +117,25 @@ class MultipartServiceTest {
             return CompleteMultipartUploadResponse.builder().versionId("v1").checksumType("COMPOSITE").checksumSHA256(MultipartEvidence.composite(MultipartPlanTest.plan())).build();});
         when(put.headVersion(anyString(),anyString(),anyString())).thenAnswer(call->{assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
             assertEquals("v1",call.getArgument(2));return HeadObjectResponse.builder().versionId("v1").checksumType("COMPOSITE").checksumSHA256(MultipartEvidence.composite(MultipartPlanTest.plan())).contentLength(6L*1024*1024).build();});
+    }
+    @Test void status_returns_verified_binding_without_write_or_storage_call(){
+        successfulComplete();var created=service.create(2,7L,null,MultipartPlanTest.plan());service.complete(2,created.transferId(),7L,null,MultipartPlanTest.manifest());
+        var transfer=records.get(created.transferId());var time=transfer.getUpdatedAt();var version=transfer.getRowVersion();clearInvocations(gateway,put,repository);
+        var request=new MultipartStatusRequest("upload","e".repeat(64),MultipartPlanTest.plan(),MultipartPlanTest.manifest());
+        var response=service.status(2,created.transferId(),7L,request);assertEquals(request,response.binding());assertEquals("v1",response.verification().versionId());assertTrue(response.verification().parts().isEmpty());
+        assertEquals(time,transfer.getUpdatedAt());assertEquals(version,transfer.getRowVersion());verify(repository,never()).saveAndFlush(any());verifyNoInteractions(gateway);verify(put,never()).headVersion(anyString(),anyString(),anyString());verify(put,never()).requireVersioning();
+    }
+    @Test void status_rejects_unknown_unverified_binding_and_revoked_owner_without_storage(){
+        var created=service.create(2,7L,null,MultipartPlanTest.plan());var valid=new MultipartStatusRequest("upload","e".repeat(64),MultipartPlanTest.plan(),MultipartPlanTest.manifest());clearInvocations(gateway,put,repository);
+        assertThrows(BusinessException.class,()->service.status(2,created.transferId(),7L,valid));
+        assertThrows(BusinessException.class,()->service.status(2,created.transferId(),99L,valid));assertThrows(BusinessException.class,()->service.status(2,UUID.randomUUID(),7L,valid));
+        allowed.set(false);assertThrows(BusinessException.class,()->service.status(2,created.transferId(),7L,valid));verifyNoInteractions(gateway);verify(repository,never()).saveAndFlush(any());
+    }
+    @Test void status_rejects_changed_manifest_upload_and_target_while_preserving_proof(){
+        successfulComplete();var created=service.create(2,7L,null,MultipartPlanTest.plan());service.complete(2,created.transferId(),7L,null,MultipartPlanTest.manifest());var transfer=records.get(created.transferId());var time=transfer.getUpdatedAt();clearInvocations(gateway,put,repository);
+        var changed=new MultipartCompletionRequest(List.of(new MultipartCompletionRequest.Part(1,5L*1024*1024,"a".repeat(64),"wrong"),MultipartPlanTest.manifest().parts().get(1)));
+        for(var request:List.of(new MultipartStatusRequest("other","e".repeat(64),MultipartPlanTest.plan(),MultipartPlanTest.manifest()),new MultipartStatusRequest("upload","f".repeat(64),MultipartPlanTest.plan(),MultipartPlanTest.manifest()),new MultipartStatusRequest("upload","e".repeat(64),MultipartPlanTest.plan(),changed)))assertThrows(BusinessException.class,()->service.status(2,created.transferId(),7L,request));
+        assertEquals(time,transfer.getUpdatedAt());verifyNoInteractions(gateway);verify(repository,never()).saveAndFlush(any());
     }
     @Test void complete_records_exact_evidence_and_duplicate_does_not_repeat_sdk(){
         successfulComplete();var created=service.create(2,7L,null,MultipartPlanTest.plan());

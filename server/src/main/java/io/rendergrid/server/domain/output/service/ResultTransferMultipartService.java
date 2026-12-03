@@ -5,6 +5,8 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusResponse;
 import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
 import io.rendergrid.server.domain.output.dto.MultipartTransferResponse;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutRequest;
@@ -57,6 +59,22 @@ public class ResultTransferMultipartService {
     }
     private record Context(ResultTransfer transfer,long projectId,long jobId){}
     private record Reservation(Context context,boolean create){}
+
+    /** 데이터 읽기만 수행한다. 기존 권한 잠금 순서를 위해 짧은 일반 TX를 쓰며 원격 호출/갱신은 없다. */
+    public MultipartStatusResponse status(long attemptId,UUID id,Long workerId,MultipartStatusRequest request) {
+        requireEnabled();
+        if(request.plan().metadata().purpose()!=ResultTransfer.Purpose.NORMAL)throw conflict();
+        return transactionTemplate.execute(status->{
+            var transfer=authorized(attemptId,id,workerId,null).transfer();
+            requireBinding(transfer,request.plan().metadata());
+            if(transfer.getPurpose()!=ResultTransfer.Purpose.NORMAL||!Objects.equals(request.uploadId(),transfer.getMultipartUploadId())
+                ||!Objects.equals(request.targetFingerprint(),transfer.getStorageTargetFingerprint())||!encode(request.plan()).equals(transfer.getMultipartPlan())
+                ||!encode(request.manifest()).equals(transfer.getMultipartCompletionManifest()))throw conflict();
+            try{MultipartEvidence.requireVerifiedNormalTransfer(transfer);}catch(IllegalArgumentException invalid){throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT,invalid);}
+            authorized(attemptId,id,workerId,null);
+            return new MultipartStatusResponse(request,response(transfer,List.of()));
+        });
+    }
 
     public MultipartTransferResponse create(long attemptId,Long workerId,String secret,MultipartTransferRequest request) {
         S3MultipartGateway gateway=requireEnabled();

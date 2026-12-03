@@ -32,5 +32,13 @@ final class MultipartReceiptStore {
         }
         resultJournal.writeMultipartReceipt(entry,receipt.purpose().name(),jsonMapper.writeValueAsString(receipt));
     }
+    /** 일반 HELD 해제가 아니다. 현재 권한으로 조회·대조한 NORMAL Complete 완료 근거에 한해 한 단계 승격한다. */
+    synchronized void recoverCompleted(ResultJournal.Entry entry,MultipartReceipt expected,WorkerApiClient.MultipartVerified verified)throws IOException{
+        if(!Objects.equals(load(entry,S3TransferReceipt.Purpose.NORMAL),expected)||!expected.held()||expected.purpose()!=S3TransferReceipt.Purpose.NORMAL
+            ||expected.stage()!=MultipartReceipt.Stage.COMPLETE_STARTED||expected.exactVersionId()!=null||expected.composite()!=null
+            ||expected.parts().stream().anyMatch(part->part.etag()==null)||verified==null||verified.versionId()==null||verified.versionId().isBlank()||"null".equals(verified.versionId())||!MultipartReceipt.expectedComposite(expected.parts()).equals(verified.composite()))throw new IOException("같은 Complete 불명 기록의 검증 근거가 아닙니다.");
+        var resumed=expected.copy(expected.purpose(),MultipartReceipt.Stage.SERVER_VERIFIED,expected.transferId(),expected.uploadId(),expected.targetFingerprint(),expected.parts(),verified.versionId(),verified.composite(),false);
+        resultJournal.writeMultipartReceipt(entry,expected.purpose().name(),jsonMapper.writeValueAsString(resumed));
+    }
     private Path file(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose)throws IOException{return resultJournal.directory(entry).resolve("s3-multipart-"+purpose.name()+".json");}
 }
