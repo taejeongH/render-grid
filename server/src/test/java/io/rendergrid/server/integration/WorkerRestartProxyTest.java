@@ -11,6 +11,13 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class WorkerRestartProxyTest {
+    @Test void status_success_does_not_count_as_finalizer_denial()throws Exception{
+        var backend=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);backend.createContext("/",exchange->{boolean finish=exchange.getRequestURI().getPath().endsWith("/finalize");byte[] body=(finish?"{\"code\":\"TASK_OWNERSHIP_INVALID\"}":"{}").getBytes();exchange.sendResponseHeaders(finish?409:200,body.length);exchange.getResponseBody().write(body);exchange.close();});backend.start();
+        try(var proxy=new WorkerRestartProxy("http://127.0.0.1:"+backend.getAddress().getPort(),WorkerRestartProxy.Gate.NONE);var client=HttpClient.newHttpClient()){
+            assertEquals(200,client.send(HttpRequest.newBuilder(URI.create(proxy.base()+"/status")).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding()).statusCode());assertEquals(0,proxy.responses().getOrDefault("FINALIZE_409",0));
+            assertEquals(409,client.send(HttpRequest.newBuilder(URI.create(proxy.base()+"/finalize")).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding()).statusCode());assertEquals(1,proxy.responses().get("FINALIZE_409"));
+        }finally{backend.stop(0);}
+    }
     @Test void denial_records_only_fixed_label_status_and_error_code()throws Exception{
         var backend=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);backend.createContext("/",exchange->{byte[] body="{\"code\":\"TASK_OWNERSHIP_INVALID\",\"message\":\"private-diagnostic\"}".getBytes();exchange.sendResponseHeaders(409,body.length);exchange.getResponseBody().write(body);exchange.close();});backend.start();
         try(var proxy=new WorkerRestartProxy("http://127.0.0.1:"+backend.getAddress().getPort(),WorkerRestartProxy.Gate.NONE);var client=HttpClient.newHttpClient()){
