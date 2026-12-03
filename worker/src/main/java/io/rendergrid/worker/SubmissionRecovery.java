@@ -49,6 +49,7 @@ final class SubmissionRecovery {
     void submit(ResultJournal.Entry entry, BooleanSupplier cancelled) throws IOException, InterruptedException {
         if (!"PENDING".equals(entry.phase())) throw new IOException("실제 렌더 종료 뒤 게시한 결과만 제출할 수 있습니다.");
         resultJournal.verify(entry);
+        Round round = new Round(cancelled);
         var multipartStore=new MultipartReceiptStore(resultJournal);
         if(multipartStore.hasAny(entry)){
             if(new S3TransferReceiptStore(resultJournal).hasAny(entry))throw new IOException("서로 다른 전송 방식 기록이 함께 있어 자동 선택하지 않습니다.");
@@ -56,6 +57,13 @@ final class SubmissionRecovery {
             for(var purpose:S3TransferReceipt.Purpose.values()){
                 var receipt=multipartStore.load(entry,purpose);
                 if(receipt==null)continue;
+                if(receipt.purpose()==S3TransferReceipt.Purpose.NORMAL&&receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
+                    // 이 경계만 단 한 번 조회한다. 거부/유실/불명은 HELD 그대로이며 일반 보류는 재개하지 않는다.
+                    if(!receipt.held())MultipartSubmission.hold(entry,multipartStore,receipt);
+                    var held=multipartStore.load(entry,S3TransferReceipt.Purpose.NORMAL);
+                    var verified=round.request(()->workerApiClient.multipartStatus(entry,held));
+                    multipartStore.recoverCompleted(entry,held,verified);continue;
+                }
                 if(receipt.held()||receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL&&receipt.stage().ordinal()>=MultipartReceipt.Stage.SERVER_VERIFIED.ordinal())throw new IOException("Multipart 원본은 보존 중이며 지원되는 최종 확정 연결이 없습니다.");
                 if(receipt.stage()==MultipartReceipt.Stage.PREPARED||receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
                     MultipartSubmission.hold(entry,multipartStore,receipt);throw new IOException("이전 Multipart 제어 응답이 불명확해 원본을 보존합니다.");
@@ -64,7 +72,6 @@ final class SubmissionRecovery {
         }
         if (!submissionConfiguration.s3DirectTestEnabled() && new S3TransferReceiptStore(resultJournal).hasAny(entry))
             throw new IOException("S3 영수증이 있는 결과는 HTTP 경로로 자동 전환하지 않고 보존합니다.");
-        Round round = new Round(cancelled);
         try {
             submissionRetry.run(() -> {
                 if(multipartStore.hasAny(entry)){

@@ -433,3 +433,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [part 성공 영속화 뒤 실제 재시작](docs/verification/worker-multipart-part-restart-159.md)은 part1 ETag 저장과 part2 Storage 전달 전 보류 경계에서 Worker를 재기동해, 같은 uploadId로 part1을 건너뛰고 Output/Reader/다음 claim까지54.609초 PASS를 확인했다. Complete 응답 불명은 기존 HELD 단위 근거만 있으며 실제 장애 검증은 후속이다.
 
 별도 [Complete 응답 불명 실제 검증](docs/verification/worker-multipart-complete-unknown-159.md)은 서버 VERIFIED commit 뒤 응답을 받지 못한 Worker를 재기동하여, 로컬 HELD/원본 보존/claim 차단을54.437초 안전 PASS로 확인했다. Output0이며 자동 완료는 BLOCKED다. 서버 검증 성공과 Worker 정보 유실을 구분하고 자동 복구 기능은 추가하지 않았다.
+
+후속 [NORMAL 상태 조회 복구](docs/verification/worker-multipart-status-recovery-159.md)는 현재 권한과 동일 plan/manifest/uploadId를 읽기 전용으로 대조한 경우에만 Complete 불명 기록을 재개한다. 실제 Worker 재시작에서56.187초 PASS로 Output/Reader/ACK/다음 claim을 확인했다. 일반 HELD·CANDIDATE를 해제하지 않으며 prefix endpoint와 운영 활성화는 지원 범위가 아니다.

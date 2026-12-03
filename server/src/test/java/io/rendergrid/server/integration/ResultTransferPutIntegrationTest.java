@@ -35,6 +35,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
+import io.rendergrid.server.domain.output.controller.ResultTransferMultipartController;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
@@ -120,6 +122,37 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class ResultTransferPutIntegrationTest {
+    @Test void realWorkerMultipartCompleteUnknownResumesFromStatus() throws Exception {
+        Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_MULTIPART_STATUS_RECOVERY")));
+        LiveWorker live=prepareLiveWorker();var evidence=new LinkedHashMap<String,Object>();Process first=null,second=null;
+        try(var proxy=new WorkerRestartProxy(base,WorkerRestartProxy.Gate.MULTIPART_COMPLETE_RESPONSE)){
+            live.builder().environment().put("SERVER_URL",proxy.base());first=live.builder().start();evidence.put("firstWorkerPid",first.pid());evidence.put("firstWorkerStarted",first.info().startInstant().orElseThrow().toString());
+            assertTrue(proxy.reached.await(90,TimeUnit.SECONDS));
+            Path receiptPath;try(var paths=Files.walk(live.work().resolve("result-recovery"))){receiptPath=paths.filter(path->path.getFileName().toString().equals("s3-multipart-NORMAL.json")).findFirst().orElseThrow();}
+            var receipt=MAPPER.readTree(receiptPath.toFile());assertEquals("COMPLETE_STARTED",receipt.path("stage").asString());assertFalse(receipt.path("held").asBoolean());for(var part:receipt.path("parts"))assertFalse(part.path("etag").isNull());
+            var journal=MAPPER.readTree(receiptPath.getParent().resolve("submission.json").toFile());Path original=receiptPath.getParent().resolve("output/result.exr");String sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original)));assertEquals(receipt.path("wholeSha256").asString(),sha);
+            long renderPid=journal.path("processId").longValue();Instant renderStarted=Instant.parse(journal.path("processStartedAt").asString());boolean renderStopped=WorkerRestartSafety.renderStopped(renderPid,renderStarted);
+            boolean stopped=jdbcTemplate.queryForObject("SELECT execution_stopped_at IS NOT NULL AND process_exit_code=0 FROM task_attempt WHERE task_id=(SELECT id FROM task WHERE job_id=?)",Boolean.class,jobId);var children=WorkerRestartSafety.liveChildren(first);assertTrue(WorkerRestartSafety.allowed(renderStopped,stopped,children));
+            var before=jdbcTemplate.queryForMap("SELECT id,state,upload_mode,multipart_operation,multipart_upload_id,version_id,storage_checksum_type,storage_checksum_value,multipart_receipt,row_version,updated_at FROM result_transfer");
+            assertEquals("VERIFIED",before.get("state"));assertEquals("COMPLETED",before.get("multipart_operation"));assertEquals("COMPOSITE",before.get("storage_checksum_type"));assertNotNull(before.get("version_id"));assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+            evidence.put("transferBeforeKill",safeTimestamps(before));evidence.put("receiptBeforeKill",receipt);evidence.put("renderPid",renderPid);evidence.put("renderStarted",renderStarted.toString());evidence.put("renderStopped",renderStopped);evidence.put("executionStoppedConfirmed",stopped);evidence.put("liveChildrenBeforeKill",children);evidence.put("originalSha256",sha);evidence.put("proxyBeforeKill",proxy.counts());var sdkBefore=WorkerMultipartRuntimeProbe.storageCounts();evidence.put("sdkBeforeKill",sdkBefore);
+            String receiptSha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(receiptPath)));evidence.put("killedAt",Instant.now().toString());first.destroyForcibly();assertTrue(first.waitFor(10,TimeUnit.SECONDS));evidence.put("firstExitObserved",Instant.now().toString());assertEquals(receiptSha,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(receiptPath))));evidence.put("receiptShaBeforeAndAfterOsKill",receiptSha);
+            proxy.release.countDown();var requestsBefore=proxy.counts();int emptyBefore=WorkerMultipartRuntimeProbe.emptyClaims();live.builder().redirectOutput(live.root().resolve("private-worker-restarted.log").toFile());second=live.builder().start();evidence.put("restartedWorkerPid",second.pid());evidence.put("restartedWorkerStarted",second.info().startInstant().orElseThrow().toString());
+            waitUntil(()->{try(var entries=Files.list(live.work().resolve("result-recovery"))){return entries.findAny().isEmpty();}catch(IOException failure){throw new UncheckedIOException(failure);}},40);
+            assertTrue(second.isAlive());waitUntil(()->WorkerMultipartRuntimeProbe.emptyClaims()>emptyBefore,10);assertFalse(Files.exists(original));assertEquals(sdkBefore,WorkerMultipartRuntimeProbe.storageCounts());
+            assertEquals(before,jdbcTemplate.queryForMap("SELECT id,state,upload_mode,multipart_operation,multipart_upload_id,version_id,storage_checksum_type,storage_checksum_value,multipart_receipt,row_version,updated_at FROM result_transfer"));
+            assertEquals(1L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));assertEquals("COMPLETED",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
+            assertEquals(1,proxy.counts().get("STATUS"));assertEquals(1,proxy.counts().get("FINALIZE"));assertEquals(1,proxy.counts().get("MULTIPART_CREATE"));assertEquals(1,proxy.counts().get("MULTIPART_COMPLETE"));assertEquals(requestsBefore.get("CANDIDATE_CHECK"),proxy.counts().get("CANDIDATE_CHECK"));
+            evidence.put("statusQueryDatabase",STATUS_QUERY_SNAPSHOT.get());assertNotNull(STATUS_QUERY_SNAPSHOT.get());
+            evidence.put("transferAfterRestart",safeTimestamps(before));evidence.put("proxyAfterRecovery",proxy.counts());evidence.put("sdkAfterRecoveryBeforeReader",WorkerMultipartRuntimeProbe.storageCounts());evidence.put("journalRemovedAfterAck",true);evidence.put("emptyClaimsAfterRecovery",WorkerMultipartRuntimeProbe.emptyClaims()-emptyBefore);
+            var download=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());assertEquals(200,download.statusCode());assertEquals(sha,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(download.body())));Files.write(live.root().resolve("diagnostic-status-recovered.exr"),download.body());
+            evidence.put("readerHttp",200);evidence.put("readerSha256",sha);evidence.put("bytes",download.body().length);evidence.put("completedSnapshot",completedSnapshot());evidence.put("sdkAfterReader",WorkerMultipartRuntimeProbe.storageCounts());evidence.put("workersBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status,available_slots FROM worker"));evidence.put("status","PASS");
+        }catch(Exception|Error failure){evidence.put("status","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
+        finally{
+            for(Process process:new Process[]{first,second})if(process!=null&&process.isAlive()){process.destroyForcibly();assertTrue(process.waitFor(10,TimeUnit.SECONDS));}
+            evidence.put("workersExited",(first==null||!first.isAlive())&&(second==null||!second.isAlive()));evidence.put("jobsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status FROM job"));evidence.put("tasksBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status FROM task"));evidence.put("attemptsBeforeCleanup",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT id,status,failure_reason FROM task_attempt")));OBSERVED.put("multipartStatusRecovery",evidence);
+        }
+    }
     @Test void realWorkerMultipartCompleteUnknownIsHeldAfterOsRestart() throws Exception {
         Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_MULTIPART_COMPLETE_UNKNOWN")));
         LiveWorker live=prepareLiveWorker();var evidence=new LinkedHashMap<String,Object>();Process first=null,second=null;
@@ -1123,6 +1156,7 @@ class ResultTransferPutIntegrationTest {
     private long workerId;
     private long jobId;
 
+    private static final AtomicReference<Map<String,Object>> STATUS_QUERY_SNAPSHOT=new AtomicReference<>();
     private static final CompetingAdoptionProbe ADOPTION_PROBE=new CompetingAdoptionProbe();
 
     @Configuration(proxyBeanMethods = false)
@@ -1132,6 +1166,14 @@ class ResultTransferPutIntegrationTest {
         @Bean static BeanPostProcessor competingAdoptionProbe() {
             return new BeanPostProcessor(){
                 @Override public Object postProcessAfterInitialization(Object bean,String name){
+                    if(bean instanceof ResultTransferMultipartController&&"true".equals(System.getenv("TEST_WORKER_MULTIPART_STATUS_RECOVERY"))){
+                        var proxy=new ProxyFactory(bean);proxy.setProxyTargetClass(true);proxy.addAdvice((MethodInterceptor)call->{
+                            if(!call.getMethod().getName().equals("status"))return call.proceed();
+                            String sql="SELECT row_version,updated_at,state,version_id,storage_checksum_value FROM result_transfer WHERE id=?";
+                            var before=jdbcTemplate.queryForMap(sql,call.getArguments()[1]);Object response=call.proceed();var after=jdbcTemplate.queryForMap(sql,call.getArguments()[1]);assertEquals(before,after);assertFalse(TransactionSynchronizationManager.isActualTransactionActive());assertEquals(0L,jdbcTemplate.queryForObject("SELECT count(*) FROM render_output",Long.class));
+                            STATUS_QUERY_SNAPSHOT.set(Map.of("before",safeTimestamps(before),"after",safeTimestamps(after),"outputCountBeforeFinalizer",0));return response;
+                        });return proxy.getProxy();
+                    }
                     if("true".equals(System.getenv("TEST_WORKER_MULTIPART_E2E")))return WorkerMultipartRuntimeProbe.wrap(bean);
                     if(!(bean instanceof ProjectRepository) || !"true".equals(System.getenv("TEST_WORKER_COMPETING_CANDIDATES")))return bean;
                     var factory=new ProxyFactory(bean);

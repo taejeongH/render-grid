@@ -320,6 +320,21 @@ public final class WorkerApiClient implements AutoCloseable {
             ||version==null||version.isBlank()||"null".equals(version)||!"COMPOSITE".equals(result.path("checksumType").asString())||!composite.equals(result.path("checksumValue").asString()))throw new IOException("Multipart 서버 완료 근거가 유효하지 않습니다.");
         return new MultipartVerified(version,composite);
     }
+    /** Complete 응답 불명 NORMAL만 현재 소유권과 같은 고정 결합으로 조회한다. 새 업로드/Complete를 실행하지 않는다. */
+    MultipartVerified multipartStatus(ResultJournal.Entry entry,MultipartReceipt receipt)throws IOException,InterruptedException{
+        if(receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL||receipt.stage()!=MultipartReceipt.Stage.COMPLETE_STARTED||!receipt.held()
+            ||receipt.exactVersionId()!=null||receipt.composite()!=null||receipt.parts().stream().anyMatch(part->part.etag()==null))throw new IOException("조회 가능한 Complete 불명 기록이 아닙니다.");
+        var metadata=Map.of("purpose","NORMAL","inputFingerprint",receipt.inputFingerprint(),"executionRound",receipt.executionRound(),"fileFormat",receipt.fileFormat(),"fileSize",receipt.fileSize(),"sha256",receipt.wholeSha256());
+        var parts=receipt.parts().stream().map(part->Map.of("partNumber",part.partNumber(),"size",part.size(),"sha256",part.sha256())).toList();
+        var manifest=Map.of("parts",receipt.parts().stream().map(part->Map.of("partNumber",part.partNumber(),"size",part.size(),"sha256",part.sha256(),"etag",part.etag())).toList());
+        var binding=Map.of("uploadId",receipt.uploadId(),"workerUploadTargetFingerprint",receipt.targetFingerprint(),"plan",Map.of("metadata",metadata,"parts",parts),"manifest",manifest);
+        var result=multipartPost(entry,receipt.purpose(),"/result-transfers/multipart/"+receipt.transferId()+"/status",binding);
+        if(!jsonMapper.readTree(jsonMapper.writeValueAsString(binding)).equals(result.path("binding")))throw new IOException("Multipart 상태 응답의 고정 결합이 다릅니다.");
+        var verified=result.path("verification");String version=verified.path("versionId").asString();String composite=MultipartReceipt.expectedComposite(receipt.parts());
+        if(!receipt.transferId().toString().equals(verified.path("transferId").asString())||!"VERIFIED".equals(verified.path("state").asString())||!"COMPLETED".equals(verified.path("operation").asString())
+            ||version==null||version.isBlank()||"null".equals(version)||!"COMPOSITE".equals(verified.path("checksumType").asString())||!composite.equals(verified.path("checksumValue").asString())||!verified.path("parts").isArray()||!verified.path("parts").isEmpty())throw new IOException("Multipart 상태 응답에 확정 근거가 없습니다.");
+        return new MultipartVerified(version,composite);
+    }
     void finishMultipart(ResultJournal.Entry entry,MultipartReceipt receipt)throws IOException,InterruptedException{
         if(receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL||receipt.stage()!=MultipartReceipt.Stage.FINISH_STARTED||receipt.held())throw new IOException("지원되는 NORMAL 확정 intent가 아닙니다.");
         var response=send(transferRequest(entry,receipt.purpose(),"/result-transfers/"+receipt.transferId()+"/finalize").POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());

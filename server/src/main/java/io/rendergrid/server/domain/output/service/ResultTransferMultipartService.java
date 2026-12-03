@@ -5,6 +5,8 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.CommonErrorCode;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusResponse;
 import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
 import io.rendergrid.server.domain.output.dto.MultipartTransferResponse;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutRequest;
@@ -17,6 +19,12 @@ import io.rendergrid.server.domain.output.repository.MultipartReceiptRepository;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import io.rendergrid.server.domain.task.repository.TaskRepository;
 import java.time.Clock;
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedHashMap;
@@ -57,6 +65,22 @@ public class ResultTransferMultipartService {
     }
     private record Context(ResultTransfer transfer,long projectId,long jobId){}
     private record Reservation(Context context,boolean create){}
+
+    /** 데이터 읽기만 수행한다. 기존 권한 잠금 순서를 위해 짧은 일반 TX를 쓰며 원격 호출/갱신은 없다. */
+    public MultipartStatusResponse status(long attemptId,UUID id,Long workerId,MultipartStatusRequest request) {
+        requireEnabled();
+        if(request.plan().metadata().purpose()!=ResultTransfer.Purpose.NORMAL)throw conflict();
+        return transactionTemplate.execute(status->{
+            var transfer=authorized(attemptId,id,workerId,null).transfer();
+            requireBinding(transfer,request.plan().metadata());
+            if(transfer.getPurpose()!=ResultTransfer.Purpose.NORMAL||!Objects.equals(request.uploadId(),transfer.getMultipartUploadId())
+                ||!Objects.equals(request.workerUploadTargetFingerprint(),workerUploadTargetFingerprint(transfer))||!encode(request.plan()).equals(transfer.getMultipartPlan())
+                ||!encode(request.manifest()).equals(transfer.getMultipartCompletionManifest()))throw conflict();
+            try{MultipartEvidence.requireVerifiedNormalTransfer(transfer);}catch(IllegalArgumentException invalid){throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT,invalid);}
+            authorized(attemptId,id,workerId,null);
+            return new MultipartStatusResponse(request,response(transfer,List.of()));
+        });
+    }
 
     public MultipartTransferResponse create(long attemptId,Long workerId,String secret,MultipartTransferRequest request) {
         S3MultipartGateway gateway=requireEnabled();
@@ -156,6 +180,17 @@ public class ResultTransferMultipartService {
                 transfer.abortMultipartEvidence(receipt,clock.instant());resultTransferRepository.saveAndFlush(transfer);return response(transfer,List.of());
             });
         }catch(RuntimeException failure){hold(captured,receipt("ABORT",captured.transfer().getMultipartUploadId(),null,failure),null,failure);throw unavailable(failure);}
+    }
+    /** 기존 서버 대상 해시와 별개인 Worker의 query 제외 업로드 URL 해시다. prefix endpoint는 추측하지 않는다. */
+    private String workerUploadTargetFingerprint(ResultTransfer transfer){
+        var endpoint=s3PutProperties.endpoint();String path=endpoint.getRawPath();
+        if(path!=null&&!path.isEmpty()&&!path.equals("/"))throw conflict();
+        try{
+            URI target=new URI(endpoint.getScheme(),endpoint.getAuthority(),"/"+transfer.getBucket()+"/"+transfer.getObjectKey(),null,null);
+            String value=target.getScheme()+"://"+target.getAuthority()+target.getRawPath();
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        }catch(URISyntaxException failure){throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT,failure);}
+        catch(NoSuchAlgorithmException failure){throw new IllegalStateException("SHA-256을 사용할 수 없습니다.",failure);}
     }
     private Context authorized(long attemptId,UUID id,Long workerId,String secret) {
         ResultTransferPutRequest metadata=resultTransferRepository.findVerificationMetadata(id,attemptId).orElseThrow(this::conflict);

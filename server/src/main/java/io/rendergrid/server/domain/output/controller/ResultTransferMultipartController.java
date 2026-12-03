@@ -6,6 +6,8 @@ import io.rendergrid.server.common.web.WorkerIdParser;
 import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
 import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
 import io.rendergrid.server.domain.output.dto.MultipartTransferResponse;
+import io.rendergrid.server.domain.output.dto.MultipartStatusRequest;
+import io.rendergrid.server.domain.output.dto.MultipartStatusResponse;
 import io.rendergrid.server.domain.output.service.ResultTransferMultipartService;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +25,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class ResultTransferMultipartController {
     private final ResultTransferMultipartService resultTransferMultipartService;
     public ResultTransferMultipartController(ResultTransferMultipartService resultTransferMultipartService){this.resultTransferMultipartService=resultTransferMultipartService;}
+    @PostMapping("/{transferId}/status") public ResponseEntity<MultipartStatusResponse> status(@PathVariable long attemptId,@PathVariable UUID transferId,
+            @RequestHeader(value="X-Worker-Id",required=false) String worker,@RequestBody MultipartStatusRequest request){
+        requireAttempt(attemptId);return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(resultTransferMultipartService.status(attemptId,transferId,worker(worker),request));
+    }
     @PostMapping public ResponseEntity<MultipartTransferResponse> create(@PathVariable long attemptId,
             @RequestHeader(value="X-Worker-Id",required=false) String worker,@RequestHeader(value="X-Recovery-Secret",required=false) String secret,
             @RequestBody MultipartTransferRequest request) {
