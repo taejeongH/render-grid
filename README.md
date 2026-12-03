@@ -431,3 +431,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 별도 [실제 NORMAL Multipart Worker 재시작 검증](docs/verification/worker-multipart-restart-159.md)은 최종 DB commit 응답을 TEST proxy로 보류한 뒤 자기 Worker를 강제종료·재기동하여 같은 Output/version 재사용, ACK 정리와 Reader SHA를63.781초 PASS로 확인했다. part/Complete 중단, CANDIDATE Multipart와 운영 활성화를 검증한 것은 아니다.
 
 [part 성공 영속화 뒤 실제 재시작](docs/verification/worker-multipart-part-restart-159.md)은 part1 ETag 저장과 part2 Storage 전달 전 보류 경계에서 Worker를 재기동해, 같은 uploadId로 part1을 건너뛰고 Output/Reader/다음 claim까지54.609초 PASS를 확인했다. Complete 응답 불명은 기존 HELD 단위 근거만 있으며 실제 장애 검증은 후속이다.
+
+별도 [Complete 응답 불명 실제 검증](docs/verification/worker-multipart-complete-unknown-159.md)은 서버 VERIFIED commit 뒤 응답을 받지 못한 Worker를 재기동하여, 로컬 HELD/원본 보존/claim 차단을54.437초 안전 PASS로 확인했다. Output0이며 자동 완료는 BLOCKED다. 서버 검증 성공과 Worker 정보 유실을 구분하고 자동 복구 기능은 추가하지 않았다.
