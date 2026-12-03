@@ -12,6 +12,7 @@ from verify_seaweedfs_s3_145 import IMAGE, command, validate_run
 from verify_result_recovery import free_port
 from windows_e2e_scope import WindowsScope
 from worker_s3_fault_proxy import S3FaultProxy
+from prepare_exr_measurement import free_memory, generated_bytes
 
 ROOT=Path(__file__).resolve().parents[1]
 SEAWEED_ARGS=["mini","-dir=/data","-ip=127.0.0.1","-ip.bind=0.0.0.0","-s3.config=/config/s3.json","-volume.max=2","-master.volumeSizeLimitMB=64"]
@@ -33,6 +34,9 @@ def run_root(run,configured=None):
     return root
 
 def main():
+    multipart=os.environ.get("TEST_WORKER_MULTIPART_E2E")=="true"
+    if multipart and any(os.environ.get(key)=="true" for key in ("TEST_WORKER_CANDIDATE_DELETION","TEST_WORKER_COMPETING_CANDIDATES","TEST_WORKER_CANDIDATE_RACE","WORKER_S3_RESTART_TEST")):raise ValueError("Multipart 정상 검증은 장애 모드와 함께 실행할 수 없습니다.")
+    if multipart and free_memory()<6*1024**3:raise RuntimeError("Worker와 Blender 검증의 메모리 여유가 부족합니다.")
     if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" or os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true":os.environ["TEST_WORKER_CANDIDATE_RACE"]="true"
     run=os.environ.get("WORKER_S3_RUN",uuid.uuid4().hex);validate_run(run)
     blender=os.environ.get("BLENDER_EXECUTABLE")
@@ -46,8 +50,14 @@ def main():
     config=root/"private-s3.json";access,secret,password=[secrets.token_hex(24) for _ in range(3)]
     config.write_text(json.dumps({"identities":[{"name":"owned-normal","credentials":[{"accessKey":access,"secretKey":secret}],"actions":["Admin","Read","List","Write"]}]}),encoding="utf-8")
     pg_port,s3_port=free_port(),free_port();identifiers=[];scope=None;s3_proxy=None;failure=None;started=time.monotonic()
-    result={"runId":run,"budgetSeconds":900,"image":IMAGE,"containersRemoved":[],"credentialsRemoved":False,"windowsJobClosed":False}
+    budget=600 if multipart else 900
+    result={"runId":run,"budgetSeconds":budget,"image":IMAGE,"containersRemoved":[],"credentialsRemoved":False,"windowsJobClosed":False}
+    if multipart:
+        result.update({"sourceCommit":command(["git","rev-parse","HEAD"]),"sourceWorkingTreeDirty":bool(command(["git","status","--porcelain"])),"mode":"ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART","hostFileLimitBytes":128*1024**2,"objectDeleteRequests":0,"permissionAttackRequests":0})
     result["sourceHashes"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ["scripts/verify_worker_s3.py","server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java","worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java","worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java","scripts/worker_s3_fault_proxy.py","server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java","server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java","server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java"]}
+    if multipart:
+        result["sourceHashes"]["server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java"]=hashlib.sha256((ROOT/"server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java").read_bytes()).hexdigest()
+        (root/"preflight.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
     try:
         for role,image,options in [
             ("pg","postgres:17-alpine",["--memory","512m","--tmpfs","/var/lib/postgresql/data:rw,size=192m","-p",f"127.0.0.1:{pg_port}:5432","-e","POSTGRES_USER=rendergrid","-e",f"POSTGRES_PASSWORD={password}","-e","POSTGRES_DB=rendergrid"]),
@@ -69,11 +79,14 @@ def main():
         exposed_s3_port=s3_proxy.port if s3_proxy else s3_port
         env={**os.environ,"TEST_DB_URL":f"jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid","TEST_DB_USERNAME":"rendergrid","TEST_DB_PASSWORD":password,
              "TEST_S3_ENDPOINT":f"http://127.0.0.1:{exposed_s3_port}","TEST_S3_ACCESS_KEY":access,"TEST_S3_SECRET_KEY":secret,"TEST_S3_BUCKET":"worker-s3-"+run,
-             "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
+             "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"16777216" if multipart else "65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
         scope=WindowsScope()
         with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
-            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
-            result["testExitCode"]=process.wait(timeout=max(1,900-(time.monotonic()-started)))
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
+            while process.poll() is None:
+                if time.monotonic()-started>budget or multipart and generated_bytes(root)>128*1024**2:raise TimeoutError("전용 Worker 검증 예산을 넘었습니다.")
+                time.sleep(.1)
+            result["testExitCode"]=process.returncode
         result["status"]="PASS" if result["testExitCode"]==0 else "FAIL"
     except Exception as caught:
         failure=caught;result["status"]="FAIL_OR_BLOCKED";result["failureType"]=type(caught).__name__
@@ -93,7 +106,9 @@ def main():
             except Exception as cleanup:errors.append(cleanup)
         try:config.unlink();result["credentialsRemoved"]=True
         except Exception as cleanup:errors.append(cleanup)
-        result["cleanupFailureTypes"]=[type(error).__name__ for error in errors];result["elapsedSeconds"]=round(time.monotonic()-started,3)
+        result["cleanupFailureTypes"]=[type(error).__name__ for error in errors]
+        if multipart:result["generatedHostBytes"]=generated_bytes(root)
+        result["elapsedSeconds"]=round(time.monotonic()-started,3)
         (root/"resource-receipt.json").write_text(json.dumps(result,indent=2),encoding="utf-8");print(json.dumps(result))
         if failure or errors:raise ExceptionGroup("검증 또는 소유 자원 회수 실패",([failure] if failure else [])+errors)
 

@@ -68,6 +68,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.LinkedHashMap;
 import java.util.regex.Pattern;
@@ -119,6 +120,56 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class ResultTransferPutIntegrationTest {
+    @Test void realWorkerApplicationRendersAndFinalizesMultipart() throws Exception {
+        Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_MULTIPART_E2E")));
+        LiveWorker live=prepareLiveWorker();Path root=live.root(),work=live.work();Process worker=live.builder().start();
+        var renderProcesses=new LinkedHashMap<Long,Map<String,Object>>();var stages=new HashSet<String>();
+        Instant started=Instant.now();Throwable primary=null;
+        try{
+            long deadline=System.nanoTime()+Duration.ofSeconds(100).toNanos();
+            while(System.nanoTime()<deadline){
+                assertTrue(worker.isAlive());
+                worker.descendants().filter(child->child.info().command().map(command->Path.of(command).getFileName().toString().equalsIgnoreCase("blender.exe")).orElse(false)).forEach(child->{
+                    renderProcesses.putIfAbsent(child.pid(),Map.of("pid",child.pid(),"started",child.info().startInstant().orElseThrow().toString()));
+                });
+                Path recovery=work.resolve("result-recovery");
+                if(Files.isDirectory(recovery))try(var directories=Files.list(recovery)){
+                    for(Path directory:directories.toList()){
+                        Path receipt=directory.resolve("s3-multipart-NORMAL.json");
+                        try{if(Files.isRegularFile(receipt))stages.add(MAPPER.readTree(Files.readString(receipt)).path("stage").asString());}
+                        catch(NoSuchFileException expected){/* ACK 정리와의 파일 관측 경합이다. */}
+                    }
+                }
+                String status=jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId);
+                if(Set.of("FAILED","CANCELLED").contains(status))fail("실제 Worker Job이 실패했습니다.");
+                if(status.equals("COMPLETED"))break;Thread.sleep(5);
+            }
+            assertEquals("COMPLETED",jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId));
+            var output=jdbcTemplate.queryForMap("SELECT o.*,a.status AS attempt_status,a.process_exit_code,t.status AS task_status FROM render_output o JOIN task t ON t.id=o.task_id JOIN task_attempt a ON a.id=o.attempt_id WHERE t.job_id=?",jobId);
+            assertEquals("S3",output.get("storage_backend"));assertNull(output.get("storage_path"));assertEquals("TRUSTED_WORKER_MULTIPART",output.get("verification_proof"));assertEquals("COMPOSITE",output.get("storage_checksum_type"));
+            assertEquals("COMPLETED",output.get("attempt_status"));assertEquals("COMPLETED",output.get("task_status"));assertEquals(0,output.get("process_exit_code"));
+            assertFalse(renderProcesses.isEmpty());for(long pid:renderProcesses.keySet())assertFalse(ProcessHandle.of(pid).map(ProcessHandle::isAlive).orElse(false));
+            OBSERVED.put("multipartRuntimeBeforeTransferProjection",Map.of("workerPid",worker.pid(),"serverJvmPid",ProcessHandle.current().pid(),"renderProcesses",renderProcesses.values(),"renderExitCode",0));
+            var transfer=jdbcTemplate.queryForMap("SELECT state,upload_mode,multipart_operation,multipart_plan,multipart_completion_manifest,"+WorkerMultipartRuntimeProbe.TRANSFER_VERSION_COLUMN+",storage_checksum_value FROM result_transfer WHERE id=?",output.get("result_transfer_id"));
+            assertEquals("VERIFIED",transfer.get("state"));assertEquals("MULTIPART",transfer.get("upload_mode"));assertEquals("COMPLETED",transfer.get("multipart_operation"));assertEquals(output.get("storage_version_id"),transfer.get("storage_version_id"));
+            assertTrue(MAPPER.readTree((String)transfer.get("multipart_plan")).path("parts").size()>=2);
+            int claimsBeforeAck=WorkerMultipartRuntimeProbe.emptyClaims();boolean empty=false;
+            while(System.nanoTime()<deadline){try(var entries=Files.list(work.resolve("result-recovery"))){empty=entries.findAny().isEmpty();}if(empty&&WorkerMultipartRuntimeProbe.emptyClaims()>claimsBeforeAck)break;Thread.sleep(20);}
+            assertTrue(empty);assertTrue(WorkerMultipartRuntimeProbe.emptyClaims()>claimsBeforeAck);
+            OBSERVED.put("multipartStorageBeforeReader",WorkerMultipartRuntimeProbe.storageCounts());assertEquals(0,WorkerMultipartRuntimeProbe.storageCounts().getOrDefault("getVersion",0));
+            var downloaded=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200,downloaded.statusCode());String hash=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(downloaded.body()));assertEquals(output.get("sha256"),hash);assertTrue(downloaded.body().length>5242880);assertTrue(downloaded.body().length<16*1024*1024);
+            Path diagnostic=Files.write(root.resolve("diagnostic-result.exr"),downloaded.body());assertEquals("EXR",new OutputValidator().validate(diagnostic));
+            OBSERVED.put("multipartWorkerActual",Map.ofEntries(Map.entry("workerPid",worker.pid()),Map.entry("serverJvmPid",ProcessHandle.current().pid()),Map.entry("workerStarted",started.toString()),Map.entry("fixturePid",live.fixturePid()),Map.entry("renderProcesses",renderProcesses.values()),Map.entry("renderExitCode",0),Map.entry("workerApplication",true),Map.entry("newBlenderRender",true),Map.entry("jobStatus","COMPLETED"),Map.entry("outputCount",1),Map.entry("bytes",downloaded.body().length),Map.entry("sha256",hash),Map.entry("exactVersionId",output.get("storage_version_id")),Map.entry("proof",output.get("verification_proof")),Map.entry("storageChecksum",output.get("storage_checksum_value")),Map.entry("readerHttp",200),Map.entry("journalRemovedAfterAck",true),Map.entry("emptyClaimsAfterAck",WorkerMultipartRuntimeProbe.emptyClaims()-claimsBeforeAck),Map.entry("observedReceiptStages",stages)));
+            OBSERVED.put("multipartTransfer",transfer);OBSERVED.put("multipartFixture",Map.of("resolution",512,"samples",1,"threads",1,"requestedDepth","32","requestedCompression","NONE","externalAssets",0));OBSERVED.put("multipartStorageAfterReader",WorkerMultipartRuntimeProbe.storageCounts());
+        }catch(Exception|Error failure){primary=failure;throw failure;}
+        finally{
+            try{OBSERVED.put("multipartJobsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status FROM job"));OBSERVED.put("multipartAttemptsBeforeCleanup",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT id,status,failure_reason FROM task_attempt")));OBSERVED.put("multipartOutputsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,storage_backend,sha256,storage_version_id,verification_proof FROM render_output"));OBSERVED.put("multipartObservedStages",stages);OBSERVED.put("multipartTransfersBeforeCleanup",jdbcTemplate.queryForList("SELECT id,state,upload_mode,multipart_operation,"+WorkerMultipartRuntimeProbe.TRANSFER_VERSION_COLUMN+",storage_checksum_type,storage_checksum_value FROM result_transfer"));}
+            catch(RuntimeException capture){if(primary!=null)primary.addSuppressed(capture);else throw capture;}
+            finally{worker.destroy();if(!worker.waitFor(20,TimeUnit.SECONDS)){worker.destroyForcibly();assertTrue(worker.waitFor(10,TimeUnit.SECONDS));}OBSERVED.put("multipartWorkerExited",!worker.isAlive());}
+        }
+    }
+
     @Test void realWorkerApplicationRendersAndSubmitsSinglePutAutomatically() throws Exception {
         LiveWorker live=prepareLiveWorker();Path root=live.root(),work=live.work();var builder=live.builder();
         Process worker=builder.start();Instant workerStarted=Instant.now();
@@ -574,6 +625,21 @@ class ResultTransferPutIntegrationTest {
                 scene.render.threads=1
                 scene.render.image_settings.file_format='PNG'
                 assert not bpy.utils.blend_paths(absolute=False,packed=False), '검증 입력은 외부 참조를 포함할 수 없습니다.'
+                if __import__("os").environ.get("TEST_WORKER_MULTIPART_E2E")=="true":
+                    scene.cycles.use_adaptive_sampling=False
+                    scene.render.resolution_x=512;scene.render.resolution_y=512
+                    layer=scene.view_layers[0];layer.name='Fixture'
+                    layer.use_pass_z=True;layer.use_pass_normal=True
+                    aov=layer.aovs.add();aov.name='Energy';aov.type='VALUE'
+                    material=bpy.data.materials.new('FixtureMaterial');material.use_nodes=True
+                    bpy.data.objects['Cube'].data.materials.append(material)
+                    output=material.node_tree.nodes.new('ShaderNodeOutputAOV');output.name='Energy'
+                    value=material.node_tree.nodes.new('ShaderNodeValue');value.outputs[0].default_value=.5
+                    material.node_tree.links.new(value.outputs[0],output.inputs['Value'])
+                    scene.render.image_settings.media_type='MULTI_LAYER_IMAGE'
+                    scene.render.image_settings.file_format='OPEN_EXR_MULTILAYER'
+                    scene.render.image_settings.color_mode='RGBA';scene.render.image_settings.color_depth='32'
+                    scene.render.image_settings.exr_codec='NONE'
                 bpy.ops.wm.save_as_mainfile(filepath=sys.argv[-1])
                 """);
         Process fixture=new ProcessBuilder(blender,"--background","--factory-startup","--disable-autoexec","--python-exit-code","20","--python",script.toString(),"--",blend.toString())
@@ -590,6 +656,11 @@ class ResultTransferPutIntegrationTest {
         builder.environment().putAll(Map.of("WORKER_NAME","owned-s3-e2e","WORKER_WORK_DIRECTORY",work.toString(),"SERVER_URL",base,
                 "BLENDER_EXECUTABLE",blender,"INTERNAL_API_TOKEN","temporary-internal-token","WORKER_HEARTBEAT_INTERVAL_SECONDS","1",
                 "WORKER_CLAIM_INTERVAL_MILLIS","200","WORKER_S3_DIRECT_TEST_ENABLED","true","JAVA_TOOL_OPTIONS","-XX:ActiveProcessorCount=1 -Xmx256m"));
+        if("true".equals(System.getenv("TEST_WORKER_MULTIPART_E2E"))){
+            builder.environment().keySet().removeIf(key->key.startsWith("TEST_S3_")||key.startsWith("AWS_")||key.startsWith("TEST_DB_"));
+            assertTrue(Files.isReadable(blend));assertTrue(blend.toAbsolutePath().toString().length()<220);
+            builder.environment().putAll(Map.of("WORKER_S3_MULTIPART_TEST_ENABLED","true","WORKER_S3_MULTIPART_THRESHOLD_BYTES","1048576","WORKER_S3_MULTIPART_PART_BYTES","5242880"));
+        }
         return new LiveWorker(root,work,builder,fixture.pid());
     }
 
@@ -949,6 +1020,7 @@ class ResultTransferPutIntegrationTest {
         @Bean static BeanPostProcessor competingAdoptionProbe() {
             return new BeanPostProcessor(){
                 @Override public Object postProcessAfterInitialization(Object bean,String name){
+                    if("true".equals(System.getenv("TEST_WORKER_MULTIPART_E2E")))return WorkerMultipartRuntimeProbe.wrap(bean);
                     if(!(bean instanceof ProjectRepository) || !"true".equals(System.getenv("TEST_WORKER_COMPETING_CANDIDATES")))return bean;
                     var factory=new ProxyFactory(bean);
                     factory.addAdvice((MethodInterceptor) invocation->{
