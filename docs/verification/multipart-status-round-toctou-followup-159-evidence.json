@@ -1,0 +1,1094 @@
+{
+  "schemaVersion": 1,
+  "status": "PASS_PG_HTTP_ONLINE_INITIAL_REJECTION_SNAPSHOT_ASSERTION",
+  "rawSha256": {
+    "observed.json": "de6cdc5a7d7d45579a99eeeeb0145301a65b1f27d6346a21c19684edf91f6e96",
+    "preflight.json": "3da6793f4555091025502393266e868e36925d09def56a20904788266f62818a",
+    "resource-receipt.json": "4585677e4aa9517e192b4dbfb55a7da1a9663326c93788a865b63ef624777a48"
+  },
+  "raw": {
+    "observed.json": {
+      "statusHttp": 200,
+      "statusMaterializedAtWall": "2026-12-03T12:58:19.591281400Z",
+      "statusDomainTime": "2026-12-03T12:58:10.777Z",
+      "statusResponse": {
+        "binding": {
+          "uploadId": "fixture-upload-1",
+          "workerUploadTargetFingerprint": "674afee8873e04c5411b4d61240d2f640c4b6a1c52a2ee2bbc2802c17f6c7c92",
+          "plan": {
+            "metadata": {
+              "purpose": "NORMAL",
+              "inputFingerprint": "b89b0e652943e42dd45e8a8a1708bbff423ff7c20233208c80a1ab5b69730645",
+              "executionRound": 1,
+              "fileFormat": "EXR",
+              "fileSize": 6291456,
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "parts": [
+              {
+                "partNumber": 1,
+                "size": 5242880,
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+              },
+              {
+                "partNumber": 2,
+                "size": 1048576,
+                "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+              }
+            ]
+          },
+          "manifest": {
+            "parts": [
+              {
+                "partNumber": 1,
+                "size": 5242880,
+                "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+                "etag": "one"
+              },
+              {
+                "partNumber": 2,
+                "size": 1048576,
+                "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+                "etag": "two"
+              }
+            ]
+          }
+        },
+        "verification": {
+          "transferId": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+          "state": "VERIFIED",
+          "operation": "COMPLETED",
+          "versionId": "fixture-source-version",
+          "checksumType": "COMPOSITE",
+          "checksumValue": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+          "parts": []
+        }
+      },
+      "beforeStatus": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "current_attempt_id": 1,
+            "execution_round": 1,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": null
+          }
+        ],
+        "outputs": [],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "RUNNING",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": null
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ]
+      },
+      "afterStatus": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "current_attempt_id": 1,
+            "execution_round": 1,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": null
+          }
+        ],
+        "outputs": [],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "RUNNING",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": null
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ]
+      },
+      "manualScansWithTestClock": [
+        {
+          "ordinal": 1,
+          "database": {
+            "tasks": [
+              {
+                "id": 1,
+                "status": "PENDING",
+                "current_attempt_id": 1,
+                "execution_round": 1,
+                "retry_count": 1,
+                "retry_available_at": "2026-12-03T12:59:22.486Z",
+                "updated_at": "2026-12-03T12:59:10.778Z"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 1,
+                "status": "RUNNING",
+                "started_at": "2026-12-03T12:58:18.906Z",
+                "finished_at": null
+              }
+            ],
+            "outputs": [],
+            "attempts": [
+              {
+                "id": 1,
+                "worker_id": 1,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T12:59:10.777Z",
+                "finished_at": "2026-12-03T12:59:10.778Z"
+              }
+            ],
+            "transfers": [
+              {
+                "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+                "attempt_id": 1,
+                "state": "VERIFIED",
+                "version_id": "fixture-source-version",
+                "storage_checksum_type": "COMPOSITE",
+                "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+                "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "verification_proof": "STORAGE_CHECKSUM",
+                "row_version": 0,
+                "updated_at": "2026-12-03T12:58:10.777Z"
+              }
+            ]
+          },
+          "domainTime": "2026-12-03T12:59:10.778Z"
+        },
+        {
+          "ordinal": 2,
+          "database": {
+            "tasks": [
+              {
+                "id": 1,
+                "status": "PENDING",
+                "current_attempt_id": 2,
+                "execution_round": 1,
+                "retry_count": 2,
+                "retry_available_at": "2026-12-03T13:00:42.937Z",
+                "updated_at": "2026-12-03T13:00:22.487Z"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 1,
+                "status": "RUNNING",
+                "started_at": "2026-12-03T12:58:18.906Z",
+                "finished_at": null
+              }
+            ],
+            "outputs": [],
+            "attempts": [
+              {
+                "id": 1,
+                "worker_id": 1,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T12:59:10.777Z",
+                "finished_at": "2026-12-03T12:59:10.778Z"
+              },
+              {
+                "id": 2,
+                "worker_id": 2,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T13:00:22.486Z",
+                "finished_at": "2026-12-03T13:00:22.487Z"
+              }
+            ],
+            "transfers": [
+              {
+                "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+                "attempt_id": 1,
+                "state": "VERIFIED",
+                "version_id": "fixture-source-version",
+                "storage_checksum_type": "COMPOSITE",
+                "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+                "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "verification_proof": "STORAGE_CHECKSUM",
+                "row_version": 0,
+                "updated_at": "2026-12-03T12:58:10.777Z"
+              }
+            ]
+          },
+          "domainTime": "2026-12-03T13:00:22.487Z"
+        },
+        {
+          "ordinal": 3,
+          "database": {
+            "tasks": [
+              {
+                "id": 1,
+                "status": "PENDING",
+                "current_attempt_id": 3,
+                "execution_round": 1,
+                "retry_count": 3,
+                "retry_available_at": "2026-12-03T13:02:26.863Z",
+                "updated_at": "2026-12-03T13:01:42.938Z"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 1,
+                "status": "RUNNING",
+                "started_at": "2026-12-03T12:58:18.906Z",
+                "finished_at": null
+              }
+            ],
+            "outputs": [],
+            "attempts": [
+              {
+                "id": 1,
+                "worker_id": 1,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T12:59:10.777Z",
+                "finished_at": "2026-12-03T12:59:10.778Z"
+              },
+              {
+                "id": 2,
+                "worker_id": 2,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T13:00:22.486Z",
+                "finished_at": "2026-12-03T13:00:22.487Z"
+              },
+              {
+                "id": 3,
+                "worker_id": 3,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T13:01:42.937Z",
+                "finished_at": "2026-12-03T13:01:42.938Z"
+              }
+            ],
+            "transfers": [
+              {
+                "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+                "attempt_id": 1,
+                "state": "VERIFIED",
+                "version_id": "fixture-source-version",
+                "storage_checksum_type": "COMPOSITE",
+                "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+                "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "verification_proof": "STORAGE_CHECKSUM",
+                "row_version": 0,
+                "updated_at": "2026-12-03T12:58:10.777Z"
+              }
+            ]
+          },
+          "domainTime": "2026-12-03T13:01:42.938Z"
+        },
+        {
+          "ordinal": 4,
+          "database": {
+            "tasks": [
+              {
+                "id": 1,
+                "status": "FAILED",
+                "current_attempt_id": 4,
+                "execution_round": 1,
+                "retry_count": 3,
+                "retry_available_at": null,
+                "updated_at": "2026-12-03T13:03:26.864Z"
+              }
+            ],
+            "jobs": [
+              {
+                "id": 1,
+                "status": "FAILED",
+                "started_at": "2026-12-03T12:58:18.906Z",
+                "finished_at": "2026-12-03T12:58:20.022Z"
+              }
+            ],
+            "outputs": [],
+            "attempts": [
+              {
+                "id": 1,
+                "worker_id": 1,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T12:59:10.777Z",
+                "finished_at": "2026-12-03T12:59:10.778Z"
+              },
+              {
+                "id": 2,
+                "worker_id": 2,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T13:00:22.486Z",
+                "finished_at": "2026-12-03T13:00:22.487Z"
+              },
+              {
+                "id": 3,
+                "worker_id": 3,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T13:01:42.937Z",
+                "finished_at": "2026-12-03T13:01:42.938Z"
+              },
+              {
+                "id": 4,
+                "worker_id": 4,
+                "status": "EXPIRED",
+                "execution_round": 1,
+                "lease_expires_at": "2026-12-03T13:03:26.863Z",
+                "finished_at": "2026-12-03T13:03:26.864Z"
+              }
+            ],
+            "transfers": [
+              {
+                "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+                "attempt_id": 1,
+                "state": "VERIFIED",
+                "version_id": "fixture-source-version",
+                "storage_checksum_type": "COMPOSITE",
+                "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+                "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+                "verification_proof": "STORAGE_CHECKSUM",
+                "row_version": 0,
+                "updated_at": "2026-12-03T12:58:10.777Z"
+              }
+            ]
+          },
+          "domainTime": "2026-12-03T13:03:26.864Z"
+        }
+      ],
+      "beforeRetry": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "FAILED",
+            "current_attempt_id": 4,
+            "execution_round": 1,
+            "retry_count": 3,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "FAILED",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": "2026-12-03T12:58:20.022Z"
+          }
+        ],
+        "outputs": [],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ]
+      },
+      "retryHttp": 202,
+      "afterRetry": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "PENDING",
+            "current_attempt_id": null,
+            "execution_round": 2,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": null
+          }
+        ],
+        "outputs": [],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ]
+      },
+      "beforeStaleFinalize": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "current_attempt_id": 5,
+            "execution_round": 2,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": null
+          }
+        ],
+        "outputs": [],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          },
+          {
+            "id": 5,
+            "worker_id": 5,
+            "status": "RUNNING",
+            "execution_round": 2,
+            "lease_expires_at": "2026-12-03T13:04:26.864Z",
+            "finished_at": null
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ]
+      },
+      "afterStaleFinalize": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "current_attempt_id": 5,
+            "execution_round": 2,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "RUNNING",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": null
+          }
+        ],
+        "outputs": [],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          },
+          {
+            "id": 5,
+            "worker_id": 5,
+            "status": "RUNNING",
+            "execution_round": 2,
+            "lease_expires_at": "2026-12-03T13:04:26.864Z",
+            "finished_at": null
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          }
+        ]
+      },
+      "staleFinalizeHttp": 409,
+      "staleFinalizeCode": "TASK_OWNERSHIP_INVALID",
+      "afterReplacementFinalize": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "current_attempt_id": 5,
+            "execution_round": 2,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": "2026-12-03T12:58:20.283Z"
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 5,
+            "result_transfer_id": "d5480cab-8b7c-44e3-a499-f89bc5c3e8f2",
+            "storage_backend": "S3",
+            "storage_version_id": "fixture-new-round-version",
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "verification_proof": "TRUSTED_WORKER_MULTIPART",
+            "created_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          },
+          {
+            "id": 5,
+            "worker_id": 5,
+            "status": "COMPLETED",
+            "execution_round": 2,
+            "lease_expires_at": "2026-12-03T13:04:26.864Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          },
+          {
+            "id": "d5480cab-8b7c-44e3-a499-f89bc5c3e8f2",
+            "attempt_id": 5,
+            "state": "VERIFIED",
+            "version_id": "fixture-new-round-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ]
+      },
+      "afterStaleReplay": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "current_attempt_id": 5,
+            "execution_round": 2,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": "2026-12-03T12:58:20.283Z"
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 5,
+            "result_transfer_id": "d5480cab-8b7c-44e3-a499-f89bc5c3e8f2",
+            "storage_backend": "S3",
+            "storage_version_id": "fixture-new-round-version",
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "verification_proof": "TRUSTED_WORKER_MULTIPART",
+            "created_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          },
+          {
+            "id": 5,
+            "worker_id": 5,
+            "status": "COMPLETED",
+            "execution_round": 2,
+            "lease_expires_at": "2026-12-03T13:04:26.864Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          },
+          {
+            "id": "d5480cab-8b7c-44e3-a499-f89bc5c3e8f2",
+            "attempt_id": 5,
+            "state": "VERIFIED",
+            "version_id": "fixture-new-round-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ]
+      },
+      "putGatewayMethods": [
+        "targetFingerprint",
+        "targetFingerprint",
+        "targetFingerprint",
+        "targetFingerprint"
+      ],
+      "remoteSdkCalls": 0,
+      "workerApplicationStarted": false,
+      "storageProof": "MODEL_FIXTURE_NO_S3_NO_BYTES",
+      "status": "PASS_PG_HTTP_TEST_CLOCK_ROUND_TOCTOU",
+      "finalDomainTime": "2026-12-03T13:03:26.864Z",
+      "databaseWallTime": "2026-12-03T12:58:20.363269Z",
+      "beforeCleanup": {
+        "tasks": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "current_attempt_id": 5,
+            "execution_round": 2,
+            "retry_count": 0,
+            "retry_available_at": null,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "jobs": [
+          {
+            "id": 1,
+            "status": "COMPLETED",
+            "started_at": "2026-12-03T12:58:18.906Z",
+            "finished_at": "2026-12-03T12:58:20.283Z"
+          }
+        ],
+        "outputs": [
+          {
+            "id": 1,
+            "attempt_id": 5,
+            "result_transfer_id": "d5480cab-8b7c-44e3-a499-f89bc5c3e8f2",
+            "storage_backend": "S3",
+            "storage_version_id": "fixture-new-round-version",
+            "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "verification_proof": "TRUSTED_WORKER_MULTIPART",
+            "created_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "attempts": [
+          {
+            "id": 1,
+            "worker_id": 1,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T12:59:10.777Z",
+            "finished_at": "2026-12-03T12:59:10.778Z"
+          },
+          {
+            "id": 2,
+            "worker_id": 2,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:00:22.486Z",
+            "finished_at": "2026-12-03T13:00:22.487Z"
+          },
+          {
+            "id": 3,
+            "worker_id": 3,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:01:42.937Z",
+            "finished_at": "2026-12-03T13:01:42.938Z"
+          },
+          {
+            "id": 4,
+            "worker_id": 4,
+            "status": "EXPIRED",
+            "execution_round": 1,
+            "lease_expires_at": "2026-12-03T13:03:26.863Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          },
+          {
+            "id": 5,
+            "worker_id": 5,
+            "status": "COMPLETED",
+            "execution_round": 2,
+            "lease_expires_at": "2026-12-03T13:04:26.864Z",
+            "finished_at": "2026-12-03T13:03:26.864Z"
+          }
+        ],
+        "transfers": [
+          {
+            "id": "2aad9f3d-0347-4c8d-86e5-2cdcc225f0ef",
+            "attempt_id": 1,
+            "state": "VERIFIED",
+            "version_id": "fixture-source-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T12:58:10.777Z"
+          },
+          {
+            "id": "d5480cab-8b7c-44e3-a499-f89bc5c3e8f2",
+            "attempt_id": 5,
+            "state": "VERIFIED",
+            "version_id": "fixture-new-round-version",
+            "storage_checksum_type": "COMPOSITE",
+            "storage_checksum_value": "WFUma7qxCsSLusm3FO3zI5sufVcqap9tHaClPL+nvg4=-2",
+            "worker_whole_sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+            "verification_proof": "STORAGE_CHECKSUM",
+            "row_version": 0,
+            "updated_at": "2026-12-03T13:03:26.864Z"
+          }
+        ]
+      }
+    },
+    "preflight.json": {
+      "runId": "fc9f6cb2ca7f49dd9671cb375702bc96",
+      "mode": "PG_HTTP_TEST_CLOCK_NO_STORAGE",
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "sourceCommit": "d381515dfc3d9ca52eed74fb8b6a28948a832c41",
+      "sourceWorkingTreeDirty": false,
+      "sourceHashes": {
+        "scripts/verify_multipart_round_toctou.py": "988f7c489f265bbe328e59e59a0a78e8decb6cf75b62dd36e0e4beb89f380786",
+        "server/src/test/java/io/rendergrid/server/integration/MultipartRoundToctouIntegrationTest.java": "213a789b9a8d829e7687782fa6376ceb0c6695786be2d4fabd5c8a7d5988fdd7",
+        "server/src/test/java/io/rendergrid/server/integration/ControlledDomainClock.java": "3dbd288b054eb59745d8ec0d8834490eac8c1568dc8c4265cdb7af6c56dde11a"
+      },
+      "actualPostgreSQL": true,
+      "actualHttpSocket": true,
+      "serverInTestJvm": true,
+      "actualWorkerApplication": false,
+      "actualBlender": false,
+      "actualSeaweedFS": false,
+      "storageProof": "MODEL_FIXTURE",
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "containersRemoved": [],
+      "windowsJobClosed": false,
+      "status": "FAIL"
+    },
+    "resource-receipt.json": {
+      "runId": "fc9f6cb2ca7f49dd9671cb375702bc96",
+      "mode": "PG_HTTP_TEST_CLOCK_NO_STORAGE",
+      "budgetSeconds": 600,
+      "hostFileLimitBytes": 134217728,
+      "sourceCommit": "d381515dfc3d9ca52eed74fb8b6a28948a832c41",
+      "sourceWorkingTreeDirty": false,
+      "sourceHashes": {
+        "scripts/verify_multipart_round_toctou.py": "988f7c489f265bbe328e59e59a0a78e8decb6cf75b62dd36e0e4beb89f380786",
+        "server/src/test/java/io/rendergrid/server/integration/MultipartRoundToctouIntegrationTest.java": "213a789b9a8d829e7687782fa6376ceb0c6695786be2d4fabd5c8a7d5988fdd7",
+        "server/src/test/java/io/rendergrid/server/integration/ControlledDomainClock.java": "3dbd288b054eb59745d8ec0d8834490eac8c1568dc8c4265cdb7af6c56dde11a"
+      },
+      "actualPostgreSQL": true,
+      "actualHttpSocket": true,
+      "serverInTestJvm": true,
+      "actualWorkerApplication": false,
+      "actualBlender": false,
+      "actualSeaweedFS": false,
+      "storageProof": "MODEL_FIXTURE",
+      "objectDeleteRequests": 0,
+      "permissionAttackRequests": 0,
+      "containersRemoved": [
+        "7ad44bbbd8a83e5dd885aa27fc5a4ab8e17c2295acba601863296d61c048ddbe"
+      ],
+      "windowsJobClosed": true,
+      "status": "PASS",
+      "testExitCode": 0,
+      "elapsedSeconds": 37.109,
+      "generatedHostBytes": 23104,
+      "cleanupOrFailureTypes": []
+    }
+  },
+  "onlineAssertion": "beforeStaleFinalize == afterStaleFinalize immediately after initial409 and error code; diagnostic after snapshot stored before assertion",
+  "limitations": [
+    "Same controlled application Clock and model storage proof as original run; no natural-time Worker/S3 E2E.",
+    "No WorkerApplication, Blender, SeaweedFS, Reader, actual EXR bytes or local journal HELD verification.",
+    "Job aggregation uses system Instant.now separately from injected domain Clock.",
+    "No wire, physical storage I/O or transaction ID sensor."
+  ]
+}
