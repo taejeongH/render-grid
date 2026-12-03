@@ -445,3 +445,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [수동 재실행 회차 변경 후 과거 NORMAL 결과 검증](docs/verification/multipart-execution-round-fencing-159.md)은 기본 재시도 소진 뒤 실제 retry API로 round1→2를 확인했다. 중간3회는 렌더 없는 HTTP Worker fixture이며 A/B는 실제 Worker와 Blender다. 과거 status/finalize409·HELD 보존과 새 회차 B의 단일 Output/Reader SHA를406.047초 안전 PASS로 확인했다.
 
 [STATUS 성공 뒤 회차 변경 TOCTOU 검증](docs/verification/multipart-status-round-toctou-159.md)은 실제 PG/HTTP와 TEST 전용 시계를 사용했다. round1의200 응답을 완전히 수신한 뒤 실제 retry API로 round2를 만들자 별도 finalizer TX가 과거 결과를409로 거부했다. 모델 저장소 근거를 사용한36.562초 PASS이며 실제 Worker/S3/저널 복구 E2E는 아니다.
+
+[S3 삭제 소유권/FK 감사](docs/verification/s3-deletion-ownership-audit-159.md)는 기존 V16/V19 인계가 이미 삭제 참조를 처리함을 확인하고, V20 MP 전체 근거와 V21 확정 Output proof를 실제 PG42개로 검증했다. 제품 변경 없이45.063초 PASS이며 HELD 보존은 S3 객체 삭제/GC 실행을 뜻하지 않는다.
