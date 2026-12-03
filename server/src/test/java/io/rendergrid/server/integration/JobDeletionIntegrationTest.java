@@ -6,6 +6,14 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.service.JobDeletionService;
 import io.rendergrid.server.domain.project.service.ProjectDeletionService;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
+import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
+import io.rendergrid.server.domain.output.dto.ResultTransferPutRequest;
+import io.rendergrid.server.domain.output.model.MultipartEvidence;
+import io.rendergrid.server.domain.output.repository.MultipartReceiptRepository;
+import tools.jackson.databind.json.JsonMapper;
+import java.util.LinkedHashMap;
+import org.springframework.dao.DataIntegrityViolationException;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
@@ -34,6 +42,7 @@ import javax.imageio.ImageIO;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.charset.StandardCharsets;
@@ -58,6 +67,62 @@ import static org.mockito.Mockito.*;
 
 @Tag("postgres")
 class JobDeletionIntegrationTest {
+    private static final Map<String,Object> OWNERSHIP_AUDIT=new LinkedHashMap<>();
+    private static final JsonMapper AUDIT_JSON=JsonMapper.builder().build();
+    private Map<String,Object> activeAudit;
+
+    /** V20 상태는 모델 전이로만 만들며 logical plan 외 실제 S3 파일은 만들지 않는다. */
+    private ResultTransfer normalMultipart(long attempt,String stage){
+        long task=jdbc().queryForObject("SELECT task_id FROM task_attempt WHERE id=?",Long.class,attempt);Instant now=Instant.now();
+        var transfer=new ResultTransfer(UUID.randomUUID(),task,attempt,1,"b".repeat(64),ResultTransfer.Purpose.NORMAL,"fixture-bucket","mp-owner/"+UUID.randomUUID(),6L*1024*1024,"EXR","a".repeat(64),now);
+        if(!stage.equals("ISSUED_PUT")){
+            var plan=new MultipartTransferRequest(new ResultTransferPutRequest(ResultTransfer.Purpose.NORMAL,"b".repeat(64),1,"EXR",6L*1024*1024,"a".repeat(64)),List.of(new MultipartTransferRequest.Part(1,5L*1024*1024,"c".repeat(64)),new MultipartTransferRequest.Part(2,1024L*1024,"d".repeat(64))));
+            var manifest=new MultipartCompletionRequest(List.of(new MultipartCompletionRequest.Part(1,5L*1024*1024,"c".repeat(64),"one"),new MultipartCompletionRequest.Part(2,1024L*1024,"d".repeat(64),"two")));
+            transfer.reserveMultipart(AUDIT_JSON.writeValueAsString(plan),"e".repeat(64),now.plusSeconds(30),now);
+            if(stage.equals("HELD_UNKNOWN"))transfer.holdMultipart("{\"operation\":\"CREATE\",\"disposition\":\"UNKNOWN\"}",now);
+            else if(!stage.equals("CREATING")){
+                String upload="fixture-upload-"+transfer.getId();transfer.multipartCreated(upload,now);
+                if(stage.equals("COMPLETING")||stage.equals("VERIFIED"))transfer.reserveMultipartOperation(ResultTransfer.MultipartOperation.COMPLETING,AUDIT_JSON.writeValueAsString(manifest),now);
+                if(stage.equals("VERIFIED")){
+                    var receipt=new LinkedHashMap<String,Object>();receipt.put("operation","COMPLETE");receipt.put("uploadId",upload);receipt.put("versionId","exact-mp-version");receipt.put("checksumType","COMPOSITE");receipt.put("checksum",MultipartEvidence.composite(plan));receipt.put("listParts",manifest.parts().stream().map(part->{var item=new LinkedHashMap<String,Object>();item.put("partNumber",part.partNumber());item.put("size",part.size());item.put("etag",part.etag());item.put("checksumSHA256",null);return item;}).toList());
+                    transfer.completeMultipartEvidence("exact-mp-version",MultipartEvidence.composite(plan),AUDIT_JSON.writeValueAsString(receipt),now);MultipartEvidence.requireVerifiedNormalTransfer(transfer);
+                }
+            }
+        }
+        return context.getBean(ResultTransferRepository.class).saveAndFlush(transfer);
+    }
+    private Map<String,Object> beginAudit(String name,ResultTransfer transfer){
+        var record=new LinkedHashMap<String,Object>();record.put("status","IN_PROGRESS");record.put("transferId",transfer.getId().toString());record.put("sourceBefore",jdbc().queryForObject("SELECT to_jsonb(r)::text FROM result_transfer r WHERE id=?",String.class,transfer.getId()));OWNERSHIP_AUDIT.put(name,record);activeAudit=record;return record;
+    }
+    @AfterEach void auditBeforeFixtureReset(){
+        if(activeAudit!=null){activeAudit.put("remainingDomainRows",jdbc().queryForMap("SELECT (SELECT count(*) FROM job) AS jobs,(SELECT count(*) FROM task) AS tasks,(SELECT count(*) FROM task_attempt) AS attempts,(SELECT count(*) FROM result_transfer) AS transfers"));}
+    }
+    @ParameterizedTest @ValueSource(strings={"ISSUED_PUT","CREATING","READY","COMPLETING","VERIFIED","HELD_UNKNOWN"})
+    void normalMultipartDeletionPreservesWholeV20Ownership(String stage)throws Exception{
+        long project=project(),job=job(project,"COMPLETED");var transfer=normalMultipart(attempts(job),stage);var record=beginAudit("normal_"+stage,transfer);String before=(String)record.get("sourceBefore");
+        service().delete(job);assertTrue(jdbc().queryForObject("SELECT source_snapshot=CAST(? AS jsonb) FROM held_result_transfer WHERE transfer_id=?",Boolean.class,before,transfer.getId()));
+        assertEquals(0L,jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?",Long.class,transfer.getId()));String held=jdbc().queryForObject("SELECT to_jsonb(h)::text FROM held_result_transfer h WHERE transfer_id=?",String.class,transfer.getId());
+        service().delete(job);assertEquals(held,jdbc().queryForObject("SELECT to_jsonb(h)::text FROM held_result_transfer h WHERE transfer_id=?",String.class,transfer.getId()));assertEquals(0L,jdbc().queryForObject("SELECT count(*) FROM job_deletion_file WHERE relative_path=?",Long.class,transfer.getObjectKey()));record.put("heldAfter",held);record.put("status","PASS");
+    }
+    @ParameterizedTest @ValueSource(strings={"job","project"})
+    void confirmedMultipartOutputHandoffKeepsV21ProofAndExactVersion(String target)throws Exception{
+        long project=project(),job=job(project,"COMPLETED"),attempt=attempts(job);jdbc().update("DELETE FROM render_output WHERE attempt_id=?",attempt);var transfer=normalMultipart(attempt,"VERIFIED");context.getBean(RenderOutputRepository.class).saveAndFlush(RenderOutput.verifiedMultipartS3(transfer,Instant.now()));var record=beginAudit("confirmed_mp_"+target,transfer);
+        assertTrue(context.getBean(JobDeletionRepository.class).outputPaths(job).isEmpty());
+        if(target.equals("job"))service().delete(job);else{assertTrue(context.getBean(ProjectDeletionService.class).request(project));context.getBean(ProjectDeletionService.class).progress(project);assertEquals(0L,jdbc().queryForObject("SELECT count(*) FROM project WHERE id=?",Long.class,project));}
+        var retained=jdbc().queryForMap("SELECT source_snapshot->>'version_id' AS version,source_snapshot->'confirmed_output'->>'storage_version_id' AS output_version,source_snapshot->'confirmed_output'->>'verification_proof' AS output_proof,source_snapshot->'confirmed_output'->>'sha256' AS whole_sha,source_snapshot->'confirmed_output'->>'storage_checksum_value' AS composite FROM held_result_transfer WHERE transfer_id=?",transfer.getId());
+        assertEquals("exact-mp-version",retained.get("version"));assertEquals("exact-mp-version",retained.get("output_version"));assertEquals("TRUSTED_WORKER_MULTIPART",retained.get("output_proof"));assertEquals("a".repeat(64),retained.get("whole_sha"));assertEquals(transfer.getStorageChecksumValue(),retained.get("composite"));assertEquals(0L,jdbc().queryForObject("SELECT count(*) FROM render_output WHERE result_transfer_id=?",Long.class,transfer.getId()));record.put("confirmedOwnership",retained);record.put("heldAfter",jdbc().queryForObject("SELECT source_snapshot::text FROM held_result_transfer WHERE transfer_id=?",String.class,transfer.getId()));record.put("status","PASS");
+    }
+    @Test void lateCreateReceiptAppendsOnlyWithinDetachedOwnership()throws Exception{
+        long job=job(project(),"COMPLETED");var transfer=normalMultipart(attempts(job),"CREATING");var record=beginAudit("late_create_receipt",transfer);service().delete(job);String original=jdbc().queryForObject("SELECT source_snapshot::text FROM held_result_transfer WHERE transfer_id=?",String.class,transfer.getId());
+        var repository=context.getBean(MultipartReceiptRepository.class);String receipt="{\"operation\":\"CREATE\",\"uploadId\":\"fixture-late-upload\",\"disposition\":\"UNKNOWN\"}";
+        assertTrue(repository.retain(transfer.getId(),transfer.getBucket(),transfer.getObjectKey(),"CREATING",receipt));assertTrue(jdbc().queryForObject("SELECT source_snapshot-'late_multipart_receipt'=CAST(? AS jsonb) FROM held_result_transfer WHERE transfer_id=?",Boolean.class,original,transfer.getId()));String appended=jdbc().queryForObject("SELECT to_jsonb(h)::text FROM held_result_transfer h WHERE transfer_id=?",String.class,transfer.getId());
+        assertTrue(repository.retain(transfer.getId(),transfer.getBucket(),transfer.getObjectKey(),"CREATING",receipt));assertFalse(repository.retain(transfer.getId(),"other",transfer.getObjectKey(),"CREATING",receipt));assertFalse(repository.retain(transfer.getId(),transfer.getBucket(),"other","CREATING",receipt));assertFalse(repository.retain(transfer.getId(),transfer.getBucket(),transfer.getObjectKey(),"READY",receipt));assertFalse(repository.retain(transfer.getId(),transfer.getBucket(),transfer.getObjectKey(),"CREATING",receipt.replace("fixture-late-upload","other-upload")));assertEquals(appended,jdbc().queryForObject("SELECT to_jsonb(h)::text FROM held_result_transfer h WHERE transfer_id=?",String.class,transfer.getId()));record.put("originalHeld",original);record.put("appendedHeld",appended);record.put("status","PASS");
+    }
+    @Test void directAttemptDeleteIsRestrictedUntilOwnershipHandoff()throws Exception{
+        long job=job(project(),"COMPLETED"),last=attempts(job);long task=jdbc().queryForObject("SELECT task_id FROM task_attempt WHERE id=?",Long.class,last);long historical=jdbc().queryForObject("SELECT min(id) FROM task_attempt WHERE task_id=?",Long.class,task);var transfer=normalMultipart(historical,"COMPLETING");var record=beginAudit("fk_restrict",transfer);
+        var failure=assertThrows(DataIntegrityViolationException.class,()->jdbc().update("DELETE FROM task_attempt WHERE id=?",historical));assertTrue(failure.getMostSpecificCause().getMessage().contains("fk_transfer_attempt"));assertEquals(1L,jdbc().queryForObject("SELECT count(*) FROM result_transfer WHERE id=?",Long.class,transfer.getId()));record.put("expectedConstraint","fk_transfer_attempt");service().delete(job);record.put("heldAfter",jdbc().queryForObject("SELECT source_snapshot::text FROM held_result_transfer WHERE transfer_id=?",String.class,transfer.getId()));record.put("status","PASS");
+    }
+
     private UUID s3OutputFixture(long jobId) throws Exception {
         long attemptId = attempts(jobId);
         jdbc().update("DELETE FROM render_output WHERE attempt_id=?", attemptId);
@@ -141,7 +206,7 @@ class JobDeletionIntegrationTest {
                 )))).run();
     }
 
-    @BeforeAll static void start() throws Exception { directory = Files.createTempDirectory("rendergrid-delete-"); context = open(); }
+    @BeforeAll static void start() throws Exception { String run=System.getenv("TEST_RUN_ROOT");directory=run==null?Files.createTempDirectory("rendergrid-delete-"):Files.createTempDirectory(Path.of(run),"job-deletion-");context=open(); }
     @BeforeEach void clear() {
         reset(context.getBean(JobDeletionStorage.class));
         reset(context.getBean(OutputPreviewService.class));
@@ -149,8 +214,10 @@ class JobDeletionIntegrationTest {
     }
     @AfterAll static void stop() {
         if (context != null) {
-            try { jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE"); }
-            finally { context.close(); }
+            try {
+                if(System.getenv("TEST_RUN_ROOT")!=null){OWNERSHIP_AUDIT.put("fkMetadata",jdbc().queryForList("SELECT conname,confdeltype,condeferrable,condeferred FROM pg_constraint WHERE connamespace=(SELECT oid FROM pg_namespace WHERE nspname=?) AND conname IN ('fk_transfer_attempt','fk_output_transfer_owner') ORDER BY conname",SCHEMA));Files.writeString(Path.of(System.getenv("TEST_RUN_ROOT"),"observed.json"),AUDIT_JSON.writeValueAsString(OWNERSHIP_AUDIT));}
+            }catch(IOException failure){throw new UncheckedIOException(failure);}
+            finally {try{jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE");}finally{context.close();}}
         }
     }
     private static JdbcTemplate jdbc() { return context.getBean(JdbcTemplate.class); }
