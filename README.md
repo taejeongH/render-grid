@@ -447,3 +447,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [STATUS 성공 뒤 회차 변경 TOCTOU 검증](docs/verification/multipart-status-round-toctou-159.md)은 실제 PG/HTTP와 TEST 전용 시계를 사용했다. round1의200 응답을 완전히 수신한 뒤 실제 retry API로 round2를 만들자 별도 finalizer TX가 과거 결과를409로 거부했다. 모델 저장소 근거를 사용한36.562초 PASS이며 실제 Worker/S3/저널 복구 E2E는 아니다.
 
 [S3 삭제 소유권/FK 감사](docs/verification/s3-deletion-ownership-audit-159.md)는 기존 V16/V19 인계가 이미 삭제 참조를 처리함을 확인하고, V20 MP 전체 근거와 V21 확정 Output proof를 실제 PG42개로 검증했다. 제품 변경 없이45.063초 PASS이며 HELD 보존은 S3 객체 삭제/GC 실행을 뜻하지 않는다.
+
+[HELD S3 읽기 진단](docs/verification/held-s3-gc-readiness-159.md)은 오프라인 projection의 live 참조/불명확 상태/부족한 gate를 분류한다. 모든 결과는 canDelete=false이며 실제 객체 삭제·GC나 운영 권한 검증을 구현한 것은 아니다.
