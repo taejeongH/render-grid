@@ -5,6 +5,7 @@ import io.rendergrid.server.domain.output.service.OutputValidator;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 import io.rendergrid.server.common.config.RenderGridProperties;
+import io.rendergrid.server.common.config.WorkerProperties;
 import software.amazon.awssdk.core.sync.RequestBody;
 import java.util.zip.ZipInputStream;
 import io.rendergrid.server.domain.output.dto.CompleteOutputRequest;
@@ -123,6 +124,52 @@ import static org.mockito.Mockito.*;
 @Tag("postgres")
 class ResultTransferPutIntegrationTest {
     private static boolean staleRecheckAborted;
+    /** 실제 기본 주기 스캐너와 재시도 대기를 거친 새 Worker 결과를 과거 NORMAL 저널이 침범하지 않는다. */
+    @Test void realWorkerMultipartStatusRejectsReassignedAttempt()throws Exception{
+        Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_MULTIPART_REASSIGNMENT")));
+        LiveWorker live=prepareLiveWorker();var evidence=new LinkedHashMap<String,Object>();Process source=null,restarted=null,replacement=null;Path receiptPath=null;Throwable primary=null;
+        try(var lost=new WorkerRestartProxy(base,WorkerRestartProxy.Gate.MULTIPART_COMPLETE_RESPONSE);
+            var stale=new WorkerRestartProxy(base,WorkerRestartProxy.Gate.NONE);
+            var successor=new WorkerRestartProxy(base,WorkerRestartProxy.Gate.NONE)){
+            assertTrue(context.getEnvironment().getProperty("rendergrid.worker.detection-enabled",Boolean.class,false));
+            evidence.put("scannerMode","AUTOMATIC_SCHEDULED_DEFAULT_5S");evidence.put("leaseSeconds",context.getBean(WorkerProperties.class).leaseDuration().toSeconds());
+            live.builder().environment().put("SERVER_URL",lost.base());source=live.builder().start();evidence.put("sourcePid",source.pid());evidence.put("sourceStarted",source.info().startInstant().orElseThrow().toString());assertTrue(lost.reached.await(90,TimeUnit.SECONDS));
+            try(var paths=Files.walk(live.work().resolve("result-recovery"))){receiptPath=paths.filter(path->path.getFileName().toString().equals("s3-multipart-NORMAL.json")).findFirst().orElseThrow();}
+            var receipt=MAPPER.readTree(receiptPath.toFile());var journal=MAPPER.readTree(receiptPath.getParent().resolve("submission.json").toFile());assertEquals("COMPLETE_STARTED",receipt.path("stage").asString());assertFalse(receipt.path("held").asBoolean());
+            long attempt=receipt.path("attemptId").longValue(),owner=receipt.path("workerId").longValue();Path original=receiptPath.getParent().resolve("output/result.exr");String sha=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original)));
+            assertEquals(receipt.path("wholeSha256").asString(),sha);long render=journal.path("processId").longValue();Instant renderStart=Instant.parse(journal.path("processStartedAt").asString());
+            boolean stopped=jdbcTemplate.queryForObject("SELECT execution_stopped_at IS NOT NULL AND process_exit_code=0 FROM task_attempt WHERE id=?",Boolean.class,attempt);assertTrue(WorkerRestartSafety.allowed(WorkerRestartSafety.renderStopped(render,renderStart),stopped,WorkerRestartSafety.liveChildren(source)));
+            evidence.put("receiptBefore",receipt);evidence.put("renderPid",render);evidence.put("renderStarted",renderStart.toString());evidence.put("physicalRenderStopped",true);evidence.put("sourceExecutionStopped",stopped);evidence.put("originalSha256",sha);evidence.put("beforeKill",reassignmentSnapshot());var sourceTransfer=jdbcTemplate.queryForMap("SELECT * FROM result_transfer WHERE attempt_id=?",attempt);var originalLease=jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,attempt);
+            evidence.put("sourceKilledAt",Instant.now().toString());source.destroyForcibly();assertTrue(source.waitFor(10,TimeUnit.SECONDS));evidence.put("sourceExitObserved",Instant.now().toString());lost.release.countDown();
+            waitUntil(()->"EXPIRED".equals(jdbcTemplate.queryForObject("SELECT status FROM task_attempt WHERE id=?",String.class,attempt)),85);
+            evidence.put("scannerExpiryObservedAt",Instant.now().toString());evidence.put("afterScanner",reassignmentSnapshot());assertEquals("PENDING",jdbcTemplate.queryForObject("SELECT status FROM task WHERE job_id=?",String.class,jobId));assertEquals(1,jdbcTemplate.queryForObject("SELECT retry_count FROM task WHERE job_id=?",Integer.class,jobId));
+            // 기본 10초와 jitter 대기 시각을 DB에서 읽고 실제 claim 가능 시각까지 기다린다.
+            waitUntil(()->jdbcTemplate.queryForObject("SELECT retry_available_at<=CURRENT_TIMESTAMP FROM task WHERE job_id=?",Boolean.class,jobId),20);evidence.put("retryAvailableObservedAt",Instant.now().toString());
+            Path replacementWork=live.root().resolve("replacement");Files.createDirectories(replacementWork);replacement=otherWorker(live,replacementWork,successor.base(),"owned-replacement").start();evidence.put("replacementPid",replacement.pid());evidence.put("replacementStarted",replacement.info().startInstant().orElseThrow().toString());
+            waitUntil(()->jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt WHERE id<>?",Long.class,attempt)==1,30);evidence.put("replacementClaimObservedAt",Instant.now().toString());evidence.put("afterReplacementClaim",reassignmentSnapshot());
+            long next=jdbcTemplate.queryForObject("SELECT current_attempt_id FROM task WHERE job_id=?",Long.class,jobId);assertNotEquals(attempt,next);assertEquals(receipt.path("executionRound").intValue(),jdbcTemplate.queryForObject("SELECT execution_round FROM task_attempt WHERE id=?",Integer.class,next));
+            // B가 이미 완료했어도 시점을 숨기지 않고 기록한다. 이후 B 결과의 불변성을 따로 검사한다.
+            var sdkAtRestart=WorkerMultipartRuntimeProbe.storageCounts();evidence.put("sdkBeforeStaleRestart",sdkAtRestart);evidence.put("beforeStaleRestart",reassignmentSnapshot());
+            live.builder().environment().put("SERVER_URL",stale.base());live.builder().redirectOutput(live.root().resolve("private-stale-restarted.log").toFile());restarted=live.builder().start();evidence.put("restartedPid",restarted.pid());evidence.put("restartedStarted",restarted.info().startInstant().orElseThrow().toString());
+            waitUntil(()->stale.responses().getOrDefault("STATUS_409",0)==1,30);waitUntil(()->{try{return MAPPER.readTree(Files.readString(receiptPathFor(live.work()))).path("held").asBoolean();}catch(IOException failure){throw new UncheckedIOException(failure);}},10);
+            assertEquals("TASK_OWNERSHIP_INVALID",stale.errorCodes().get("STATUS"));evidence.put("staleStatusDeniedAt",Instant.now().toString());evidence.put("staleCounts",stale.counts());evidence.put("staleResponses",stale.responses());evidence.put("staleErrors",stale.errorCodes());evidence.put("afterStaleStatus",reassignmentSnapshot());
+            waitUntil(()->"COMPLETED".equals(jdbcTemplate.queryForObject("SELECT status FROM job WHERE id=?",String.class,jobId)),90);
+            var completed=completedSnapshot();assertEquals(1,completed.size());assertEquals(next,jdbcTemplate.queryForObject("SELECT attempt_id FROM render_output",Long.class));evidence.put("replacementCompletedAt",Instant.now().toString());evidence.put("completedSnapshot",completed);evidence.put("successorCounts",successor.counts());evidence.put("successorResponses",successor.responses());evidence.put("sdkAfterReplacement",WorkerMultipartRuntimeProbe.storageCounts());
+            var diagnostic=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/internal/attempts/"+attempt+"/result-transfers/"+receipt.path("transferId").asString()+"/finalize")).header("Authorization","Bearer temporary-internal-token").header("X-Worker-Id",Long.toString(owner)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());evidence.put("diagnosticStaleFinalizeHttp",diagnostic.statusCode());evidence.put("diagnosticStaleFinalizeCode",MAPPER.readTree(diagnostic.body()).path("code").asString());assertEquals(409,diagnostic.statusCode());assertEquals("TASK_OWNERSHIP_INVALID",MAPPER.readTree(diagnostic.body()).path("code").asString());
+            var sdkAfterB=WorkerMultipartRuntimeProbe.storageCounts();Thread.sleep(3000);assertEquals(completed,completedSnapshot());assertEquals(sdkAfterB,WorkerMultipartRuntimeProbe.storageCounts());assertEquals(0,stale.counts().getOrDefault("FINALIZE",0));for(String label:List.of("MULTIPART_CREATE","MULTIPART_COMPLETE","HTTP_OUTPUT","CANDIDATE_CHECK","CLAIM"))assertEquals(0,stale.counts().getOrDefault(label,0));
+            assertEquals(sha,HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(original))));var after=MAPPER.readTree(receiptPath.toFile());assertEquals("COMPLETE_STARTED",after.path("stage").asString());assertTrue(after.path("held").asBoolean());assertEquals(receipt.path("parts"),after.path("parts"));for(String field:List.of("transferId","uploadId","wholeSha256","targetFingerprint","executionRound","inputFingerprint"))assertEquals(receipt.path(field),after.path(field));assertEquals(sourceTransfer,jdbcTemplate.queryForMap("SELECT * FROM result_transfer WHERE attempt_id=?",attempt));assertEquals("EXPIRED",jdbcTemplate.queryForObject("SELECT status FROM task_attempt WHERE id=?",String.class,attempt));assertEquals(originalLease,jdbcTemplate.queryForObject("SELECT lease_expires_at FROM task_attempt WHERE id=?",Timestamp.class,attempt));evidence.put("receiptAfter",after);evidence.put("originalPreserved",true);evidence.put("observationWindowMillis",3000);evidence.put("stableCompletedSnapshot",completedSnapshot());
+            var download=HTTP.send(HttpRequest.newBuilder(URI.create(base+"/api/v1/jobs/"+jobId+"/outputs/1/download")).GET().build(),HttpResponse.BodyHandlers.ofByteArray());assertEquals(200,download.statusCode());String downloaded=HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(download.body()));assertEquals(jdbcTemplate.queryForObject("SELECT sha256 FROM render_output",String.class),downloaded);evidence.put("readerHttp",200);evidence.put("readerSha256",downloaded);evidence.put("readerBytes",download.body().length);evidence.put("sdkAfterReader",WorkerMultipartRuntimeProbe.storageCounts());evidence.put("finalSnapshot",reassignmentSnapshot());evidence.put("status","SAFETY_PASS_REASSIGNED_OUTPUT_PRESERVED");
+        }catch(Exception|Error failure){primary=failure;evidence.put("status","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
+        finally{
+            for(Process process:new Process[]{source,restarted,replacement})if(process!=null&&process.isAlive()){process.destroyForcibly();assertTrue(process.waitFor(10,TimeUnit.SECONDS));}evidence.put("workersExited",true);try{evidence.put("beforeCleanup",reassignmentSnapshot());if(receiptPath!=null&&Files.exists(receiptPath))evidence.put("receiptBeforeCleanup",MAPPER.readTree(receiptPath.toFile()));}catch(RuntimeException capture){evidence.put("snapshotFailureType",capture.getClass().getSimpleName());if(primary!=null)primary.addSuppressed(capture);else throw capture;}OBSERVED.put("multipartReassignment",evidence);
+        }
+    }
+    private Path receiptPathFor(Path work)throws IOException{
+        try(var files=Files.walk(work.resolve("result-recovery"))){return files.filter(path->path.getFileName().toString().equals("s3-multipart-NORMAL.json")).findFirst().orElseThrow();}
+    }
+    private Map<String,Object> reassignmentSnapshot(){
+        return Map.of("jobs",jdbcTemplate.queryForList("SELECT id,status,started_at,finished_at FROM job"),"tasks",jdbcTemplate.queryForList("SELECT id,status,current_attempt_id,retry_count,retry_available_at,execution_round,updated_at FROM task"),"attempts",jdbcTemplate.queryForList("SELECT id,worker_id,status,execution_round,started_at,finished_at,lease_expires_at,execution_stopped_at,process_exit_code FROM task_attempt ORDER BY id"),"workers",jdbcTemplate.queryForList("SELECT id,status,available_slots FROM worker"),"outputs",jdbcTemplate.queryForList("SELECT id,attempt_id,result_transfer_id,storage_backend,storage_version_id,sha256,created_at FROM render_output"),"transfers",jdbcTemplate.queryForList("SELECT id,attempt_id,state,multipart_operation,version_id,storage_checksum_type,storage_checksum_value,row_version,updated_at FROM result_transfer ORDER BY created_at"));
+    }
     @Test void realWorkerMultipartCancelAfterStatusOnly()throws Exception{
         Assumptions.assumeTrue("true".equals(System.getenv("TEST_WORKER_MULTIPART_STALE_CANCEL_ONLY")));realWorkerMultipartStatusRejectsStaleAuthority("CANCEL_AFTER_STATUS");
     }
@@ -1241,7 +1288,7 @@ class ResultTransferPutIntegrationTest {
                 .profiles("s3-direct-test", "put-authorization-test").web(WebApplicationType.SERVLET)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("put-test", Map.ofEntries(
                         Map.entry("server.address", "127.0.0.1"), Map.entry("server.port", "0"),
-                        Map.entry("rendergrid.worker.api-token", "temporary-internal-token"), Map.entry("rendergrid.worker.detection-enabled", System.getenv("TEST_WORKER_CANDIDATE_RACE")!=null?"true":"false"),
+                        Map.entry("rendergrid.worker.api-token", "temporary-internal-token"), Map.entry("rendergrid.worker.detection-enabled", System.getenv("TEST_WORKER_CANDIDATE_RACE")!=null || "true".equals(System.getenv("TEST_WORKER_MULTIPART_REASSIGNMENT"))?"true":"false"),
                         Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")), Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
                         Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
                         Map.entry("spring.datasource.hikari.schema", SCHEMA), Map.entry("spring.flyway.default-schema", SCHEMA),
