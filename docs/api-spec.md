@@ -929,6 +929,10 @@ Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED/PUT 소유권·설
 
 ### Worker Multipart TEST 전송과 NORMAL 최종 확정 (#159)
 
+NORMAL Complete 응답 불명의 제한된 복구는 POST `.../result-transfers/multipart/{transferId}/status`를 사용한다. Bearer와 기존 Attempt 소유 `X-Worker-Id`가 필요하며 GET query 대신 본문에 `uploadId`, `workerUploadTargetFingerprint`, `plan`(기존 metadata/ordered parts), `manifest`(ordered part/size/SHA/ETag)를 보낸다. 응답200/no-store는 `binding`과 `verification`(기존 Multipart 응답, parts는 빈 배열)이다. 서버 저장소 대상 해시와 Worker 업로드 URL 대상 해시는 다른 값이며 각각 검사한다. 이번 status는 root endpoint만 지원하고 path prefix는409로 보류한다. 기존 업로드의 endpoint 지원 범위를 바꾸지 않는다.
+
+이는 조회 의미의 POST다. 기존 Project→Job 잠금/현재 NORMAL RUNNING·Worker·유효 Lease·회차/fingerprint·취소/삭제/중단 권한을 재사용하고 VERIFIED/COMPLETED와 영속 plan/manifest/receipt/exact version/COMPOSITE가 일치할 때만 반환한다. DB 행 변경, S3 HEAD/GET/presign, 새 업로드나 Complete는 없다. 상태/결합/권한 거부는 기존409 등의 오류, 비활성은503 계약을 따른다. Worker는 해당 COMPLETE_STARTED 경계만1회 조회하며 오류·404·timeout·불명은 원본/HELD를 유지한다. 다음 finalizer는 별도 TX에서 권한을 다시 검사한다. [실제/대역/미검증 및 제한](verification/worker-multipart-status-recovery-159.md)을 따른다.
+
 Worker의 별도 Multipart TEST flag와 필수 threshold/part 크기는 [README](../README.md)의 제출 설정을 따른다. 기존 S3 직접 전송 TEST도 함께 필요하다. 새 파일만 threshold로 선택하며, 기존 단일 PUT 영수증이 있으면 그 PUT을 계속한다. Multipart 영수증이 있는 파일은 threshold 변경으로 PUT에 돌아가지 않으며 opt-out 시에도 HTTP fallback하지 않는다. 두 방식의 기록이 동시에 있으면 자동 선택하지 않고 보존한다.
 
 새 서버 API/DB 변경 없이 앞의 Multipart create/part-urls/complete를 호출한다. Worker가 형식과 whole SHA를 검사한 뒤 연속 offset/size/part SHA를 계산한다. 서버가 반환한 각 URL의 transferId, uploadId/partNumber, 같은 target, 크기/part SHA, 필수 서명 헤더와 만료를 대조한다. URL은 메모리에만 두고 로컬 기록에는 target의 fingerprint만 남긴다. 외부 PUT에 내부 Bearer/recovery secret/장기 S3 credential을 넣지 않는다. part body는 고정 파일 범위를 스트리밍하며 전체 파일이나 part 크기의 배열을 만들지 않는다. 응답 part SHA가 있으면 대조하고 ETag는 별도 식별값으로 기록한다.
