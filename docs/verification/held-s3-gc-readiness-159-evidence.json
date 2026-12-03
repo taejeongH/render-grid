@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "mode": "SYNTHETIC_OFFLINE_DRY_RUN",
+  "sourceCommit": "261fcc0dfed9bb3e687266b47c8f121716501b0f",
+  "sourceWorkingTreeDirty": false,
+  "sourceHashes": {
+    "scripts/diagnose_held_s3_gc.py": "e47876bee1b547eff6d15dc13753bfec07393a52c5e505364676827803832e52",
+    "scripts/test_diagnose_held_s3_gc.py": "93ef54bf82ad2fc238ae1548589cd338ca5f31a0e384bb2dd56baeb152aeb25c"
+  },
+  "observedAt": "2026-12-04T00:00:00Z",
+  "actualDbConnected": false,
+  "actualStorageConnected": false,
+  "actualWorkerStarted": false,
+  "objectDeletionImplementation": false,
+  "temporaryFixtureFilesOnly": true,
+  "classifications": {
+    "detached_verified_expired_urls_empty_refs": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "BLOCKED",
+      "canDelete": false,
+      "reasons": [
+        "NONATOMIC_REFERENCE_VIEW_UNPROVEN",
+        "WRITER_DRAIN_NOT_PROVEN",
+        "PLATFORM_PERMISSION_VERSION_GATE_BLOCKED",
+        "NO_DURABLE_GC_DECISION_PROTOCOL",
+        "URL_EXPIRY_ALONE_NOT_DISPOSAL_PROOF"
+      ],
+      "locatorFingerprint": "f617be29c018bcbda6c3229fbcbb7430065c14a58b1ee5dcd570132c4a992332",
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    },
+    "live_exact_output": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "PROTECTED",
+      "canDelete": false,
+      "reasons": [
+        "LIVE_EXACT_OUTPUT_REFERENCE"
+      ],
+      "locatorFingerprint": "f617be29c018bcbda6c3229fbcbb7430065c14a58b1ee5dcd570132c4a992332",
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    },
+    "incomplete_multipart": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "NOT_ENOUGH_EVIDENCE",
+      "canDelete": false,
+      "reasons": [
+        "NONATOMIC_REFERENCE_VIEW_UNPROVEN",
+        "WRITER_DRAIN_NOT_PROVEN",
+        "PLATFORM_PERMISSION_VERSION_GATE_BLOCKED",
+        "NO_DURABLE_GC_DECISION_PROTOCOL",
+        "EXACT_VERSION_OR_LOCATOR_MISSING",
+        "URL_EXPIRY_ALONE_NOT_DISPOSAL_PROOF",
+        "TRANSFER_OUTCOME_UNRESOLVED",
+        "MULTIPART_OUTCOME_UNRESOLVED"
+      ],
+      "locatorFingerprint": null,
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    },
+    "detached_confirmed_output": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "BLOCKED",
+      "canDelete": false,
+      "reasons": [
+        "NONATOMIC_REFERENCE_VIEW_UNPROVEN",
+        "WRITER_DRAIN_NOT_PROVEN",
+        "PLATFORM_PERMISSION_VERSION_GATE_BLOCKED",
+        "NO_DURABLE_GC_DECISION_PROTOCOL",
+        "URL_EXPIRY_ALONE_NOT_DISPOSAL_PROOF",
+        "DETACHED_CONFIRMED_OUTPUT_REQUIRES_RETENTION_REVIEW"
+      ],
+      "locatorFingerprint": "f617be29c018bcbda6c3229fbcbb7430065c14a58b1ee5dcd570132c4a992332",
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    },
+    "confirmed_output_conflict": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "BLOCKED",
+      "canDelete": false,
+      "reasons": [
+        "CONFIRMED_OUTPUT_IDENTITY_CONFLICT"
+      ],
+      "locatorFingerprint": "f617be29c018bcbda6c3229fbcbb7430065c14a58b1ee5dcd570132c4a992332",
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    },
+    "late_completion_receipt": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "NOT_ENOUGH_EVIDENCE",
+      "canDelete": false,
+      "reasons": [
+        "NONATOMIC_REFERENCE_VIEW_UNPROVEN",
+        "WRITER_DRAIN_NOT_PROVEN",
+        "PLATFORM_PERMISSION_VERSION_GATE_BLOCKED",
+        "NO_DURABLE_GC_DECISION_PROTOCOL",
+        "URL_EXPIRY_ALONE_NOT_DISPOSAL_PROOF",
+        "LATE_RECEIPT_REQUIRES_RECONCILIATION"
+      ],
+      "locatorFingerprint": "f617be29c018bcbda6c3229fbcbb7430065c14a58b1ee5dcd570132c4a992332",
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    },
+    "untrusted_permission_claim": {
+      "schemaVersion": 1,
+      "mode": "READ_ONLY_DIAGNOSTIC",
+      "classification": "BLOCKED",
+      "canDelete": false,
+      "reasons": [
+        "INVALID_OR_UNSUPPORTED_PROJECTION"
+      ],
+      "locatorFingerprint": null,
+      "fingerprintScope": "EXACT_BUCKET_KEY_VERSION_WITHIN_PROVIDED_NAMESPACE",
+      "inputClaimsVerified": false,
+      "deletionImplementationPresent": false
+    }
+  },
+  "permissionGate": "BLOCKED_NOT_RETESTED",
+  "status": "PASS_NO_DELETE_PERMISSION_IN_ANY_CASE",
+  "checks": {
+    "newPureUnitTests": {
+      "tests": 15,
+      "failures": 0,
+      "skipped": 0
+    },
+    "sharedSnapshotReaderTests": {
+      "tests": 31,
+      "failures": 0,
+      "skipped": 2,
+      "skipReason": "temporary symlink creation permission unavailable; no permission changes attempted"
+    },
+    "syntheticDryRunCases": 7
+  }
+}
