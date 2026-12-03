@@ -439,3 +439,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [권한 상실 경계 검증](docs/verification/multipart-status-finalize-stale-159.md)은 status 전 기본 Lease 자연만료의409/HELD 보존을 확인했다. status 성공 뒤 실제 취소202는 관측했지만 finalizer 거부 이전의 하네스 조기 판정으로 전체 FAIL이며, 취소 뒤 finalizer의 실제 거부는 미검증이다.
 
 별도 승인된 [B-only 후속 검증](docs/verification/multipart-status-finalize-stale-followup-159.md)은 status 응답을 보류 후 원문 전달하도록 TEST gate를 바로잡았다. 실제 취소202 뒤 finalizer409/TASK_OWNERSHIP_INVALID 전달과 FINISH_STARTED HELD/원본 보존/Output0을67.109초 안전 PASS로 확인했다. 이전 FAIL과 A 결과는 그대로 보존한다.
+
+[자동 만료·재할당 후 과거 NORMAL 결과 검증](docs/verification/multipart-status-reassignment-159.md)은 기본 60초 Lease와 5초 스캐너로 A의 EXPIRED/재시도 예약을 관측했다. 새 Worker B의 Attempt로 재할당된 뒤 A의 status와 별도 finalize가409로 거부되고 원본은 HELD 보존됐다. B의 단일 S3 Output/Reader SHA가 유지되는151.031초 안전 PASS이며 CANDIDATE Multipart나 운영 활성화 검증은 아니다.
