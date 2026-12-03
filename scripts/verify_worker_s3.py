@@ -34,6 +34,8 @@ def run_root(run,configured=None):
     return root
 
 def main():
+    complete_unknown=os.environ.get("TEST_WORKER_MULTIPART_COMPLETE_UNKNOWN")=="true"
+    if complete_unknown:os.environ["TEST_WORKER_MULTIPART_E2E"]="true"
     part_restart=os.environ.get("TEST_WORKER_MULTIPART_PART_RESTART")=="true"
     if part_restart:os.environ["TEST_WORKER_MULTIPART_E2E"]="true"
     multipart_restart=os.environ.get("TEST_WORKER_MULTIPART_RESTART")=="true"
@@ -57,7 +59,7 @@ def main():
     budget=600 if multipart else 900
     result={"runId":run,"budgetSeconds":budget,"image":IMAGE,"containersRemoved":[],"credentialsRemoved":False,"windowsJobClosed":False}
     if multipart:
-        result.update({"sourceCommit":command(["git","rev-parse","HEAD"]),"sourceWorkingTreeDirty":bool(command(["git","status","--porcelain"])),"mode":"ACTUAL_WORKER_MULTIPART_PART_OS_RESTART" if part_restart else "ACTUAL_WORKER_MULTIPART_FINALIZE_OS_RESTART" if multipart_restart else "ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART","hostFileLimitBytes":128*1024**2,"objectDeleteRequests":0,"permissionAttackRequests":0})
+        result.update({"sourceCommit":command(["git","rev-parse","HEAD"]),"sourceWorkingTreeDirty":bool(command(["git","status","--porcelain"])),"mode":"ACTUAL_WORKER_MULTIPART_COMPLETE_UNKNOWN" if complete_unknown else "ACTUAL_WORKER_MULTIPART_PART_OS_RESTART" if part_restart else "ACTUAL_WORKER_MULTIPART_FINALIZE_OS_RESTART" if multipart_restart else "ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART","hostFileLimitBytes":128*1024**2,"objectDeleteRequests":0,"permissionAttackRequests":0})
     result["sourceHashes"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ["scripts/verify_worker_s3.py","server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java","worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java","worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java","scripts/worker_s3_fault_proxy.py","server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java","server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java","server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java"]}
     if multipart:
         result["sourceHashes"]["server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java"]=hashlib.sha256((ROOT/"server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java").read_bytes()).hexdigest()
@@ -86,7 +88,7 @@ def main():
              "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"16777216" if multipart else "65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
         scope=WindowsScope()
         with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
-            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartRestartsAfterPersistedPart" if part_restart else "realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartCompleteUnknownIsHeldAfterOsRestart" if complete_unknown else "realWorkerMultipartRestartsAfterPersistedPart" if part_restart else "realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
             while process.poll() is None:
                 if time.monotonic()-started>budget or multipart and generated_bytes(root)>128*1024**2:raise TimeoutError("전용 Worker 검증 예산을 넘었습니다.")
                 time.sleep(.1)

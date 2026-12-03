@@ -12,14 +12,15 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 class WorkerRestartProxyTest {
     @Test void beforeGateDoesNotForwardAndAfterGateSeesExactlyOneCommittedResponse() throws Exception {
-        for(var gate:new WorkerRestartProxy.Gate[]{WorkerRestartProxy.Gate.VERIFY_REQUEST,WorkerRestartProxy.Gate.FINALIZE_RESPONSE}){
+        for(var gate:new WorkerRestartProxy.Gate[]{WorkerRestartProxy.Gate.VERIFY_REQUEST,WorkerRestartProxy.Gate.FINALIZE_RESPONSE,WorkerRestartProxy.Gate.MULTIPART_COMPLETE_RESPONSE}){
             AtomicInteger calls=new AtomicInteger();var backend=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
             backend.createContext("/",exchange->{calls.incrementAndGet();exchange.sendResponseHeaders(200,2);exchange.getResponseBody().write("{}".getBytes());exchange.close();});backend.start();
             try(var proxy=new WorkerRestartProxy("http://127.0.0.1:"+backend.getAddress().getPort(),gate);var executor=Executors.newSingleThreadExecutor();var client=HttpClient.newHttpClient()){
-                String path=gate==WorkerRestartProxy.Gate.VERIFY_REQUEST?"/verify":"/finalize";
+                String path=gate==WorkerRestartProxy.Gate.VERIFY_REQUEST?"/verify":gate==WorkerRestartProxy.Gate.MULTIPART_COMPLETE_RESPONSE?"/result-transfers/multipart/owned/complete":"/finalize";
                 var waiting=executor.submit(()->client.send(HttpRequest.newBuilder(URI.create(proxy.base()+path)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding()));
                 assertTrue(proxy.reached.await(3,TimeUnit.SECONDS));assertEquals(gate==WorkerRestartProxy.Gate.VERIFY_REQUEST?0:1,calls.get());
                 var second=client.send(HttpRequest.newBuilder(URI.create(proxy.base()+path)).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.discarding());assertEquals(200,second.statusCode());
+                if(gate==WorkerRestartProxy.Gate.MULTIPART_COMPLETE_RESPONSE)assertEquals(2,proxy.counts().get("MULTIPART_COMPLETE"));
                 proxy.release.countDown();assertThrows(Exception.class,()->waiting.get(3,TimeUnit.SECONDS));
             }finally{backend.stop(0);}
         }
