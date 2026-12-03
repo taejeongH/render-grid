@@ -34,6 +34,8 @@ def run_root(run,configured=None):
     return root
 
 def main():
+    multipart_restart=os.environ.get("TEST_WORKER_MULTIPART_RESTART")=="true"
+    if multipart_restart:os.environ["TEST_WORKER_MULTIPART_E2E"]="true"
     multipart=os.environ.get("TEST_WORKER_MULTIPART_E2E")=="true"
     if multipart and any(os.environ.get(key)=="true" for key in ("TEST_WORKER_CANDIDATE_DELETION","TEST_WORKER_COMPETING_CANDIDATES","TEST_WORKER_CANDIDATE_RACE","WORKER_S3_RESTART_TEST")):raise ValueError("Multipart 정상 검증은 장애 모드와 함께 실행할 수 없습니다.")
     if multipart and free_memory()<6*1024**3:raise RuntimeError("Worker와 Blender 검증의 메모리 여유가 부족합니다.")
@@ -53,7 +55,7 @@ def main():
     budget=600 if multipart else 900
     result={"runId":run,"budgetSeconds":budget,"image":IMAGE,"containersRemoved":[],"credentialsRemoved":False,"windowsJobClosed":False}
     if multipart:
-        result.update({"sourceCommit":command(["git","rev-parse","HEAD"]),"sourceWorkingTreeDirty":bool(command(["git","status","--porcelain"])),"mode":"ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART","hostFileLimitBytes":128*1024**2,"objectDeleteRequests":0,"permissionAttackRequests":0})
+        result.update({"sourceCommit":command(["git","rev-parse","HEAD"]),"sourceWorkingTreeDirty":bool(command(["git","status","--porcelain"])),"mode":"ACTUAL_WORKER_MULTIPART_FINALIZE_OS_RESTART" if multipart_restart else "ACTUAL_WORKER_BLENDER_NORMAL_MULTIPART","hostFileLimitBytes":128*1024**2,"objectDeleteRequests":0,"permissionAttackRequests":0})
     result["sourceHashes"]={name:hashlib.sha256((ROOT/name).read_bytes()).hexdigest() for name in ["scripts/verify_worker_s3.py","server/src/test/java/io/rendergrid/server/integration/ResultTransferPutIntegrationTest.java","worker/src/main/java/io/rendergrid/worker/SubmissionRecovery.java","worker/src/main/java/io/rendergrid/worker/WorkerApiClient.java","scripts/worker_s3_fault_proxy.py","server/src/test/java/io/rendergrid/server/integration/WorkerRestartProxy.java","server/src/test/java/io/rendergrid/server/integration/WorkerRestartSafety.java","server/src/test/java/io/rendergrid/server/integration/CandidateRaceProxy.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionGate.java","server/src/test/java/io/rendergrid/server/integration/CompetingAdoptionProbe.java"]}
     if multipart:
         result["sourceHashes"]["server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java"]=hashlib.sha256((ROOT/"server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java").read_bytes()).hexdigest()
@@ -82,7 +84,7 @@ def main():
              "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"16777216" if multipart else "65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
         scope=WindowsScope()
         with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
-            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
             while process.poll() is None:
                 if time.monotonic()-started>budget or multipart and generated_bytes(root)>128*1024**2:raise TimeoutError("전용 Worker 검증 예산을 넘었습니다.")
                 time.sleep(.1)
