@@ -104,6 +104,12 @@ class MultipartSubmissionTest {
         for(int code:List.of(403,404,503)){statusFailureCode=code;assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());assertArrayEquals(before,Files.readAllBytes(path));}
         statusTimeout=true;assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());assertArrayEquals(before,Files.readAllBytes(path));assertEquals(4,statusLookups);assertEquals(1,creates);assertEquals(1,completes);assertEquals(0,finishes);assertTrue(Files.exists(journal.output(entry)));
     }
+    @Test void status_lookup_consumes_existing_request_budget_before_finalizer()throws Exception{
+        failComplete=true;assertThrows(IOException.class,this::transfer);allowStatus=true;
+        var policy=new SubmissionRetry.Policy(1,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
+        assertFalse(new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).recover());
+        assertEquals(1,statusLookups);assertEquals(0,finishes);assertTrue(Files.exists(journal.output(entry)));
+    }
     @Test void changed_status_binding_preserves_held_source_and_never_finalizes()throws Exception{
         failComplete=true;assertThrows(IOException.class,this::transfer);allowStatus=true;badStatus=true;
         var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
