@@ -34,6 +34,8 @@ def run_root(run,configured=None):
     return root
 
 def main():
+    stale_cancel_only=os.environ.get("TEST_WORKER_MULTIPART_STALE_CANCEL_ONLY")=="true"
+    if stale_cancel_only:os.environ["TEST_WORKER_MULTIPART_STALE_RECHECK"]="true"
     stale_recheck=os.environ.get("TEST_WORKER_MULTIPART_STALE_RECHECK")=="true"
     if stale_recheck:
         os.environ["TEST_WORKER_MULTIPART_E2E"]="true"
@@ -97,7 +99,7 @@ def main():
              "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"16777216" if multipart else "65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
         scope=WindowsScope()
         with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
-            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartStatusRejectsStaleAuthority" if stale_recheck else "realWorkerMultipartCompleteUnknownResumesFromStatus" if status_recovery else "realWorkerMultipartCompleteUnknownIsHeldAfterOsRestart" if complete_unknown else "realWorkerMultipartRestartsAfterPersistedPart" if part_restart else "realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartCancelAfterStatusOnly" if stale_cancel_only else "realWorkerMultipartStatusRejectsStaleAuthority" if stale_recheck else "realWorkerMultipartCompleteUnknownResumesFromStatus" if status_recovery else "realWorkerMultipartCompleteUnknownIsHeldAfterOsRestart" if complete_unknown else "realWorkerMultipartRestartsAfterPersistedPart" if part_restart else "realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
             while process.poll() is None:
                 if time.monotonic()-started>budget or multipart and generated_bytes(root)>128*1024**2:raise TimeoutError("전용 Worker 검증 예산을 넘었습니다.")
                 time.sleep(.1)
