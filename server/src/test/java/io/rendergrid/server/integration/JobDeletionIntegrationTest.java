@@ -95,7 +95,9 @@ class JobDeletionIntegrationTest {
         var record=new LinkedHashMap<String,Object>();record.put("status","IN_PROGRESS");record.put("transferId",transfer.getId().toString());record.put("sourceBefore",jdbc().queryForObject("SELECT to_jsonb(r)::text FROM result_transfer r WHERE id=?",String.class,transfer.getId()));OWNERSHIP_AUDIT.put(name,record);activeAudit=record;return record;
     }
     @AfterEach void auditBeforeFixtureReset(){
-        if(activeAudit!=null){activeAudit.put("remainingDomainRows",jdbc().queryForMap("SELECT (SELECT count(*) FROM job) AS jobs,(SELECT count(*) FROM task) AS tasks,(SELECT count(*) FROM task_attempt) AS attempts,(SELECT count(*) FROM result_transfer) AS transfers"));}
+        try {
+            if(activeAudit!=null){activeAudit.put("remainingDomainRows",jdbc().queryForMap("SELECT (SELECT count(*) FROM job) AS jobs,(SELECT count(*) FROM task) AS tasks,(SELECT count(*) FROM task_attempt) AS attempts,(SELECT count(*) FROM result_transfer) AS transfers"));}
+        } finally { activeAudit=null; }
     }
     @ParameterizedTest @ValueSource(strings={"ISSUED_PUT","CREATING","READY","COMPLETING","VERIFIED","HELD_UNKNOWN"})
     void normalMultipartDeletionPreservesWholeV20Ownership(String stage)throws Exception{
