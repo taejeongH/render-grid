@@ -1,0 +1,140 @@
+{
+  "schemaVersion": 1,
+  "runId": "b3475b5257004f3ea8e831d85eb9df16",
+  "sourceCommit": "82406711f18dfd120454a99322679e8ec044fb23",
+  "status": "PASS_NARROW_ONLY",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "toolHashes": {
+    "scripts/test_protected_source_chain.py": "840b928257edf4db0256e809d831bb91371ff382a95dff84cfae117c2f1b5ec5",
+    "scripts/c1/ProtectedSourceChain.java": "e4dcf223fb0555fc0adac4a870570e38f004e95fe498ad92175ad854b8b35498",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/preflight_windows_read_handle.py": "f401ebdd81930aea38d635d51b1f546bb3ccce1486e163797ec245568d7beb94",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "suiteRuns": 1,
+  "compileRuns": 1,
+  "budget": {
+    "seconds": 120,
+    "handshakeSeconds": 5,
+    "hostBytes": 16777216,
+    "payloadReadBytes": 16777216,
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "compilerHeapBytes": 134217728,
+    "testHeapBytes": 67108864
+  },
+  "peakJobCommitBytes": 86716416,
+  "peakSampledJobRssBytes": 105193472,
+  "cleanup": {
+    "jobClosed": true,
+    "allOwnedProcessesExited": true,
+    "fixturePresentBeforeCleanup": true,
+    "fixtureRemoved": true
+  },
+  "productClassesCalled": false,
+  "servicesStarted": 0,
+  "jobVerifiedBeforeSpawn": true,
+  "cpuMask": 1,
+  "compilerIdentity": {
+    "pid": 8868,
+    "creationFileTime": 134408539641377606
+  },
+  "compileExitCode": 0,
+  "modelIdentity": {
+    "pid": 32508,
+    "creationFileTime": 134408539662388702
+  },
+  "runtime": {
+    "filesystem": "NTFS",
+    "provider": "sun.nio.fs.WindowsFileSystemProvider",
+    "version": "21.0.11+10-LTS",
+    "javaHomeMatches": true,
+    "pid": 32508,
+    "vendor": "Eclipse Adoptium",
+    "startEpochMillis": 1796380366238
+  },
+  "modelExitCode": 0,
+  "model": {
+    "cases": [
+      {
+        "case": "claim_size_whole_sha",
+        "status": "PASS"
+      },
+      {
+        "productionValidatorCalled": false,
+        "status": "PASS",
+        "case": "jdk_png_decode_same_handle"
+      },
+      {
+        "status": "PASS",
+        "case": "range_plan_digest_reassembly",
+        "s3MultipartManifest": false
+      },
+      {
+        "case": "independent_cursors_interleaved",
+        "status": "PASS"
+      },
+      {
+        "case": "two_concurrent_positional_readers",
+        "status": "PASS"
+      },
+      {
+        "httpPublisherCalled": false,
+        "status": "PASS",
+        "case": "fresh_stream_resubscription_model"
+      },
+      {
+        "case": "view_close_preserves_parent",
+        "status": "PASS"
+      },
+      {
+        "productionJournalCalled": false,
+        "status": "PASS",
+        "case": "wrong_claim_rejected"
+      },
+      {
+        "case": "out_of_bounds_rejected",
+        "status": "PASS"
+      },
+      {
+        "case": "parent_close_revokes_views_and_token",
+        "status": "PASS"
+      }
+    ],
+    "sessionToken": "f75be470-3034-4fa9-9b53-9e7996724399",
+    "sourceFileOpenCount": 1,
+    "fixtureBytes": 70,
+    "fixtureSha256": "66df17c1ff6c28d21923b02c8119287cab10243528537fa20a248655b1342649",
+    "modelRanges": [
+      {
+        "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+        "offset": 0,
+        "size": 8
+      },
+      {
+        "sha256": "aeead51f85fe18712c838dc471cc757e45e242e13941c9744a62b5d319160dd1",
+        "offset": 8,
+        "size": 25
+      },
+      {
+        "sha256": "083dcbd5c55902a5df23f94e19981cc524de17eec90b105fe3317859543cb59f",
+        "offset": 33,
+        "size": 37
+      }
+    ],
+    "status": "PASS_MODEL_ONLY",
+    "sourceClosed": true,
+    "logicalChannelReadBytes": 381,
+    "channelReadCalls": 37
+  },
+  "elapsedSeconds": 2.5309999999954016,
+  "executionStatus": "PASS_NARROW_ONLY",
+  "exitCode": 0
+}
