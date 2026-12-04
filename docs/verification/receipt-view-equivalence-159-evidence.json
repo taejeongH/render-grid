@@ -1,0 +1,122 @@
+{
+  "baselineMain": "c6cf88125b1c843da59426eb35a13e4941e16323",
+  "executionCommit": "aa80dcc2ffa886fcea85aa11af26fd5317785bb4",
+  "runId": "ea0e20ada6364357b624d81bcf9f412c",
+  "testInvocations": 1,
+  "uniqueTestCases": 5,
+  "testsPassed": 5,
+  "testsFailed": 0,
+  "suiteElapsedSeconds": 1.585,
+  "productionChanges": 0,
+  "outcome": "EXPECTED_NON_EQUIVALENCE_CONFIRMED",
+  "bProductionApplication": "NOT_RECOMMENDED",
+  "currentProvenSafeS": 0,
+  "currentProvenSafeLogicalReadReductionBytes": 0,
+  "conditionalModelSForUnchangedSource": 1,
+  "conditionalModelSIsProductProof": false,
+  "conditionalModelReadBytes": "NOT_MEASURED",
+  "rawSha256": {
+    "execution-ledger.json": "dbcd7a2582d7d09a28c9eeedafcce45f9405c6995f690f6ede4e418828669ec3",
+    "model-evidence.json": "5f21be7c260296595aa7a799b0425aa71d889f4a3a514e812f8c2311b8dfb026",
+    "unit-result.xml": "7f78cb8494e680238f5bea12d0a0c65635a0817ebab8c431629aa241acbf95f6"
+  },
+  "sourceLedger": {
+    "runId": "ea0e20ada6364357b624d81bcf9f412c",
+    "sourceCommit": "aa80dcc2ffa886fcea85aa11af26fd5317785bb4",
+    "sourceWasClean": true,
+    "testSha256": "21d8184613c76e6edf0577f39e1e9863ba76926be464e9634dfb7f9e0bbf639d",
+    "initScriptSha256": "cce3df8150b2ac655f068331ba898b2f0377c0e083993ad0a12497f66c4b3f59",
+    "plannedTestInvocations": 1,
+    "plannedUniqueCases": 5,
+    "fixtureBytes": 3,
+    "networkServicesStarted": false,
+    "optional13MiBProbePlanned": false
+  },
+  "model": {
+    "observations": {
+      "replaceBeforeBehavior": {
+        "aVerifyCalls": 2,
+        "aTrace": [
+          "QUERY_RETURNED",
+          "DENIED"
+        ],
+        "bTrace": [
+          "QUERY_RETURNED",
+          "DENIED"
+        ],
+        "bVerifyCalls": 1
+      },
+      "duplicateAck": {
+        "receiptBytesMtimeUnchanged": true,
+        "changedSourceDenied": true,
+        "unchangedVerifyCalls": 1,
+        "changedVerifyCalls": 1
+      },
+      "partialReceipt": {
+        "aVerifyCalls": 1,
+        "aTrace": [
+          "DENIED"
+        ],
+        "bTrace": [
+          "DENIED"
+        ],
+        "bVerifyCalls": 0
+      },
+      "transientRestored": {
+        "expectedCounterexample": true,
+        "bTrace": [
+          "QUERY_RETURNED",
+          "BEHAVIOR_VERIFY_PASSED",
+          "MODELED_AUTHORIZE"
+        ],
+        "aTrace": [
+          "DENIED"
+        ],
+        "aVerifyCalls": 1,
+        "bVerifyCalls": 1
+      },
+      "unchanged": {
+        "bTrace": [
+          "QUERY_RETURNED",
+          "BEHAVIOR_VERIFY_PASSED",
+          "MODELED_AUTHORIZE"
+        ],
+        "aTrace": [
+          "QUERY_RETURNED",
+          "BEHAVIOR_VERIFY_PASSED",
+          "MODELED_AUTHORIZE"
+        ],
+        "conditionalModelS": 1,
+        "aVerifyCalls": 2,
+        "bVerifyCalls": 1
+      }
+    },
+    "productChanges": 0,
+    "networkRequests": 0,
+    "fixtureBytes": 3
+  },
+  "notTested": [
+    "WHOLE_SUBMISSION_RECOVERY_CALLER_EQUIVALENCE",
+    "REAL_SERVER_AUTH_LEASE_FENCING",
+    "READ_DURING_HASH_MUTATION",
+    "POST_VERIFY_PRE_USE_MUTATION",
+    "TWO_STORE_CONCURRENT_WRITES",
+    "DIFFERENT_TRANSFER_UPLOADID_ETAG_MATRIX",
+    "HELD_COMPLETE_LOSS_RESTART",
+    "ATOMIC_RECEIPT_WRITE_FAILURE",
+    "OPTIONAL_13MIB_PROBE",
+    "JFR_READ_BYTES_CPU_RSS"
+  ],
+  "scope": {
+    "fixtureBytes": 3,
+    "networkRequests": 0,
+    "servicesStarted": 0,
+    "containersCreated": 0,
+    "blenderRuns": 0,
+    "workerApplicationRuns": 0,
+    "optional13MiBProbeRuns": 0,
+    "largeFileRuns": 0,
+    "deleteGcAbortPermissionRequests": 0,
+    "fileTemporaryCleanup": "JUNIT_LIFECYCLE_NOT_SEPARATELY_INSPECTED"
+  }
+}
