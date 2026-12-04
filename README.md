@@ -455,3 +455,7 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 후속 [동일 EXR3경로 비교](docs/verification/http-s3-multipart-three-arm-159.md)는 warmup3회와 ABC/BCA/CAB9회에서 모두 완료·Reader SHA를 확인했다.72.047초 PASS이며 API fixture 비교다. 약13MiB에서 upload 중앙값은 HTTP422.243/단일 PUT159.637/Multipart451.041ms였다. 서버 CPU 감소와 달리 client·Storage CPU 및 전체 client 구간은 증가했으므로 대용량·운영 성능 개선으로 확대하지 않는다.
 
 [256MiB 사전 용량 gate](docs/verification/transfer-256mib-capacity-gate-159.md)는 기존 host128MiB 상한이 입력1개보다 작아 생성·전송 전 BLOCKED로 판정했다. 실제 생성·전송은0이며 복사/메모리/논리 재읽기 근거와 별도 승인이 필요한 자원 한도 대안을 정리했다.
+
+[Multipart 저널 hash 비용 계측 준비](docs/verification/multipart-journal-hash-cost-159.md)는 save→load→verify의 재읽기를 조사했다. 작은 JFR 센서의 최초 실패와 한정 재검증 실패를 보존하고 중단했으며13MiB 실제 probe는0회다. 소스 유도 횟수와 미계측을 구분한 부분 Draft이고 제품 검증/cache/내구성 정책은 바꾸지 않았다.
+
+별도 승인한 [JFR 센서 원인 분리와13MiB 후속 관측](docs/verification/multipart-journal-hash-cost-followup-159.md)은 통제 센서2회 뒤 로컬 probe1회를10.718초 PASS로 마쳤다. 실제 save11/verify19/write10과 whole-hash20F=273,711,420B를 관측했다. opens는NO_SENSOR이며 논리 read를 물리I/O나 S3 비용으로 해석하지 않는다. 제품 최적화는 하지 않았다.
