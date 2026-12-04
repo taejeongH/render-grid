@@ -25,8 +25,9 @@ public final class MultipartJournalHashCostProbe {
     static final String SHA="b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c";
     static final class Phase {
         final String name;final Instant started=Instant.now();final long begin=System.nanoTime();
+        final JournalHashReadSensor.PhaseEvent marker=new JournalHashReadSensor.PhaseEvent();
         Instant ended;double elapsedMs,verifyMs;int saves,verifies,writes,verifyFailures;String failure;
-        Phase(String name){this.name=name;}
+        Phase(String name){this.name=name;marker.phase=name;marker.begin();}
         Map<String,Object> projection(){var result=new LinkedHashMap<String,Object>();result.put("phase",name);result.put("elapsedMs",elapsedMs);result.put("verifyInclusiveMs",verifyMs);
             result.put("saveCalls",saves);result.put("verifyCalls",verifies);result.put("receiptWriteCalls",writes);result.put("verifyFailures",verifyFailures);result.put("failureType",failure);return result;}
     }
@@ -36,7 +37,7 @@ public final class MultipartJournalHashCostProbe {
     <T>T phase(String name,Work<T> work)throws Exception{
         Phase previous=active;Phase phase=new Phase(name);active=phase;phases.add(phase);
         try{return work.run();}catch(Exception failure){phase.failure=failure.getClass().getSimpleName();throw failure;}
-        finally{phase.ended=Instant.now();phase.elapsedMs=(System.nanoTime()-phase.begin)/1e6;active=previous;}
+        finally{phase.marker.end();phase.marker.commit();phase.ended=Instant.now();phase.elapsedMs=(System.nanoTime()-phase.begin)/1e6;active=previous;}
     }
     ResultJournal observedJournal(Path root)throws Exception{
         var journal=spy(new ResultJournal(root));
