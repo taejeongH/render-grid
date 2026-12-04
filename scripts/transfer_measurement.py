@@ -7,7 +7,7 @@ import re
 import time
 
 ACTORS=('CLIENT','SERVER','STORAGE','HOST')
-STAGES=('preparation','local_validation','hash','authorize','upload','verify','finalize_adopt','reader','route_total')
+STAGES=('preparation','local_validation','hash','journal','part_plan','authorize','upload','verify','finalize_adopt','reader','route_total')
 UNITS={'elapsed_ms':'ms','process_cpu_seconds':'s','sampled_rss_peak_bytes':'bytes','heap_used_bytes':'bytes',
        'wire_bytes':'bytes','physical_disk_bytes':'bytes','successful_payload_bytes':'bytes','application_retries':'count',
        'container_cpu_seconds':'s','container_memory_current_bytes':'bytes'}
@@ -16,7 +16,7 @@ UNITS={'elapsed_ms':'ms','process_cpu_seconds':'s','sampled_rss_peak_bytes':'byt
 def record(run,commit,config_hash,manifest_hash,route):
     if not re.fullmatch('[a-f0-9]{32}',run) or not re.fullmatch('[a-f0-9]{40}',commit):raise ValueError('실행 식별자가 유효하지 않습니다.')
     if any(not re.fullmatch('[a-f0-9]{64}',h) for h in (config_hash,manifest_hash)):raise ValueError('근거 해시가 유효하지 않습니다.')
-    if route not in ('HTTP_DISK','S3_PUT'):raise ValueError('이번 관측 경로가 유효하지 않습니다.')
+    if route not in ('HTTP_DISK','S3_PUT','S3_MULTIPART'):raise ValueError('이번 관측 경로가 유효하지 않습니다.')
     return {'schemaVersion':2,'runId':run,'commit':commit,'configSha256':config_hash,'manifestSha256':manifest_hash,
             'route':route,'warmup':False,'environment':{'topology':'LOCAL_LOOPBACK','serverClientSameJvm':False,
             'workerApplication':False,'workerApiClient':True,'database':'POSTGRESQL_17','storage':'SEAWEEDFS_4_55'},
@@ -52,10 +52,12 @@ def write(result,path):
     canonical=record(result['runId'],result['commit'],result['configSha256'],result['manifestSha256'],result['route'])
     environment=dict(result['environment']);sample=environment.pop('sample',None)
     if sample is not None and (set(sample)!={'sampleId','block','sequenceIndex','serverCpuIntervalStartUtc','serverCpuIntervalEndUtc'}
-            or not re.fullmatch('b[1-3]-(HTTP_DISK|S3_PUT)',sample['sampleId'])
-            or sample['block'] not in (1,2,3) or sample['sequenceIndex'] not in range(1,7)
+            or not re.fullmatch('(b[1-3]|w0)-(HTTP_DISK|S3_PUT|S3_MULTIPART)',sample['sampleId'])
+            or sample['block'] not in (0,1,2,3) or sample['sequenceIndex'] not in range(1,13)
             or any(not re.fullmatch(r'[0-9TZ:.+\-]+',sample[key]) for key in ('serverCpuIntervalStartUtc','serverCpuIntervalEndUtc'))):
         raise ValueError('대응 표본 식별자가 유효하지 않습니다.')
+    if sample is not None and (sample['sampleId'].startswith('w0-') != result['warmup'] or (sample['block']==0)!=result['warmup']):
+        raise ValueError('warmup 표본과 블록이 다릅니다.')
     if environment!=canonical['environment'] or type(result['warmup']) is not bool:
         raise ValueError('검토되지 않은 실행 환경 필드입니다.')
     if result['outcome'] not in ('NOT_RUN','PASS','FAIL','BLOCKED') or result['lastStage'] not in (*STAGES,None):

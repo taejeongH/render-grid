@@ -97,6 +97,25 @@ def paired_summary(samples):
     return result
 
 
+def three_arm_sequence():
+    routes=('HTTP_DISK','S3_PUT','S3_MULTIPART')
+    return [(0,r) for r in routes]+[(b,r) for b,order in enumerate((routes,routes[1:]+routes[:1],routes[2:]+routes[:2]),1) for r in order]
+
+
+def three_arm_summary(samples):
+    measured=[s for s in samples if s['block']!=0]
+    indexed={(s['block'],s['route']):s['metrics'] for s in measured}
+    expected={(b,r) for b,r in three_arm_sequence() if b!=0}
+    if len(measured)!=9 or set(indexed)!=expected:raise ValueError('세 경로의 고정 대응 블록이 완성되지 않았습니다.')
+    result={'blocks':3,'warmupsExcluded':3,'p95Computed':False,'metrics':{}}
+    for metric in indexed[(1,'HTTP_DISK')]:
+        values={r:[indexed[(b,r)][metric] for b in (1,2,3)] for r in ('HTTP_DISK','S3_PUT','S3_MULTIPART')}
+        for label,left,right in [('C_MINUS_A','S3_MULTIPART','HTTP_DISK'),('C_MINUS_B','S3_MULTIPART','S3_PUT'),('B_MINUS_A','S3_PUT','HTTP_DISK')]:
+            values[label]=[a-b for a,b in zip(values[left],values[right])]
+        result['metrics'][metric]={label:{'n':3,'values':v,'median':statistics.median(v),'min':min(v),'max':max(v)} for label,v in values.items()}
+    return result
+
+
 def parse_container_counters(text):
     cpu=None;memory=None
     for line in text.splitlines():
@@ -122,6 +141,7 @@ def schema_result(run,commit,root,route,raw,observed):
     result=record(run,commit,digest(root/'config.json'),digest(root/'input-manifest.json'),route)
     result.update(outcome=raw.get('outcome','FAIL'),lastStage=raw.get('lastStage'),failureType=raw.get('failureType'))
     if 'sample' in observed:result['environment']['sample']=observed['sample']
+    result['warmup']=observed.get('sample',{}).get('block')==0
     for event in raw.get('rows',[]):
         stage=event['stage']
         result['rows'].extend([row('CLIENT',stage,'elapsed_ms',event['elapsedMs']),
@@ -151,18 +171,22 @@ def main(arguments=None):
     parser.add_argument('--parent',type=Path,required=True);parser.add_argument('--classpath-file',type=Path,required=True)
     parser.add_argument('--source-root',type=Path);parser.add_argument('--blocks',type=int,choices=(1,3),default=1)
     parser.add_argument('--server-spans',action='store_true')
+    parser.add_argument('--three-arm',action='store_true')
     args=parser.parse_args(arguments);run=args.run_id
     cp=checked_classpath(args.classpath_file)
     if uuid.UUID(hex=run).hex!=run or not args.parent.is_absolute() or args.parent.resolve()!=args.parent:raise ValueError('전용 루트 식별자가 유효하지 않습니다.')
     if shutil.disk_usage(args.parent).free<2*1024**3 or free_memory()<5*1024**3:raise RuntimeError('전용 실측 여유가 부족합니다.')
     source,manifest=medium_source(args.source_root) if args.source_root else source_file(args.parent)
-    sequence=paired_sequence(args.blocks)
+    sequence=three_arm_sequence() if args.three_arm else paired_sequence(args.blocks)
+    if args.three_arm and (args.source_root is None or not args.server_spans):raise ValueError('세 경로 비교는 고정 중간 입력과 서버 계측이 필요합니다.')
+    if args.three_arm and (source.stat().st_size!=13685571 or digest(source)!='b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c'):
+        raise ValueError('승인된 동일 EXR 바이트가 아닙니다.')
     if args.blocks==3 and args.source_root is None:raise ValueError('중간 비교는 고정된 새 입력 manifest가 필요합니다.')
     root=args.parent/('transfer-compare-'+run)
     if root.exists():raise ValueError('기존 실행 루트는 재사용하지 않습니다.')
     root.mkdir();(root/'.transfer-compare-owned').write_text(run,encoding='ascii')
     shutil.copyfile(source,root/'input.exr');shutil.copyfile(manifest,root/'input-manifest.json')
-    config={'routes':['HTTP_DISK','S3_PUT'],'sequence':[{'block':b,'route':r} for b,r in sequence],'repeats':args.blocks,'warmup':False,'inputSha256':digest(source),'inputBytes':source.stat().st_size,
+    config={'routes':['HTTP_DISK','S3_PUT','S3_MULTIPART'] if args.three_arm else ['HTTP_DISK','S3_PUT'],'sequence':[{'block':b,'route':r,'warmup':b==0} for b,r in sequence],'repeats':3 if args.three_arm else args.blocks,'warmup':args.three_arm,'inputSha256':digest(source),'inputBytes':source.stat().st_size,
             'workerApplication':False,'serverClientSameJvm':False,'serverSpans':args.server_spans,'pollMillis':50,'budgetSeconds':900,'maxHostFilesBytes':LIMIT,
             'pgMemoryMiB':512,'s3MemoryMiB':768,'serverHeapMiB':512,'clientHeapMiB':256,'putTimeoutSeconds':5,'connectTimeoutSeconds':5}
     (root/'config.json').write_text(json.dumps(config,sort_keys=True),encoding='utf-8')
@@ -172,15 +196,18 @@ def main(arguments=None):
         'actions':['Admin','Read','List','Write']}]}),encoding='utf-8')
     pg_port,s3_port=free_port(),free_port();ids=[];scope=None;errors=[];started=time.monotonic();deadline=started+(600 if args.blocks==3 else 870)
     receipt={'runId':run,'containersRemoved':[],'windowsJobClosed':False,'credentialsRemoved':False,'failureType':None,'clientObservations':{}}
+    receipt['executionCommit']=commit
     receipt['toolHashes']={p:digest(ROOT/p) for p in ('scripts/compare_transfer_tiny.py','scripts/transfer_measurement.py','server/src/test/java/io/rendergrid/server/diagnostics/TransferComparisonProbe.java')}
     if args.server_spans:
         for name in ('TransferServerSpans.java','TransferSpanCollector.java'):
             relative='server/src/test/java/io/rendergrid/server/diagnostics/'+name
             receipt['toolHashes'][relative]=digest(ROOT/relative)
+    (root/'execution-ledger.json').write_text(json.dumps({'runId':run,'commit':commit,'toolHashes':receipt['toolHashes'],'inputSha256':digest(source),'inputBytes':source.stat().st_size},indent=2),encoding='utf-8')
     environment={**os.environ,'TEST_DB_URL':f'jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid','TEST_DB_PASSWORD':password,
         'INTERNAL_API_TOKEN':token,'TEST_S3_ENDPOINT':f'http://127.0.0.1:{s3_port}','TEST_S3_BUCKET':'comparison-'+run,
         'TEST_S3_ACCESS_KEY':access,'TEST_S3_SECRET_KEY':secret}
     if args.server_spans:environment['TEST_SERVER_SPANS']='true'
+    if args.three_arm:environment['TEST_THREE_ARM']='true'
     logs=[];samples=[]
     try:
         for role,image,options in [('pg','postgres:17-alpine',['--memory','512m','--tmpfs','/var/lib/postgresql/data:rw,size=192m','-p',f'127.0.0.1:{pg_port}:5432','-e','POSTGRES_USER=rendergrid','-e',f'POSTGRES_PASSWORD={password}','-e','POSTGRES_DB=rendergrid']),
@@ -211,9 +238,14 @@ def main(arguments=None):
         ready=json.loads((root/'server-ready.json').read_text());client_env={k:v for k,v in environment.items() if not k.startswith(('TEST_S3_','AWS_'))}
         client_env['TEST_SERVER_URL']='http://127.0.0.1:'+str(ready['port'])
         for sequence_index,(block,route) in enumerate(sequence,1):
-            sample_id=f'b{block}-{route}' if args.blocks==3 else route
+            sample_id=f'{"w0" if block==0 else "b"+str(block)}-{route}' if args.three_arm else f'b{block}-{route}' if args.blocks==3 else route
+            if args.three_arm:
+                # 자기 tmpfs만 조회한다. 내부 증폭을 추정하지 않고 다음 최대 입력 두 벌과 여유16MiB를 요구한다.
+                free=int(command(['docker','exec',ids[1][0],'sh','-c','df -k /data | tail -1 | awk \'{print $4}\''],timeout=3).strip())*1024
+                receipt.setdefault('storageFreeBeforeRoute',[]).append({'sampleId':sample_id,'freeBytes':free})
+                if free<2*source.stat().st_size+16*1024**2:raise RuntimeError('고정 표본을 안전하게 계속할 저장소 여유가 부족합니다.')
             if args.server_spans:(root/'active-sample.json').write_text(json.dumps({'sampleId':sample_id}),encoding='utf-8')
-            storage_before=storage_snapshot(ids[1][0]) if args.blocks==3 else None
+            storage_before=storage_snapshot(ids[1][0]) if args.blocks==3 or args.three_arm else None
             interval_start=datetime.now(timezone.utc).isoformat()
             begin=time.perf_counter_ns();server_cpu=scope.cpu_seconds(ctypes.c_void_p(int(server._handle)));peaks={'SERVER':0,'CLIENT':0}
             client=spawn('client-'+sample_id,'client',client_env,(route,sample_id));observed=None
@@ -227,7 +259,7 @@ def main(arguments=None):
                 observed={'SERVER':{'cpuSeconds':scope.cpu_seconds(ctypes.c_void_p(int(server._handle)))-server_cpu,'rssPeakBytes':peaks['SERVER']},
                           'CLIENT':{'cpuSeconds':scope.cpu_seconds(ctypes.c_void_p(int(client._handle))),'rssPeakBytes':peaks['CLIENT']},'elapsedMs':(time.perf_counter_ns()-begin)/1e6}
                 interval_end=datetime.now(timezone.utc).isoformat()
-                if args.blocks==3:
+                if args.blocks==3 or args.three_arm:
                     observed['sample']={'sampleId':sample_id,'block':block,'sequenceIndex':sequence_index,'serverCpuIntervalStartUtc':interval_start,'serverCpuIntervalEndUtc':interval_end}
                     observed['storageBefore']=storage_before;observed['storageAfter']=storage_snapshot(ids[1][0])
                 receipt['clientObservations'][sample_id]=observed
@@ -241,13 +273,14 @@ def main(arguments=None):
                         time.sleep(.05)
                     else:raise RuntimeError('서버 span 증거 flush를 확인하지 못했습니다.')
                     if json.loads((root/'server-spans.json').read_text())['droppedRows']!=0:raise RuntimeError('서버 span 용량을 넘었습니다.')
-                if args.blocks==3 and raw.get('outcome')=='PASS':
+                if (args.blocks==3 or args.three_arm) and raw.get('outcome')=='PASS':
                     events={e['stage']:e['elapsedMs'] for e in raw['rows']}
                     samples.append({'block':block,'route':route,'metrics':{'routeTotalMs':observed['elapsedMs'],'uploadMs':events['upload'],
                         'submissionCallSumMs':sum(events.get(s,0) for s in ('authorize','upload','verify','finalize_adopt')),
                         'serverCpuSeconds':observed['SERVER']['cpuSeconds'],'clientCpuSeconds':observed['CLIENT']['cpuSeconds'],
                         'serverSampledRssPeakBytes':observed['SERVER']['rssPeakBytes']}})
-        if args.blocks==3:(root/'paired-summary.json').write_text(json.dumps(paired_summary(samples),indent=2),encoding='utf-8')
+        if args.three_arm:(root/'paired-summary.json').write_text(json.dumps(three_arm_summary(samples),indent=2),encoding='utf-8')
+        elif args.blocks==3:(root/'paired-summary.json').write_text(json.dumps(paired_summary(samples),indent=2),encoding='utf-8')
         receipt['status']='PASS'
     except BaseException as failure:errors.append(failure);receipt['failureType']=type(failure).__name__;receipt['status']='FAIL'
     finally:

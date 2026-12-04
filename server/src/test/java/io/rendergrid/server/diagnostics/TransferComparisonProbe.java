@@ -100,8 +100,8 @@ public final class TransferComparisonProbe {
     }
 
     private static void client(String route,String sampleId) throws Exception {
-        if(!List.of("HTTP_DISK","S3_PUT").contains(route))throw new IllegalArgumentException("이번 비교 경로가 아닙니다.");
-        if(!sampleId.matches("(b[1-3]-)?(HTTP_DISK|S3_PUT)"))throw new IllegalArgumentException("표본 식별자가 유효하지 않습니다.");
+        if(!List.of("HTTP_DISK","S3_PUT","S3_MULTIPART").contains(route))throw new IllegalArgumentException("이번 비교 경로가 아닙니다.");
+        if(!sampleId.matches("((b[1-3]|w0)-)?(HTTP_DISK|S3_PUT|S3_MULTIPART)"))throw new IllegalArgumentException("표본 식별자가 유효하지 않습니다.");
         HttpResultTransferProbe.root=root;HttpResultTransferProbe.base=URI.create(System.getenv("TEST_SERVER_URL"));
         HttpResultTransferProbe.token=System.getenv("INTERNAL_API_TOKEN");
         HttpResultTransferProbe.jdbc=new JdbcTemplate(new DriverManagerDataSource(System.getenv("TEST_DB_URL"),"rendergrid",System.getenv("TEST_DB_PASSWORD")));
@@ -125,33 +125,60 @@ public final class TransferComparisonProbe {
             RESULT.put("attemptId",attempt);RESULT.put("jobId",jobId);RESULT.put("inputBytes",Files.size(input));RESULT.put("inputSha256",expected);
             worker.call("start",new Class<?>[]{long.class,long.class},attempt,workerId);
             Object entry=HttpResultTransferProbe.entry(task,workerId,input,"EXR");Class<?> entryType=entry.getClass();
+            Object journal=null;Path localInput=input;
+            if("true".equals(System.getenv("TEST_THREE_ARM"))){
+                Class<?> type=Class.forName("io.rendergrid.worker.ResultJournal");var constructor=type.getDeclaredConstructor(Path.class);constructor.setAccessible(true);
+                journal=constructor.newInstance(root.resolve("journal-"+sampleId));Object ownedJournal=journal;
+                entry=timed("journal",()->{
+                    Path directory=(Path)WorkerMultipartSmoke.call(ownedJournal,"createDirectory",attempt);
+                    Object preparing=WorkerMultipartSmoke.call(ownedJournal,"prepare",task,workerId,directory);
+                    Files.createDirectories(directory.resolve("output"));Files.copy(input,directory.resolve("output/result.exr"));
+                    return WorkerMultipartSmoke.call(ownedJournal,"ready",preparing,"EXR");
+                });
+                localInput=(Path)WorkerMultipartSmoke.call(journal,"output",entry);
+            }
+            final Object submissionEntry=entry;final Path submissionInput=localInput;
             // 새 렌더 프로세스를 실행하지 않은 파일 fixture이므로 물리 종료된 프로세스를 위조하지 않는다.
             worker.call("stopped",new Class<?>[]{entryType},entry);
             Object check=worker.call("candidate",new Class<?>[]{entryType,String.class},entry,"check");
             if(!"NORMAL".equals(check))throw new IllegalStateException("정상 전송 자격이 아닙니다.");
             if(route.equals("HTTP_DISK")) {
-                timed("upload",()->worker.call("uploadOutput",new Class<?>[]{long.class,long.class,Path.class},attempt,workerId,input));
+                timed("upload",()->worker.call("uploadOutput",new Class<?>[]{long.class,long.class,Path.class},attempt,workerId,submissionInput));
                 RESULT.put("successfulUploadPayloadBytes",Files.size(input));
                 timed("finalize_adopt",()->worker.call("complete",new Class<?>[]{long.class,long.class,String.class},attempt,workerId,"EXR"));
+            } else if(route.equals("S3_MULTIPART")){
+                if(journal==null)throw new IllegalStateException("Multipart 비교는 영속 저널이 필요합니다.");
+                multipart(worker,submissionEntry,submissionInput,journal);
             } else {
                 Class<?> purposeType=Class.forName("io.rendergrid.worker.S3TransferReceipt$Purpose");
                 Object purpose=enumValue(purposeType,"NORMAL");
-                Object authorization=timed("authorize",()->worker.call("authorizeS3",new Class<?>[]{entryType,purposeType,UUID.class},entry,purpose,null));
+                Object authorization=timed("authorize",()->worker.call("authorizeS3",new Class<?>[]{entryType,purposeType,UUID.class},submissionEntry,purpose,null));
                 Class<?> authorizationType=authorization.getClass();
-                String version=(String)timed("upload",()->worker.call("putS3",new Class<?>[]{authorizationType,Path.class},authorization,input));
+                Object putStore=null;
+                if(journal!=null){
+                    var constructor=Class.forName("io.rendergrid.worker.S3TransferReceiptStore").getDeclaredConstructor(journal.getClass());constructor.setAccessible(true);putStore=constructor.newInstance(journal);
+                    WorkerMultipartSmoke.call(putStore,"save",entry,receipt(entry,authorization,null,"AUTHORIZED"));
+                    WorkerMultipartSmoke.call(putStore,"save",entry,receipt(entry,authorization,null,"PUT_STARTED"));
+                }
+                String version=(String)timed("upload",()->worker.call("putS3",new Class<?>[]{authorizationType,Path.class},authorization,submissionInput));
                 RESULT.put("successfulUploadPayloadBytes",Files.size(input));RESULT.put("versionId",version);
                 Object receipt=receipt(entry,authorization,version);Class<?> receiptType=receipt.getClass();
-                boolean verified=(Boolean)timed("verify",()->worker.call("verifyS3",new Class<?>[]{entryType,receiptType},entry,receipt));
+                if(putStore!=null)WorkerMultipartSmoke.call(putStore,"save",entry,receipt);
+                boolean verified=(Boolean)timed("verify",()->worker.call("verifyS3",new Class<?>[]{entryType,receiptType},submissionEntry,receipt));
                 if(!verified)throw new IllegalStateException("S3 검증이 보류됐습니다.");
-                timed("finalize_adopt",()->worker.call("finishS3",new Class<?>[]{entryType,receiptType},entry,receipt));
+                if(putStore!=null)WorkerMultipartSmoke.call(putStore,"save",entry,receipt(entry,authorization,version,"SERVER_VERIFIED"));
+                timed("finalize_adopt",()->worker.call("finishS3",new Class<?>[]{entryType,receiptType},submissionEntry,receipt));
+                if(putStore!=null)WorkerMultipartSmoke.call(putStore,"save",entry,receipt(entry,authorization,version,"FINAL_ACKNOWLEDGED"));
             }
+            if(journal!=null){WorkerMultipartSmoke.call(journal,"discard",entry);RESULT.put("journalRemovedAfterAuthoritativeCompletion",true);}
             var completed=jdbc.queryForMap("SELECT j.status AS job_status,t.status AS task_status,a.status AS attempt_status,o.storage_backend,o.storage_version_id,o.file_size FROM job j JOIN task t ON t.job_id=j.id JOIN task_attempt a ON a.id=t.current_attempt_id JOIN render_output o ON o.task_id=t.id WHERE j.id=?",jobId);
             if(!List.of(completed.get("job_status"),completed.get("task_status"),completed.get("attempt_status")).stream().allMatch("COMPLETED"::equals)
                     || !Long.valueOf(Files.size(input)).equals(completed.get("file_size"))
-                    || !(route.equals("S3_PUT")?"S3":"DISK").equals(completed.get("storage_backend"))
-                    || route.equals("S3_PUT") && !RESULT.get("versionId").equals(completed.get("storage_version_id")))
+                    || !(route.startsWith("S3_")?"S3":"DISK").equals(completed.get("storage_backend"))
+                    || route.startsWith("S3_") && !RESULT.get("versionId").equals(completed.get("storage_version_id")))
                 throw new IllegalStateException("확정 DB 상태와 요청 결과가 다릅니다.");
-            RESULT.put("completionDatabaseChecked",true);
+            RESULT.put("completionDatabaseChecked",true);RESULT.put("outputCount",jdbc.queryForObject("SELECT count(*) FROM render_output WHERE task_id=?",Long.class,taskId));
+            if(!Long.valueOf(1).equals(RESULT.get("outputCount")))throw new IllegalStateException("단일 결과가 아닙니다.");
             String actual=timed("reader",()->{
                 try(HttpClient reader=HttpClient.newHttpClient()) {
                     var response=reader.send(HttpRequest.newBuilder(HttpResultTransferProbe.base.resolve("/api/v1/jobs/"+jobId+"/outputs/1/download"))
@@ -167,18 +194,60 @@ public final class TransferComparisonProbe {
         finally {
             try {
                 RESULT.put("rows",ROWS);
-                RESULT.put("database",jdbc.queryForList("SELECT j.id AS job_id,j.status AS job_status,t.status AS task_status,a.status AS attempt_status,o.storage_backend,o.file_size,o.sha256,o.storage_version_id FROM job j JOIN task t ON t.job_id=j.id LEFT JOIN task_attempt a ON a.id=t.current_attempt_id LEFT JOIN render_output o ON o.task_id=t.id ORDER BY j.id"));
+                RESULT.put("database",jdbc.queryForList("SELECT j.id AS job_id,j.status AS job_status,t.status AS task_status,a.status AS attempt_status,o.storage_backend,o.file_size,o.sha256,o.storage_version_id,o.verification_proof,o.storage_checksum_type,o.storage_checksum_value FROM job j JOIN task t ON t.job_id=j.id LEFT JOIN task_attempt a ON a.id=t.current_attempt_id LEFT JOIN render_output o ON o.task_id=t.id ORDER BY j.id"));
                 write(root.resolve("client-"+sampleId+".json"),RESULT);
             }catch(Exception evidence){if(primary!=null)primary.addSuppressed(evidence);else throw evidence;}
         }
     }
 
+    /** API fixture가 제품 receipt/범위 전송/서명 검사를 그대로 호출한다. 자동 복구 실행은 아니다. */
+    private static void multipart(HttpResultTransferProbe.Worker worker,Object entry,Path input,Object journal)throws Exception{
+        Class<?> receiptType=Class.forName("io.rendergrid.worker.MultipartReceipt"),purposeType=Class.forName("io.rendergrid.worker.S3TransferReceipt$Purpose");
+        Object purpose=enumValue(purposeType,"NORMAL");var prepare=receiptType.getDeclaredMethod("prepare",entry.getClass(),Path.class,purposeType,long.class);prepare.setAccessible(true);
+        Object receipt=timed("part_plan",()->prepare.invoke(null,entry,input,purpose,5242880L));
+        var constructor=Class.forName("io.rendergrid.worker.MultipartReceiptStore").getDeclaredConstructor(journal.getClass());constructor.setAccessible(true);Object store=constructor.newInstance(journal);
+        WorkerMultipartSmoke.call(store,"save",entry,receipt);
+        Object planned=receipt;Object authorization=timed("authorize",()->worker.call("authorizeMultipart",new Class<?>[]{entry.getClass(),receiptType,boolean.class},entry,planned,false));
+        List<?> urls=(List<?>)get(authorization,"parts");URI first=(URI)get(urls.getFirst(),"uploadUrl");
+        var query=worker.delegate.getClass().getDeclaredMethod("queryValue",URI.class,String.class);query.setAccessible(true);
+        var target=worker.delegate.getClass().getDeclaredMethod("multipartTarget",URI.class);target.setAccessible(true);
+        receipt=mpCopy(receipt,"AUTHORIZED",get(authorization,"transferId"),query.invoke(null,first,"uploadId"),target.invoke(null,first),get(receipt,"parts"),null,null);
+        WorkerMultipartSmoke.call(store,"save",entry,receipt);
+        receipt=mpCopy(receipt,"UPLOADING",get(receipt,"transferId"),get(receipt,"uploadId"),get(receipt,"targetFingerprint"),get(receipt,"parts"),null,null);
+        WorkerMultipartSmoke.call(store,"save",entry,receipt);Object uploading=receipt;
+        receipt=timed("upload",()->{
+            Object progress=uploading;List<?> parts=(List<?>)get(progress,"parts");
+            for(int i=0;i<parts.size();i++){
+                Object part=parts.get(i);String etag=(String)worker.call("uploadMultipartPart",new Class<?>[]{urls.get(i).getClass(),part.getClass(),Path.class},urls.get(i),part,input);
+                var partConstructor=part.getClass().getDeclaredConstructors()[0];partConstructor.setAccessible(true);
+                Object completed=partConstructor.newInstance(get(part,"partNumber"),get(part,"offset"),get(part,"size"),get(part,"sha256"),etag);
+                var next=new ArrayList<Object>((List<?>)get(progress,"parts"));next.set(i,completed);
+                progress=mpCopy(progress,"UPLOADING",get(progress,"transferId"),get(progress,"uploadId"),get(progress,"targetFingerprint"),next,null,null);
+                WorkerMultipartSmoke.call(store,"save",entry,progress);
+            }
+            return progress;
+        });
+        receipt=mpCopy(receipt,"COMPLETE_STARTED",get(receipt,"transferId"),get(receipt,"uploadId"),get(receipt,"targetFingerprint"),get(receipt,"parts"),null,null);WorkerMultipartSmoke.call(store,"save",entry,receipt);
+        Object completeIntent=receipt;Object proof=timed("verify",()->worker.call("completeMultipart",new Class<?>[]{entry.getClass(),receiptType},entry,completeIntent));
+        receipt=mpCopy(receipt,"SERVER_VERIFIED",get(receipt,"transferId"),get(receipt,"uploadId"),get(receipt,"targetFingerprint"),get(receipt,"parts"),get(proof,"versionId"),get(proof,"composite"));WorkerMultipartSmoke.call(store,"save",entry,receipt);
+        RESULT.put("versionId",get(receipt,"exactVersionId"));RESULT.put("storageComposite",get(receipt,"composite"));RESULT.put("parts",get(receipt,"parts"));RESULT.put("successfulUploadPayloadBytes",Files.size(input));
+        receipt=mpCopy(receipt,"FINISH_STARTED",get(receipt,"transferId"),get(receipt,"uploadId"),get(receipt,"targetFingerprint"),get(receipt,"parts"),get(receipt,"exactVersionId"),get(receipt,"composite"));WorkerMultipartSmoke.call(store,"save",entry,receipt);
+        Object finishIntent=receipt;timed("finalize_adopt",()->worker.call("finishMultipart",new Class<?>[]{entry.getClass(),receiptType},entry,finishIntent));
+        WorkerMultipartSmoke.call(store,"save",entry,mpCopy(receipt,"FINAL_ACKNOWLEDGED",get(receipt,"transferId"),get(receipt,"uploadId"),get(receipt,"targetFingerprint"),get(receipt,"parts"),get(receipt,"exactVersionId"),get(receipt,"composite")));
+    }
+    private static Object mpCopy(Object receipt,String stage,Object id,Object upload,Object target,Object parts,Object version,Object composite)throws Exception{
+        return WorkerMultipartSmoke.call(receipt,"copy",get(receipt,"purpose"),enumValue(Class.forName("io.rendergrid.worker.MultipartReceipt$Stage"),stage),id,upload,target,parts,version,composite,false);
+    }
+
     private static Object receipt(Object entry,Object authorization,String version) throws Exception {
+        return receipt(entry,authorization,version,"UPLOADED");
+    }
+    private static Object receipt(Object entry,Object authorization,String version,String stage) throws Exception {
         Class<?> type=Class.forName("io.rendergrid.worker.S3TransferReceipt");var constructor=type.getDeclaredConstructors()[0];constructor.setAccessible(true);
         Object task=get(entry,"task");
         return constructor.newInstance(get(authorization,"transferId"),enumValue(Class.forName(type.getName()+"$Purpose"),"NORMAL"),enumValue(Class.forName(type.getName()+"$UploadMode"),"PUT"),
             get(task,"taskId"),get(task,"attemptId"),get(entry,"workerId"),get(task,"executionRound"),get(task,"inputFingerprint"),"EXR",get(entry,"fileSize"),get(entry,"sha256"),
-            enumValue(Class.forName(type.getName()+"$Stage"),"UPLOADED"),version,false);
+            enumValue(Class.forName(type.getName()+"$Stage"),stage),version,false);
     }
     private static Object enumValue(Class<?> type,String value) {return Arrays.stream(type.getEnumConstants()).filter(e->e.toString().equals(value)).findFirst().orElseThrow();}
     private static Object get(Object record,String name) throws Exception {Method method=record.getClass().getDeclaredMethod(name);method.setAccessible(true);return method.invoke(record);}

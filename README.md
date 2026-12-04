@@ -451,3 +451,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [HELD S3 읽기 진단](docs/verification/held-s3-gc-readiness-159.md)은 오프라인 projection의 live 참조/불명확 상태/부족한 gate를 분류한다. 모든 결과는 canDelete=false이며 실제 객체 삭제·GC나 운영 권한 검증을 구현한 것은 아니다.
 
 [결과 전송 최적화 현황 감사](docs/verification/transfer-optimization-status-audit-159.md)는 main의 구현과 기존 실측을 구분한다. NORMAL Multipart의 실제 완료·복구는 검증됐지만 같은 입력의 HTTP/단일 PUT/Multipart 성능 비교는 남아 있다. 기존 약13MiB 측정의 서버 본문 우회와 서버 CPU 개선 미입증을 함께 정리하고, 새 실행 없이 다음 최소 비교안을 제안한다.
+
+후속 [동일 EXR3경로 비교](docs/verification/http-s3-multipart-three-arm-159.md)는 warmup3회와 ABC/BCA/CAB9회에서 모두 완료·Reader SHA를 확인했다.72.047초 PASS이며 API fixture 비교다. 약13MiB에서 upload 중앙값은 HTTP422.243/단일 PUT159.637/Multipart451.041ms였다. 서버 CPU 감소와 달리 client·Storage CPU 및 전체 client 구간은 증가했으므로 대용량·운영 성능 개선으로 확대하지 않는다.
