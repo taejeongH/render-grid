@@ -459,3 +459,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [Multipart 저널 hash 비용 계측 준비](docs/verification/multipart-journal-hash-cost-159.md)는 save→load→verify의 재읽기를 조사했다. 작은 JFR 센서의 최초 실패와 한정 재검증 실패를 보존하고 중단했으며13MiB 실제 probe는0회다. 소스 유도 횟수와 미계측을 구분한 부분 Draft이고 제품 검증/cache/내구성 정책은 바꾸지 않았다.
 
 별도 승인한 [JFR 센서 원인 분리와13MiB 후속 관측](docs/verification/multipart-journal-hash-cost-followup-159.md)은 통제 센서2회 뒤 로컬 probe1회를10.718초 PASS로 마쳤다. 실제 save11/verify19/write10과 whole-hash20F=273,711,420B를 관측했다. opens는NO_SENSOR이며 논리 read를 물리I/O나 S3 비용으로 해석하지 않는다. 제품 최적화는 하지 않았다.
+
+[반복 SHA 감축 안전성 설계](docs/verification/repeated-sha-safety-design-159.md)는 현재 full 검증을 유지하고 순수 receipt 조회/행동 전 검증 분리의 TEST-only 동등성 검증을 다음 후보로 제안한다. 원본 불변성·metadata cache·동일 ACK shortcut을 보장으로 가정하지 않으며 이번에는 코드·테스트·실험을 실행하지 않았다.
