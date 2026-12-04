@@ -147,3 +147,46 @@ python -B scripts/test_windows_read_handle.py --parent <새소유절대부모경
 ```
 
 현재 standalone preflight에도 `--expected-vendor`/`--expected-runtime-version`을 명시해야 한다. 최초 source994dfbc의 인자 없는 vendor 하드코딩 기록은 역사이며, 새 도구는 그 하드코딩을 유지하지 않는다. 실제 runtime 결합은 standalone release 읽기만으로 PASS시키지 않고 위 actor READY 대조에서 수행한다.
+
+## 실측 이후 보완: 실패 종료 코드와 정리 순서
+
+리뷰에서 `test_windows_read_handle.py`가 예외를 evidence의 FAIL로만 저장한 뒤 shell exit0으로 끝날 수 있음을 확인했다. 이번 보완은 **위 C1 실제 run 이후의 코드 변경**이다. 기존 run `8c42fad002d7444fac045ac99880b1c1`의10 expected+1 NOT_TESTED/2.859초/Job peak를 새 실행 결과로 취급하지 않는다. 기존 두 evidence JSON과 raw SHA는 불변이다. 수정된 실행기로 **Windows 보호 suite를 다시 실행하지 않았다.**
+
+### 명시한 종료 계약
+
+| 최종 전체 상태 | CLI exit code | 의미 |
+|---|---:|---|
+| PASS_NARROW_ONLY |0|전체 정리/최종 evidence 기록도 성공한 좁은 완료만 성공 |
+| FAIL |1|예상 밖 실행 오류, 중단, 정리/기록/요약 출력 실패, 정의하지 않은 상태 |
+| NO_GO |2|안전 반례로 중단 |
+| HOLD |3|보류 |
+| BLOCKED |4|선행 gate 미충족 |
+| UNSUPPORTED |5|지원하지 않는 기능 |
+| NOT_RUN |6|전체 실행 미완료 |
+
+개별 case의 `PASS_EXPECT_REJECTION`은 그대로다. 예상된 writer 거부를 전체 FAIL로 바꾸지 않는다. 정리 전에 결정된 전체 결과는 새 `executionStatus`에 남기며, 정리 오류가 생기면 최종 `status`만 FAIL로 바꿔 원인을 구분한다. KeyboardInterrupt/SystemExit도 성공으로 삼키지 않고 FAIL/1로 처리한다. CLI 인자/초기 preflight 오류처럼 실행 원장을 만들기 전의 예외도 타입만 요약하여1로 끝낸다.
+
+정리 순서는 최종 자원 확인→소유 Job close→각 로그 close→소유 프로세스 종료 확인→소유 fixture 정리→마지막 관측이다. 각 단계가 실패해도 후속 단계를 시도한다. 프로세스 미종료/소유 marker 불일치/fixture 제거 실패도 성공으로 두지 않는다. 모든 정리 시도 뒤 최종 status/exitCode를 포함한 evidence를 임시파일에서 원자 교체하고, 해당 bytes의 SHA와 동일 status/exitCode를 summary에 출력한다. 그 뒤 반환된 코드를 `raise SystemExit(cli())`에 적용한다. 기존 제품의 저널 정책을 변경한 것이 아니라 TEST 실행기의 결과 저장이다.
+
+예외 원문/traceback은 생성된 자기 run의 `controller-private.log`에만 보존한다. 공개 JSON에는 phase와 예외 타입만 기록한다. 최종 evidence를 쓸 수 없으면 nonzero/FAIL, `finalEvidenceWritten=false`, `rawSha256=null`로 요약해 이전 부분 원장을 최종 근거로 승인하지 않는다. 파일시스템 자체가 쓰기를 거부하면 그 파일에 FAIL을 저장할 수 없다는 한계도 숨기지 않는다. summary 출력이 실패하면 nonzero로 끝내고 FAIL 원장 갱신을 시도한다. 이것은 결과 기록 처리이며 C1 시험 재실행이 아니다.
+
+### 이번에 실제로 검증한 것
+
+실행 소스는 **`2ab783dcf833c9162ab81a8edb160d0f1d27c533`**이고, unit runId는 **`08b7b4b2dd9b4920896a4c213a3a27f5`**다. 새 [Python 단위](../../scripts/test_windows_read_handle_exit.py)만 **1회/9 PASS/0 FAIL,0.099초**, unittest command exit0이다. 원시 unit log SHA256은 `d4cf03bf2b1e64f557af88f60bd0a26ca698c8ce61b07e750c9cbc8f87544d05`다. runner SHA는 `1fb5ddfbae2b5d7a07bf916c4cf2e7a245db657dd9c32f728354feb1c805b9da`, test SHA는 `fbd37e3460f222faa23282c55d68358df0fade11ac0d123a63f71fea1d9b5266`다. 이후는 문서만 추가한다.
+
+- 전체7상태의 exit mapping과 저장 JSON/summary status·exitCode·SHA 일치
+- 정리→evidence→summary→return 순서
+- 정리 실패가 PASS를 FAIL로 바꾸고 뒤 정리도 시도함
+- KeyboardInterrupt/SystemExit(0)를 성공으로 취급하지 않음
+- final evidence 실패 시 기존 부분 원장에 최종 SHA를 부여하지 않음
+- 출력 실패 시 nonzero 및 가능한 FAIL 기록
+- unknown status와 초기 preflight 예외의 nonzero/개인 원문 비노출
+- 스크립트 진입점이 CLI 반환값을 SystemExit에 전달하는 AST 구조
+
+검증은 자기 Python TemporaryDirectory의 작은 JSON/private log와 mock callback만 사용했다. Java/컴파일러/NOSHARE/Windows Job/서비스/DB/S3/실제 file sharing 실험은0이다. 임시파일은 unittest cleanup에 맡겼으며 자기 unit log와 실행 전 SHA 원장만 별도 보존했다. Python AST 구문/문서 링크/diff 정적 확인도 수행했다. 실제 OS 강제중단, Job close 실패, 실제 디스크 write/rename 장애, process exit code의 별도 subprocess 관측은 **NOT_TESTED**다. 테스트는 반환 코드와 SystemExit AST를 검증하며 OS 보호 suite의 종료를 새로 실측한 것이 아니다.
+
+```powershell
+python -B -m unittest discover -s scripts -p test_windows_read_handle_exit.py -v -f
+```
+
+이번 보완은 실행기/소규모 단위/이 문서뿐이다. 제품 A/B/C 판단, SHA 횟수, Worker/Server/DB/API/설정/의존성과 원래 보호 실측은 변경하지 않는다. #197 Draft와 #157/#159 OPEN을 유지하고 추가 보호 시험/ready/merge/후속 착수 없이 리뷰를 기다린다.
