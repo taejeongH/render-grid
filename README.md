@@ -449,3 +449,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [S3 삭제 소유권/FK 감사](docs/verification/s3-deletion-ownership-audit-159.md)는 기존 V16/V19 인계가 이미 삭제 참조를 처리함을 확인하고, V20 MP 전체 근거와 V21 확정 Output proof를 실제 PG42개로 검증했다. 제품 변경 없이45.063초 PASS이며 HELD 보존은 S3 객체 삭제/GC 실행을 뜻하지 않는다.
 
 [HELD S3 읽기 진단](docs/verification/held-s3-gc-readiness-159.md)은 오프라인 projection의 live 참조/불명확 상태/부족한 gate를 분류한다. 모든 결과는 canDelete=false이며 실제 객체 삭제·GC나 운영 권한 검증을 구현한 것은 아니다.
+
+[결과 전송 최적화 현황 감사](docs/verification/transfer-optimization-status-audit-159.md)는 main의 구현과 기존 실측을 구분한다. NORMAL Multipart의 실제 완료·복구는 검증됐지만 같은 입력의 HTTP/단일 PUT/Multipart 성능 비교는 남아 있다. 기존 약13MiB 측정의 서버 본문 우회와 서버 CPU 개선 미입증을 함께 정리하고, 새 실행 없이 다음 최소 비교안을 제안한다.
