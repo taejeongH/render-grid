@@ -21,6 +21,11 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import static org.junit.jupiter.api.Assertions.*;
 
 class TransferServerSpansTest {
+    @Test void multipart_labels_and_warmup_are_not_disk_complete() {
+        assertEquals("S3_MULTIPART_AUTHORIZE",TransferServerSpans.operation("POST","/api/v1/internal/attempts/1/result-transfers/multipart"));
+        assertEquals("S3_MULTIPART_COMPLETE",TransferServerSpans.operation("POST","/api/v1/internal/attempts/1/result-transfers/multipart/id/complete"));
+        assertEquals("DISK_COMPLETE",TransferServerSpans.operation("POST","/api/v1/internal/attempts/1/complete"));
+    }
     @TempDir Path root;
     @AfterEach void clear(){TransferSpanCollector.CONTEXT.remove();}
     @SuppressWarnings("unchecked") private List<Map<String,Object>> rows(TransferSpanCollector collector){return (List<Map<String,Object>>)collector.snapshot().get("rows");}

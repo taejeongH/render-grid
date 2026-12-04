@@ -5,6 +5,7 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.domain.output.service.OutputValidator;
 import io.rendergrid.server.domain.output.service.S3PutGateway;
+import io.rendergrid.server.domain.output.service.S3MultipartGateway;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
@@ -43,7 +44,7 @@ import tools.jackson.databind.json.JsonMapper;
 @TestConfiguration(proxyBeanMethods=false)
 @Profile("transfer-server-spans")
 class TransferServerSpans {
-    static final TransferSpanCollector COLLECTOR=new TransferSpanCollector(2048);
+    static final TransferSpanCollector COLLECTOR=new TransferSpanCollector(4096);
     static Path root;
     private static final AtomicLong REQUESTS=new AtomicLong();
     private static final JsonMapper JSON=JsonMapper.builder().build();
@@ -72,8 +73,8 @@ class TransferServerSpans {
     @Bean static BeanPostProcessor measuredBoundaries(){
         return new BeanPostProcessor(){
             @Override public Object postProcessAfterInitialization(Object bean,String name){
-                boolean project=bean instanceof ProjectRepository,job=bean instanceof JobRepository,gateway=bean instanceof S3PutGateway;
-                boolean service=Set.of("outputService","resultTransferPutService","resultTransferVerifyService","resultTransferFinalizeService").contains(name);
+                boolean project=bean instanceof ProjectRepository,job=bean instanceof JobRepository,gateway=bean instanceof S3PutGateway||bean instanceof S3MultipartGateway;
+                boolean service=Set.of("outputService","resultTransferPutService","resultTransferVerifyService","resultTransferFinalizeService","resultTransferMultipartService").contains(name);
                 if(!(project||job||gateway||service))return bean;
                 ProxyFactory factory=new ProxyFactory(bean);
                 if(!(project||job))factory.setProxyTargetClass(true);
@@ -84,8 +85,8 @@ class TransferServerSpans {
                         Object value=COLLECTOR.span((project?"project":"job")+".for_update_call_including_sql_wait",invocation::proceed);
                         if(value instanceof Optional<?> found && found.isPresent())lockTail(project?"project":"job");return value;
                     }
-                    if(gateway && Set.of("requireVersioning","presign","headVersion","getVersion").contains(method))return COLLECTOR.span("s3."+method,invocation::proceed);
-                    if(service && Set.of("upload","complete","completeVerifiedS3","issue","verify","finalizeNormal","requireTransferSource").contains(method))return COLLECTOR.span(name+"."+method+"_proxy_inclusive",invocation::proceed);
+                    if(gateway && Set.of("requireVersioning","presign","headVersion","getVersion","create","presignPart","list","complete").contains(method))return COLLECTOR.span("s3."+method,invocation::proceed);
+                    if(service && Set.of("upload","complete","completeVerifiedS3","issue","verify","finalizeNormal","requireTransferSource","create","partUrls").contains(method))return COLLECTOR.span(name+"."+method+"_proxy_inclusive",invocation::proceed);
                     return invocation.proceed();
                 });return factory.getProxy();
             }
@@ -113,13 +114,15 @@ class TransferServerSpans {
         if(uri.endsWith("/result-transfers"))return "S3_AUTHORIZE";
         if(uri.endsWith("/verify"))return "S3_VERIFY";
         if(uri.endsWith("/finalize"))return "S3_FINALIZE";
+        if(uri.endsWith("/multipart"))return "S3_MULTIPART_AUTHORIZE";
+        if(uri.contains("/multipart/")&&uri.endsWith("/complete"))return "S3_MULTIPART_COMPLETE";
         if(uri.endsWith("/complete"))return "DISK_COMPLETE";
         return "CONTROL_OTHER";
     }
     static class BodyCounter extends OncePerRequestFilter {
         @Override protected void doFilterInternal(HttpServletRequest request,HttpServletResponse response,FilterChain chain)throws ServletException,IOException {
             String sample=JSON.readTree(Files.readString(root.resolve("active-sample.json"))).path("sampleId").asString();
-            if(!sample.matches("(b[1-3]-)?(HTTP_DISK|S3_PUT)"))throw new IOException("TEST 표본 식별자가 유효하지 않습니다.");
+            if(!sample.matches("((b[1-3]|w0)-)?(HTTP_DISK|S3_PUT|S3_MULTIPART)"))throw new IOException("TEST 표본 식별자가 유효하지 않습니다.");
             var context=new TransferSpanCollector.Context(sample,operation(request.getMethod(),request.getRequestURI()),REQUESTS.incrementAndGet());
             TransferSpanCollector.CONTEXT.set(context);long start=COLLECTOR.now(),cpu=COLLECTOR.cpu();String failure=null;
             CountingRequest countedRequest=new CountingRequest(request);CountingResponse countedResponse=new CountingResponse(response);
