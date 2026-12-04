@@ -1,5 +1,6 @@
 package io.rendergrid.worker;
 
+import java.io.IOException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
@@ -27,10 +28,10 @@ final class JournalHashReadSensor implements AutoCloseable {
         try(var file=new RecordingFile(recordingPath)){
             while(file.hasMoreEvents()){
                 var event=file.readEvent();if(!event.getEventType().getName().equals("rendergrid.HashCostPhase"))continue;
-                if(event.getThread()==null||windows.put(event.getString("phase"),new Window(event.getStartTime(),event.getEndTime(),event.getThread().getJavaThreadId()))!=null)throw new java.io.IOException("JFR 단계 경계가 없거나 중복입니다.");
+                if(event.getThread()==null||windows.put(event.getString("phase"),new Window(event.getStartTime(),event.getEndTime(),event.getThread().getJavaThreadId()))!=null)throw new IOException("JFR 단계 경계가 없거나 중복입니다.");
             }
         }
-        if(phases.stream().anyMatch(p->!windows.containsKey(p.name)))throw new java.io.IOException("JFR 단계 경계를 모두 관측하지 못했습니다.");
+        if(phases.stream().anyMatch(p->!windows.containsKey(p.name)))throw new IOException("JFR 단계 경계를 모두 관측하지 못했습니다.");
         diagnose(recordingPath,ownedFile,phases);var rows=new ArrayList<Map<String,Object>>();
         for(var phase:phases){
             for(String scope:List.of("JOURNAL_HASH","PART_RANGE_HASH","FORMAT_STRUCTURE","OTHER")){

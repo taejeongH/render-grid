@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -79,7 +80,7 @@ public final class MultipartJournalHashCostProbe {
                 receipt=copy(receipt,MultipartReceipt.Stage.FINISH_STARTED,receipt.transferId(),receipt.uploadId(),receipt.targetFingerprint(),receipt.parts(),receipt.exactVersionId(),receipt.composite());probe.save(store,entry,receipt,"SAVE_FINISH_STARTED");
                 receipt=copy(receipt,MultipartReceipt.Stage.FINAL_ACKNOWLEDGED,receipt.transferId(),receipt.uploadId(),receipt.targetFingerprint(),receipt.parts(),receipt.exactVersionId(),receipt.composite());probe.save(store,entry,receipt,"SAVE_FINAL_ACKNOWLEDGED");
                 Path receiptFile=directory.resolve("s3-multipart-NORMAL.json");byte[] before=Files.readAllBytes(receiptFile);var time=Files.getLastModifiedTime(receiptFile);
-                probe.save(store,entry,receipt,"SAVE_DUPLICATE_ACK");if(!java.util.Arrays.equals(before,Files.readAllBytes(receiptFile))||!time.equals(Files.getLastModifiedTime(receiptFile)))throw new IOException("멱등 저장이 문서를 변경했습니다.");
+                probe.save(store,entry,receipt,"SAVE_DUPLICATE_ACK");if(!Arrays.equals(before,Files.readAllBytes(receiptFile))||!time.equals(Files.getLastModifiedTime(receiptFile)))throw new IOException("멱등 저장이 문서를 변경했습니다.");
                 probe.phase("FINAL_LOAD",()->store.load(entry,S3TransferReceipt.Purpose.NORMAL));
                 evidence.put("fileReadRows",sensor.finish(root.resolve("private-file-reads.jfr"),output,probe.phases));
                 evidence.put("localWholeSha256",entry.sha256());evidence.put("duplicateReceiptBytesAndMtimeUnchanged",true);evidence.put("localSourceRetained",Files.isRegularFile(output));
