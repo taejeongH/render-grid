@@ -1,5 +1,7 @@
 # Multipart receipt 저장과 원본 hash 재검증 비용
 
+> 이 문서는 초기 실패 시점의 기록이다. 별도 승인 후의 센서 진단2회와13MiB probe1회 결과는 [후속 관측](multipart-journal-hash-cost-followup-159.md)에 추가했다. 아래 실패 내역과 기존 evidence JSON은 보존한다.
+
 ## 현재 검증 상태
 
 기준 main은 PR #192 병합 `ec063d842cd1308a310ee5c6515281ad314df389`다.256MiB 파일 생성이나 전송 최적화가 아니라 기존13,685,571B Cycles EXR의 로컬 저널 비용을 좁게 관측하는 TEST 도구다. 제품 코드/정책/검증 횟수/cache/내구성 계약은 변경하지 않는다.

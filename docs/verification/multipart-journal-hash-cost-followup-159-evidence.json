@@ -1,0 +1,1176 @@
+{
+  "baselineMain": "ec063d842cd1308a310ee5c6515281ad314df389",
+  "previousEvidenceSha256": "c2dbdf3c841bd54f33a2337cf345c36571c219f8b2b8f154935824b1be448e0b",
+  "executionCommit": "90209c67832cf1bb2a539815d781dc05bded7d8b",
+  "controlledSensorRuns": 2,
+  "probeRuns": 1,
+  "probeReexecutions": 0,
+  "productionChanges": 0,
+  "diagnostics": [
+    {
+      "runId": "9703c1d6ac2e4f83b64e0a28d132bf15",
+      "sourceLedger": {
+        "sourceCommit": "02e42acd4f69653098dc8d31ad0aa8db6ba97fc7",
+        "controlledSensorInvocation": 1,
+        "maximumAuthorizedSensorInvocations": 2,
+        "sensorSha256": "e677942dc9bab814a9bd1bd7e3476e5cb541e93c21dd905e98851348bb41d5d1",
+        "testSha256": "5ecd73e14be8199422aa2f54977927e17d1385d8cf5ef5a88b0feb48129e02ba",
+        "probeRuns": 0
+      },
+      "data": {
+        "unitFileBytes": 3,
+        "verifyCalls": 1,
+        "filters": {
+          "fileReadEnabled": "true",
+          "toDisk": false,
+          "threshold": "0 ns",
+          "stackTrace": "true",
+          "filters": {
+            "allFileReadEvents": 5,
+            "allFileReadBytes": 2344,
+            "pathMatches": 2,
+            "pathReadBytes": 3,
+            "basenameMatches": 2,
+            "phaseMatches": 0,
+            "phaseReadBytes": 0,
+            "hashStackMatches": 0,
+            "hashStackReadBytes": 0,
+            "journalTypeStackMatches": 2,
+            "pathEventsWithoutStack": 0
+          }
+        },
+        "rows": [
+          {
+            "phase": "VERIFY",
+            "scope": "JOURNAL_HASH",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          },
+          {
+            "phase": "VERIFY",
+            "scope": "PART_RANGE_HASH",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          },
+          {
+            "phase": "VERIFY",
+            "scope": "FORMAT_STRUCTURE",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          },
+          {
+            "phase": "VERIFY",
+            "scope": "OTHER",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          }
+        ]
+      },
+      "rawSha256": {
+        "execution-ledger.json": "cb9947b01c973881149ecdfa3dfae9afbf49a2641e73a9ff9c65dee42c219a41",
+        "unit-result.xml": "c26f135df3471806a70df246e7eed2a4fe0e8bdf89f53a944dd39d3851c9eeb4",
+        "filter-diagnostics.json": "d4b1adea499c95eaa7ba3bc61311663e53e3f6614b731b06f4ba6e5050a8091a",
+        "private-file-reads.jfr": "d4c6e62e222fcfec9d84a58dbea392bdac60dde9a9b83a827454be848503f1eb"
+      }
+    },
+    {
+      "runId": "85308dd783fe475b8de387e98b57bf43",
+      "sourceLedger": {
+        "sourceCommit": "90209c67832cf1bb2a539815d781dc05bded7d8b",
+        "controlledSensorInvocation": 2,
+        "maximumAuthorizedSensorInvocations": 2,
+        "toolHashes": {
+          "server/src/test/java/io/rendergrid/worker/JournalHashReadSensor.java": "818154a70d80ee7ec03dea5c2013349a95f54f1a22098856636fd57ffd748f5b",
+          "server/src/test/java/io/rendergrid/worker/JournalHashReadSensorTest.java": "7f36038cb962ca6845692e2fd05c1db8379beaf79e3cc45cce33058e53bf4503",
+          "server/src/test/java/io/rendergrid/worker/MultipartJournalHashCostProbe.java": "a7b41c732b1d74e48eac93b8f1b77e560aa5ec67ddb3f18c9d324ba26fad5fc7"
+        },
+        "probeRuns": 0,
+        "change": "SAME_JFR_PHASE_CLOCK_JOIN"
+      },
+      "data": {
+        "verifyCalls": 1,
+        "filters": {
+          "fileReadEnabled": "true",
+          "toDisk": false,
+          "threshold": "0 ns",
+          "stackTrace": "true",
+          "filters": {
+            "allFileReadEvents": 5,
+            "allFileReadBytes": 2612,
+            "pathMatches": 2,
+            "pathReadBytes": 3,
+            "basenameMatches": 2,
+            "instantPhaseMatches": 2,
+            "phaseMatches": 2,
+            "phaseReadBytes": 3,
+            "hashStackMatches": 2,
+            "hashStackReadBytes": 3,
+            "journalTypeStackMatches": 2,
+            "pathEventsWithoutStack": 0
+          }
+        },
+        "rows": [
+          {
+            "phase": "VERIFY",
+            "scope": "JOURNAL_HASH",
+            "fileReadEvents": 2,
+            "readBytes": 3,
+            "readDurationMs": 0.0657,
+            "endOfFileEvents": 1
+          },
+          {
+            "phase": "VERIFY",
+            "scope": "PART_RANGE_HASH",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          },
+          {
+            "phase": "VERIFY",
+            "scope": "FORMAT_STRUCTURE",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          },
+          {
+            "phase": "VERIFY",
+            "scope": "OTHER",
+            "fileReadEvents": 0,
+            "readBytes": 0,
+            "readDurationMs": 0.0,
+            "endOfFileEvents": 0
+          }
+        ],
+        "unitFileBytes": 3
+      },
+      "rawSha256": {
+        "execution-ledger.json": "2dbd0d90ac9af98c64ab3bb93fdc82c5d80f77d3c87b64f13bcc20b324fc7b86",
+        "unit-result.xml": "c3a7ac6a172c5ed5ca48644a901fddf784b745e0a5e1b5770dc8596d5a8058ab",
+        "filter-diagnostics.json": "9ed3f23ac8ce702a0969095aada3db3960ccacfc6d1108b8f243a9215899a490",
+        "private-file-reads.jfr": "a33391c96727e3ec18d134e63b73d7e4939521c90cd1521a0a6cd5b20c5049bd"
+      }
+    }
+  ],
+  "probe": {
+    "partManifest": [
+      {
+        "partNumber": 1,
+        "offset": 0,
+        "size": 5242880,
+        "sha256": "0b96ce3b20afc95f6f201634f83fc780d58aac146d61e054253761803ccbf5e5",
+        "etag": null
+      },
+      {
+        "partNumber": 2,
+        "offset": 5242880,
+        "size": 5242880,
+        "sha256": "3c48cc5c4ea9950ac4f08ed969abc825dd3273ae5ec9b7380146335e953de5be",
+        "etag": null
+      },
+      {
+        "partNumber": 3,
+        "offset": 10485760,
+        "size": 3199811,
+        "sha256": "8d6152b9c3cca087fdf190aa44848e54c8a124878c1cfcfb94f942f0b8e9070d",
+        "etag": null
+      }
+    ],
+    "fileReadRows": [
+      {
+        "phase": "READY_WHOLE_HASH",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 9.246000000000008,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "READY_WHOLE_HASH",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "READY_WHOLE_HASH",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "READY_WHOLE_HASH",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "ENTRY_VERIFY",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 2.8527999999999976,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "ENTRY_VERIFY",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "ENTRY_VERIFY",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "ENTRY_VERIFY",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "LOCAL_FORMAT",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "LOCAL_FORMAT",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "LOCAL_FORMAT",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 12202,
+        "readBytes": 53661,
+        "readDurationMs": 80.93669999999945,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "LOCAL_FORMAT",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "INITIAL_LOAD",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 15.124699999999999,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "INITIAL_LOAD",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "INITIAL_LOAD",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "INITIAL_LOAD",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "PREPARE_RANGE_HASH",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "PREPARE_RANGE_HASH",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 209,
+        "readBytes": 13685571,
+        "readDurationMs": 27.272100000000016,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "PREPARE_RANGE_HASH",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "PREPARE_RANGE_HASH",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PREPARED",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 7.015499999999997,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_PREPARED",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PREPARED",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PREPARED",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_AUTHORIZED",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 3.3375999999999997,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_AUTHORIZED",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_AUTHORIZED",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_AUTHORIZED",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_UPLOADING",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 4.430700000000001,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_UPLOADING",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_UPLOADING",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_UPLOADING",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_1",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 4.255799999999998,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "BEFORE_PART_1",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_1",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_1",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_1",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 8.128199999999996,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_PART_1",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_1",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_1",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_2",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 26.8965,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "BEFORE_PART_2",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_2",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_2",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_2",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 17.295399999999987,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_PART_2",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_2",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_2",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_3",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 7.446400000000001,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "BEFORE_PART_3",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_3",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "BEFORE_PART_3",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_3",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 4.5421999999999985,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_PART_3",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_3",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_PART_3",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_COMPLETE_STARTED",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 2.449799999999999,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_COMPLETE_STARTED",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_COMPLETE_STARTED",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_COMPLETE_STARTED",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_SERVER_VERIFIED",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 3.212600000000001,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_SERVER_VERIFIED",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_SERVER_VERIFIED",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_SERVER_VERIFIED",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "RECOVERY_VERIFIED_SHORT_CIRCUIT",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 420,
+        "readBytes": 27371142,
+        "readDurationMs": 15.786299999999992,
+        "endOfFileEvents": 2
+      },
+      {
+        "phase": "RECOVERY_VERIFIED_SHORT_CIRCUIT",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "RECOVERY_VERIFIED_SHORT_CIRCUIT",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 12202,
+        "readBytes": 53661,
+        "readDurationMs": 213.44510000002276,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "RECOVERY_VERIFIED_SHORT_CIRCUIT",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_FINISH_STARTED",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 2.206999999999997,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_FINISH_STARTED",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_FINISH_STARTED",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_FINISH_STARTED",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_FINAL_ACKNOWLEDGED",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 2.7969999999999975,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_FINAL_ACKNOWLEDGED",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_FINAL_ACKNOWLEDGED",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_FINAL_ACKNOWLEDGED",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_DUPLICATE_ACK",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 6.513800000000003,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "SAVE_DUPLICATE_ACK",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_DUPLICATE_ACK",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "SAVE_DUPLICATE_ACK",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "FINAL_LOAD",
+        "scope": "JOURNAL_HASH",
+        "fileReadEvents": 210,
+        "readBytes": 13685571,
+        "readDurationMs": 11.949500000000008,
+        "endOfFileEvents": 1
+      },
+      {
+        "phase": "FINAL_LOAD",
+        "scope": "PART_RANGE_HASH",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "FINAL_LOAD",
+        "scope": "FORMAT_STRUCTURE",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      },
+      {
+        "phase": "FINAL_LOAD",
+        "scope": "OTHER",
+        "fileReadEvents": 0,
+        "readBytes": 0,
+        "readDurationMs": 0.0,
+        "endOfFileEvents": 0
+      }
+    ],
+    "localWholeSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+    "duplicateReceiptBytesAndMtimeUnchanged": true,
+    "localSourceRetained": true,
+    "sourceShaBeforeAfter": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+    "outcome": "PASS",
+    "phases": [
+      {
+        "phase": "READY_WHOLE_HASH",
+        "elapsedMs": 92.2921,
+        "verifyInclusiveMs": 0.0,
+        "saveCalls": 0,
+        "verifyCalls": 0,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "ENTRY_VERIFY",
+        "elapsedMs": 17.5007,
+        "verifyInclusiveMs": 14.8837,
+        "saveCalls": 0,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "LOCAL_FORMAT",
+        "elapsedMs": 226.579,
+        "verifyInclusiveMs": 0.0,
+        "saveCalls": 0,
+        "verifyCalls": 0,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "INITIAL_LOAD",
+        "elapsedMs": 64.7555,
+        "verifyInclusiveMs": 49.5112,
+        "saveCalls": 0,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "PREPARE_RANGE_HASH",
+        "elapsedMs": 103.1848,
+        "verifyInclusiveMs": 0.0,
+        "saveCalls": 0,
+        "verifyCalls": 0,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_PREPARED",
+        "elapsedMs": 121.9631,
+        "verifyInclusiveMs": 34.848,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_AUTHORIZED",
+        "elapsedMs": 485.8662,
+        "verifyInclusiveMs": 11.5396,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_UPLOADING",
+        "elapsedMs": 61.9559,
+        "verifyInclusiveMs": 16.3659,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "BEFORE_PART_1",
+        "elapsedMs": 15.735,
+        "verifyInclusiveMs": 15.2905,
+        "saveCalls": 0,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_PART_1",
+        "elapsedMs": 136.8701,
+        "verifyInclusiveMs": 40.0453,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "BEFORE_PART_2",
+        "elapsedMs": 83.9815,
+        "verifyInclusiveMs": 82.4304,
+        "saveCalls": 0,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_PART_2",
+        "elapsedMs": 159.2103,
+        "verifyInclusiveMs": 79.6368,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "BEFORE_PART_3",
+        "elapsedMs": 18.3148,
+        "verifyInclusiveMs": 17.7755,
+        "saveCalls": 0,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_PART_3",
+        "elapsedMs": 61.3739,
+        "verifyInclusiveMs": 19.669,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_COMPLETE_STARTED",
+        "elapsedMs": 42.3591,
+        "verifyInclusiveMs": 9.8728,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_SERVER_VERIFIED",
+        "elapsedMs": 56.7278,
+        "verifyInclusiveMs": 11.6835,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "RECOVERY_VERIFIED_SHORT_CIRCUIT",
+        "elapsedMs": 515.6672,
+        "verifyInclusiveMs": 63.23009999999999,
+        "saveCalls": 0,
+        "verifyCalls": 2,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_FINISH_STARTED",
+        "elapsedMs": 38.5063,
+        "verifyInclusiveMs": 9.4063,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_FINAL_ACKNOWLEDGED",
+        "elapsedMs": 57.5823,
+        "verifyInclusiveMs": 11.2048,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 1,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "SAVE_DUPLICATE_ACK",
+        "elapsedMs": 36.4089,
+        "verifyInclusiveMs": 26.3912,
+        "saveCalls": 1,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      },
+      {
+        "phase": "FINAL_LOAD",
+        "elapsedMs": 68.5692,
+        "verifyInclusiveMs": 53.2428,
+        "saveCalls": 0,
+        "verifyCalls": 1,
+        "receiptWriteCalls": 0,
+        "verifyFailures": 0,
+        "failureType": null
+      }
+    ],
+    "reservedLogicalReadBytes": 287396991,
+    "fileBytes": 13685571,
+    "runId": "3b9d6b6bd7724745aba9b948d36e6505",
+    "processCpuSecondsAtEndMinusBeforeSetup": 7.46875,
+    "fileOpenCount": null,
+    "fileOpenStatus": "NO_SENSOR",
+    "networkRequests": 0,
+    "realStorageProof": false,
+    "workerApplication": false
+  },
+  "scopeTotals": {
+    "JOURNAL_HASH": {
+      "fileReadEvents": 4200,
+      "readBytes": 273711420,
+      "readDurationMs": 155.48779999999996,
+      "endOfFileEvents": 20
+    },
+    "PART_RANGE_HASH": {
+      "fileReadEvents": 209,
+      "readBytes": 13685571,
+      "readDurationMs": 27.272100000000016,
+      "endOfFileEvents": 0
+    },
+    "FORMAT_STRUCTURE": {
+      "fileReadEvents": 24404,
+      "readBytes": 107322,
+      "readDurationMs": 294.3818000000222,
+      "endOfFileEvents": 0
+    },
+    "OTHER": {
+      "fileReadEvents": 0,
+      "readBytes": 0,
+      "readDurationMs": 0.0,
+      "endOfFileEvents": 0
+    }
+  },
+  "executionLedger": {
+    "runId": "3b9d6b6bd7724745aba9b948d36e6505",
+    "sourceCommit": "90209c67832cf1bb2a539815d781dc05bded7d8b",
+    "toolHashes": {
+      "scripts/measure_multipart_journal_hash.py": "549cf8d643f7510ebf32015303d35deacd0583d9194c36b2bbb5b47547d2696f",
+      "scripts/journal_hash_cost_classpath.init.gradle": "ddf759352426652dbc6fdb8d24f46faa140254644e1973be3c332b38bdc49aaa",
+      "server/src/test/java/io/rendergrid/worker/MultipartJournalHashCostProbe.java": "a7b41c732b1d74e48eac93b8f1b77e560aa5ec67ddb3f18c9d324ba26fad5fc7",
+      "server/src/test/java/io/rendergrid/worker/JournalHashReadSensor.java": "818154a70d80ee7ec03dea5c2013349a95f54f1a22098856636fd57ffd748f5b"
+    },
+    "sourceManifestSha256": "28f285415bf5d7fa1e743a327b514ea7f79cccdda7ed128be162a3c705082b8e",
+    "inputBytes": 13685571,
+    "inputSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+    "budget": {
+      "seconds": 900,
+      "hostBytes": 134217728,
+      "windowsJobBytes": 3221225472,
+      "heapMiB": 512,
+      "payloadLogicalReadBytes": 536870912
+    },
+    "networkServicesStarted": false
+  },
+  "resourceReceipt": {
+    "runId": "3b9d6b6bd7724745aba9b948d36e6505",
+    "status": "PASS",
+    "windowsJobClosed": true,
+    "sampledRssPeakBytes": 293994496,
+    "cpuSeconds": 7.71875,
+    "exitCode": 0,
+    "cleanupFailureTypes": [],
+    "elapsedSeconds": 10.718000000000757,
+    "hostBytesAtEnd": 14462989,
+    "processIdentity": {
+      "pid": 30480,
+      "creationFileTime": 134408322397042642
+    }
+  },
+  "rawSha256": {
+    "execution-ledger.json": "e3137f50cdeab340a4f89a20b408a050a67ea3401e27a5618ab9a7cee0c83cea",
+    "probe-evidence.json": "f5402f63a6b39847d8032d5baf5f77a22f960cee15e71ecb750c9ee406087766",
+    "resource-receipt.json": "a9f1321c95472851f74da6de3239fff7ab191fe23dd03601ec4378f250215df1",
+    "private-file-reads.jfr": "3ea5af80be3817fef898662eda948cb69ebb94eef38a6286e3e5e23c8d262d16",
+    "private-probe.log": "5a6e63081a899b729d7d2e677af287ef73de7e60007c056ed9f04098ed4fb4f8",
+    "private-probe.args": "38e578d596f31ffd542e32d433121e40067be63f1ac2ee8121b4e3b4878207a4"
+  },
+  "limitations": {
+    "fileOpenCount": "NO_SENSOR",
+    "physicalIo": "NO_SENSOR",
+    "networkBytes": "NOT_APPLICABLE",
+    "fileIdentityMetadata": "NO_SENSOR",
+    "observerOverheadOnOff": "NOT_TESTED",
+    "realStorageProof": false,
+    "wholeWorkerPipeline": false
+  },
+  "safety": {
+    "servicesStarted": 0,
+    "storageRequests": 0,
+    "gcDeleteAbortRequests": 0,
+    "permissionVersionAttackRequests": 0,
+    "largeFileGeneration": 0,
+    "originalSourceDigestUnchanged": true
+  }
+}
