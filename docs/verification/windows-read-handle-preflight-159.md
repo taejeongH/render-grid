@@ -1,4 +1,6 @@
-# C1 Windows read handle 검증: 지정 런타임 사전 게이트 BLOCKED
+# C1 Windows read handle: 최초 BLOCKED와 승인된 Temurin 한정 실측
+
+아래 최초 run의 BLOCKED 기록은 그대로 보존한다. 그 뒤 사용자가 Temurin21.0.11+10-LTS를 명시 승인하여 수행한 **단일 후속 실측 결과는 이 문서 끝의 ‘Temurin 후속 실측’ 절**에 별도로 추가했다. 최초 결과를 PASS로 재분류하지 않는다.
 
 ## 결론
 
@@ -76,3 +78,72 @@
 ```powershell
 python scripts/preflight_windows_read_handle.py --parent <새소유절대부모경로> --run-id <새UUIDhex> --java-home <확인할JDKhome>
 ```
+
+## Temurin 후속 실측 — 새 승인, 새 원장
+
+### 범위와 결론
+
+사용자는 최초 Microsoft vendor 불일치 후 **Windows11 NTFS + Eclipse Adoptium Temurin21.0.11+10-LTS/x86_64**를 별도로 승인했다. 같은 #197 브랜치에서 [TEST actor](../../scripts/c1/ReadHandleActor.java), [소유 Job 실행기](../../scripts/test_windows_read_handle.py)를 추가하고 사전검사의 vendor 하드코딩을 명시적 CLI 기대값으로 바꿨다. 자동 PATH fallback, JDK 설치/변경, JNA, 제품 의존성 변경은 없다.
+
+**feature probe1회 성공, focused suite1회에서10case가 기대한 결과를 보였고1case는 NOT_TESTED다. 판정은 PASS_NARROW_ONLY이며 제품 C1 채택은 계속 HOLD다.** 이번에 보호가 성립한 것은 아래 자기3B 파일의 특정 요청 순서뿐이다. 기존 writer/mapping이 남은 세 경우에는 보호 open 자체가 거부됐으므로, 그 경우에 “보호를 획득하고 내용을 고정했다”거나 “mapping의 write를 막았다”고 주장할 수 없다. 보호 성공 뒤 내용 변경 반례는 이번에 관측되지 않았다.
+
+### 실행 소스와 런타임 결합
+
+- clean 실행 source: **`146784477b3da040d43557e046bbab86fa7ec21e`**. runId **`8c42fad002d7444fac045ac99880b1c1`**. 실행 뒤 코드는 수정하지 않고 보고서/JSON/README만 추가했다.
+- 새 [원시와 동일한 sanitized evidence](windows-read-handle-temurin-159-evidence.json)의 SHA256: **`11a03709715b34057644dd56f286beee63c28b31342f9b96fbc0ac0ec774b342`**. 최초 BLOCKED JSON/SHA `5eb81389…`는 불변이다.
+- release vendor `Eclipse Adoptium`, Java21.0.11/runtime21.0.11+10-LTS, x86_64를 CLI 기대값과 대조했다. 정확한 home의 java.exe/javac.exe를 절대경로로 기동했고 image/PID/creation time을 확인했다. Java의 실제 java.home 일치, java.vendor/runtime.version, os.arch=amd64를 다시 대조했다. Microsoft 결과로 표시하지 않는다.
+- 실제 provider **`sun.nio.fs.WindowsFileSystemProvider`**, FS **NTFS**, Windows build26300이다. `READ+NOSHARE_WRITE+NOSHARE_DELETE` open 성공을 별도 feature gate로 확인했다. Java SE 표준 FileLock이나 native/JNA wrapper로 대체하지 않았다.
+- javac1회 exit0. 확장 옵션에 대한 `internal proprietary API` 경고3개는 원문 private log에 보존했다. warning을 API 안정성 보장으로 무시하지 않는다. 컴파일 실패나 suite 재실행은0이다.
+
+### 실제 matrix와 byte 관측
+
+| 사례 | 실제 관측 | 판정/해석 |
+|---|---|---|
+| 이미 열린 writer | 별도 writer JVM이 READ/WRITE channel을 연 뒤 guard의 PROTECT가 FileSystemException | **PASS_EXPECT_REJECTION**, 보호 미획득. writer 소급 취소나 immutable 성공이 아님 |
+| 보호 후 새 writer | 별도 JVM의 open+3B write 시퀀스가 FileSystemException. guard의 동일 channel에서010203 유지 | **PASS_EXPECT_REJECTION**. 응답은 open/write 전체 시퀀스의 거부이며 어느 syscall에서 실패했는지 분리 계측하지 않았음 |
+| rename | 보호 중 별도 JVM의 move 요청 FileSystemException. 같은 channel 및 Path 재open에서010203 | **PASS_EXPECT_REJECTION** |
+| delete | 자기3B 파일 delete 요청 FileSystemException, 같은 channel/Path byte 유지 | **PASS_EXPECT_REJECTION**. 저장소 객체/version DELETE 요청이 아님 |
+| atomic replace | 자기 replacement 파일의 ATOMIC_MOVE/REPLACE_EXISTING이 AccessDeniedException. 같은 channel/Path byte 유지 | **PASS_EXPECT_REJECTION**. 경로 교체 성공 후 서로 다른 object를 읽는 branch는 NOT_TESTED |
+| positional range | 동일 guard generation2에서 offset0/1B=01→다른 JVM write 요청 거부→offset1/2B=0203 | **PASS**. 보호 handle 수명 중 범위 사이에 handshake로 writer를 끼웠음. OS read syscall 내부의 동시 쓰기 시점까지 입증한 것은 아님 |
+| close/token | CLOSE 응답 tokenValid=false(소유 raw seq13), 이어 READ는 ClosedChannelException. close 뒤 별도 writer 성공, Path bytes090909 | **PASS**, 보호 수명 종료 후 변경 가능. token은 TEST 모델이며 제품 검증 cache를 구현한 것이 아님 |
+| hardlink in-place write | 자기 link와 원본 Files.isSameFile=true 확인 뒤 원본 보호. alias write 요청 FileSystemException, 같은 handle010203 | **PASS_EXPECT_REJECTION**, 이 로컬 alias 요청1건만의 결과 |
+| writable mapping+writer channel 유지 | helper가 실제 READ_WRITE MappedByteBuffer를 보유한 상태에서 guard PROTECT 거부 | **PASS_EXPECT_REJECTION**, 보호 미획득. mapping 쓰기 차단 검증이 아님 |
+| writer channel close+mapping만 유지 | 새 helper가 mapping을 강하게 참조하고 writerChannelOpen=false를 보고. guard PROTECT FileSystemException | **PASS_EXPECT_REJECTION**, 보호 미획득. mapping만 남았다고 성공을 추정하지 않음. 이 branch에서는 MAP_WRITE를 호출하지 않았음 |
+| symlink/reparse/상위 경로 교체 | 지원/소유권 미확인 범위라 실행하지 않음 | **NOT_TESTED**, 보장 확장 금지 |
+
+합계는 **기대 거부8 + 범위/close2 =10**, FAIL0, NO-GO0, NOT_TESTED1이다. mapping의 수정 성공/실패, 기존 A `ResultJournal.verify`와의 대조, 같은size+mtime 복원, raw read 도중 변경, OS crash/restart, torn receipt, 실제 Worker/전송 통합은 이번에 실행하지 않았다. 기존 #195 테스트 PASS를 더하지 않는다.
+
+최초 내용은 hex010203, SHA256 **`039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81`**다. close 이후 변경된090909의 SHA는 `e740a6faf2db65f5853148d75d9a335d7c4b94ab106fe5f237bc34fdcfc74584`다. range별 SHA와 반환 bytes는 JSON에 있다. `handleGeneration`은 actor 안에서 같은 FileChannel을 식별하는 TEST 순서값이지 OS의 영구 file ID가 아니다. Path BasicFileAttributes.fileKey는 실제 null이어서 **NO_SENSOR**로 남겼다. 메타데이터 동일성이나 handle 번호만으로 byte 불변을 증명하지 않는다.
+
+### handshake, 자원과 회수 실증
+
+Python이 고유 파일 명령→Java가 응답 JSON을 atomic 게시하는 양방향 handshake로 순서를 고정했다. 각 대기는5초다. 모든 actor는 Job membership 확인 후 permit을 받고 fixture 명령을 수행했다. PID와 Windows creationFileTime, Java startEpochMillis를 대조했다. guard23316, writer5164, mapping-only34188은 순차 총3개 actor이며 동시 최대2개다. 컴파일러26864도 같은 소유 Job에 있었고 actor보다 먼저 종료했다. 이 PID들은 사후 조회에서도 남아 있지 않았다.
+
+Job512MiB, CPU affinity1개, active process 최대2를 **첫 spawn 전에 설정·재조회**했다. 기존 WindowsScope의3GiB 기본값을 실험 전에512MiB로 내렸으며 제품 도구는 수정하지 않았다. javac heap128MiB, actor 각64MiB다. Gradle은 실행하지 않았다. 이번 빌드 비용은 같은 Job의 최고값에 포함되지만 Python 제어 프로세스와 이전의 비소유 Java는 그 수치에 포함되지 않는다. Python 메모리 peak는 NO_SENSOR다.
+
+| 측정/한도 | 실제 값 | 의미 |
+|---|---:|---|
+| 실행 시간 |2.859초 /120초|compile+feature+suite부터 finally 진입까지. 전체 shell/preflight 시간과 다름 |
+| Job peak commit |90,828,800B /536,870,912B|빌드 및 actor의 Windows Job 계측. RSS와 구분 |
+| sampled Job RSS peak |107,667,456B|20ms compile/10ms handshake polling에 의한 표본. 순간 최고 RSS 완전 포착 보장 아님 |
+| payload read |42B /16MiB|TEST channel의 실제 read 반환을 계수. metadata/code/JSON/cache/물리 디스크량은 아님 |
+| fixture |각3B, 생성 entry8개|hardlink는 별도 물리 복사가 아니라 디렉터리 entry임.64KiB/13MiB 입력은 사용하지 않음 |
+| 원장/로그/classes 등 최종 보존 |29,231B|종료 후 실사. raw JSON의 hostBytesAtEnd29203은 마지막 evidence 갱신 직전 값으로28B 차이가 있음. peak 파일량 센서는 별도 없음 |
+
+guard/writer/mapping-only 모두 EXIT handshake 뒤 exit0, compiler exit0, Job close 성공, 소유 프로세스 종료 확인 true다. 원래 생성한 fixture와 alias의8개 `.bin` entry를 소유 marker 확인 뒤 제거했고 잔여 `.bin`은0이다. 로그/원장/명령·응답/컴파일classes는 재현 근거로 자기 UUID root에 보존했다. 강제 kill을 정상 EXIT로 오기한 사례는 없다. 비소유 Java와 기존 containers/worktree/원본에는 변경0이다.
+
+원시 실행 원장 SHA는 `3ba30327993527b0808ecf2351175373c611bc44e704f2dca134abfaec11b957`, private compile log SHA는 `9590ab2d4210014956958944e45966f5c20cd8a23c49ee91554057575572ff15`다. compile log의 개인 절대경로/원문은 공개하지 않는다. 새 evidence에는 credential/서명URL/개인 경로/stack이 없다. 예기치 못한 FAIL은 발생하지 않았고 자동 반복0이다.
+
+### 남은 gate와 제품 판단
+
+이번 결과는 **선택한 Temurin/NTFS의 작은 일반 파일 요청에서 공유 제한을 획득하거나 안전하게 획득을 거부했다는 근거**다. 모든 writer·메모리 매핑·권한 변경·관리자/커널·다른OS/FS까지 차단하는 절대 immutable 보장은 아니다. 기존 mapping이 있을 때 보호 미획득을 인식하고 보존해야 하며, 원래 code의 Path 재open을 같은 handle byte identity로 연결하는 설계도 아직 미구현이다. parser/hash/range/publisher 수명, current auth/fencing, 재시작 token 무효화, HELD/ACK/정리의 동등성 검증은 별도다.
+
+**제품 C1 적용 HOLD, A 유지, B 비권고/S_proven0**를 유지한다. 제품 SHA 횟수 변경·receipt shortcut·snapshot·runtime 의존성 추가는0이다. 서버/DB/S3/Blender/WorkerApplication/네트워크 서비스/GC/remote Delete/Abort/권한 변경도0이다. 다음 단계는 이 PR 리뷰 뒤 별도 결정이며 자동 진행하지 않는다.
+
+재현은 실행 source1467844에서 아래 명령1회다. 이번 승인에 따른 실제 실행은 이미 종료했으며 추가 실행 허가로 읽지 않는다.
+
+```powershell
+python -B scripts/test_windows_read_handle.py --parent <새소유절대부모경로> --run-id <새UUIDhex> --java-home <확인된Temurin21.0.11+10home> --expected-vendor "Eclipse Adoptium" --expected-runtime-version "21.0.11+10-LTS"
+```
+
+현재 standalone preflight에도 `--expected-vendor`/`--expected-runtime-version`을 명시해야 한다. 최초 source994dfbc의 인자 없는 vendor 하드코딩 기록은 역사이며, 새 도구는 그 하드코딩을 유지하지 않는다. 실제 runtime 결합은 standalone release 읽기만으로 PASS시키지 않고 위 actor READY 대조에서 수행한다.

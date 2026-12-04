@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 2,
+  "runId": "8c42fad002d7444fac045ac99880b1c1",
+  "sourceCommit": "146784477b3da040d43557e046bbab86fa7ec21e",
+  "toolHashes": {
+    "scripts/test_windows_read_handle.py": "b94de541d2a67c085958db77e86059db990d37ad5d81b1a5a434a1c88edd7967",
+    "scripts/c1/ReadHandleActor.java": "6986003574b6fddf6366640256789210dcf4c9080c4f56c5861b88e2589c51b6",
+    "scripts/preflight_windows_read_handle.py": "01902e33e904cbd18d9244dba268906a2780f4703c64b4e1c34ecc2b02243881",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "status": "PASS_NARROW_ONLY",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "javaExecutableSha256": "5e0fab9f07952ceb6e71eb9fd33e1ed69959904ca00cf70869b7baf516a98016",
+  "javacExecutableSha256": "2df52e1bcb1256e09734c12939eec114997082ea4c3e7898d19c7a35fea34281",
+  "osVersion": 26300,
+  "filesystem": "NTFS",
+  "budget": {
+    "hostBytes": 16777216,
+    "logicalPayloadReadBytes": 16777216,
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "seconds": 120,
+    "handshakeSeconds": 5,
+    "compilerHeapBytes": 134217728,
+    "actorHeapBytesEach": 67108864
+  },
+  "cases": [
+    {
+      "case": "existing_writer",
+      "status": "PASS_EXPECT_REJECTION",
+      "protectionAcquired": false,
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      }
+    },
+    {
+      "case": "new_writer",
+      "status": "PASS_EXPECT_REJECTION",
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      },
+      "sameHandle": {
+        "tokenValid": true,
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 2
+      },
+      "pathReopen": {
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 0,
+        "tokenValid": false,
+        "pathFileKeyHash": null
+      }
+    },
+    {
+      "case": "rename",
+      "status": "PASS_EXPECT_REJECTION",
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      },
+      "sameHandle": {
+        "tokenValid": true,
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 2
+      },
+      "pathReopen": {
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 0,
+        "tokenValid": false,
+        "pathFileKeyHash": null
+      }
+    },
+    {
+      "case": "delete",
+      "status": "PASS_EXPECT_REJECTION",
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      },
+      "sameHandle": {
+        "tokenValid": true,
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 2
+      },
+      "pathReopen": {
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 0,
+        "tokenValid": false,
+        "pathFileKeyHash": null
+      }
+    },
+    {
+      "case": "atomic_replace",
+      "status": "PASS_EXPECT_REJECTION",
+      "response": {
+        "status": "DENIED",
+        "errorType": "AccessDeniedException"
+      },
+      "sameHandle": {
+        "tokenValid": true,
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 2
+      },
+      "pathReopen": {
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 0,
+        "tokenValid": false,
+        "pathFileKeyHash": null
+      }
+    },
+    {
+      "case": "positional_ranges",
+      "status": "PASS",
+      "first": {
+        "tokenValid": true,
+        "readBytes": 1,
+        "status": "OK",
+        "hex": "01",
+        "sha256": "4bf5122f344554c53bde2ebb8cd2b7e3d1600ad631c385a5d7cce23c7785459a",
+        "handleGeneration": 2
+      },
+      "betweenRangeWriteAttempt": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      },
+      "rest": {
+        "tokenValid": true,
+        "readBytes": 2,
+        "status": "OK",
+        "hex": "0203",
+        "sha256": "ee9040f65c341855e070ff438eb0ea9d5b831b2a2c270fb7ef592d750408e3b3",
+        "handleGeneration": 2
+      }
+    },
+    {
+      "case": "close_token_invalidation",
+      "status": "PASS",
+      "closedRead": {
+        "status": "DENIED",
+        "errorType": "ClosedChannelException"
+      },
+      "postCloseWrite": {
+        "wroteBytes": 3,
+        "status": "OK",
+        "writeHandleOpened": true
+      },
+      "pathAfter": {
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "090909",
+        "sha256": "e740a6faf2db65f5853148d75d9a335d7c4b94ab106fe5f237bc34fdcfc74584",
+        "handleGeneration": 0,
+        "tokenValid": false,
+        "pathFileKeyHash": null
+      }
+    },
+    {
+      "case": "hardlink_write",
+      "status": "PASS_EXPECT_REJECTION",
+      "sameFile": true,
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      },
+      "sameHandle": {
+        "tokenValid": true,
+        "readBytes": 3,
+        "status": "OK",
+        "hex": "010203",
+        "sha256": "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        "handleGeneration": 3
+      }
+    },
+    {
+      "case": "mapped_writer_open",
+      "status": "PASS_EXPECT_REJECTION",
+      "protectionAcquired": false,
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      }
+    },
+    {
+      "case": "mapping_after_writer_close",
+      "status": "PASS_EXPECT_REJECTION",
+      "protectionAcquired": false,
+      "mapping": {
+        "mappingAlive": true,
+        "status": "OK",
+        "writerChannelOpen": false
+      },
+      "response": {
+        "status": "DENIED",
+        "errorType": "FileSystemException"
+      }
+    },
+    {
+      "case": "symlink_reparse_parent_swap",
+      "status": "NOT_TESTED",
+      "reason": "OWNERSHIP_AND_SUPPORT_NOT_VERIFIED"
+    }
+  ],
+  "actors": [
+    {
+      "pid": 23316,
+      "creationFileTime": 134408496438835528,
+      "actor": "guard",
+      "jobMembershipBeforePermit": true,
+      "runtime": {
+        "pid": 23316,
+        "arch": "amd64",
+        "vendor": "Eclipse Adoptium",
+        "startEpochMillis": 1796376043883,
+        "javaHomeMatches": true,
+        "filesystem": "NTFS",
+        "status": "READY",
+        "provider": "sun.nio.fs.WindowsFileSystemProvider",
+        "runtimeVersion": "21.0.11+10-LTS"
+      }
+    },
+    {
+      "pid": 5164,
+      "creationFileTime": 134408496440499593,
+      "actor": "writer",
+      "jobMembershipBeforePermit": true,
+      "runtime": {
+        "javaHomeMatches": true,
+        "filesystem": "NTFS",
+        "status": "READY",
+        "provider": "sun.nio.fs.WindowsFileSystemProvider",
+        "runtimeVersion": "21.0.11+10-LTS",
+        "pid": 5164,
+        "arch": "amd64",
+        "vendor": "Eclipse Adoptium",
+        "startEpochMillis": 1796376044049
+      }
+    },
+    {
+      "pid": 34188,
+      "creationFileTime": 134408496449296535,
+      "actor": "mapping-only",
+      "jobMembershipBeforePermit": true,
+      "runtime": {
+        "runtimeVersion": "21.0.11+10-LTS",
+        "pid": 34188,
+        "arch": "amd64",
+        "vendor": "Eclipse Adoptium",
+        "startEpochMillis": 1796376044929,
+        "javaHomeMatches": true,
+        "filesystem": "NTFS",
+        "status": "READY",
+        "provider": "sun.nio.fs.WindowsFileSystemProvider"
+      }
+    }
+  ],
+  "payloadReadBytes": 42,
+  "suiteRuns": 1,
+  "buildRuns": 1,
+  "peakJobCommitBytes": 90828800,
+  "peakSampledJobRssBytes": 107667456,
+  "servicesStarted": 0,
+  "cleanup": {
+    "windowsJobClosed": true,
+    "ownedProcessesExited": true,
+    "actorExitCodes": {
+      "guard": 0,
+      "writer": 0,
+      "mapping-only": 0
+    },
+    "fixtureFilesRemoved": 8
+  },
+  "productChanges": 0,
+  "jobLimitsVerifiedBeforeSpawn": true,
+  "jobCpuAffinityMask": 1,
+  "compilerIdentity": {
+    "pid": 26864,
+    "creationFileTime": 134408496423641695
+  },
+  "compileExitCode": 0,
+  "featureProbe": {
+    "tokenValid": true,
+    "status": "OK",
+    "handleGeneration": 1
+  },
+  "elapsedSeconds": 2.8590000000003783,
+  "hostBytesAtEnd": 29203
+}

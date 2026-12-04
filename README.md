@@ -466,4 +466,4 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 
 [C안 handle·snapshot 실현 가능성 감사](docs/verification/immutable-source-feasibility-159.md)는 A 유지/B 비권고를 전제로 Windows 공유 제한 handle의 작은 TEST-only 검토를 다음 후보로 제안한다. 표준 FileLock·read-only 속성을 불변성으로 간주하지 않으며 제품 C 채택은 HOLD다. 이번에는 공식 문서와 소스만 대조했고 코드 변경·실험·새 테스트는 없다.
 
-[C1 Windows read handle 사전 게이트](docs/verification/windows-read-handle-preflight-159.md)는 선택된 Java가 Microsoft가 아닌 Temurin21.0.11+10인 것을 확인해 BLOCKED로 종료했다. 사전검사1회만 수행했으며 보호 suite/helper/fixture 실행0이다. NOSHARE 지원 여부와 모든 writer 보호는 미검증이고 제품 C 채택 HOLD를 유지한다.
+[C1 Windows read handle 검증](docs/verification/windows-read-handle-preflight-159.md)은 최초 Microsoft JDK 불일치 BLOCKED 원장을 보존한다. 별도 승인된 Temurin21.0.11+10/NTFS에서 소형 suite1회는 기대 결과10개/미검증1개를 기록했다. 기존 writer와 writer close 뒤 남은 mapping에서는 보호 open 자체가 거절됐으므로 mapping 쓰기 차단으로 일반화하지 않는다. 제품 C 채택은 HOLD이며 SHA 감축은 없다.
