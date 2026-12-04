@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "runId": "1450c5efe3bf4cd09b6c5c15047fbe8f",
+  "sourceCommit": "994dfbc007c60c08a766c753bfb77a0dd9b05ae9",
+  "toolSha256": "fe01e72e1c897e289dac57e3589d7142860442b8bf40f6f98f4b28db163b84bc",
+  "observedAtEpochSeconds": 1796373297.5768414,
+  "status": "BLOCKED",
+  "reason": "SELECTED_JDK_IS_NOT_MICROSOFT_21",
+  "environment": {
+    "os": "Windows",
+    "osVersion": "10.0.26300",
+    "filesystem": "NTFS",
+    "jdkRelease": {
+      "IMPLEMENTOR": "Eclipse Adoptium",
+      "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+      "JAVA_VERSION": "21.0.11",
+      "OS_ARCH": "x86_64"
+    },
+    "runtimeProvider": null,
+    "providerStatus": "NOT_PROBED",
+    "freeMemoryBytes": 42866061312,
+    "freeDiskBytes": 462591238144
+  },
+  "feature": {
+    "NOSHARE_WRITE": "NOT_TESTED",
+    "NOSHARE_DELETE": "NOT_TESTED"
+  },
+  "budget": {
+    "hostNewBytes": 16777216,
+    "payloadLogicalReadBytes": 16777216,
+    "proposedJvmHeapBytesEach": 134217728,
+    "proposedJobBytes": 536870912,
+    "proposedCpuCount": 1,
+    "proposedSeconds": 120,
+    "proposedHandshakeSeconds": 5
+  },
+  "counts": {
+    "suiteRuns": 0,
+    "featureProbes": 0,
+    "fixturesCreated": 0,
+    "helperJvms": 0,
+    "experimentJvms": 0,
+    "servicesStarted": 0,
+    "payloadReadBytes": 0
+  },
+  "cleanup": {
+    "experimentResourcesCreated": false,
+    "experimentResourcesToReclaim": 0,
+    "privatePreflightLedgerRetained": true
+  },
+  "preflightElapsedSeconds": 0.0470000000022992
+}
