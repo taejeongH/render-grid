@@ -4,11 +4,15 @@
 
 기준 main은 PR #192 병합 `ec063d842cd1308a310ee5c6515281ad314df389`다.256MiB 파일 생성이나 전송 최적화가 아니라 기존13,685,571B Cycles EXR의 로컬 저널 비용을 좁게 관측하는 TEST 도구다. 제품 코드/정책/검증 횟수/cache/내구성 계약은 변경하지 않는다.
 
-작은 사전 단위2건 중 소유 파일 교체 거부는 PASS, JFR 센서는 in-memory recording을 stop한 뒤 dump해 IOException으로 FAIL했다. 원본 메시지는 `Recording "1" (id=1) is an in memory recording. No data to copy after it has been stopped.`다. 원인은 TEST snapshot 순서이며 제품 hash/저널 결함을 재현한 것이 아니다. dump→stop 순서로 최소 수정했지만 재검증은 아직 하지 않았다.
+**계측 gate FAIL로 중단했으며13MiB 파일 비용은 BLOCKED/NOT TESTED다.** 작은 사전 단위2건 중 소유 파일 교체 거부는 PASS, JFR 센서는 in-memory recording을 stop한 뒤 dump해 IOException으로 처음 FAIL했다. 원본 메시지는 `Recording "1" (id=1) is an in memory recording. No data to copy after it has been stopped.`다. 이는 TEST snapshot 순서 오류이며 제품 hash/저널 결함을 재현한 것이 아니다.
 
-동일 단위검사 재실행 요청은 자동 승인 검토에서 **첫 예상 밖 테스트 실패 뒤 재실행 금지** 조건으로 거절됐다. 거절된 명령은 실행되지 않았으며 우회하지 않았다. 추가 사용자 승인 답변 전에는 관련 실행을 중단한다. **13MiB probe0회, 실제13MiB hash/read 비용은 아직 NOT TESTED**다. 아래 호출 횟수/바이트는 별도 표시하지 않는 한 소스 유도 계획값이며 새 실측이 아니다.
+dump→stop 최소 수정 뒤 동일 단위검사 재실행 요청은 자동 승인 검토에서 **첫 예상 밖 테스트 실패 뒤 재실행 금지** 조건으로 거절됐다. 거절된 명령은 실행되지 않았으며 우회하지 않았다. 이후 사용자가 이번에 한정해 센서 단위 재실행1회와 PASS일 때만13MiB probe1회를 명시 승인했다.
 
-첫 단위 실패 XML은 별도 소유 raw에 보존했다. SHA256은 `63429346f0313ca11f6cc57d452b8ca82874851e4f1c5604334f3c3f8e2db380`다. 제품 설정/DB/API/스토리지 변경0, 네트워크/PG/S3/WorkerApplication/Blender 기동0이다. 기존 #191/#192 원시 자료는 변경하지 않는다.
+clean 소스 **`98a5b41588d61a88a9365e525c183b040e8e3d97`**와 도구 SHA를 먼저 고정하고 승인된 단위 suite를 **정확히1회** 실행했다.0.988초,2case 중1PASS/1FAIL이다. snapshot IOException은 지나갔지만 실제3B 파일의 JOURNAL_HASH 집계 assertion이 **expected3B/actual0B**로 실패했다. 현재 센서의 경로/stack/시각 필터 또는 JFR 이벤트 수집 중 어느 경계 때문인지는 확정하지 않았다. Java 전체에 FileRead가 미지원이라고 단정하지 않는다.
+
+이후 수정·컴파일·테스트·대안 계측·probe를 추가 실행하지 않았다.13MiB probe는 **0회**다. 센서가0으로 집계한3B 단위 결과를 ‘원본 재읽기 비용0’으로 인용하지 않는다. 아래 호출 횟수/바이트는 소스 유도 계획값이며13MiB 실측이 아니다. [Sanitized 실패·승인·상태 원장](multipart-journal-hash-cost-159-evidence.json)에 서로 다른 최초 실패와 한정 재검증을 구분했다.
+
+첫 단위 실패 XML은 별도 소유 raw에 보존했다. SHA256은 `63429346f0313ca11f6cc57d452b8ca82874851e4f1c5604334f3c3f8e2db380`이며 불변이다. 한정 재검증 XML은 `834bf2dd6e133355b9b1ca1f4d8e69ba4fb823479d15f1d2c67af92576c45d8a`다. 제품 설정/DB/API/스토리지 변경0, 네트워크/PG/S3/WorkerApplication/Blender 기동0이다. 기존 #191/#192 원시 자료는 변경하지 않는다.
 
 ## 실제 제품 호출graph
 
@@ -47,4 +51,12 @@
 
 재검증이 중복처럼 보여도 현재 안전한 원본 결합을 확인하는 경계다. 검증 제거/cache는 파일 교체·동시 쓰기·중단 뒤 재개·타 stage 영수증 결합·완료 응답 유실 때 어떤 증거가 유지되는지 별도로 검토해야 한다. 이번에는 구현하지 않는다. save 비용과 hash 비용을 구분한 작은 실제 측정이 먼저이며256MiB/53part의 논리 투영을 실제 대용량 성능으로 포장하지 않는다.
 
-재검증 승인이나 측정 근거가 생기기 전까지 위 probe의 실제 카운트/시간/bytes/CPU/RSS는 NOT TESTED다. 기존 실패 기록은 보존하고 이 도구를 정상 계측 완료로 제출하지 않는다.
+## 재현 위치와 남은 gate
+
+도구 위치는 [TEST classpath init-script](../../scripts/journal_hash_cost_classpath.init.gradle), [bounded launcher](../../scripts/measure_multipart_journal_hash.py), [probe](../../server/src/test/java/io/rendergrid/worker/MultipartJournalHashCostProbe.java), [JFR sensor](../../server/src/test/java/io/rendergrid/worker/JournalHashReadSensor.java), [작은 음성/센서 단위](../../server/src/test/java/io/rendergrid/worker/JournalHashReadSensorTest.java)다. 현재 launcher/probe는 한 번도 실행하지 않았고 정상 계측 도구로 검증 완료한 상태가 아니다.
+
+승인된 재검증 명령은 `gradlew :server:test --tests io.rendergrid.worker.JournalHashReadSensorTest -I scripts/journal_hash_cost_classpath.init.gradle :server:journalHashCostClasspath`였다. 테스트가 FAIL하여 뒤 classpath task와 실제probe는 실행하지 않았다. 이 문서에 적힌 명령은 재실행 승인이나 자동 fallback 지시가 아니다. 새 승인 전 실행을 멈춘다.
+
+센서 gate를 통과하지 못했으므로13MiB count/elapsed/bytes/process CPU/RSS는 null/NOT TESTED다. 단위검사 JVM의 CPU/RSS도 별도 수집하지 않았다. 작은 음성 단위의3B 파일은 EXR 형식 검증 fixture가 아니라 저널 hash/binding 경계만 검사한다. 종료된 test JVM과 닫힌 단위 executor 외13MiB용 Windows Job/컨테이너/credential을 만들지 않았으며 회수 대상은 없다. 자기 작은 단위 임시 파일은 JUnit lifecycle에 맡겼고 실제 임시디렉터리 삭제 여부는 추가 실사하지 않았다. 실패 XML 사본/원장은5120B로 보존했다. 이를 실제 probe의 자원 회수 성공으로 표현하지 않는다.
+
+후속은 JFR 필터/이벤트를 작은 파일에서 분해해 신뢰 가능한 byte 센서를 확보할지, 현재 소스 분석과 부분 Draft로 끝낼지에 대한 별도 결정이다. 현재 원시 JFR/전체 스택/개인 경로를 공개하거나 검증을 생략하는 방식으로 gate를 통과시키지 않는다. 기존 실패 기록을 보존하고 이 도구를 정상 계측 완료로 제출하지 않는다. #159/#157은 OPEN, PR은 Draft 검토 대기하며 병합하지 않는다.

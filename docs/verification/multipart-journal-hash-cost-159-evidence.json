@@ -1,0 +1,80 @@
+{
+  "baselineMain": "ec063d842cd1308a310ee5c6515281ad314df389",
+  "limitedUnitExecutionCommit": "98a5b41588d61a88a9365e525c183b040e8e3d97",
+  "limitedExecutionSourceWasClean": true,
+  "outcome": "BLOCKED_SENSOR_GATE",
+  "originalUnit": {
+    "invocations": 1,
+    "uniqueCases": 2,
+    "pass": 1,
+    "fail": 1,
+    "reason": "IN_MEMORY_JFR_DUMP_AFTER_STOP",
+    "rawXmlSha256": "63429346f0313ca11f6cc57d452b8ca82874851e4f1c5604334f3c3f8e2db380",
+    "sourceWasUncommitted": true
+  },
+  "approvalReview": {
+    "initialRerunRejected": true,
+    "rejectedCommandExecuted": false,
+    "reason": "FIRST_UNEXPECTED_TEST_FAILURE_NO_RERUN",
+    "bypassAttempts": 0,
+    "subsequentExplicitUserExceptionReceived": true
+  },
+  "limitedUnit": {
+    "authorizedInvocations": 1,
+    "actualInvocations": 1,
+    "uniqueCases": 2,
+    "pass": 1,
+    "fail": 1,
+    "elapsedSuiteSeconds": 0.988,
+    "unitFileBytes": 3,
+    "expectedHashReadBytes": 3,
+    "observedHashScopeReadBytes": 0,
+    "failureType": "AssertionFailedError",
+    "rootCauseConfirmed": false,
+    "rawXmlSha256": "834bf2dd6e133355b9b1ca1f4d8e69ba4fb823479d15f1d2c67af92576c45d8a",
+    "authorizationLedgerSha256": "f4f9396082cfca86c32a0c860d0fb4d6663d597fc685e410a04dda99b2d0c22f"
+  },
+  "probe": {
+    "runs": 0,
+    "state": "NOT_TESTED",
+    "inputExpectedBytes": 13685571,
+    "inputExpectedSha256": "b0fb44c6d4f7d1e948ace80b4a4e780ec5288ac68d32ee078cda7436e8ca547c",
+    "saveCalls": null,
+    "verifyCalls": null,
+    "readBytes": null,
+    "elapsedMs": null,
+    "processCpuSeconds": null,
+    "sampledRssPeakBytes": null,
+    "fileOpens": null
+  },
+  "sourceDerivedPlan": {
+    "saveCalls": 11,
+    "receiptWriteCalls": 10,
+    "verifyCalls": 19,
+    "readyWholeHashPasses": 1,
+    "rangePreparePasses": 1,
+    "status": "NOT_MEASURED"
+  },
+  "scope": {
+    "productionChanges": 0,
+    "networkRequests": 0,
+    "servicesStarted": 0,
+    "containersCreated": 0,
+    "blenderRuns": 0,
+    "workerApplicationRuns": 0,
+    "storageDeleteRequests": 0,
+    "abortRequests": 0,
+    "gcRequests": 0,
+    "permissionAttackRequests": 0,
+    "versionDeleteAttackRequests": 0,
+    "actualProbeCleanup": "NOT_APPLICABLE"
+  },
+  "sourceToolHashes": {
+    "scripts/journal_hash_cost_classpath.init.gradle": "ddf759352426652dbc6fdb8d24f46faa140254644e1973be3c332b38bdc49aaa",
+    "scripts/measure_multipart_journal_hash.py": "549cf8d643f7510ebf32015303d35deacd0583d9194c36b2bbb5b47547d2696f",
+    "server/src/test/java/io/rendergrid/worker/JournalHashReadSensor.java": "c8b654749a59df53c7be4df17dd046a531385dd9bc7f3ae10954050a6cc4c5a6",
+    "server/src/test/java/io/rendergrid/worker/JournalHashReadSensorTest.java": "98c9b1f261455d490c91c3cb9991fc800e40476fe935c61d6b7dd791bbefd3b5",
+    "server/src/test/java/io/rendergrid/worker/MultipartJournalHashCostProbe.java": "849d3cdc247ea20083b91b04dc1ef044e7d80d973a5c74271183e3b0d3313db5"
+  },
+  "privateRawPublished": false
+}
