@@ -14,10 +14,11 @@ import jdk.jfr.consumer.RecordingFile;
 /** TEST JFR의 자기 파일 read만 집계한다. 경로·스택 원문은 공개 결과에 넣지 않는다. */
 final class JournalHashReadSensor implements AutoCloseable {
     private final Recording recording=new Recording();
+    private final Map<String,Object> diagnostics=new LinkedHashMap<>();
     JournalHashReadSensor(){recording.enable("jdk.FileRead").withThreshold(Duration.ZERO).withStackTrace();recording.setToDisk(false);recording.start();}
     List<Map<String,Object>> finish(Path recordingPath,Path ownedFile,List<MultipartJournalHashCostProbe.Phase> phases)throws Exception{
         // 메모리 recording은 stop 뒤 데이터가 폐기되므로 실행 중 snapshot을 먼저 저장한다.
-        recording.dump(recordingPath);recording.stop();var rows=new ArrayList<Map<String,Object>>();
+        recording.dump(recordingPath);recording.stop();diagnose(recordingPath,ownedFile,phases);var rows=new ArrayList<Map<String,Object>>();
         for(var phase:phases){
             for(String scope:List.of("JOURNAL_HASH","PART_RANGE_HASH","FORMAT_STRUCTURE","OTHER")){
                 long events=0,bytes=0,eof=0;double millis=0;
@@ -35,6 +36,26 @@ final class JournalHashReadSensor implements AutoCloseable {
             }
         }
         return rows;
+    }
+    Map<String,Object> diagnostics(){return Map.copyOf(diagnostics);}
+    private void diagnose(Path recordingPath,Path ownedFile,List<MultipartJournalHashCostProbe.Phase> phases)throws Exception{
+        var counts=new LinkedHashMap<String,Long>();
+        for(String key:List.of("allFileReadEvents","allFileReadBytes","pathMatches","pathReadBytes","basenameMatches","phaseMatches","phaseReadBytes","hashStackMatches","hashStackReadBytes","journalTypeStackMatches","pathEventsWithoutStack"))counts.put(key,0L);
+        try(var file=new RecordingFile(recordingPath)){
+            while(file.hasMoreEvents()){
+                var event=file.readEvent();if(!event.getEventType().getName().equals("jdk.FileRead"))continue;
+                long bytes=Math.max(0,event.getLong("bytesRead"));counts.merge("allFileReadEvents",1L,Long::sum);counts.merge("allFileReadBytes",bytes,Long::sum);
+                String path=event.getString("path");if(path!=null&&Path.of(path).getFileName().equals(ownedFile.getFileName()))counts.merge("basenameMatches",1L,Long::sum);
+                if(!sameFile(event,ownedFile))continue;counts.merge("pathMatches",1L,Long::sum);counts.merge("pathReadBytes",bytes,Long::sum);
+                if(event.getStackTrace()==null)counts.merge("pathEventsWithoutStack",1L,Long::sum);
+                else if(event.getStackTrace().getFrames().stream().anyMatch(f->f.getMethod().getType().getName().equals(ResultJournal.class.getName())))counts.merge("journalTypeStackMatches",1L,Long::sum);
+                if(phases.stream().noneMatch(p->!event.getStartTime().isBefore(p.started)&&!event.getStartTime().isAfter(p.ended)))continue;
+                counts.merge("phaseMatches",1L,Long::sum);counts.merge("phaseReadBytes",bytes,Long::sum);
+                if(scope(event).equals("JOURNAL_HASH")){counts.merge("hashStackMatches",1L,Long::sum);counts.merge("hashStackReadBytes",bytes,Long::sum);}
+            }
+        }
+        diagnostics.put("filters",counts);diagnostics.put("fileReadEnabled",recording.getSettings().get("jdk.FileRead#enabled"));
+        diagnostics.put("threshold",recording.getSettings().get("jdk.FileRead#threshold"));diagnostics.put("stackTrace",recording.getSettings().get("jdk.FileRead#stackTrace"));diagnostics.put("toDisk",recording.isToDisk());
     }
     private static boolean sameFile(RecordedEvent event,Path ownedFile){
         String path=event.getString("path");return path!=null&&Path.of(path).toAbsolutePath().normalize().equals(ownedFile.toAbsolutePath().normalize());

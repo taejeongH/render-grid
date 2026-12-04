@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import static org.junit.jupiter.api.Assertions.*;
@@ -26,6 +27,13 @@ class JournalHashReadSensorTest {
         try(var sensor=new JournalHashReadSensor()){
             probe.phase("VERIFY",()->{journal.verify(entry);return null;});
             var rows=sensor.finish(root.resolve("private.jfr"),journal.output(entry),probe.phases);
+            String diagnosticRoot=System.getenv("TEST_JFR_SENSOR_DIAGNOSTIC_ROOT");
+            if(diagnosticRoot!=null){
+                Path owned=Path.of(diagnosticRoot).toRealPath();String run=Files.readString(owned.resolve(".sensor-diagnostic-owned"));
+                if(!run.matches("[a-f0-9]{32}")||!owned.getFileName().toString().equals("jfr-diagnostic-"+run))throw new IOException("센서 진단 소유 루트가 다릅니다.");
+                Files.copy(root.resolve("private.jfr"),owned.resolve("private-file-reads.jfr"));
+                Files.writeString(owned.resolve("filter-diagnostics.json"),JsonMapper.builder().build().writerWithDefaultPrettyPrinter().writeValueAsString(java.util.Map.of("unitFileBytes",3,"verifyCalls",probe.phases.getFirst().verifies,"filters",sensor.diagnostics(),"rows",rows)));
+            }
             var measured=rows.stream().filter(row->row.get("scope").equals("JOURNAL_HASH")).findFirst().orElseThrow();
             assertEquals(3L,measured.get("readBytes"));assertEquals(1,probe.phases.getFirst().verifies);
             assertTrue(((Long)measured.get("fileReadEvents"))>0);assertEquals(1L,measured.get("endOfFileEvents"));
