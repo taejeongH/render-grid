@@ -1,0 +1,78 @@
+# C1 Windows read handle 검증: 지정 런타임 사전 게이트 BLOCKED
+
+## 결론
+
+**공유 제한 handle의 실제 보호 suite는 실행하지 않았다.** 사전 확인에서 선택된 Java는 Microsoft JDK21이 아니라 **Eclipse Adoptium Temurin 21.0.11+10-LTS**였다. 사용자가 지정한 정확한 배포판에서 검증한다는 전제를 충족하지 못해 `BLOCKED`로 종료했다. Temurin이 NOSHARE 옵션을 지원하지 않는다는 판정도, Temurin에서 보호가 실패했다는 결과도 아니다. 해당 기능은 **NOT_TESTED**다.
+
+기준 main은 PR [#196](https://github.com/taejeongH/render-grid/pull/196) 병합 `5fa5ea067fb9228aa6578fabec7d3e8f7e86c44b`다. 제품은 A의 전체 SHA 검증을 유지하고 B 비권고/S_proven=0, C 제품 적용 HOLD를 유지한다. 제품 src/DB/API/config/Gradle 의존성 변경0이며 새 snapshot/JNA/검증 감축을 만들지 않았다. 실험 환경을 맞추려고 JDK를 설치하거나 PATH/OS 설정을 변경하지 않았다.
+
+## 실제 확인한 환경과 미확인 범위
+
+| 항목 | 읽기 전용 관측 | 의미 |
+|---|---|---|
+| OS | Microsoft Windows 11 Home,10.0.26300/build26300 | 호스트 메타데이터다. Windows 파일 동작 TEST가 아니다. |
+| 실행 루트 FS | NTFS | read-only volume 정보이며 링크/권한 실험은 하지 않았다. |
+| PATH Java | `openjdk 21.0.11`, Temurin21.0.11+10-LTS | `java -version` 메타데이터 조회와 선택된 JDK의 release를 대조했다. Microsoft라고 표기하지 않는다. |
+| release vendor | `IMPLEMENTOR=Eclipse Adoptium`, x86_64 | 선택된 home의 명시 정보다. |
+| Microsoft JDK21 | 확인한 기본 설치 위치, 사용자 JDK/toolchain 목록, 관련 설치 등록정보에서 식별하지 못함 | 머신 전체 부재를 증명한 exhaustive scan은 아니다. 특정 Microsoft home을 확인하지 못한 상태다. |
+| runtime provider | null / NOT_PROBED | OpenJDK 소스로 예상되는 provider를 런타임 관측값으로 채우지 않았다. |
+| NOSHARE_WRITE / NOSHARE_DELETE | NOT_TESTED / NOT_TESTED | 옵션 지원 여부 probe도 지정 런타임 게이트 뒤로 미뤘다. UNSUPPORTED라고 오기하지 않는다. |
+| 여유 RAM / 디스크 |42,866,061,312B /462,591,238,144B | 사전검사 시 관측값. suite 최고 RSS나512MiB 준수 실측이 아니다. |
+| 기존 자원 | 실행 중 Docker container0. 읽기 전용 목록에서 비소유 Java 관측 | 기존 Java가 조사 사이 종료/변경될 수 있다. 이를 죽이거나 소유를 추정하지 않았다. 이전 worktree/컨테이너/원본은 수정하지 않았다. |
+
+현재 옵션의 공식 근거와 표준 FileLock의 한계는 [#196 감사](immutable-source-feasibility-159.md)의 고정 OpenJDK21 tag 및 Java/Windows 공식 링크에 있다. 그 근거가 로컬 동작 검증을 대신하지 않는다. 현재 텍스트의 **Microsoft Windows**와 요구한 **Microsoft JDK vendor**는 서로 다른 항목이다.
+
+## 수행 순서와 실행 원장
+
+1. 원격 main과 #196 MERGED, 이전 소유 worktree clean, 다른 담당 agent 비실행을 확인했다. 루트 stale main/untracked 연구자료는 전환/정리하지 않았다. 새 `codex/test-159-windows-read-handle` worktree를 생성했다.
+2. 제한된 설치 위치와 등록정보를 읽고 선택된 Java의 version/release를 확인했다. 관리자 ACL 조작/파일 writer 실험/feature probe는 하지 않았다. 최초 sandbox의 CIM·네트워크 접근 제한은 읽기 전용 조회 승인 후 확인했으며 OS 보호 오류를 우회한 실험이 아니다.
+3. TEST-only [사전검사 도구](../../scripts/preflight_windows_read_handle.py)를 추가했다. Python AST 구문 확인만 통과했고 테스트 suite를 실행한 것으로 세지 않았다. 제품 코드나 기존 Windows Job 도구는 수정하지 않았다.
+4. clean source **`994dfbc007c60c08a766c753bfb77a0dd9b05ae9`**에서 도구를 **1회 실행**했다. 도구 SHA256은 `fe01e72e1c897e289dac57e3589d7142860442b8bf40f6f98f4b28db163b84bc`다. 도구는 JDK release/OS/FS/가용량만 읽고 자기 UUID 디렉터리에 메타데이터를 기록했다. suite를 내장하거나 `--java-home`을 지정하면 자동으로 실험을 시작하는 도구가 아니다.
+5. run **`1450c5efe3bf4cd09b6c5c15047fbe8f`**는 `BLOCKED / SELECTED_JDK_IS_NOT_MICROSOFT_21`로 정상 중단했다. 새 fixture/helper/실험 JVM/Windows Job/네트워크 서비스는0개다. 후속 suite/다른 JDK로 재시도0이다.
+
+[sanitized evidence JSON](windows-read-handle-preflight-159-evidence.json)은 개인 경로/stack/credential 없이 원시 사전검사 JSON과 동일한 bytes를 보존한다. SHA256은 **`5eb81389ece76a8185d9853c0e7b5a784eacaac1196d796235cb72044e5296a2`**다. 예상 밖 TEST FAIL 원장은 발생하지 않았다. 이것은 보호 테스트 PASS가 아니라 지정 런타임 불일치 원장이다. 도구에 기록된0.047초는 root 생성부터 환경 계측/JSON 조립 직전까지의 사전검사 부분 시간이며 전체 shell/JDK 확인 시간이나 성능값이 아니다. 최종 문서 HEAD는 실행 소스와 달라도 그 뒤 변경은 보고서/JSON/README뿐이다.
+
+## matrix 판정: 요청한 보호 동작은 전부 미실행
+
+| 요청 사례 | 현재 상태 | 다음에 필요한 정확한 관측 |
+|---|---|---|
+| 보호 획득 전 열린 writer | NOT_TESTED | 별도 소유 helper의 writer READY→보호 open 결과. 예상 거부도 정상 관측이며 충돌을 해제해 통과시키지 않음 |
+| 보호 획득 후 새 write handle | NOT_TESTED | 성공한 보호 handle 유지→helper write 요청→예외 종류/변경 여부→같은 handle byte/hash |
+| rename/delete/atomic path replace | NOT_TESTED | 자기 path에서 요청별 허용/거부와 old handle byte, Path 재open의 다른 object 여부를 분리 |
+| writable mapping+원래 writer 유지 | NOT_TESTED | helper READY/매핑 수명/공유 제한 획득과 변경 여부 |
+| writer close 뒤 mapping만 유지 | NOT_TESTED | writer close ACK와 mapping 생존을 구분. 이 gate 미확정인 현재 **제품 C1 HOLD** |
+| hardlink를 통한 in-place write | NOT_TESTED | 자기 volume/file/link만. 미지원은 SKIP. 관리자 권한/우회 요청 금지 |
+| positional range+동시 write | NOT_TESTED | 같은 handle의 offset cursor별 실제 bytes, writer 요청과 결정적 handshake, stream close/parent 수명 |
+| handle close 뒤 접근/token 폐기 | NOT_TESTED | closed channel 거부와 신규 process token 무효화. 같은 path metadata를 증거로 승계하지 않음 |
+| 작은 파일과 기존 A verify 비교 | NOT_TESTED | 기존 ResultJournal 검증 유지. size/mtime 복원/같은size 변조를 새 성공으로 숨기지 않음 |
+| symlink/reparse/상위 경로 교체 | SKIP | 이번에는 권한/소유권을 확인한 실험 root가 없어 미실행. 지원을 가정하지 않음 |
+| receipt/crash/restart/실제 Worker | NOT_TESTED | 이번 범위에서 실행하지 않음. 기존 #193~#196 결과를 새 PASS에 합산하지 않음 |
+
+**PASS(expect rejection)=0, FAIL(expect corruption)=0, focused suite 실행0.** 어느 사례에서든 보호 후 writer가 성공한다면 불리한 데이터를 제거하지 않고 NO-GO로 남기며, 보호를 전제로 한 다음 실험은 STOP해야 한다. 이번에는 실제 거부/변조 어느 쪽도 관측하지 않았다. 따라서 “모든 writer 차단”, “같은 handle은 snapshot”, “기존 전체 hash 제거 가능”이라는 결론은 낼 수 없다.
+
+## 자원 예산과 회수
+
+사전 합의 예산은 host 추가16MiB, payload 논리 read16MiB, 각TEST/helper heap128MiB, 소유 Windows Job process tree512MiB/CPU1, 전체120초/handshake5초다. 이것은 **실행할 경우의 hard gate**이며 이번에 Job 적용/상한 검증이 PASS했다고 표기하지 않는다. 빌드 툴은 별도 범위다. Gradle/javac/Java suite/helper를 기동하지 않았으므로 빌드 overhead나 Job peak를 측정한 값도 없다. AST 확인과 Python 사전검사만 사용했다. 읽기 전용 `java -version` 확인은 실험 JVM/빌드/보호 suite와 별개다.
+
+새 fixture0/실험payload read0/실험프로세스0/서비스0/credential0이다. 자기 UUID의 marker와 사전검사 JSON만 원장으로 보존한다. 해당 두 파일 합계는 **1,559B**다. handle/helper 종료·임시fixture 삭제 실증은 자원이 만들어지지 않아 NOT_APPLICABLE이며, 이를 실행된 cleanup PASS로 부풀리지 않는다. 개인 경로·stack 원문과 signed URL은 공개하지 않는다. 기존 #193~#196 evidence를 읽어 SHA를 대조했으며 수정하지 않았다.
+
+## 다음 결정: 환경 선택 전 재실행하지 않음
+
+다음 좁은 선택지는 둘이다. 확인된 Microsoft JDK21 home을 제공·승인한 뒤 그 vendor/patch/provider에서 작은 suite를 구현·실행하거나, **별도 승인으로 Temurin21.0.11+10/NTFS를 연구 대상으로 명시적으로 선택**한다. 어느 경우에도 이 PR의 BLOCKED를 PASS로 바꾸지 않고 새 run/evidence를 추가해야 한다. 이번에는 설치·전환·실험 범위 변경을 진행하지 않는다.
+
+런타임을 확인한 뒤에만 기존 [#196 matrix와 Go/No-Go](immutable-source-feasibility-159.md)를 적용한다. TEST-only Java source+helper와 Python Job launcher가 필요하며, 앞서 읽은 기존 WindowsScope의3GiB 기본값을 그대로 재사용하면 안 된다. 첫 spawn 이전512MiB/CPU1을 실제 설정하고 child membership/PID+start를 확인해야 한다. 부분 실패/메모리매핑 미확정/권한 부족/상한 초과에서 STOP하며 새 원장 없이 재실행하지 않는다. 플랫폼 실험을 몇 건 통과하더라도 관리 Worker의 승인된 작은 위협 모델에 대한 근거일 뿐이다. 관리자/커널/외부 공격자/다른OS/네트워크FS까지의 불변 보증이 아니다.
+
+원본 검증 횟수, receipt/save 동작, SHA/checksum 신뢰, 서버 fencing/Lease/round/cancel, HTTP_DISK/PULL/S3 TEST OFF, exact version pin, GC/권한·버전 보존 BLOCKED는 그대로다. #157/#159 OPEN과 새 Draft 하나만 유지하며 ready/merge/이슈 종료/다음 자동 착수 없이 리뷰를 기다린다.
+
+### 보존 근거 SHA256
+
+- #193 followup evidence: `09fc7290845b990d5fa5c72828bdcd4132683bae4315892456cd14a4a8291007`
+- #194 안전 설계: `8e669ec100b27bea6110255b1dbd983ab9d9944f8c753be5bf689e9732ab50e5`
+- #195 evidence: `7295f3230495d0870d2270fad465ab06a6c19f80e873bb4824cf1ef306458fa2`
+- #196 감사: `c43879db9e5bdaa1b6f1e3f2d958c0007d3c072a960496a20fb29cd23d7e7973`
+
+재현 명령은 다음과 같다. 기존 root 재사용은 거부하며 현재 도구는 보호 suite를 기동하지 않는다.
+
+```powershell
+python scripts/preflight_windows_read_handle.py --parent <새소유절대부모경로> --run-id <새UUIDhex> --java-home <확인할JDKhome>
+```
