@@ -1,12 +1,14 @@
 """소유 Windows Job에 제한한 C1 actor를 단 한 번 실행한다. 제품 코드는 호출하거나 변경하지 않는다."""
 import argparse
 import ctypes
+import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import time
+import traceback
 import uuid
 from preflight_windows_read_handle import ROOT, filesystem, free_memory, jdk_release, sha256
 from windows_e2e_scope import ExtendedLimits, WindowsScope
@@ -14,6 +16,61 @@ from windows_e2e_scope import ExtendedLimits, WindowsScope
 
 class StopGate(Exception):
     pass
+
+
+EXIT_CODES = {'PASS_NARROW_ONLY': 0, 'FAIL': 1, 'NO_GO': 2, 'HOLD': 3,
+              'BLOCKED': 4, 'UNSUPPORTED': 5, 'NOT_RUN': 6}
+
+
+def record_failure(result, phase, failure, private_log):
+    result['status'] = 'FAIL'
+    result.setdefault('errors', []).append({'phase': phase, 'failureType': type(failure).__name__})
+    try:
+        with private_log.open('a', encoding='utf-8') as log:
+            traceback.print_exception(failure, file=log)
+    except BaseException as logging_failure:
+        result['errors'].append({'phase': 'PRIVATE_LOG', 'failureType': type(logging_failure).__name__})
+
+
+def write_final_evidence(result, evidence_path):
+    payload = (json.dumps(result, indent=2)+'\n').encode('utf-8')
+    staged = evidence_path.with_suffix('.final.tmp')
+    staged.write_bytes(payload)
+    staged.replace(evidence_path)
+    return hashlib.sha256(payload).hexdigest()
+
+
+def finalize_result(result, cleanup_actions, evidence_path, emit=print):
+    """모든 자기 자원 정리 시도와 최종 원장 저장 뒤에만 종료 코드를 반환한다."""
+    private_log = evidence_path.parent/'controller-private.log'
+    result['executionStatus'] = result.get('status', 'NOT_RUN')
+    for phase, action in cleanup_actions:
+        try:
+            action()
+        except BaseException as failure:
+            record_failure(result, phase, failure, private_log)
+    if result.get('status') not in EXIT_CODES:
+        record_failure(result, 'UNKNOWN_STATUS', ValueError('정의하지 않은 종료 상태입니다.'), private_log)
+    result['exitCode'] = EXIT_CODES[result['status']]
+    raw_sha = None
+    try:
+        raw_sha = write_final_evidence(result, evidence_path)
+    except BaseException as failure:
+        record_failure(result, 'FINAL_EVIDENCE', failure, private_log)
+        result['exitCode'] = EXIT_CODES['FAIL']
+    summary = {key: result[key] for key in ('runId', 'status', 'exitCode')}
+    summary.update({'elapsedSeconds': result.get('elapsedSeconds'),
+                    'rawSha256': raw_sha, 'finalEvidenceWritten': raw_sha is not None})
+    try:
+        emit(json.dumps(summary))
+    except BaseException as failure:
+        record_failure(result, 'SUMMARY_OUTPUT', failure, private_log)
+        result['exitCode'] = EXIT_CODES['FAIL']
+        try:
+            write_final_evidence(result, evidence_path)
+        except BaseException as writing_failure:
+            record_failure(result, 'FINAL_EVIDENCE', writing_failure, private_log)
+    return result['exitCode']
 
 
 def main():
@@ -252,41 +309,64 @@ def main():
     except StopGate as failure:
         result['stopReason']=str(failure)
     except BaseException as failure:
-        result['status']='FAIL'; result['failureType']=type(failure).__name__
-        save()
+        record_failure(result, 'EXECUTION', failure, root/'controller-private.log')
     finally:
         result['elapsedSeconds']=time.monotonic()-started
+        actions = []
         if scope:
-            try:
-                check()
-                scope.close(); result['cleanup']['windowsJobClosed']=True
-            except BaseException as failure:
-                result['cleanup']['failureType']=type(failure).__name__
-                # 자원 관측 실패가 종료를 건너뛰게 하지 않는다.
-                try: scope.close()
-                except BaseException as closing: result['cleanup']['closeFailureType']=type(closing).__name__
-        for log in logs: log.close()
-        result['cleanup']['ownedProcessesExited']=all(p.poll() is not None for p in scope.processes) if scope else True
-        result['cleanup']['actorExitCodes']={a['name']:a['process'].poll() for a in actors}
-        result['cleanup']['fixtureFilesRemoved']=0
-        # 새 루트 안의 표식/하위 파일만 지운다. 로그·원장은 그대로 보존한다.
-        if (root/'.c1-owned').read_text(encoding='ascii') == run:
+            actions.append(('FINAL_RESOURCE_CHECK', check))
+            def close_scope():
+                scope.close()
+                result['cleanup']['windowsJobClosed'] = True
+            actions.append(('WINDOWS_JOB_CLOSE', close_scope))
+        actions.extend(('LOG_CLOSE', log.close) for log in logs)
+        def check_processes():
+            exited = all(p.poll() is not None for p in scope.processes) if scope else True
+            result['cleanup']['ownedProcessesExited'] = exited
+            result['cleanup']['actorExitCodes'] = {a['name']: a['process'].poll() for a in actors}
+            if not exited:
+                raise RuntimeError('소유 프로세스 종료를 확인하지 못했습니다.')
+        actions.append(('OWNED_PROCESS_CHECK', check_processes))
+        def remove_fixtures():
+            if (root/'.c1-owned').read_text(encoding='ascii') != run:
+                raise RuntimeError('소유 표식이 달라 파일 정리를 중단합니다.')
+            result['cleanup']['fixtureFilesRemoved'] = 0
+            failures = []
             for path in root.glob('*.bin'):
-                try: path.unlink(); result['cleanup']['fixtureFilesRemoved']+=1
-                except OSError as failure: result['cleanup']['fixtureRemovalError']=type(failure).__name__
-        executed={case['case'] for case in result['cases']}
-        for name in ('existing_writer','new_writer','rename','delete','atomic_replace','positional_ranges',
-                     'close_token_invalidation','hardlink_write','mapped_writer_open','mapping_after_writer_close'):
-            if name not in executed:
-                result['cases'].append({'case':name,'status':'NOT_RUN','reason':'STOPPED_BEFORE_THIS_CASE'})
-        if 'symlink_reparse_parent_swap' not in executed:
-            result['cases'].append({'case':'symlink_reparse_parent_swap','status':'NOT_TESTED','reason':'OWNERSHIP_AND_SUPPORT_NOT_VERIFIED'})
-        save()
-        result['hostBytesAtEnd']=sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
-        save()
-    print(json.dumps({'runId':run,'status':result['status'],'elapsedSeconds':result['elapsedSeconds'],
-        'rawSha256':sha256(root/'test-evidence.json')}))
+                try:
+                    path.unlink(); result['cleanup']['fixtureFilesRemoved'] += 1
+                except BaseException as failure:
+                    failures.append(failure)
+            if failures:
+                raise BaseExceptionGroup('자기 fixture 정리에 실패했습니다.', failures)
+        actions.append(('FIXTURE_CLEANUP', remove_fixtures))
+        def complete_observations():
+            executed = {case['case'] for case in result['cases']}
+            for name in ('existing_writer','new_writer','rename','delete','atomic_replace','positional_ranges',
+                         'close_token_invalidation','hardlink_write','mapped_writer_open','mapping_after_writer_close'):
+                if name not in executed:
+                    result['cases'].append({'case':name,'status':'NOT_RUN','reason':'STOPPED_BEFORE_THIS_CASE'})
+            if 'symlink_reparse_parent_swap' not in executed:
+                result['cases'].append({'case':'symlink_reparse_parent_swap','status':'NOT_TESTED','reason':'OWNERSHIP_AND_SUPPORT_NOT_VERIFIED'})
+            result['hostBytesBeforeFinalEvidenceWrite'] = sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
+        actions.append(('FINAL_OBSERVATIONS', complete_observations))
+        exit_code = finalize_result(result, actions, root/'test-evidence.json')
+    return exit_code
+
+
+def cli():
+    try:
+        return main()
+    except BaseException as failure:
+        # 실행 루트 생성 전 오류나 최종 기록 실패도 성공으로 끝내지 않는다. 원문은 공개하지 않는다.
+        try:
+            print(json.dumps({'status': 'FAIL', 'exitCode': EXIT_CODES['FAIL'],
+                'failureType': type(failure).__name__, 'phase': 'PREFLIGHT_OR_FINAL_RESULT',
+                'rawSha256': None, 'finalEvidenceWritten': False}))
+        except BaseException:
+            return EXIT_CODES['FAIL']
+        return EXIT_CODES['FAIL']
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(cli())
