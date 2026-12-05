@@ -3,6 +3,7 @@ package io.rendergrid.validation;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -20,6 +21,20 @@ public final class OutputFileValidator {
      */
     public String validate(Path path) throws IOException {
         try (RandomAccessFile file = new RandomAccessFile(path.toFile(), "r")) {
+            return validate(new RandomAccessFileCursor(file));
+        }
+    }
+
+    /**
+     * 이미 열린 읽기 channel의 처음부터 검사한다. channel과 그 위치의 소유권은 호출자에게 남는다.
+     * 보호 옵션을 설정하거나 재open하지 않는다. 읽기 중 interrupt/close는 channel 전체에 영향을 줄 수 있다.
+     */
+    public String validateChannel(FileChannel fileChannel) throws IOException {
+        return validate(new FileChannelCursor(fileChannel));
+    }
+
+    private String validate(ReadOnlyCursor file) throws IOException {
+        try {
             if (file.length() < 8) throw invalid();
             byte[] signature = new byte[8];
             file.readFully(signature);
@@ -39,7 +54,7 @@ public final class OutputFileValidator {
     /**
      * PNG 헤더의 크기·색상 설정과 청크 범위·CRC 및 비어 있지 않은 IDAT와 마지막 IEND를 검사한다.
      */
-    private void validatePng(RandomAccessFile file) throws IOException {
+    private void validatePng(ReadOnlyCursor file) throws IOException {
         file.seek(8);
         boolean header = false;
         boolean data = false;
@@ -90,7 +105,7 @@ public final class OutputFileValidator {
      * 지원하는 일반·다중 파트 스캔라인 EXR의 오프셋 표와 청크 범위를 검사한다.
      * 파트별 청크의 겹침·빈틈·파일 경계 초과를 거부하며 압축 픽셀은 디코딩하지 않는다.
      */
-    private void validateExr(RandomAccessFile file) throws IOException {
+    private void validateExr(ReadOnlyCursor file) throws IOException {
         int version = littleInt(file);
         // Blender 기본 Render Output의 일반·다중 파트 스캔라인 EXR을 검사한다.
         if ((version & 255) != 2 || (version & ~0x1402) != 0) throw invalid();
@@ -139,7 +154,7 @@ public final class OutputFileValidator {
     /**
      * EXR 파트의 채널·압축·이미지 범위로 필요한 스캔라인 청크 수를 산출하고 선언값과 대조한다.
      */
-    private Part readPart(RandomAccessFile file, boolean multipart) throws IOException {
+    private Part readPart(ReadOnlyCursor file, boolean multipart) throws IOException {
         Set<String> attributes = new HashSet<>();
         Integer minY = null;
         long height = 0;
@@ -202,7 +217,7 @@ public final class OutputFileValidator {
     /**
      * 손상된 EXR 속성명이 다음 영역까지 읽히지 않도록 종료 바이트와 길이 상한을 확인한다.
      */
-    private String string(RandomAccessFile file) throws IOException {
+    private String string(ReadOnlyCursor file) throws IOException {
         StringBuilder value = new StringBuilder();
         for (int count = 0; count <= 255; count++) {
             int character = file.readUnsignedByte();
@@ -215,7 +230,7 @@ public final class OutputFileValidator {
     /**
      * EXR에 기록된 리틀 엔디언 정수를 파일의 읽기 순서에 맞춰 해석한다.
      */
-    private int littleInt(RandomAccessFile file) throws IOException { return Integer.reverseBytes(file.readInt()); }
+    private int littleInt(ReadOnlyCursor file) throws IOException { return Integer.reverseBytes(file.readInt()); }
     private InvalidOutputFormatException invalid() { return new InvalidOutputFormatException(); }
     private record Part(int minY, int blockLines, long chunks) {}
 }
