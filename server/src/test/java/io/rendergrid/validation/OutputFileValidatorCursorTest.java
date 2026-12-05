@@ -244,7 +244,7 @@ public class OutputFileValidatorCursorTest {
             result.put("vendor",System.getProperty("java.vendor"));result.put("version",System.getProperty("java.runtime.version"));
             result.put("provider",root.getFileSystem().provider().getClass().getName());result.put("filesystem",Files.getFileStore(root).type());
             result.put("javaHomeMatches",Path.of(System.getProperty("java.home")).toRealPath().equals(Path.of(args[3]).toRealPath()));
-            if(!"Eclipse Adoptium".equals(result.get("vendor"))||!"21.0.11+10-LTS".equals(result.get("version"))||!"NTFS".equals(result.get("filesystem"))||!Boolean.TRUE.equals(result.get("javaHomeMatches")))throw new IOException("승인된 runtime이 아닙니다.");
+            if(!"Eclipse Adoptium".equals(result.get("vendor"))||!"21.0.11+10-LTS".equals(result.get("version"))||!"NTFS".equals(result.get("filesystem"))||!"sun.nio.fs.WindowsFileSystemProvider".equals(result.get("provider"))||!Boolean.TRUE.equals(result.get("javaHomeMatches")))throw new IOException("승인된 runtime이 아닙니다.");
             OutputFileValidatorCursorTest test=new OutputFileValidatorCursorTest();test.directory=Files.createDirectory(root.resolve("new-tests"));
             test.parser_matrix_matches_path_and_protected_channel();test.primitive_seek_and_eof_match_random_access_file();
             test.caller_owns_channel_after_valid_invalid_and_closed_calls();test.ordinary_mutable_channel_is_revalidated_without_cache();
