@@ -1,0 +1,541 @@
+{
+  "schemaVersion": 1,
+  "runId": "3a6f21167e7f42f6a5a626664ba2dd39",
+  "sourceCommit": "d6f0af38176a2fb4dbc7fe6bc40df715b43e46c9",
+  "baselineCommit": "702aad98843b1d9611f360224b7577bb27572716",
+  "status": "PASS_NARROW_ONLY",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "cacheReadOnly": true,
+  "gradleRuns": 0,
+  "suiteRuns": 1,
+  "compileRuns": 2,
+  "parserTailUnchangedExceptInputType": true,
+  "dispatchBodyUnchanged": true,
+  "sourceHashes": {
+    "output-validation/src/main/java/io/rendergrid/validation/FileChannelCursor.java": "82be9e2a0ccdb08908da589474039375f55dcfe7e05b15e97f7757571fc87143",
+    "output-validation/src/main/java/io/rendergrid/validation/InvalidOutputFormatException.java": "681ea4919f7b463af2bc4e1b0eb58b286daf49f16b6fa5614b551fa2226bc0be",
+    "output-validation/src/main/java/io/rendergrid/validation/OutputFileValidator.java": "3f2918f699b7c4ce1673426fba9ec6f7682cdb79238f374742778a044779cefb",
+    "output-validation/src/main/java/io/rendergrid/validation/RandomAccessFileCursor.java": "dc5809c230ff482a9935bf21abdc0d578207e283d1404687fc223af26a6ed931",
+    "output-validation/src/main/java/io/rendergrid/validation/ReadOnlyCursor.java": "4421e99b3296ca4e73f5d9d7b3405cc2406f1a4b06b05ff7db6daa73dfb60c8d",
+    "server/src/main/java/io/rendergrid/server/common/exception/ErrorCode.java": "bab12ccac106634a4cf3a2078c55c463c664a93e278744a948be81079549672f",
+    "server/src/main/java/io/rendergrid/server/common/exception/BusinessException.java": "2f315c9c5e9b7b62c41df49fc512281030fbccbadd253a32e714048742ede892",
+    "server/src/main/java/io/rendergrid/server/common/config/RenderGridProperties.java": "4ea9f8f72bce90f13044d080373933c22ba146ae10947928b8203ea56df02db3",
+    "server/src/main/java/io/rendergrid/server/domain/output/exception/OutputErrorCode.java": "489fcaa452dbce3569f05980de9de52c3e1b2ffb6fb9620795ca2a06af517c04",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/OutputValidator.java": "857c2544a95bf754aa0c93084c9263944f807cce5288e998a4d4236e303c7fc3",
+    "server/src/main/java/io/rendergrid/server/domain/output/service/OutputStorage.java": "e5a87f145d9b1d40079ba91c5cf8bc008bc423a1e1710fc87d105ea9775b40a8",
+    "server/src/test/java/io/rendergrid/server/domain/output/OutputValidatorTest.java": "255abe1055c168cbb12bbd2612e8afce1580fe7970eaa651e576c24fedc4797e",
+    "worker/src/main/java/io/rendergrid/worker/LocalResultValidator.java": "745abce506c292543e2d6d9dcbeed41a9b62aa4eca1b5e35f8e00170ef03ab14",
+    "worker/src/test/java/io/rendergrid/worker/LocalResultValidatorTest.java": "390e0f286798c9b7ef1c10b610eded999c6292794ad57b0a6ca1472851b91532",
+    "worker/src/test/java/io/rendergrid/worker/OutputFormatFixture.java": "5dd120bc0f3892ea2b0fabba0608fa3a8f9e9f4882cfb0840cdd68557af4ed15",
+    "server/src/test/java/io/rendergrid/validation/OutputFileValidatorCursorTest.java": "902a264b3b8a4dbff6d1b444e5d629b0ccc21eb791c05e952bcdc7944d403112"
+  },
+  "toolHashes": {
+    "scripts/test_validator_cursor.py": "6bd4aa8c0cdb787e3d2d3c57ea3c39af6d102e759936384e35f97c72041b79f4",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "cachedArtifacts": {
+    "junit-jupiter-api-6.0.3.jar": "d655d7e6f0c7ae07f10a2f3bbaaebb6d30e9b26204a068ad9e9b3950aa28792c",
+    "junit-platform-commons-6.0.3.jar": "39f262d09c3d52719fe0b77f080e90a3695e285d779a41b232e17963ae5da200",
+    "opentest4j-1.3.0.jar": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b",
+    "apiguardian-api-1.1.2.jar": "b509448ac506d607319f182537f0b35d71007582ec741832a1f111e5b5b70b38",
+    "spring-core-7.0.10.jar": "a236f31a7c07e3a1a8e7839ec5c0d47b5cc75709132db50416d5dad320341f12",
+    "spring-context-7.0.10.jar": "f0065166b6a5101a871ab8702d6c4011cf39faed370a64e7ef14a3ad2bf2a99a",
+    "spring-web-7.0.10.jar": "76ddb03d236547f6852def8cb303e1cf2cd2c1954dec5bf2abd87d11b89dfee7",
+    "spring-boot-4.1.2.jar": "1fbf6443a301eb9a098bd024149c0edc6578b073f75da8c98bc1af84c43a8f59",
+    "jspecify-1.0.1.jar": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+    "commons-logging-1.3.6.jar": "f8ead8943401081dea0aa824b5b1ba40a0e4ed297a572a0f02258150a0b62357"
+  },
+  "cleanup": {
+    "jobClosed": true,
+    "ownedProcessesExited": true,
+    "fixtureRootsRemoved": 7
+  },
+  "servicesStarted": 0,
+  "peakJobCommitBytes": 170790912,
+  "peakSampledJobRssBytes": 144044032,
+  "budget": {
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "seconds": 120,
+    "hostBytes": 16777216,
+    "payloadReadBytes": 16777216,
+    "compilerHeapBytes": 134217728,
+    "testHeapBytes": 134217728
+  },
+  "jobVerifiedBeforeSpawn": true,
+  "baseline-compileIdentity": {
+    "pid": 11420,
+    "creationFileTime": 134409073905834116
+  },
+  "baseline-compileExitCode": 0,
+  "current-compileIdentity": {
+    "pid": 25188,
+    "creationFileTime": 134409073923230801
+  },
+  "current-compileExitCode": 0,
+  "parityIdentity": {
+    "pid": 3264,
+    "creationFileTime": 134409073960827660
+  },
+  "parityExitCode": 0,
+  "parity": {
+    "cases": [
+      {
+        "case": "png-valid",
+        "bytes": 68,
+        "sha256": "9126c80b9983a3a08a7958b356d26fa6371243d187db963627ddae2d3edd9798",
+        "format": "PNG",
+        "exceptionType": null,
+        "causeType": null,
+        "serverPathErrorCode": null,
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "empty",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-signature-only",
+        "bytes": 8,
+        "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-eof-with-cause",
+        "bytes": 9,
+        "sha256": "843ac23b1736b4487ec81cf7c07ddd9bb46ae5b7818c2c3843d99d62fa75f3c9",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": "java.io.EOFException",
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-truncated",
+        "bytes": 67,
+        "sha256": "b22149c874854e7441e6138edef212c0cfdc59bd6b5487cc8143d98dc98ed369",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-bad-crc",
+        "bytes": 68,
+        "sha256": "0576af0c50fb1f97c1d503075fdb1ca326186fdb906d192e0dfe20e58ff46848",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-no-iend",
+        "bytes": 56,
+        "sha256": "19004243477a0f60ebf0a9992865696821756b7017dc7e48616e0d1d744fd68d",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-trailing",
+        "bytes": 69,
+        "sha256": "a3bd73a3e8e9764e8be64e7381379239edb356379c86969314e63f5643d4032e",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-length-overflow",
+        "bytes": 68,
+        "sha256": "25a762093c25d031a69739db9aa83d74f33f5a7cb6d8aad173fcd7c6ec89fb53",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "png-invalid-depth",
+        "bytes": 68,
+        "sha256": "784b464306fe68ce602ba58341e32b804bfe3571da175bab8bde77b3cbc24f13",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-valid",
+        "bytes": 134,
+        "sha256": "40eeef0f6730ac1cd8121a27261663bcde936aa4ee27fb4135b0a69548498ba8",
+        "format": "EXR",
+        "exceptionType": null,
+        "causeType": null,
+        "serverPathErrorCode": null,
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-truncated",
+        "bytes": 133,
+        "sha256": "183c315fb20146422bfaf08aad369887bbfcc254716bb9737b41e9e27d36b998",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-bad-magic",
+        "bytes": 134,
+        "sha256": "540a53a4a6856915594ef886ae207351c4d7ca1bc1ff49333bbebace4b54450b",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-bad-version",
+        "bytes": 134,
+        "sha256": "e4d3732cc7aa5087de1ad518e6e60c7afb6188d4e85a50edf415c64cb343c271",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-bad-offset",
+        "bytes": 134,
+        "sha256": "2cad85e3c9f00247be1bd679d7f70e2c8c9165fb36aa72fcba3fb55da8528ad3",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-offset-overflow",
+        "bytes": 134,
+        "sha256": "e70f62677135d09d13b90bb38718c40326b605ada1a544a05c4773cbaba166c1",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-negative-chunk",
+        "bytes": 134,
+        "sha256": "7a89502f61c86eeefe15e166ae5ef2691535b07de02a382003163f73f4c739f5",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-bad-compression",
+        "bytes": 134,
+        "sha256": "eb053ba76e20ef4cfb1f0b958513cfae089e71ba146832badb7a3c401bedd998",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-attribute-overflow",
+        "bytes": 134,
+        "sha256": "54b51564b60fc038737d272a1c626a11d044bd5f749207bbf220d3c8458f35fc",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "scanline-wrong-y",
+        "bytes": 134,
+        "sha256": "d41730788a43476899e9f93b157b93212c9fd88821e25ef9e2438189913eddc1",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-valid",
+        "bytes": 191,
+        "sha256": "eff8b3937aa547414e2dac13339bd8216a54074d2cad7c082272f56f67c4c737",
+        "format": "EXR",
+        "exceptionType": null,
+        "causeType": null,
+        "serverPathErrorCode": null,
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-truncated",
+        "bytes": 190,
+        "sha256": "d76e393cc54684938b9893637027c56bc99d6ee377cbff2b7ec91f361a242183",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-bad-magic",
+        "bytes": 191,
+        "sha256": "ea1cdca37c42f44110900b35316e03aa685d8e6fcfc58bd45d51f49f56a4c2e2",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-bad-version",
+        "bytes": 191,
+        "sha256": "aa585717d924461d8ba8fc49b34347f6440ac0e6428b669523cad17c4f977815",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-bad-offset",
+        "bytes": 191,
+        "sha256": "d17ff2642eea75113873c89e578da73ca2d8d678fd6390677b3f5667c2e4a7ef",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-offset-overflow",
+        "bytes": 191,
+        "sha256": "d9236c98fa035a0871a5d8ff8f19937e5b3253ae543f4bcf6c5b87d99cf0a20c",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-negative-chunk",
+        "bytes": 191,
+        "sha256": "2b0f43739383d58c344a64949517febfc96877992e2406188862105246b193c4",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-bad-compression",
+        "bytes": 191,
+        "sha256": "30bee3e84385d7ac19d40c9b6d21d5c64689d7b15cc1b2a3e85d7ecf0394e8a8",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-attribute-overflow",
+        "bytes": 191,
+        "sha256": "8b73169c3a94dc4cd06b9afcfbb3a41c17a666c1f5aa81b281c3bc4ab5c650b4",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "multipart-wrong-y",
+        "bytes": 191,
+        "sha256": "8c3382282e47c125d99d04ce1ac1bc8728ce6ac5a5c443eac3a6c5ea94af57e9",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "two-chunks-valid",
+        "bytes": 154,
+        "sha256": "a8b76e361352c07f6a6cf0fe865c12d8d9097bffdcfe660e554885db232b3379",
+        "format": "EXR",
+        "exceptionType": null,
+        "causeType": null,
+        "serverPathErrorCode": null,
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "physical-chunks-reordered-valid",
+        "bytes": 154,
+        "sha256": "d27367d1517743c461b97d76a7bc41568ce5d4239837c16e93153f47738d0e6b",
+        "format": "EXR",
+        "exceptionType": null,
+        "causeType": null,
+        "serverPathErrorCode": null,
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "chunk-table-wrong-order",
+        "bytes": 154,
+        "sha256": "acce1b8c404e8beb09ccd9188d94c4565965f677040d3a0ef2e93704dbf8957f",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "chunk-overlap",
+        "bytes": 154,
+        "sha256": "85936045252b74e1ab4ab0100749e86175bf83bef06b1ecd83944756c6315390",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "chunk-gap",
+        "bytes": 155,
+        "sha256": "97700b44f07738d488698b4a2525bed1616570741ae95840e4fd6366bd92cd02",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "case": "height-table-bound",
+        "bytes": 154,
+        "sha256": "adfaca4a545812faf8d78510e964ac7799ecd950faf4cc37d7d8f923da8af262",
+        "format": null,
+        "exceptionType": "io.rendergrid.validation.InvalidOutputFormatException",
+        "causeType": null,
+        "serverPathErrorCode": "OUTPUT_INVALID",
+        "baselineCompared": true,
+        "status": "PASS"
+      },
+      {
+        "status": "PASS",
+        "case": "cursor-primitives-seek-eof"
+      },
+      {
+        "status": "PASS",
+        "case": "caller-ownership-and-close"
+      },
+      {
+        "case": "ordinary-channel-same-size-mtime-mutation",
+        "protectedChannel": false,
+        "status": "PASS"
+      },
+      {
+        "case": "OutputValidatorTest.validatesPngAndRejectsEmptySignatureOnlyTruncatedAndBadCrc",
+        "existingMethod": true,
+        "status": "PASS"
+      },
+      {
+        "case": "OutputValidatorTest.validatesScanlineAndMultipartExrAndRejectsMissingBlocksAndCorruptOffsets",
+        "existingMethod": true,
+        "status": "PASS"
+      },
+      {
+        "case": "OutputValidatorTest.sharedValidatorKeepsServerBusinessCodeAndEofCauseWhileIoStillPropagates",
+        "existingMethod": true,
+        "status": "PASS"
+      },
+      {
+        "case": "OutputValidatorTest.interruptedUploadKeepsOriginalCauseAndRemovesPartialFile",
+        "existingMethod": true,
+        "status": "PASS"
+      },
+      {
+        "case": "LocalResultValidatorTest.validatesPngAndScanlineAndMultipartExrWithoutChangingBytes",
+        "existingMethod": true,
+        "status": "PASS"
+      },
+      {
+        "case": "LocalResultValidatorTest.rejectsCorruptFileAndPreservesValidationCause",
+        "existingMethod": true,
+        "status": "PASS"
+      }
+    ],
+    "vendor": "Eclipse Adoptium",
+    "version": "21.0.11+10-LTS",
+    "provider": "sun.nio.fs.WindowsFileSystemProvider",
+    "filesystem": "NTFS",
+    "javaHomeMatches": true,
+    "status": "PASS"
+  },
+  "elapsedSeconds": 6.389999999999873,
+  "executionStatus": "PASS_NARROW_ONLY",
+  "exitCode": 0
+}
