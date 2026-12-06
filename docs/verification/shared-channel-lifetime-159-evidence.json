@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "runId": "60cb59f7b48d4732b2e8c599a5fc54e4",
+  "sourceCommit": "f0bbe0ea8bb9f06a8505c8f12586743a19b11782",
+  "baseCommit": "c68125ea7f3b5cf76811eca56306d7a8cac38019",
+  "status": "FAIL",
+  "phase": "PREFLIGHT_CLEAN_SOURCE",
+  "exitCode": 1,
+  "failureType": "ValueError",
+  "rawStdout": "{\"status\": \"FAIL\", \"exitCode\": 1, \"failureType\": \"ValueError\", \"finalEvidenceWritten\": false}\r\n",
+  "finalRunnerEvidenceWritten": false,
+  "evidenceKind": "CONTROLLER_STDOUT_AND_POST_FAILURE_READ_ONLY_DIAGNOSIS",
+  "cause": "HELPER_IMPORT_CREATED_THREE_UNTRACKED_PYC_FILES_BEFORE_CLEAN_CHECK",
+  "compileRuns": 0,
+  "suiteRuns": 0,
+  "reruns": 0,
+  "windowsJobsCreated": 0,
+  "jvmsStarted": 0,
+  "servicesStarted": 0,
+  "fixtureCreated": false,
+  "runRootCreated": false,
+  "runtimeProtectionTests": "NOT_TESTED",
+  "nativeBlockedRead": "NOT_TESTED",
+  "httpPublisherCancellation": "NOT_TESTED",
+  "productChanges": 0,
+  "cleanup": {
+    "ownedPycRemoved": [
+      {
+        "name": "preflight_windows_read_handle.cpython-312.pyc",
+        "bytes": 8914,
+        "sha256": "6e6de32770487047f0b8381ea031b97d7bb42cb655c816ae0e84555b47281070"
+      },
+      {
+        "name": "test_windows_read_handle.cpython-312.pyc",
+        "bytes": 31194,
+        "sha256": "12abbd89c1e88d42cc0bc706f0ee9462f301f1a95196b565ec3878d68d7c4b57"
+      },
+      {
+        "name": "windows_e2e_scope.cpython-312.pyc",
+        "bytes": 25757,
+        "sha256": "670a02f43332e49ef08e8f2c19cb68d7b046899eb6a62ebc36e22ce1171fce67"
+      }
+    ],
+    "cacheDirectoryRemoved": true,
+    "noExperimentProcessesStarted": true
+  },
+  "postFailureFix": {
+    "description": "dont_write_bytecode before helper imports",
+    "executed": false
+  },
+  "sensors": {
+    "wallSeconds": "NO_SENSOR",
+    "peakRssBytes": null,
+    "jobPeakBytes": null,
+    "payloadReadBytes": 0
+  },
+  "recordedAt": "2026-12-06T09:57:57.459022+00:00",
+  "capturedStdoutRepresentationSha256": "48b376d01824208d49aeb3f074e76756fd819e75e0f0659afe9e7d248b78bc79",
+  "stdoutHashScope": "TOOL_RETURNED_TEXT_SERIALIZED_AS_UTF8_CRLF_NOT_OS_PIPE_RAW_CAPTURE"
+}

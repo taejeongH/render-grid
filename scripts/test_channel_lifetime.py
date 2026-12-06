@@ -8,6 +8,10 @@ import shutil
 import subprocess
 import time
 import uuid
+import sys
+
+# helper import가 clean 실행 소스에 bytecode를 생성하지 않도록 한다.
+sys.dont_write_bytecode = True
 from preflight_windows_read_handle import ROOT, filesystem, free_memory, jdk_release, sha256
 from test_windows_read_handle import finalize_result, record_failure
 from windows_e2e_scope import ExtendedLimits, WindowsScope
