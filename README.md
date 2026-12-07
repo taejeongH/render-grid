@@ -493,3 +493,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [G1 전용 TEST 도구](docs/verification/g1-empty-job-tool-159.md)는 기존 JVM runner와 분리된 자식0개 Job 기준선 경로를 구현했다. AST 경계13항목만 확인했고 실제 G1·WinAPI·Job 실행은0회다. native timeout 위험과 완료 receipt 조건을 별도로 리뷰·승인하기 전에는 실행하지 않는다.
 
 [별도 승인된 G1 실제1회](docs/verification/g1-empty-job-run-159.md)는 두 빈 snapshot과 active1/512MiB/단일 affinity 재조회, 자기 Job close·receipt SHA를 확인해 PASS_JOB_BASELINE_ONLY였다. child/JVM/JUnit은0회이며 과거 PID2 원인은 미확정이다. G2나 다음 실행은 시작하지 않았다.
+
+[G2 고정 비Java helper 도구](docs/verification/g2-single-helper-tool-159.md)는 별도 controller/helper와 handle 수명·marker protocol을 구현했다. 최종 AST17항목만 확인했고 실제 G2/helper/WinAPI 실행은0회다. native 생성 결과 불명·정리 위험을 리뷰하고 별도 승인하기 전 실제 실행은 HOLD다.
