@@ -18,6 +18,8 @@ from preflight_windows_read_handle import ROOT, filesystem, free_memory, jdk_rel
 from test_windows_read_handle import finalize_result, record_failure
 from windows_e2e_scope import ExtendedLimits, WindowsScope
 from windows_job_diagnostics import snapshot as job_snapshot
+from windows_job_model import (anomaly_state, capture_diagnostic, failure_state,
+                               observation_is_acceptable, run_cleanup_preserving)
 
 BASE = 'e4a21dbcc9a4eb21bb78f209ed5965175f4ddec1'
 ARTIFACTS = [
@@ -79,6 +81,7 @@ def main():
               'sourceHashes': {str(p.relative_to(ROOT)).replace('\\', '/'): sha256(p) for p in sources},
               'toolHashes': {p: sha256(ROOT/p) for p in ('scripts/test_source_session_jupiter.py',
                   'scripts/windows_e2e_scope.py', 'scripts/windows_job_diagnostics.py',
+                  'scripts/windows_job_model.py',
                   'scripts/test_windows_read_handle.py', 'scripts/preflight_windows_read_handle.py')},
               'runtimeHashes': {name: sha256(home/'bin'/name) for name in ('java.exe', 'javac.exe')},
               'dependencies': [{'artifact': artifact, 'version': version, 'bytes': p.stat().st_size, 'sha256': sha256(p)}
@@ -99,41 +102,23 @@ def main():
 
     def capture(phase, usage=None, anomaly=False):
         # 기존 실패 원장을 재사용하지 않는다. 새 실행 root에만 첫 이상과 후속 정리를 분리한다.
-        try:
+        def observe():
             if time.monotonic()-started >= 120:
-                observation = {'phase': phase, 'notQueried': 'TOTAL_TIME_BUDGET_REACHED'}
-            else:
-                observation = job_snapshot(scope, expected_actors, executable_paths, usage)
-                observation['phase'] = phase
-        except (KeyboardInterrupt, SystemExit):
-            raise
-        except Exception as failure:
-            observation = {'phase': phase, 'diagnosticFailure': {'failureType': type(failure).__name__,
-                           'winerror': getattr(failure, 'winerror', None)}}
-        if anomaly and 'firstJobAnomaly' not in result: result['firstJobAnomaly'] = observation
-        if len(result['jobDiagnostics']) < 12: result['jobDiagnostics'].append(observation)
-        else: result['diagnosticSnapshotsDropped'] = result.get('diagnosticSnapshotsDropped', 0)+1
-        try:
-            payload = {'runId': run, 'firstJobAnomaly': result.get('firstJobAnomaly'),
-                       'snapshots': result['jobDiagnostics']}
+                return {'notQueried': 'TOTAL_TIME_BUDGET_REACHED'}
+            return job_snapshot(scope, expected_actors, executable_paths, usage)
+        def write(payload):
             staged = root/'job-observations.tmp'
             staged.write_text(json.dumps(payload, indent=2), encoding='utf-8')
             staged.replace(root/'job-observations.json')
-        except BaseException as failure:
-            result.setdefault('diagnosticWriteErrors', []).append({'phase': phase, 'failureType': type(failure).__name__})
-            raise
-        return observation
+        outcome = capture_diagnostic(result, phase, observe, write, anomaly)
+        result.update(outcome['state'])
+        if outcome['failure'] is not None: raise outcome['failure']
+        return outcome['observation']
 
     def require_observation(observation):
         # 불확실한 진단을 성공으로 간주해 다음 JVM/허가 단계로 진행하지 않는다.
-        listing = observation.get('pidList', {})
-        limits = observation.get('limitsAfter', {})
-        accounting = observation.get('accountingAfter', {})
-        if (observation.get('errors') or observation.get('diagnosticFailure') or observation.get('notQueried')
-                or not listing.get('complete') or listing.get('duplicatePids') or listing.get('zeroPid') or listing.get('invalidDwordPids')
-                or not limits.get('layoutMatches') or not accounting.get('layoutMatches')
-                or len(listing.get('rawPids', [])) > 1 or accounting.get('activeProcesses', 2) > 1):
-            result.setdefault('firstJobAnomaly', observation)
+        if not observation_is_acceptable(observation):
+            result.update(anomaly_state(result, observation))
             raise RuntimeError('Job 진단이 불완전하거나 승인된 프로세스 상한과 다릅니다.')
 
     def check():
@@ -141,7 +126,7 @@ def main():
         except BaseException:
             try: capture('USAGE_QUERY_FAILED_BEFORE_CLEANUP', anomaly=True)
             except BaseException as diagnostic_failure:
-                result.setdefault('secondaryDiagnosticErrors', []).append({'failureType': type(diagnostic_failure).__name__})
+                result.update(failure_state(result, 'USAGE_QUERY_DIAGNOSTIC', type(diagnostic_failure).__name__, 'secondary'))
             raise
         result['peakJobCommitBytes'] = max(result['peakJobCommitBytes'], usage['peakCommitBytes'])
         result['peakSampledJobRssBytes'] = max(result['peakSampledJobRssBytes'], usage['workingSetBytes'])
@@ -155,7 +140,7 @@ def main():
             primary = RuntimeError('승인된 실행 자원 상한을 넘었습니다.')
             try: capture('RESOURCE_ANOMALY_BEFORE_CLEANUP', usage, anomaly=True)
             except BaseException as diagnostic_failure:
-                result.setdefault('secondaryDiagnosticErrors', []).append({'failureType': type(diagnostic_failure).__name__})
+                result.update(failure_state(result, 'RESOURCE_ANOMALY_DIAGNOSTIC', type(diagnostic_failure).__name__, 'secondary'))
             raise primary
 
     def launch(arguments, actor, permit=False):
@@ -244,8 +229,7 @@ def main():
                            'failed': 0, 'skipped': 0, 'cases': rows, 'rawXmlSha256': sha256(root/'jupiter-results.xml')}
         result['status'] = 'PASS_NARROW_ONLY'
     except BaseException as failure:
-        result.setdefault('primaryFailure', {'phase': result.get('currentPhase', 'PREFLIGHT_OR_JOB_SETUP'),
-                                             'failureType': type(failure).__name__})
+        result.update(failure_state(result, result.get('currentPhase', 'PREFLIGHT_OR_JOB_SETUP'), type(failure).__name__))
         record_failure(result, 'EXECUTION', failure, root/'controller-private.log')
     finally:
         actions = []
@@ -278,6 +262,8 @@ def main():
             (root/'permit').unlink(missing_ok=True)
             result['cleanup']['classesAndFixturesRemoved'] = True
         actions.append(('OWNED_ARTIFACT_CLEANUP', cleanup))
+        actions = [(phase, lambda phase=phase, action=action: run_cleanup_preserving(result, phase, action))
+                   for phase, action in actions]
         result['elapsedSeconds'] = time.monotonic()-started
         exit_code = finalize_result(result, actions, root/'evidence.json')
     return exit_code

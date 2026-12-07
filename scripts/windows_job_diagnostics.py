@@ -2,10 +2,10 @@
 import ctypes as C
 from ctypes import wintypes as W
 from pathlib import Path
-import struct
 import time
 
 from windows_e2e_scope import BasicLimits, ExtendedLimits
+from windows_job_model import decode_pid_list, process_queries_allowed, with_trigger_usage
 
 
 class PidListLayout(C.Structure):
@@ -29,22 +29,9 @@ def query_pid_list(scope):
     returned_bytes = W.DWORD()
     success = scope.kernel.QueryInformationJobObject(scope.job, 3, buffer, size, C.byref(returned_bytes))
     winerror = C.get_last_error() if not success else None
-    assigned, listed = struct.unpack_from('<II', buffer.raw)
-    offset = PidListLayout.pids.offset
-    width = C.sizeof(C.c_size_t)
-    required = offset + listed * width
-    bounded = (offset == 8 and width == 8 and C.sizeof(W.DWORD) == 4
-               and 8 <= returned_bytes.value <= size and required <= returned_bytes.value)
-    # 실패 버퍼의 값도 raw header로 남기지만 안전한 PID로 사용하지 않는다.
-    raw_pids = list(struct.unpack_from('<' + 'Q' * listed, buffer.raw, offset)) if bounded else []
-    complete = bool(success and bounded and assigned == listed)
-    return {'success': bool(success), 'winerror': winerror, 'bufferBytes': size,
-            'rawHeaderHex': buffer.raw[:8].hex(),
-            'returnLengthBytes': returned_bytes.value, 'pidOffsetBytes': offset, 'pointerBytes': width,
-            'numberOfAssignedProcesses': assigned, 'numberOfProcessIdsInList': listed,
-            'requiredBytes': required, 'bounded': bounded, 'complete': complete,
-            'rawPids': raw_pids, 'duplicatePids': len(raw_pids) != len(set(raw_pids)), 'zeroPid': 0 in raw_pids,
-            'invalidDwordPids': [pid for pid in raw_pids if not 0 < pid <= 0xffffffff]}
+    return decode_pid_list(buffer.raw, returned_bytes.value, bool(success), winerror,
+                           pointer_bytes=C.sizeof(C.c_size_t), dword_bytes=C.sizeof(W.DWORD),
+                           pid_offset=PidListLayout.pids.offset)
 
 
 def query_accounting(scope):
@@ -132,8 +119,7 @@ def snapshot(scope, expected, executable_paths, trigger_usage=None):
                           'pidOffsetBytes': PidListLayout.pids.offset, 'pidStructureBytes': C.sizeof(PidListLayout),
                           'basicLimitsBytes': C.sizeof(BasicLimits), 'extendedLimitsBytes': C.sizeof(ExtendedLimits),
                           'accountingBytes': C.sizeof(BasicAccounting)}, 'processes': [], 'queryTimings': {}}
-    if trigger_usage is not None:
-        result['triggerUsage'] = {key: trigger_usage[key] for key in ('pids', 'peakCommitBytes', 'workingSetBytes')}
+    result = with_trigger_usage(result, trigger_usage)
 
     def query(name, action):
         began = time.monotonic()
@@ -145,8 +131,7 @@ def snapshot(scope, expected, executable_paths, trigger_usage=None):
     query('accountingBefore', lambda: query_accounting(scope))
     query('pidList', lambda: query_pid_list(scope))
     listing = result.get('pidList', {})
-    if (listing.get('complete') and not listing.get('duplicatePids')
-            and not listing.get('zeroPid') and not listing.get('invalidDwordPids')):
+    if process_queries_allowed(listing):
         pids = list(dict.fromkeys(listing['rawPids'] + (trigger_usage['pids'] if trigger_usage else [])
                                  + [item['pid'] for item in expected]))
         for index, pid in enumerate(pids):
