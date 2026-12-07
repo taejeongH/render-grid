@@ -1,0 +1,315 @@
+{
+  "scope": "ACTUAL_SHARED_CONTROLLER_WITH_FAKE_IO_NOT_NATIVE_EXECUTION",
+  "runId": "31ae1daf523e47979d8837a0e5fa9beb",
+  "sourceCommit": "eb9ed4932e637b14f79f98d467a3e3984ec0828f",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "tests": 63,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "cases": [
+    {
+      "case": "test_cleanup_exit_timeout_is_not_job_close_success",
+      "result": "PASS"
+    },
+    {
+      "case": "test_confirmed_false_released_attributes_may_close_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_delete_unknown_keeps_reference_even_after_exit",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_false_never_resumes_or_controls_partial_handles",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_allocate",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_create",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_delete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_initialize",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_membership",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_precheck",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_release_storage",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_size_query",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_fault_update",
+      "result": "PASS"
+    },
+    {
+      "case": "test_factory_incomplete_handles_no_guessed_control",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_backend_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_cleanup_exit_code",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_cleanup_wait",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_close_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_close_process",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_close_thread",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_exit_wait",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_final_metadata",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_helper_files",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_helper_result",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_job_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_new_backend",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_prepare",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_ready",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_receipt",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_release",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_setup_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_snapshot_after_handles",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_snapshot_exit_with_handle",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_snapshot_fresh_empty",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_snapshot_post_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_snapshot_suspended",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_write_after_handles_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_write_empty_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_write_running_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_fault_write_suspended_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_initialize_unknown_keeps_storage_and_open_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_normal_full_shared_sequence",
+      "result": "PASS"
+    },
+    {
+      "case": "test_normal_receipt_late_deadline_failure_invalidates_sha",
+      "result": "PASS"
+    },
+    {
+      "case": "test_observed_true_bridge_interrupt_allows_same_handle_cleanup_only",
+      "result": "PASS"
+    },
+    {
+      "case": "test_pid2_first_anomaly_before_cleanup_and_writer_failure",
+      "result": "PASS"
+    },
+    {
+      "case": "test_pin_failure_cannot_turn_unknown_cleanup_into_success",
+      "result": "PASS"
+    },
+    {
+      "case": "test_primary_handshake_and_multiple_cleanup_errors_retained",
+      "result": "PASS"
+    },
+    {
+      "case": "test_ready_wrong_marker_cannot_release",
+      "result": "PASS"
+    },
+    {
+      "case": "test_resume_count_mismatch_no_second_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_accounting_length",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_accounting_two",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_after_accounting_transient",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_creation",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_exit_time_live",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_exit_time_missing",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_image",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_limits_length",
+      "result": "PASS"
+    },
+    {
+      "case": "test_snapshot_membership",
+      "result": "PASS"
+    },
+    {
+      "case": "test_unknown_create_retains_backend_and_open_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_wrong_result_binding_never_becomes_complete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_shared_controller_ast_boundaries",
+      "result": "PASS"
+    }
+  ],
+  "astChecks": {
+    "six_sources_ast_only": true,
+    "execute_gate_before_owner": true,
+    "entry_uses_shared_controller": true,
+    "shared_uses_real_factory_procedure": true,
+    "no_legacy_create_or_assign_callsite": true,
+    "legacy_dispatch_rejected": true,
+    "resume_single_callsite": true,
+    "native_create_single_callsite": true,
+    "creation_backend_retained_before_factory": true,
+    "native_factory_entry_blocked": true,
+    "native_constructor_dispatch_gate": true,
+    "owner_io_methods_guarded": true,
+    "g2_api_constructor_guarded": true,
+    "shared_has_no_os_imports": true,
+    "no_lookup_shell_or_old_jvm_route": true,
+    "no_module_level_runtime_calls": true,
+    "helper_isolated_and_no_reentry": true,
+    "g1_execute_not_imported": true,
+    "fixed_job_list_flags": true,
+    "explicit_reference_retention": true
+  },
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "dontWriteBytecode": true,
+  "hashes": {
+    "g2_single_helper.py": "c747b80989358081d10fa96372ae88ec3fa7d80ec47e76c249c64ebec2f3b2ff",
+    "g2_controller_contract.py": "56c7d8bf62dc64ed32405e9a3aa3d691663e463815328c5b704eaebb76e91d0a",
+    "g2_job_list_contract.py": "11266af1679290c9e37ceb3f71677130a625fd945432f093115919ed8ec341ff",
+    "g2_job_list_native.py": "0f0de03480bb5dc7fba1c0b71dabf5a1561420a12652fcdfc7df230f6e79842d",
+    "g2_marker_helper.py": "d4cffaf134980d4f9ed953d0f84a4b6da0d3cf58210d0e63323b85dc69095854",
+    "g2_lifecycle_contract.py": "4b19e3d4acd1ca545d2c33843510710938e7bfdcf858382d2bace98953b84a06",
+    "test_g2_controller_synthetic.py": "26f4c82083f8ae88f319cccd2302f9c803d8df0f6f6eb4ff28a8de07d77a09e6",
+    "check_g2_static.py": "e2ddcfd937d8d2d305b1cd3b3b39470b2e822a78cfce2c95dcdaa626f56f9c16",
+    "test_g2_job_list_synthetic.py": "1591cd39fe28040040df6fce34e61f0c42d995dffb4ff284aab8105d327fbf0c",
+    "windows_job_model.py": "11e4b8319af3d4b2843c043ce5b947ca81525e6b13b3a9e087a7d0d347e8f733"
+  },
+  "g2ControllerImported": false,
+  "nativeAdapterImported": false,
+  "g2Runs": 0,
+  "nativeCalls": 0,
+  "helperRuns": 0,
+  "g1Runs": 0,
+  "jvmRuns": 0,
+  "junit17": "NOT_TESTED",
+  "cleanup": "ONLY_FAKE_RESOURCES_AND_MEMORY_WRITER",
+  "actualAbi": "NOT_TESTED",
+  "g2Execution": "BLOCKED"
+}

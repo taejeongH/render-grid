@@ -1,5 +1,7 @@
 # G2 생성 시 Job 할당: 차단된 TEST 구현과 순수 검증
 
+> 후속으로 [G2 controller 수명 통합과 별도 합성 원장](g2-controller-lifecycle-integration-159.md)을 추가했다. 아래는 factory 구현 당시의 기록이다. 기존 원장은 그대로이며 실제 G2/native BLOCKED는 유지한다.
+
 ## 현재 결론
 
 `PROC_THREAD_ATTRIBUTE_JOB_LIST`와 `STARTUPINFOEXW`를 사용하는 **TEST-only 생성 factory**를 구현했다. 기존 사후 `Create suspended → Assign` 방식은 활성화하지 않았다. **G2 실제 실행은 계속 BLOCKED/NO-GO**다. 구현·AST·fake 결과가 native atomicity나 무조건적인 정리를 입증하지 않는다.

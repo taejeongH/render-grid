@@ -499,3 +499,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [G2 생성 소유권 P1 후속](docs/verification/g2-create-ownership-p1-159.md)은 Create→Assign 사이 고아 위험을 현재 방식으로 보장할 수 없어 실행을 BLOCKED로 잠갔다. 순수 오류 모델37개만 PASS_SYNTHETIC_ONLY이며 생성 시 Job 할당 대안은 아직 미구현·native 미검증이다. 실제 G2/helper 실행0회, C1 HOLD를 유지한다.
 
 [G2 생성 시 Job 할당 TEST 구현](docs/verification/g2-job-list-creation-contract-159.md)은 JOB_LIST/STARTUPINFOEXW adapter와 공유 순수 절차를 추가했다. 별도 합성 suite37개만 통과했고 native adapter는 import/실행하지 않았다. caller handle 수명 통합과 native 보증이 없어 G2 BLOCKED를 유지한다.
+
+[G2 controller 수명 통합](docs/verification/g2-controller-lifecycle-integration-159.md)은 factory lease와 Resume/handshake/정리/receipt를 공유 절차에 연결했다. 소스별 합성2회(초기61·최종63), 최종 AST20조건만 확인했고 실제 native 실행0회다. attribute 수명 불명이면 Job close도 보류하며 G2 BLOCKED와 C1 HOLD를 유지한다.
