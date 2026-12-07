@@ -172,6 +172,7 @@ def child_snapshot(api, job, info, image, creation, phase, affinity, exited=Fals
     try:
         row['limitsBefore'] = read_limits(api, job); verify_limits(row['limitsBefore'], affinity)
         row['accountingBefore'] = read_accounting(api, job)
+        verify_accounting(row['accountingBefore'],phase,exited)
         row['pidList'] = read_pids(api, job)
         listing = row['pidList']
         if not listing['complete'] or not listing['processQueriesAllowed']:
@@ -182,12 +183,8 @@ def child_snapshot(api, job, info, image, creation, phase, affinity, exited=Fals
         row['actor'] = {}
         observer(api, job, info.process, info.pid, image, creation, exited, row['actor'])
         row['accountingAfter'] = read_accounting(api, job)
+        verify_accounting(row['accountingAfter'],phase,exited)
         row['limitsAfter'] = read_limits(api, job); verify_limits(row['limitsAfter'], affinity)
-        for name in ('accountingBefore', 'accountingAfter'):
-            a = row[name]
-            if a['queryFailure'] or a['returnLengthBytes'] != 48: raise G1Failure(phase, 'ACCOUNTING_UNKNOWN')
-            if a['totalProcesses'] != 1 or a['activeProcesses'] > 1 or a['totalTerminatedProcesses'] != 0:
-                raise G1Failure(phase, 'ACCOUNTING_ANOMALY', 'FAIL')
         expected_wait = 0 if exited else 258
         if row['actor']['waitBefore'] != expected_wait or row['actor']['waitAfter'] != expected_wait:
             raise G1Failure(phase, 'EXIT_RACE_OR_EARLY_EXIT')
@@ -195,6 +192,15 @@ def child_snapshot(api, job, info, image, creation, phase, affinity, exited=Fals
     except BaseException as failure:
         row['failure'] = failure_record(phase, failure)
         return row, failure
+
+
+def verify_accounting(row, phase, exited):
+    if row['queryFailure'] or row['returnLengthBytes']!=48:
+        raise G1Failure(phase,'ACCOUNTING_UNKNOWN')
+    if row['totalProcesses']!=1 or row['activeProcesses']>1 or row['totalTerminatedProcesses']!=0:
+        raise G1Failure(phase,'ACCOUNTING_ANOMALY','FAIL')
+    if not exited and row['activeProcesses']!=1:
+        raise G1Failure(phase,'LIVE_ACCOUNTING_UNCONFIRMED')
 
 
 def quote(value):
@@ -372,16 +378,22 @@ def execute(args, started):
                     path=store.root/'helper-failure.json'
                     if path.stat().st_size>4096: raise G1Failure('HELPER_FAILURE','METADATA_SIZE','FAIL')
                     result['helperFailure']=json.loads(path.read_text(encoding='utf-8'))
+                    note_failure(result,'HELPER_FAILURE',G1Failure('HELPER_FAILURE','HELPER_REPORTED_FAILURE','FAIL'))
                 except BaseException as failure:
                     result.setdefault('secondaryErrors',[]).append(failure_record('HELPER_FAILURE_READ',failure))
             # 핸들 해제 후 집계가 즉시0인지 추측하지 않는다. 딱1회 기록하고 불명확하면 nonzero다.
             if result['status']=='PASS_G2_HELPER_LIFECYCLE_ONLY':
                 try:
-                    after={'accounting':read_accounting(api,job),'pidList':read_pids(api,job),'limits':read_limits(api,job)}
-                    result['afterHandles']=after; store.write('after-handles.json',after)
-                    a,p=after['accounting'],after['pidList'];verify_limits(after['limits'],affinity)
-                    if a['queryFailure'] or a['returnLengthBytes']!=48 or a['totalProcesses']!=1 or a['activeProcesses']!=0 or a['totalTerminatedProcesses']!=0 or not p['complete'] or p['rawPids']:
-                        raise G1Failure('AFTER_HANDLES','FINAL_ACCOUNTING_OR_PID_UNCONFIRMED')
+                    after={'accounting':read_accounting(api,job)}
+                    result['afterHandles']=after
+                    verify_accounting(after['accounting'],'AFTER_HANDLES',True)
+                    if after['accounting']['activeProcesses']!=0:
+                        raise G1Failure('AFTER_HANDLES','FINAL_ACCOUNTING_UNCONFIRMED')
+                    after['pidList']=read_pids(api,job)
+                    if not after['pidList']['complete'] or after['pidList']['rawPids']:
+                        raise G1Failure('AFTER_HANDLES','FINAL_PID_UNCONFIRMED')
+                    after['limits']=read_limits(api,job);verify_limits(after['limits'],affinity)
+                    store.write('after-handles.json',after)
                 except BaseException as failure: note_failure(result,'AFTER_HANDLES',failure)
             try: api.call('CloseHandle',job,closing=True); result['cleanup']['jobHandleClosed']=True
             except BaseException as failure: note_failure(result,'JOB_CLOSE',failure); result['status']='FAIL'

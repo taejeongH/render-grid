@@ -51,6 +51,11 @@ def main():
     run_main=next(n for n in runner.body if isinstance(n,ast.FunctionDef) and n.name=='main')
     guard=next(n for n in run_main.body if isinstance(n,ast.If) and 'execute_g2' in ast.unparse(n.test))
     execute_call=next(n for n in ast.walk(run_main) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id=='execute')
+    child_snapshot=next(n for n in runner.body if isinstance(n,ast.FunctionDef) and n.name=='child_snapshot')
+    accounting_guards=sorted(n.lineno for n in ast.walk(child_snapshot) if isinstance(n,ast.Call)
+                            and isinstance(n.func,ast.Name) and n.func.id=='verify_accounting')
+    pid_reads=sorted(n.lineno for n in ast.walk(child_snapshot) if isinstance(n,ast.Call)
+                    and isinstance(n.func,ast.Name) and n.func.id=='read_pids')
     checks={
         'four_sources_ast_only':len(trees)==4,
         'extra_exports_and_signatures_fixed':extras==EXTRA_EXPECTED=={k.value for k in signatures.keys},
@@ -68,6 +73,8 @@ def main():
         'fixed_helper_isolated_protocol':all(flag in Path(paths[0]).read_text(encoding='utf-8') for flag in ("'-I'","'-S'","'-B'","'g2_marker_helper.py'")),
         'no_old_jvm_runner_or_legacy_usage_import':not ({'windows_e2e_scope','windows_job_diagnostics','test_source_session_jupiter'} & imports(runner)),
         'no_helper_reentry_import':not ({'g2_single_helper','g1_empty_job','ctypes','subprocess','socket'} & imports(helper)),
+        'accounting_failure_guard_precedes_pid_or_actor_progress':len(accounting_guards)==2 and len(pid_reads)==1
+             and accounting_guards[0]<pid_reads[0]<accounting_guards[1],
     }
     report={'schemaVersion':1,'kind':'G2_AST_STATIC_ONLY_NOT_EXECUTION','sourceCommit':args.source_commit,
             'status':'STATIC_G2_CHECKS_PASS' if all(checks.values()) else 'STATIC_G2_CHECKS_FAIL',
