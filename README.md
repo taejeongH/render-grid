@@ -495,3 +495,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [별도 승인된 G1 실제1회](docs/verification/g1-empty-job-run-159.md)는 두 빈 snapshot과 active1/512MiB/단일 affinity 재조회, 자기 Job close·receipt SHA를 확인해 PASS_JOB_BASELINE_ONLY였다. child/JVM/JUnit은0회이며 과거 PID2 원인은 미확정이다. G2나 다음 실행은 시작하지 않았다.
 
 [G2 고정 비Java helper 도구](docs/verification/g2-single-helper-tool-159.md)는 별도 controller/helper와 handle 수명·marker protocol을 구현했다. 최종 AST17항목만 확인했고 실제 G2/helper/WinAPI 실행은0회다. native 생성 결과 불명·정리 위험을 리뷰하고 별도 승인하기 전 실제 실행은 HOLD다.
+
+[G2 생성 소유권 P1 후속](docs/verification/g2-create-ownership-p1-159.md)은 Create→Assign 사이 고아 위험을 현재 방식으로 보장할 수 없어 실행을 BLOCKED로 잠갔다. 순수 오류 모델37개만 PASS_SYNTHETIC_ONLY이며 생성 시 Job 할당 대안은 아직 미구현·native 미검증이다. 실제 G2/helper 실행0회, C1 HOLD를 유지한다.

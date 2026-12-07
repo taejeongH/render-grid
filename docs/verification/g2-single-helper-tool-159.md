@@ -1,5 +1,7 @@
 # PR #205 G2 고정 비Java helper 도구 — 구현·정적 검토만
 
+> **후속 P1 판정: 실행 BLOCKED.** [생성 소유권 검토·합성37·차단 계약](g2-create-ownership-p1-159.md)이 아래 과거 실행 가능성 판단보다 우선한다. 현재 `execute()`와 CreateProcess dispatch는 잠겨 있다. 아래 과거 CLI 템플릿이나 승인 플래그로 해제되지 않으며 AST17 원장은 native 안전 보증이 아니다.
+
 ## 결론
 
 고정 Python helper1개를 대상으로 하는 독립 TEST 도구를 구현했다. **실제 G2/helper/WinAPI/Job/probe/컴파일/JVM/JUnit/Gradle 실행은0회**다. 최종 AST17항목만 확인했으며 모든 native 수명·프로토콜·자원 결과는 NOT_TESTED다. 실제 실행은 HOLD이며 별도 코드 리뷰·사용자 승인이 필요하다.
