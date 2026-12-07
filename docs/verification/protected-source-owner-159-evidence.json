@@ -1,0 +1,547 @@
+{
+  "schemaVersion": 1,
+  "runId": "012c68fa96b14481979c86d791b464e3",
+  "sourceCommit": "92e50a8f07ca5f66547f5375fcafe61dda95b6a6",
+  "baselineCommit": "96937540dc8514a5727d02143ef8fb2c624434ab",
+  "status": "FAIL",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "cacheReadOnly": true,
+  "gradleRuns": 0,
+  "suiteRuns": 1,
+  "compileRuns": 1,
+  "productSourcesUnchanged": true,
+  "requestBudget": {
+    "requestsMax": 6,
+    "payloadPerRequestMax": 65536,
+    "bind": "127.0.0.1",
+    "wireBytes": null
+  },
+  "sourceHashes": {
+    "output-validation/src/main/java/io/rendergrid/validation/FileChannelCursor.java": "f0a2c586e28f3f9e7305147ef43a45d661c194f25d616d8fcacb3e372471559c",
+    "output-validation/src/main/java/io/rendergrid/validation/InvalidOutputFormatException.java": "681ea4919f7b463af2bc4e1b0eb58b286daf49f16b6fa5614b551fa2226bc0be",
+    "output-validation/src/main/java/io/rendergrid/validation/OutputFileValidator.java": "3f2918f699b7c4ce1673426fba9ec6f7682cdb79238f374742778a044779cefb",
+    "output-validation/src/main/java/io/rendergrid/validation/RandomAccessFileCursor.java": "a8fc7fd4a0f2923376209d386da5ae797fc151915281750e049db3d75cb69711",
+    "output-validation/src/main/java/io/rendergrid/validation/ReadOnlyCursor.java": "f3af495592cfb208acf5ec1f0c8ee4007970d71e36f1278d899d0c4fb0ff8562",
+    "worker/src/test/java/io/rendergrid/worker/OutputFormatFixture.java": "5dd120bc0f3892ea2b0fabba0608fa3a8f9e9f4882cfb0840cdd68557af4ed15",
+    "scripts/c1/ProtectedOwnerIntegrationTest.java": "b42b5489bf8ac537ed618fd40a7c2ce461ce270fce9d8b53d0479e7d647fa06b"
+  },
+  "toolHashes": {
+    "scripts/test_source_owner.py": "d3b86a9c0733c2fd242de6e88a775b84f4d7031097b8d09e4c6aa615b74c60f8",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "cleanup": {
+    "jobClosed": true,
+    "ownedProcessesExited": true,
+    "fixtureRootsRemoved": 2
+  },
+  "externalServicesStarted": 0,
+  "loopbackListenerPlanned": 1,
+  "controllerOutsideJob": true,
+  "wireBytes": "NO_SENSOR",
+  "peakJobCommitBytes": 181620736,
+  "peakSampledJobRssBytes": 121401344,
+  "budget": {
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "seconds": 120,
+    "hostBytes": 16777216,
+    "payloadReadBytes": 16777216,
+    "compilerHeapBytes": 134217728,
+    "testHeapBytes": 134217728
+  },
+  "jobVerifiedBeforeSpawn": true,
+  "compileIdentity": {
+    "pid": 25100,
+    "creationFileTime": 134410872938946652
+  },
+  "compileExitCode": 0,
+  "lifetimeIdentity": {
+    "pid": 22668,
+    "creationFileTime": 134410872962791351
+  },
+  "lifetimeExitCode": 1,
+  "lifetime": {
+    "cases": [
+      {
+        "http": [
+          {
+            "onComplete": 1,
+            "views": [
+              {
+                "kind": "HTTP_BODY",
+                "returnedBytes": 34,
+                "count": 34,
+                "eof": true,
+                "closed": true,
+                "failureType": null,
+                "generation": 1,
+                "channelIdentity": 282432134
+              }
+            ],
+            "onNextBytes": 34,
+            "cancelCallbacks": 0,
+            "supplierCalls": 1
+          },
+          {
+            "onComplete": 1,
+            "views": [
+              {
+                "kind": "HTTP_BODY",
+                "returnedBytes": 34,
+                "count": 34,
+                "eof": true,
+                "closed": true,
+                "failureType": null,
+                "generation": 1,
+                "channelIdentity": 282432134
+              }
+            ],
+            "onNextBytes": 34,
+            "cancelCallbacks": 0,
+            "supplierCalls": 1
+          }
+        ],
+        "owner": {
+          "generation": 1,
+          "channelIdentity": 282432134,
+          "state": "ACTIVE",
+          "parentOpen": true,
+          "firstFailure": null,
+          "activeViews": 0,
+          "activeReads": 0,
+          "formatBound": true,
+          "pendingShaBound": true,
+          "consumers": [
+            {
+              "kind": "PRODUCT_PARSER",
+              "channelIdentity": 282432134,
+              "generation": 1,
+              "format": "PNG",
+              "callerPosition": 1
+            },
+            {
+              "offset": 0,
+              "kind": "WHOLE_SHA",
+              "generation": 1,
+              "channelIdentity": 282432134,
+              "count": 68
+            },
+            {
+              "offset": 0,
+              "kind": "PART_DIGEST",
+              "generation": 1,
+              "channelIdentity": 282432134,
+              "count": 34
+            },
+            {
+              "offset": 34,
+              "kind": "PART_DIGEST",
+              "generation": 1,
+              "channelIdentity": 282432134,
+              "count": 34
+            },
+            {
+              "offset": 0,
+              "kind": "HTTP_BODY",
+              "generation": 1,
+              "channelIdentity": 282432134,
+              "count": 34
+            },
+            {
+              "offset": 34,
+              "kind": "HTTP_BODY",
+              "generation": 1,
+              "channelIdentity": 282432134,
+              "count": 34
+            }
+          ]
+        },
+        "format": "PNG",
+        "parts": [
+          {
+            "generation": 1,
+            "channelIdentity": 282432134,
+            "offset": 0,
+            "count": 34,
+            "sha256": "e8a782a85c8fc39ff1cd7a84d48af4b50a0a7bfdc1397fe679f9490963a74bbe",
+            "kind": "PART_DIGEST"
+          },
+          {
+            "generation": 1,
+            "channelIdentity": 282432134,
+            "offset": 34,
+            "count": 34,
+            "sha256": "4c92a8c7243442577568f2cc162f744a5e6bd8da8a9f5d9eadd2a80dba51ecb6",
+            "kind": "PART_DIGEST"
+          }
+        ],
+        "httpStatus": 200,
+        "size": 68,
+        "whole": {
+          "generation": 1,
+          "channelIdentity": 282432134,
+          "offset": 0,
+          "count": 68,
+          "sha256": "9126c80b9983a3a08a7958b356d26fa6371243d187db963627ddae2d3edd9798",
+          "kind": "WHOLE_SHA"
+        },
+        "case": "normal-same-channel-PNG",
+        "status": "PASS_NARROW"
+      },
+      {
+        "http": [
+          {
+            "onComplete": 1,
+            "views": [
+              {
+                "kind": "HTTP_BODY",
+                "returnedBytes": 95,
+                "count": 95,
+                "eof": true,
+                "closed": true,
+                "failureType": null,
+                "generation": 2,
+                "channelIdentity": 266437232
+              }
+            ],
+            "onNextBytes": 95,
+            "cancelCallbacks": 0,
+            "supplierCalls": 1
+          },
+          {
+            "onComplete": 1,
+            "views": [
+              {
+                "kind": "HTTP_BODY",
+                "returnedBytes": 96,
+                "count": 96,
+                "eof": true,
+                "closed": true,
+                "failureType": null,
+                "generation": 2,
+                "channelIdentity": 266437232
+              }
+            ],
+            "onNextBytes": 96,
+            "cancelCallbacks": 0,
+            "supplierCalls": 1
+          }
+        ],
+        "owner": {
+          "generation": 2,
+          "channelIdentity": 266437232,
+          "state": "ACTIVE",
+          "parentOpen": true,
+          "firstFailure": null,
+          "activeViews": 0,
+          "activeReads": 0,
+          "formatBound": true,
+          "pendingShaBound": true,
+          "consumers": [
+            {
+              "kind": "PRODUCT_PARSER",
+              "channelIdentity": 266437232,
+              "generation": 2,
+              "format": "EXR",
+              "callerPosition": 1
+            },
+            {
+              "offset": 0,
+              "kind": "WHOLE_SHA",
+              "generation": 2,
+              "channelIdentity": 266437232,
+              "count": 191
+            },
+            {
+              "offset": 0,
+              "kind": "PART_DIGEST",
+              "generation": 2,
+              "channelIdentity": 266437232,
+              "count": 95
+            },
+            {
+              "offset": 95,
+              "kind": "PART_DIGEST",
+              "generation": 2,
+              "channelIdentity": 266437232,
+              "count": 96
+            },
+            {
+              "offset": 0,
+              "kind": "HTTP_BODY",
+              "generation": 2,
+              "channelIdentity": 266437232,
+              "count": 95
+            },
+            {
+              "offset": 95,
+              "kind": "HTTP_BODY",
+              "generation": 2,
+              "channelIdentity": 266437232,
+              "count": 96
+            }
+          ]
+        },
+        "format": "EXR",
+        "parts": [
+          {
+            "generation": 2,
+            "channelIdentity": 266437232,
+            "offset": 0,
+            "count": 95,
+            "sha256": "9809a9a965fc7927d890c5c0499312dd5162ec5683b2658c71aad5832fdc58dc",
+            "kind": "PART_DIGEST"
+          },
+          {
+            "generation": 2,
+            "channelIdentity": 266437232,
+            "offset": 95,
+            "count": 96,
+            "sha256": "d4af3913204140e3c40f6499032e629503ff12ccc5fb5155ddd0dcb348cd0f44",
+            "kind": "PART_DIGEST"
+          }
+        ],
+        "httpStatus": 200,
+        "size": 191,
+        "whole": {
+          "generation": 2,
+          "channelIdentity": 266437232,
+          "offset": 0,
+          "count": 191,
+          "sha256": "eff8b3937aa547414e2dac13339bd8216a54074d2cad7c082272f56f67c4c737",
+          "kind": "WHOLE_SHA"
+        },
+        "case": "normal-same-channel-EXR",
+        "status": "PASS_NARROW"
+      }
+    ],
+    "events": [
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 596.1781,
+        "event": "OPEN_OWNER",
+        "sequence": 1
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 596.7323,
+        "event": "OPEN_OWNER",
+        "sequence": 2
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 609.3773,
+        "event": "VIEW_CLOSE",
+        "sequence": 3
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 609.5242,
+        "event": "VIEW_CLOSE",
+        "sequence": 4
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 609.5889,
+        "event": "VIEW_CLOSE",
+        "sequence": 5
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 681.7614,
+        "event": "SUPPLIER",
+        "sequence": 6
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 692.9124,
+        "event": "VIEW_CLOSE",
+        "sequence": 7
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 786.1071,
+        "event": "SUPPLIER",
+        "sequence": 8
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 787.0479,
+        "event": "VIEW_CLOSE",
+        "sequence": 9
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 795.4219,
+        "event": "VIEW_CLOSE",
+        "sequence": 10
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 796.0527,
+        "event": "VIEW_CLOSE",
+        "sequence": 11
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 796.2422,
+        "event": "VIEW_CLOSE",
+        "sequence": 12
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 797.1325,
+        "event": "SUPPLIER",
+        "sequence": 13
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 802.0994,
+        "event": "VIEW_CLOSE",
+        "sequence": 14
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 805.3712,
+        "event": "SUPPLIER",
+        "sequence": 15
+      },
+      {
+        "generation": 2,
+        "state": "ACTIVE",
+        "elapsedMillis": 808.5524,
+        "event": "VIEW_CLOSE",
+        "sequence": 16
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 810.0396,
+        "event": "SUPPLIER",
+        "sequence": 17
+      },
+      {
+        "generation": 1,
+        "state": "ACTIVE",
+        "elapsedMillis": 5823.2489,
+        "event": "VIEW_CLOSE",
+        "sequence": 18
+      },
+      {
+        "generation": 2,
+        "state": "DRAINING",
+        "elapsedMillis": 5823.2635,
+        "event": "DRAIN_START",
+        "sequence": 19
+      },
+      {
+        "generation": 2,
+        "state": "CLOSED",
+        "elapsedMillis": 5823.3018,
+        "event": "OWNER_CLOSED",
+        "sequence": 20
+      },
+      {
+        "generation": 1,
+        "state": "DRAINING",
+        "elapsedMillis": 5823.3036,
+        "event": "DRAIN_START",
+        "sequence": 21
+      },
+      {
+        "generation": 1,
+        "state": "CLOSED",
+        "elapsedMillis": 5823.3131,
+        "event": "OWNER_CLOSED",
+        "sequence": 22
+      },
+      {
+        "generation": 1,
+        "state": "CLOSED",
+        "elapsedMillis": 5827.5558,
+        "event": "SUBSCRIPTION_CANCEL",
+        "sequence": 23
+      }
+    ],
+    "actualHttpAttempted": true,
+    "runtime": {
+      "filesystem": "NTFS",
+      "provider": "sun.nio.fs.WindowsFileSystemProvider",
+      "version": "21.0.11+10-LTS",
+      "vendor": "Eclipse Adoptium",
+      "javaHomeMatches": true
+    },
+    "server": [
+      {
+        "bodyBytes": 34,
+        "httpStatus": 200,
+        "kind": "DATA",
+        "sha256": "e8a782a85c8fc39ff1cd7a84d48af4b50a0a7bfdc1397fe679f9490963a74bbe"
+      },
+      {
+        "bodyBytes": 34,
+        "httpStatus": 200,
+        "kind": "DATA",
+        "sha256": "4c92a8c7243442577568f2cc162f744a5e6bd8da8a9f5d9eadd2a80dba51ecb6"
+      },
+      {
+        "bodyBytes": 95,
+        "httpStatus": 200,
+        "kind": "DATA",
+        "sha256": "9809a9a965fc7927d890c5c0499312dd5162ec5683b2658c71aad5832fdc58dc"
+      },
+      {
+        "bodyBytes": 96,
+        "httpStatus": 200,
+        "kind": "DATA",
+        "sha256": "d4af3913204140e3c40f6499032e629503ff12ccc5fb5155ddd0dcb348cd0f44"
+      }
+    ],
+    "listener": {
+      "bind": "127.0.0.1",
+      "port": 10416
+    },
+    "listenerStopped": true,
+    "executorsStopped": true,
+    "handlerFailureType": null,
+    "httpRequests": 4,
+    "status": "FAIL",
+    "failureType": "AssertionError",
+    "sourceOpenCount": 2,
+    "logicalViewReadBytes": 785,
+    "parserReadBytes": "NO_SENSOR",
+    "elapsedMillis": 5834.8014
+  },
+  "errors": [
+    {
+      "phase": "EXECUTION",
+      "failureType": "RuntimeError"
+    }
+  ],
+  "elapsedSeconds": 8.42199999999957,
+  "executionStatus": "FAIL",
+  "exitCode": 1
+}
