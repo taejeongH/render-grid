@@ -483,3 +483,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [D1 비활성 Source session 계약](docs/verification/inactive-source-session-d1-159.md)은 기존 caller를 연결하지 않는 worker 내부 타입3개를 추가했다. 보호 opener는 모든 플랫폼에서 UNSUPPORTED이며 일반 channel 수명·범위·오류 계약15항목만 제한 JVM에서 확인했다. 실제 보호 획득·native blocked I/O·Worker 통합은 미검증이고, 기존 full SHA와 C1 HOLD를 유지한다.
 
 [D1 JUnit 등록과 플랫폼 계약 검토](docs/verification/source-session-junit-platform-review-159.md)는 기존 15개 계약 adapter와 admission 경계 2개를 JUnit 소스로 등록한다. Gradle의 build/test JVM 동시 실행이 승인된 Job active1 제한과 충돌하여 컴파일·discovery·실행은 미검증이다. 제품 코드·opener·검증 횟수는 그대로이며 D2는 시작하지 않았다.
+
+이후 별도 승인된 단일 JVM Jupiter 경로는 javac 시작 직후 Job PID 목록 센서가2개를 보고하여1회 안전 중단됐다. 재시도는 없고 Jupiter 실행0회이므로17개 계약의 실제 검증은 여전히 미완료다. 새 FAIL 원장은 위 보고서에 별도로 보존했다.

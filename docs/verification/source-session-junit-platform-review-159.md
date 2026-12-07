@@ -71,3 +71,49 @@
 ## 다음 승인 gate
 
 먼저 Gradle build/test JVM 동시 수명과 자원 한도를 충족하는 실행 계획을 별도로 정해야 한다. 그 뒤 이 adapter의 compile/discovery/17개 assertion을 1회 실행하고 원시 결과를 별도 보존한다. native blocked read/close의 termination bound, 플랫폼 보호 opener와 배포 module 검증은 계속 REQUIRED/NOT_TESTED다. 기존 Path/저널/전송·SHA/ACK/fencing은 그대로이며 이 PR에서 D2·제품 활성화·검증 감축을 진행하지 않는다.
+
+## P1 별도 승인 후 실제 단일 JVM 검증 시도 — FAIL, 재시도 0
+
+위 최초 사전 BLOCKED 원장은 보존했다. 이후 사용자가 기존 캐시로 실제 Jupiter discovery를 수행할 수 있는 단일 JVM 경로와 javac 순차 실행을 별도 승인했다. 이번에 추가한 것은 [TEST launcher](../../scripts/c1/SourceSessionJupiterLauncher.java)와 [소유 Job runner](../../scripts/test_source_session_jupiter.py)뿐이다. 기존 JUnit test/standalone/제품 타입/Gradle 설정은 수정하지 않았다.
+
+### 사전 검토와 설계
+
+원격 PR HEAD `eb195dc01babd0295a926b1cab9eeba6bd9c606b`와 main/base `e4a21dbcc9a4eb21bb78f209ed5965175f4ddec1`이 요청과 일치했다. 지정 Windows build26300/NTFS/Temurin21.0.11+10-LTS를 확인했다. 실행 직전 가용 RAM은 36,516,216,832B, 디스크는 462,460,715,008B였다. 비소유 Java PID32648은 조회만 했고 변경하지 않았다.
+
+캐시에 Jupiter API/engine6.0.3, Platform commons/engine/launcher6.0.3, opentest4j1.3.0, apiguardian1.1.2가 있었다. JAR 총량은 1,325,498B이며 복사·다운로드하지 않고 읽기 전용 classpath로 참조하도록 했다. Gradle/daemon은 실행하지 않는다. 예상 순서는 **javac 1개 종료 → TEST JVM 1개**다. 각 heap128MiB, Job512MiB/affinity1/active1을 유지한다. Python controller는 Job 수치에서 제외한다.
+
+launcher는 실제 `LauncherFactory`와 Jupiter engine으로 `SourceSessionJUnitTest`를 discover한다. 발견된 17개의 고유 uniqueId/MethodSource 이름을 실제 @Test 선언과 대조한 뒤 발견된 TestPlan을 실행하도록 작성했다. 자체 메서드 호출을 discovery로 대체하지 않는다. TestExecutionListener가 시작/성공/실패/스킵/예외 유형을 XML에 남긴다. 첫 실패를 공유 flag에 기록하고 Jupiter ExecutionCondition으로 아직 시작하지 않은 테스트를 차단하도록 했다. 이 설계가 실제 작동했다는 증거는 이번 시도에서 확보하지 못했다.
+
+기존 adapter의 private reflection signature, 원인 예외 재전파, 두 admission 테스트의 CAS 관측·owner monitor 직렬화·5초 deadline·executor finally 정리를 정적으로 대조했다. `SourceSession`/`SourceView` 실제 signature와 일치했고 제품 코드는 고치지 않았다. Python AST와 Git diff 검사는 완료했다. 이는 Java 컴파일이나 Jupiter PASS를 의미하지 않는다.
+
+### 실제 실행과 중단
+
+실행 source는 clean commit **`cf7896c636f737478698aad0d28b2f2ba2c532e7`**다. run **`75af3dbad86c4788b9039c21064abf25`**의 [새 원시 JSON 복사본](source-session-junit-75af3dbad86c4788b9039c21064abf25-evidence.json) SHA256은 **`c60aef894e7486c6dcafb3f5e31a11b597ddb305085fb69b85b3ce26ab7be9e3`**이다. private stack/절대 경로는 공개하지 않았으며 private 로그 hash만 원장에 있다. 원본 JSON과 이 복사본은 동일 바이트다.
+
+| 항목 | 실제 결과 |
+|---|---|
+| 최종 판정/exit | **FAIL / 1**. 자원 안전 중단, 테스트 계약 실패로 분류하지 않음 |
+| 실행 구간 시간 | 0.047초. controller가 finally 정리 시작 직전에 기록한 값이며 전체 정리 포함 wall time 센서는 없음 |
+| 첫 spawn 전 Job 한도 | 512MiB/affinity1/active1 설정 및 재조회 성공 |
+| javac 소유권 | PID32084, creation FILETIME134411015884949081, 동일 java-home의 javac 실행 파일 및 Job membership 확인 |
+| compile | **1회 시작, 완료 NOT_TESTED**. 성공 exit code 없음. 자원 중단 후 자기 Job 정리 |
+| 문제 관측 | membership 최초 확인은 PID1개였지만 감시에서 Job PID 목록 길이 최대2 관측. 즉시 RuntimeError로 중단 |
+| Job commit/RSS | peak commit 1,757,184B, sampled RSS peak10,076,160B. 짧은 startup 관측이며 완성된 compile/JUnit footprint 아님 |
+| 자기 run root 파일 | sampled peak4,768B. repo 도구 소스·문서·Git metadata를 포함하는 전역 디스크 센서는 아님 |
+| Jupiter 실행/discovery/XML | **0회 / NOT_TESTED / 생성 없음** |
+| 17개 assertion | **모두 NOT_TESTED**, successful/failed/skipped 실제 testcase 수 없음 |
+| payload read | 실제 test 실행 센서 없음. 64KiB 상한은 고정 소형 test 코드의 보수적 source-derived 예산이며 실측량 아님 |
+| 정리 | Job close, 소유 프로세스 exit, classes/tmp/fixture/permit 제거 모두 확인. raw/log/소유 표식은 보존 |
+| 반복 | **0회**. 실패 후 수정·재컴파일·JVM 재실행 없음 |
+
+Job active1 설정과 PID 목록 길이2 관측의 불일치는 **미해결**이다. 두 번째 PID와 실제 동시 JVM 수는 수집되지 않았으므로 “javac가 반드시 child JVM을 만들었다” 또는 “Job 제한이 무효였다”고 단정하지 않는다. 원장이 보장하는 것은 PID 목록 센서가 승인 상한 초과를 보고하여 실행기가 중단했다는 사실이다. `peakObservedActiveProcesses`는 이 목록 길이이며 별도 OS process accounting 센서가 아니다. RESOURCE_CHECK 정리 단계에서도 같은 안전 오류가 보존되어 있지만 cleanup 자체는 성공했다. 다음 승인이 있기 전 membership 센서/실제 process model의 읽기 전용 진단을 넘어선 재실행을 하지 않는다.
+
+시도 명령은 다음과 같으며 경로 값은 소유 root와 명시 JDK로 제공했다.
+
+```powershell
+python -B scripts/test_source_session_jupiter.py --parent <existing-owned-parent> --java-home <explicit-Temurin-home> --run-id 75af3dbad86c4788b9039c21064abf25
+```
+
+원장의 `kind=ACTUAL_JUPITER_SINGLE_JVM`은 **계획된 실행 경로** 식별자다. 실제 도달 여부는 `junitRuns=0`으로 판단한다. 같은 이름이 이번 Jupiter 성공이나 discovery를 뜻하지 않는다. 15개 기존 adapter와 신규2개가 실제 실행됐다는 근거는 여전히 없고, #204 standalone15 PASS를 가져와 채우지 않는다. GitHub CI PASS도 없다.
+
+최종 보완 commit은 실행 source 뒤 문서·새 evidence를 기록하는 commit이다. 제품 source/worker caller/보호 opener/Path·SHA·ACK·fencing/DB/API/config/runtime dependency 변경0이다. 기존 사전 원장과 #193~#204 증거는 그대로다. PR #205는 **검증 미완료 Draft**로 유지한다. C1 HOLD/A 전체 SHA/B 비권고/D2 보류이며 #157/#159를 닫지 않는다.

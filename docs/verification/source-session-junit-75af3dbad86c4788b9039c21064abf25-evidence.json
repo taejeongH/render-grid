@@ -1,0 +1,129 @@
+{
+  "schemaVersion": 1,
+  "runId": "75af3dbad86c4788b9039c21064abf25",
+  "sourceCommit": "cf7896c636f737478698aad0d28b2f2ba2c532e7",
+  "baseCommit": "e4a21dbcc9a4eb21bb78f209ed5965175f4ddec1",
+  "status": "FAIL",
+  "kind": "ACTUAL_JUPITER_SINGLE_JVM",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "sourceHashes": {
+    "worker/src/main/java/io/rendergrid/worker/SourceCapability.java": "1bc323be101385ab1fd853892ac094a8ff5804d0c5b7206e42da900eb755ae66",
+    "worker/src/main/java/io/rendergrid/worker/SourceSession.java": "25602c60df5ed740ae25054bd2cde16bacc3931665072824cf9f969e244d9887",
+    "worker/src/main/java/io/rendergrid/worker/SourceView.java": "c77372a8c0e21ab4cea8e80ae35f8f82767b051df5876d8fce8276342dad080a",
+    "worker/src/test/java/io/rendergrid/worker/SourceSessionContractTest.java": "00714a927893bf58eb75121176b9a690eaf6c428382e4132de7e813fbab62f6a",
+    "worker/src/test/java/io/rendergrid/worker/SourceSessionJUnitTest.java": "54467c285107277c9b621a63b3dc77d8de059df8347d0b777edaafa4b9da6c32",
+    "scripts/c1/SourceSessionJupiterLauncher.java": "c9df6c8d673b521ca275d2292b46c9daaa296ba60d4f5a506eac9a7d13963101"
+  },
+  "toolHashes": {
+    "scripts/test_source_session_jupiter.py": "94198089b00ddd347da03922567a604e2be8b688148fbe176cfa43895cfd22c1",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/preflight_windows_read_handle.py": "f401ebdd81930aea38d635d51b1f546bb3ccce1486e163797ec245568d7beb94"
+  },
+  "runtimeHashes": {
+    "java.exe": "5e0fab9f07952ceb6e71eb9fd33e1ed69959904ca00cf70869b7baf516a98016",
+    "javac.exe": "2df52e1bcb1256e09734c12939eec114997082ea4c3e7898d19c7a35fea34281"
+  },
+  "dependencies": [
+    {
+      "artifact": "junit-platform-launcher",
+      "version": "6.0.3",
+      "bytes": 246132,
+      "sha256": "315608372e4dc44bca0ccb3ae8a07ecc206b3367033fa05748a03ccd563f1301"
+    },
+    {
+      "artifact": "junit-platform-engine",
+      "version": "6.0.3",
+      "bytes": 280233,
+      "sha256": "491e9e4f745f161b8a8e4186a1a7c6a450ea12c70930c9aedae427215301d947"
+    },
+    {
+      "artifact": "junit-platform-commons",
+      "version": "6.0.3",
+      "bytes": 171256,
+      "sha256": "39f262d09c3d52719fe0b77f080e90a3695e285d779a41b232e17963ae5da200"
+    },
+    {
+      "artifact": "junit-jupiter-engine",
+      "version": "6.0.3",
+      "bytes": 356052,
+      "sha256": "1e2fab61ad27ea08fc7c70dd9677cf8c6d1ae5434d42dcfdd633b12c7e7c04d0"
+    },
+    {
+      "artifact": "junit-jupiter-api",
+      "version": "6.0.3",
+      "bytes": 250715,
+      "sha256": "d655d7e6f0c7ae07f10a2f3bbaaebb6d30e9b26204a068ad9e9b3950aa28792c"
+    },
+    {
+      "artifact": "opentest4j",
+      "version": "1.3.0",
+      "bytes": 14304,
+      "sha256": "48e2df636cab6563ced64dcdff8abb2355627cb236ef0bf37598682ddf742f1b"
+    },
+    {
+      "artifact": "apiguardian-api",
+      "version": "1.1.2",
+      "bytes": 6806,
+      "sha256": "b509448ac506d607319f182537f0b35d71007582ec741832a1f111e5b5b70b38"
+    }
+  ],
+  "budget": {
+    "jobBytes": 536870912,
+    "activeProcesses": 1,
+    "cpuCores": 1,
+    "heapBytesEach": 134217728,
+    "hostBytes": 16777216,
+    "logicalReadBytes": 16777216,
+    "seconds": 120,
+    "handshakeSeconds": 5
+  },
+  "payloadReadUpperBoundBytes": 65536,
+  "payloadReadBoundKind": "SOURCE_DERIVED_NOT_PHYSICAL_IO",
+  "gradleRuns": 0,
+  "compileRuns": 1,
+  "junitRuns": 0,
+  "productionChanges": 0,
+  "externalServicesStarted": 0,
+  "networkRequests": 0,
+  "controllerOutsideJob": true,
+  "peakJobCommitBytes": 1757184,
+  "peakSampledJobRssBytes": 10076160,
+  "peakObservedActiveProcesses": 2,
+  "cleanup": {
+    "jobClosed": true,
+    "ownedProcessesExited": true,
+    "classesAndFixturesRemoved": true
+  },
+  "jobVerifiedBeforeSpawn": true,
+  "compileIdentity": {
+    "pid": 32084,
+    "creationFileTime": 134411015884949081
+  },
+  "compileMembershipVerified": true,
+  "peakObservedHostBytes": 4768,
+  "errors": [
+    {
+      "phase": "EXECUTION",
+      "failureType": "RuntimeError"
+    },
+    {
+      "phase": "RESOURCE_CHECK",
+      "failureType": "RuntimeError"
+    }
+  ],
+  "elapsedSeconds": 0.0470000000022992,
+  "executionStatus": "FAIL",
+  "privateLogHashes": {
+    "compile-private.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "controller-private.log": "06c631068496ee8b64306c518010a4408cc5990ec4c3471719c9428b65258c59"
+  },
+  "exitCode": 1
+}
