@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "runId": "5fc0a125bb2e467f98b65f5caad404ed",
+  "sourceCommit": "cfe097c0925d06a75c055057f6762d0a469b4b1a",
+  "baselineCommit": "e59a12b0e44f481fb39041b3d85b6ad54789b10e",
+  "status": "PASS_NARROW_ONLY",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "gradleCacheUsed": false,
+  "gradleRuns": 0,
+  "suiteRuns": 1,
+  "compileRuns": 1,
+  "existingProductSourcesUnchanged": true,
+  "inactiveNewProductTypes": 3,
+  "networkRequests": 0,
+  "protectedOpenerTested": false,
+  "sourceHashes": {
+    "worker/src/main/java/io/rendergrid/worker/SourceCapability.java": "81faa1b3dbb39f7b7e157ecfa9a232bb05e990cff03aaaaa4710db26498378bb",
+    "worker/src/main/java/io/rendergrid/worker/SourceSession.java": "25602c60df5ed740ae25054bd2cde16bacc3931665072824cf9f969e244d9887",
+    "worker/src/main/java/io/rendergrid/worker/SourceView.java": "a5e756f80a58c2fabc7438a75c5f1ffaeebec02db4e40418a531ace5945247c2",
+    "worker/src/test/java/io/rendergrid/worker/SourceSessionContractTest.java": "00714a927893bf58eb75121176b9a690eaf6c428382e4132de7e813fbab62f6a"
+  },
+  "toolHashes": {
+    "scripts/test_source_session_contract.py": "213d4b1160b06a8a74de805552fdb08d7d6d19401d4703d2d667955132f18513",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "cleanup": {
+    "jobClosed": true,
+    "ownedProcessesExited": true,
+    "fixtureRootsRemoved": 2
+  },
+  "externalServicesStarted": 0,
+  "loopbackListeners": 0,
+  "controllerOutsideJob": true,
+  "wireBytes": "NO_SENSOR",
+  "peakJobCommitBytes": 163086336,
+  "peakSampledJobRssBytes": 109748224,
+  "budget": {
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "seconds": 120,
+    "hostBytes": 16777216,
+    "payloadReadBytes": 16777216,
+    "compilerHeapBytes": 134217728,
+    "testHeapBytes": 134217728
+  },
+  "jobVerifiedBeforeSpawn": true,
+  "compileIdentity": {
+    "pid": 12052,
+    "creationFileTime": 134410984586936657
+  },
+  "compileExitCode": 0,
+  "lifetimeIdentity": {
+    "pid": 34384,
+    "creationFileTime": 134410984604141989
+  },
+  "lifetimeExitCode": 0,
+  "lifetime": {
+    "cases": [
+      {
+        "actualProtectedOpen": false,
+        "fallbackFilesCreated": 0,
+        "statuses": [
+          "UNSUPPORTED",
+          "ACCESS_DENIED",
+          "OPEN_FAILED",
+          "ACQUISITION_CONFLICT"
+        ],
+        "case": "capability-unsupported-and-injected-open-failure-classification",
+        "status": "PASS_NARROW"
+      },
+      {
+        "secondReadBytes": 2,
+        "parentPosition": 3,
+        "snapshot": {
+          "state": "ACTIVE",
+          "activeViews": 2,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": null
+        },
+        "firstReadBytes": 3,
+        "rejectedRanges": 6,
+        "case": "bounds-overflow-interleaved-position",
+        "status": "PASS_NARROW"
+      },
+      {
+        "size": 0,
+        "readBytes": 0,
+        "snapshot": {
+          "state": "ACTIVE",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": null
+        },
+        "case": "empty-range-needs-observed-eof",
+        "status": "PASS_NARROW"
+      },
+      {
+        "snapshot": {
+          "state": "ACTIVE",
+          "activeViews": 0,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": null
+        },
+        "case": "view-close-only-self-and-eof-completion",
+        "status": "PASS_NARROW"
+      },
+      {
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 0,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": "IOException"
+        },
+        "differentGeneration": true,
+        "case": "closed-new-generation-first-cause",
+        "status": "PASS_NARROW"
+      },
+      {
+        "snapshot": {
+          "state": "ACTIVE",
+          "activeViews": 0,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": null
+        },
+        "case": "parallel-independent-views",
+        "status": "PASS_NARROW"
+      },
+      {
+        "actualNativeFault": false,
+        "exceptionType": "IOException",
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": "IOException"
+        },
+        "case": "injected-IOException",
+        "status": "PASS_NARROW"
+      },
+      {
+        "actualNativeFault": false,
+        "exceptionType": "AsynchronousCloseException",
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": "AsynchronousCloseException"
+        },
+        "case": "injected-AsynchronousCloseException",
+        "status": "PASS_NARROW"
+      },
+      {
+        "actualNativeFault": false,
+        "exceptionType": "ClosedChannelException",
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": "ClosedChannelException"
+        },
+        "case": "injected-ClosedChannelException",
+        "status": "PASS_NARROW"
+      },
+      {
+        "actualNativeFault": false,
+        "exceptionType": "EOFException",
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": true,
+          "firstFailureType": "EOFException"
+        },
+        "case": "injected-EOFException",
+        "status": "PASS_NARROW"
+      },
+      {
+        "snapshot": {
+          "state": "CLOSED",
+          "activeViews": 0,
+          "activeReads": 0,
+          "parentOpen": false,
+          "firstFailureType": "IOException"
+        },
+        "returnedAfterViewClose": 2,
+        "gateBeforeNativeRead": true,
+        "nativeBlockedRead": false,
+        "case": "controlled-inflight-close-and-drain-timeout",
+        "status": "PASS_NARROW"
+      },
+      {
+        "snapshot": {
+          "state": "CLOSED",
+          "activeViews": 0,
+          "activeReads": 0,
+          "parentOpen": false,
+          "firstFailureType": null
+        },
+        "case": "draining-stops-issue-permits-existing-view",
+        "status": "PASS_NARROW"
+      },
+      {
+        "nativeBlockedRead": false,
+        "exceptionType": "ClosedByInterruptException",
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": false,
+          "firstFailureType": "ClosedByInterruptException"
+        },
+        "case": "actual-preinterrupted-read-entry",
+        "status": "PASS_NARROW"
+      },
+      {
+        "snapshot": {
+          "state": "CLOSED",
+          "activeViews": 0,
+          "activeReads": 0,
+          "parentOpen": false,
+          "firstFailureType": "IOException"
+        },
+        "faultsInjected": true,
+        "adoptionSuppressed": 1,
+        "case": "adoption-and-parent-close-failures-preserved",
+        "status": "PASS_NARROW"
+      },
+      {
+        "ownershipViolationInjected": true,
+        "exceptionType": "ClosedChannelException",
+        "snapshot": {
+          "state": "INVALID",
+          "activeViews": 1,
+          "activeReads": 0,
+          "parentOpen": false,
+          "firstFailureType": "ClosedChannelException"
+        },
+        "case": "actual-unexpected-parent-close",
+        "status": "PASS_NARROW"
+      },
+      {
+        "status": "NOT_TESTED",
+        "case": "actual-protected-opener-windows-linux-native-block"
+      }
+    ],
+    "runtime": {
+      "vendor": "Eclipse Adoptium",
+      "javaHomeMatches": true,
+      "filesystem": "NTFS",
+      "provider": "sun.nio.fs.WindowsFileSystemProvider",
+      "version": "21.0.11+10-LTS"
+    },
+    "status": "PASS_NARROW_ONLY",
+    "instrumentedAndSourceCountedReadBytes": 25,
+    "readCounterScope": "TEST_WRAPPER_PLUS_SUCCESSFUL_PLAIN_CASE_COUNTS_NOT_ALL_OS_IO",
+    "productionProtectionSupported": false
+  },
+  "elapsedSeconds": 1.889999999999418,
+  "executionStatus": "PASS_NARROW_ONLY",
+  "exitCode": 0
+}
