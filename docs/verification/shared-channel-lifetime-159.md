@@ -1,5 +1,7 @@
 # 공유 FileChannel의 parser·range consumer 수명 검증 준비
 
+> **후속 승인 실행 결과:** 아래 최초 사전검사 FAIL은 보존한다. 별도 run `9e82f857a21d49b6b6accdfd0fe87c68`에서 focused 시험 1회를 수행했고 PASS_NARROW_ONLY였다. [후속 실측 절](#후속-승인-실행-2026-12-07)과 [새 원장](shared-channel-lifetime-159-followup-evidence.json)을 구분해 읽는다. C1 제품 통합은 여전히 HOLD다.
+
 ## 결론과 실제 실행 경계
 
 **C1 제품 통합 HOLD. 이번 Windows 시험은 사전검사 FAIL이며, Java 컴파일과 channel 시험은 미실행이다.** 시험 코드가 존재하는 것과 관측이 완료된 것을 구분한다. 기존 A 전체 SHA 검증을 유지하고 B 비권고 판단도 바꾸지 않는다. 제품 코드, parser 규칙, Worker 연결, 검증 횟수, 설정, 의존성 변경은 없다.
@@ -60,3 +62,66 @@ Path reopen 부재 확인도 모델의 Source open counter와 실패 분기의 �
 다음 실행은 별도 사용자 승인 뒤 **수정된 runner의 같은 focused compile/test 1회**만 제안한다. 이번에는 자동 실행하지 않는다. 실행 전 clean source SHA와 tool SHA를 고정하고 bytecode 생성 방지, Job 재조회·membership, fixture와 논리 read 예산을 확인해야 한다. 컴파일 FAIL도 최초 실패로 보존하고 재실행하지 않는다.
 
 통과하더라도 공유 channel 제품 통합은 HOLD다. 필요한 최소 수명 정책은 source 단일 owner, view.close와 parent.close 분리, interrupt/close 발생 시 모든 consumer와 과거 completion token 무효화, 부분 read/EOF 실패를 성공으로 취급하지 않기, silent Path reopen 금지다. 재시작은 새 handle과 기존 full SHA 검증을 요구해야 한다. 실제 HTTP publisher cancellation, native blocked I/O 경합, Worker 취소·ACK·원본 삭제 수명은 후속 gate이며 이번 PR에서 제품에 적용하지 않는다. #157/#159는 열린 상태로 유지한다.
+
+## 후속 승인 실행 — 2026-12-07
+
+### 소스와 원장
+
+사용자 별도 승인으로 기존 #200 코드를 한 번 실행했다. 코드 변경 없이 clean HEAD `4b83bb49ce86fb9647d0506b67e583edfdb38d6e`에서 실행했으며, 이번 보완의 최종 커밋에는 문서·README·새 JSON만 추가된다. 최초 실행 `f0bbe0e…`와 이번 실행을 혼합하지 않는다.
+
+- run: `9e82f857a21d49b6b6accdfd0fe87c68`
+- controller 최종 판정: **PASS_NARROW_ONLY**, exit code **0**
+- javac **1회**, 시험 JVM **1회**, 재실행 **0회**, Gradle **0회**
+- 실행·컴파일·정리 포함 controller wall time: **4.641초**. 성능 개선 측정이 아니다.
+- before 원장 생성 시각: `2026-12-07T02:03:59.737265Z`, 최종 원장 파일 시각: `2026-12-07T02:04:04.382310Z`. 파일시스템 메타데이터 기준이며 개별 case timestamp 센서는 없다.
+- [공개 JSON](shared-channel-lifetime-159-followup-evidence.json)은 private `evidence.json` 원시 바이트의 그대로 복사본이다. SHA-256: `4ff17eb1c44faee3dfa6c54e2bd06b02ba71426dee5671c792f853839b317738`.
+- runner SHA: `5cac250233e324a96fa30fe6df880224caf8c258bf6c5a63f95ced5c981e210f`, Java TEST SHA: `cb820da60aacf4ecd3f1cb2fff1a6de9cf5d25b2426663ac0d6baa1c63e79a80`.
+
+최초 FAIL JSON은 수정하지 않았다. Git blob SHA는 `aba0b19ffaecbaa3bb60bda53d190b96c70ed691c8437ce364b8e7db00a0791a`이다. 보존 확인용 사후 스크립트에서 checkout 물리 바이트와 Git blob의 직접 비교는 CRLF/LF 차이로 실패했다. 이는 Java 시험 결과가 아니라 원장 비교 도구의 조건 오류다. 읽기 전용 진단으로 차이가 줄바꿈뿐임을 확인했고, 최초 파일 변경 없이 `git diff`가 없음을 확인했다. 이 진단 때문에 focused 시험을 다시 실행하지 않았다. 과거 FAIL을 PASS로 바꾸지도 않았다.
+
+### bytecode와 플랫폼 사전 게이트
+
+Python AST로 `sys.dont_write_bytecode=True`가 helper import보다 먼저 실행됨을 확인했다. `python -B`로 runner를 module로 import하되 `main()`은 호출하지 않는 안전 확인도 했다. helper import 이후 `sys.dont_write_bytecode=true`, `scripts/__pycache__` 없음, git clean 전후 동일을 확인했다. 실제 시험도 **`python -B`**로 실행하여 interpreter 시작부터 bytecode 쓰기를 막았다. clean 검사 완화·무시·git clean은 하지 않았다.
+
+OS는 Windows11 Home build26300, 파일시스템 NTFS, 실제 시험 JVM은 Eclipse Adoptium **21.0.11+10-LTS**, x86_64였다. provider는 `sun.nio.fs.WindowsFileSystemProvider`이며 실행 JVM의 `java.home`이 지정 JDK와 일치했다. javac/java는 같은 지정 JDK의 실행 파일이고 spawn 후 실제 image identity가 요청 경로와 같은지 검사했다. 최초 spawn 전 Job 제한을 설정·재조회했고 각 PID가 Job membership에 속하는지 확인한 뒤 시험 permit을 전달했다. compiler PID13496, 시험 PID9048 및 각 생성 FILETIME은 새 JSON에 기록돼 있다.
+
+비소유 Java/Blender 프로세스와 실행 중 Docker container는 사전 조회에서 표시되지 않았다. 별도 담당 agent도 없었다. 기존 root와 다른 worktree는 수정하지 않았다. 실험 전 호스트 여유 메모리는 약41.9GiB였으며 가용 리소스를 할당·소모해 시험하지 않았다.
+
+### 실제 관측 matrix
+
+10개 `PASS_NARROW`는 **기대된 거부 포함 10개 시나리오 행**이다. JUnit test method 10개 또는 전체 Worker E2E가 아니다. 새 결과 JSON 12행 중 나머지2행은 아래 미재현·미검증이다.
+
+| case | 실제 관측 | 판정 |
+|---|---|---|
+| 실제 parser 4입력 | PNG68B 정상→PNG, CRC 손상68B→InvalidOutputFormatException, 기존 합성 scanline EXR134B·multipart EXR191B→EXR. 모두 caller channel 열림/position2 유지 | 4 PASS_NARROW |
+| interleaved/parallel | 범위별 cursor 독립, EOF/digest 일치, 외부 channel position1 유지. view 합계10B 반환 | PASS_NARROW |
+| view soft close·fresh stream | 부분 view1B/remaining2에서 close 후 읽기·claim 거부. 정확히3B만 읽고 EOF 미관측인 view도 claim 거부. 새 view3B와 재구독 모델은 EOF·digest 일치. 부모 열림/유효 유지 | PASS_NARROW |
+| parent close | 기존 view는1B 읽은 뒤 remaining2. 이후 read/new view/실제 parser와 완료 claim 거부. ClosedChannelException, 부모 닫힘 | PASS_NARROW |
+| read delegate 직전 close | latch에서 real read 호출 전임을 확인하고 parent close. 실제 시도는0B 반환/remaining3, ClosedChannelException | PASS_NARROW. **native in-progress 경합 아님** |
+| pre-interrupted read entry | 자기 thread의 interrupt flag가 true인 채 실제 read 진입→ClosedByInterruptException, interrupt flag 유지,0B 반환, 공유 channel 닫힘 | PASS_NARROW. **이미 block된 read의 interrupt 아님** |
+| 위 interrupt 뒤 peer·claim | 먼저3B+EOF/digest를 완료한 peer도 read/기존 claim/새 view/실제 parser 재시도 모두 ClosedChannelException. 실패 분기 새 Source open0 | 같은 interrupt case의 assertion |
+| premature EOF | TEST 기대 길이 F+1 fault에서68B 반환/remaining1, EOFException. 부모는 열렸으나 modelValid=false, claim/new view/guarded parser 거부 | PASS_NARROW |
+| native blocked read 중 interrupt/async close | block 상태 입증 없음. AsynchronousCloseException 관측 없음 | **NOT_REPRODUCED** |
+| 실제 HTTP BodyPublisher 취소/재구독 | 네트워크/HttpClient 실행 안 함 | **NOT_TESTED** |
+
+PNG는 ImageIO로 생성했지만 검사는 **실제 제품 OutputFileValidator.validateChannel**을 호출했다. EXR은 기존 작은 합성 구조 fixture이며 새 Blender 렌더가 아니다. soft close의 부모 유지와 I/O 실패에 따른 source invalidation은 구분한다. EOF 모델의 부모 channel은 여전히 열려 있어 raw format-only parser를 직접 호출하면 PNG가 반환됐다. 따라서 parser 성공만으로 전송 완료·원본 소유권·ACK를 승인하면 안 된다는 경계를 확인했다.
+
+pre-interrupt 뒤 source의 마지막 invalidationReason은 후속 peer 읽기의 `ClosedChannelException`으로 덮인다. 최초 원인은 해당 view.failureType 및 thread.exceptionType의 `ClosedByInterruptException`에 남아 있다. 이 TEST 모델의 reason 필드는 최초 장애를 영구 보존하는 audit log가 아니다.
+
+### byte·자원·정리 해석
+
+Windows Job peak commit **165,699,584B**, sampled aggregate RSS peak **118,345,728B**였다. compiler와 시험을 순차 실행한 같은 Job의 값이며 Python controller RAM은 포함하지 않는다. Job memory512MiB/CPU affinity1/active1 제한을 시작 전에 재조회했다. 각 JVM heap128MiB, 전체120초·handshake5초 제한을 유지했다. CPU affinity는 1개 논리 CPU 고정이며 별도 CPU 사용시간 센서는 없다.
+
+여섯 range case가 기록한 반환 byte 합은 **92B**다. 이는 parser read와 read 실패·EOF syscall을 포함한 총 논리 I/O가 아니다. 실제 parser read byte 센서는 `NO_SENSOR`이고 OS physical I/O·wire byte 센서도 없다. 입력 최대191B와 고정된 작은 parser/범위 호출로 예산 내 수행했으며 총16MiB를 실제 측정해 읽었다는 의미가 아니다. 물리 I/O 절감·성능 향상을 주장하지 않는다.
+
+Job close, 두 소유 프로세스 종료, fixture5개 삭제를 확인했다. 자기 root에 원장·private log·class 등19파일 총 **60,549B**를 보존했다. fixture 잔존0, bytecode cache0이다. 파일 생성 상한16MiB는 실행 중 매 poll에 검사했다. 별도 host peak byte 센서는 없으므로60,549B는 정리 뒤 보존량이다. 서비스/DB/S3/Blender/WorkerApplication 실행0, 권한·삭제·GC 요청0이다. 기존 사용자 cache나 다른 worktree 자료는 정리하지 않았다.
+
+### 재현 명령과 후속 판단
+
+아래는 재현법일 뿐 추가 실행 승인이 아니다. 절대경로는 환경별 소유 root/JDK 인자로 전달한다.
+
+```powershell
+python -B scripts/test_channel_lifetime.py --parent <소유_절대경로> --java-home <Temurin21.0.11_JDK_절대경로> --run-id <새_UUID_hex>
+```
+
+**제품 C1 통합 HOLD**를 유지한다. actual pre-interrupt가 공유 channel 전체를 닫는 위험은 확인했지만, native blocked read와 실제 HTTP publisher 취소 수명은 아직 입증하지 않았다. 다음 최소 gate는 source owner 한 곳에서 invalidation을 전파하고 모든 consumer/기존 completion token을 폐기하는 정책을 실제 publisher 수명과 연결할 수 있는지 별도 승인된 좁은 TEST로 확인하는 것이다. silent Path reopen·자동 fallback 금지와 재시작 전량 검증은 유지한다. 이번에는 Worker 연결·검증 감축·다음 시험을 시작하지 않고 리뷰를 기다린다.
