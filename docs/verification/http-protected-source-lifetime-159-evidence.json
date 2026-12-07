@@ -1,0 +1,464 @@
+{
+  "schemaVersion": 1,
+  "runId": "b42615a80ce6471c8d063484f9493fc5",
+  "sourceCommit": "0d51f2e05520f4bc5f196fcd538b52c064be38e6",
+  "baselineCommit": "73d18b3621d1aed564bcf821234a7956b16ae5ac",
+  "status": "PASS_NARROW_ONLY",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "cacheReadOnly": true,
+  "gradleRuns": 0,
+  "suiteRuns": 1,
+  "compileRuns": 1,
+  "productSourcesUnchanged": true,
+  "requestBudget": {
+    "requestsMax": 4,
+    "payloadPerRequestMax": 32768,
+    "bind": "127.0.0.1",
+    "wireBytes": null
+  },
+  "sourceHashes": {
+    "scripts/c1/HttpChannelLifetimeTest.java": "f1bf5d66d2b4b40a94a64fe0b611186e9e11a87a3433d3add8f6850186754ed1"
+  },
+  "toolHashes": {
+    "scripts/test_http_channel_lifetime.py": "ab560ec0b7311718c2cdbbbd6b35b976b0e4a38717f209dcdfcd125b2e2158bf",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "cleanup": {
+    "jobClosed": true,
+    "ownedProcessesExited": true,
+    "fixtureRootsRemoved": 1
+  },
+  "externalServicesStarted": 0,
+  "loopbackListenerPlanned": 1,
+  "controllerOutsideJob": true,
+  "wireBytes": "NO_SENSOR",
+  "peakJobCommitBytes": 179781632,
+  "peakSampledJobRssBytes": 108023808,
+  "budget": {
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "seconds": 120,
+    "hostBytes": 16777216,
+    "payloadReadBytes": 16777216,
+    "compilerHeapBytes": 134217728,
+    "testHeapBytes": 134217728
+  },
+  "jobVerifiedBeforeSpawn": true,
+  "compileIdentity": {
+    "pid": 11544,
+    "creationFileTime": 134410854774377397
+  },
+  "compileExitCode": 0,
+  "lifetimeIdentity": {
+    "pid": 12944,
+    "creationFileTime": 134410854791547232
+  },
+  "lifetimeExitCode": 0,
+  "lifetime": {
+    "cases": [
+      {
+        "attempts": 2,
+        "publisher": {
+          "views": [
+            {
+              "name": "NORMAL-1",
+              "returnedBytes": 32768,
+              "remaining": 0,
+              "eof": true,
+              "closed": true,
+              "failureType": null
+            },
+            {
+              "name": "NORMAL-2",
+              "returnedBytes": 32768,
+              "remaining": 0,
+              "eof": true,
+              "closed": true,
+              "failureType": null
+            }
+          ],
+          "supplierCalls": 2,
+          "subscriptions": [
+            {
+              "subscription": 1,
+              "onNextBytes": 32768,
+              "onNextBuffers": 64,
+              "cancelCalls": 0,
+              "onComplete": true,
+              "onErrorType": null
+            },
+            {
+              "subscription": 2,
+              "onNextBytes": 32768,
+              "onNextBuffers": 64,
+              "cancelCalls": 0,
+              "onComplete": true,
+              "onErrorType": null
+            }
+          ]
+        },
+        "source": {
+          "channelOpen": true,
+          "firstFailure": null,
+          "valid": true
+        },
+        "samePublisher": true,
+        "httpStatus": 200,
+        "case": "real-http-success-and-explicit-resubscribe",
+        "status": "PASS_NARROW"
+      },
+      {
+        "cancelPhase": "SERVER_PREFIX_READ_AND_BEFORE_SECOND_FILE_READ",
+        "futureException": "CancellationException",
+        "streamClosedBeforeOwner": false,
+        "closeObservationMillis": 500,
+        "viewBeforeOwnerClose": {
+          "name": "CANCEL-1",
+          "returnedBytes": 1536,
+          "remaining": 31232,
+          "eof": false,
+          "closed": false,
+          "failureType": null
+        },
+        "sourceBeforeOwnerClose": {
+          "channelOpen": true,
+          "firstFailure": null,
+          "valid": true
+        },
+        "partialClaimException": "IOException",
+        "explicitReplayHttpStatus": 200,
+        "replayDisposition": "EXPLICIT_NEW_REQUEST_SAME_PUBLISHER_AND_SOURCE",
+        "publisher": {
+          "views": [
+            {
+              "name": "CANCEL-1",
+              "returnedBytes": 1536,
+              "remaining": 31232,
+              "eof": false,
+              "closed": true,
+              "failureType": null
+            },
+            {
+              "name": "CANCEL-2",
+              "returnedBytes": 32768,
+              "remaining": 0,
+              "eof": true,
+              "closed": true,
+              "failureType": null
+            }
+          ],
+          "supplierCalls": 2,
+          "subscriptions": [
+            {
+              "subscription": 1,
+              "onNextBytes": 1024,
+              "onNextBuffers": 2,
+              "cancelCalls": 1,
+              "onComplete": false,
+              "onErrorType": null
+            },
+            {
+              "subscription": 2,
+              "onNextBytes": 32768,
+              "onNextBuffers": 64,
+              "cancelCalls": 0,
+              "onComplete": true,
+              "onErrorType": null
+            }
+          ]
+        },
+        "source": {
+          "channelOpen": true,
+          "firstFailure": null,
+          "valid": true
+        },
+        "case": "real-http-partial-future-cancel-and-owner-policy",
+        "status": "PASS_NARROW"
+      },
+      {
+        "source": {
+          "channelOpen": false,
+          "firstFailure": "ClosedByInterruptException",
+          "valid": false
+        },
+        "peerException": "ClosedChannelException",
+        "firstFailureRetained": "ClosedByInterruptException",
+        "firstException": "ClosedByInterruptException",
+        "sourceReopens": 0,
+        "nativeBlockedReadObserved": false,
+        "oldClaimException": "ClosedChannelException",
+        "newViewException": "ClosedChannelException",
+        "case": "real-read-entry-invalidates-old-http-completion-model",
+        "status": "PASS_NARROW"
+      },
+      {
+        "case": "native-blocked-read-interrupt",
+        "status": "NOT_REPRODUCED"
+      }
+    ],
+    "events": [
+      {
+        "kind": "SUBSCRIBE",
+        "sequence": 1,
+        "actor": "NORMAL"
+      },
+      {
+        "kind": "SUPPLIER",
+        "sequence": 2,
+        "actor": "NORMAL-1"
+      },
+      {
+        "kind": "EOF",
+        "sequence": 3,
+        "actor": "NORMAL-1"
+      },
+      {
+        "kind": "STREAM_CLOSE",
+        "sequence": 4,
+        "actor": "NORMAL-1"
+      },
+      {
+        "kind": "ON_COMPLETE",
+        "sequence": 5,
+        "actor": "NORMAL"
+      },
+      {
+        "kind": "SUBSCRIBE",
+        "sequence": 6,
+        "actor": "NORMAL"
+      },
+      {
+        "kind": "SUPPLIER",
+        "sequence": 7,
+        "actor": "NORMAL-2"
+      },
+      {
+        "kind": "EOF",
+        "sequence": 8,
+        "actor": "NORMAL-2"
+      },
+      {
+        "kind": "STREAM_CLOSE",
+        "sequence": 9,
+        "actor": "NORMAL-2"
+      },
+      {
+        "kind": "ON_COMPLETE",
+        "sequence": 10,
+        "actor": "NORMAL"
+      },
+      {
+        "kind": "SUBSCRIBE",
+        "sequence": 11,
+        "actor": "CANCEL"
+      },
+      {
+        "kind": "SUPPLIER",
+        "sequence": 12,
+        "actor": "CANCEL-1"
+      },
+      {
+        "kind": "SERVER_PREFIX",
+        "sequence": 13,
+        "actor": "CANCEL"
+      },
+      {
+        "kind": "FUTURE_CANCEL",
+        "sequence": 14,
+        "actor": "OWNER"
+      },
+      {
+        "kind": "SUBSCRIPTION_CANCEL",
+        "sequence": 15,
+        "actor": "CANCEL"
+      },
+      {
+        "kind": "OWNER_VIEW_CLOSE",
+        "sequence": 16,
+        "actor": "CANCEL-1"
+      },
+      {
+        "kind": "STREAM_CLOSE",
+        "sequence": 17,
+        "actor": "CANCEL-1"
+      },
+      {
+        "kind": "SUBSCRIBE",
+        "sequence": 18,
+        "actor": "CANCEL"
+      },
+      {
+        "kind": "SUPPLIER",
+        "sequence": 19,
+        "actor": "CANCEL-2"
+      },
+      {
+        "kind": "EOF",
+        "sequence": 20,
+        "actor": "CANCEL-2"
+      },
+      {
+        "kind": "STREAM_CLOSE",
+        "sequence": 21,
+        "actor": "CANCEL-2"
+      },
+      {
+        "kind": "ON_COMPLETE",
+        "sequence": 22,
+        "actor": "CANCEL"
+      }
+    ],
+    "runtime": {
+      "vendor": "Eclipse Adoptium",
+      "javaHomeMatches": true,
+      "filesystem": "NTFS",
+      "provider": "sun.nio.fs.WindowsFileSystemProvider",
+      "version": "21.0.11+10-LTS"
+    },
+    "actualHttpAttempted": true,
+    "fixtureKind": "SYNTHETIC_BINARY_NOT_RENDER_OUTPUT",
+    "fixtureBytes": 65536,
+    "fixtureSha256": "ef4636928161808e87035fa51983821677527ccd9661991c5d0126a778b2268a",
+    "rangeSha256": "dd021628afed7f899b62c7e03d9985a4daedd676596bbdb87b562d45b81e3a73",
+    "offset": 37,
+    "count": 32768,
+    "serverRecords": [
+      {
+        "sha256": "dd021628afed7f899b62c7e03d9985a4daedd676596bbdb87b562d45b81e3a73",
+        "route": "ACCEPT",
+        "bodyReadBytes": 32768,
+        "responseStatus": 200
+      },
+      {
+        "sha256": "dd021628afed7f899b62c7e03d9985a4daedd676596bbdb87b562d45b81e3a73",
+        "route": "ACCEPT",
+        "bodyReadBytes": 32768,
+        "responseStatus": 200
+      },
+      {
+        "bodyReadBytes": 512,
+        "route": "CANCEL",
+        "responseStatus": "NOT_SENT"
+      },
+      {
+        "sha256": "dd021628afed7f899b62c7e03d9985a4daedd676596bbdb87b562d45b81e3a73",
+        "route": "ACCEPT",
+        "bodyReadBytes": 32768,
+        "responseStatus": 200
+      }
+    ],
+    "listener": {
+      "bind": "127.0.0.1",
+      "ownedInTestJvm": true,
+      "port": 6877
+    },
+    "normalPublisherFinal": {
+      "views": [
+        {
+          "name": "NORMAL-1",
+          "returnedBytes": 32768,
+          "remaining": 0,
+          "eof": true,
+          "closed": true,
+          "failureType": null
+        },
+        {
+          "name": "NORMAL-2",
+          "returnedBytes": 32768,
+          "remaining": 0,
+          "eof": true,
+          "closed": true,
+          "failureType": null
+        }
+      ],
+      "supplierCalls": 2,
+      "subscriptions": [
+        {
+          "subscription": 1,
+          "onNextBytes": 32768,
+          "onNextBuffers": 64,
+          "cancelCalls": 0,
+          "onComplete": true,
+          "onErrorType": null
+        },
+        {
+          "subscription": 2,
+          "onNextBytes": 32768,
+          "onNextBuffers": 64,
+          "cancelCalls": 0,
+          "onComplete": true,
+          "onErrorType": null
+        }
+      ]
+    },
+    "cancelPublisherFinal": {
+      "views": [
+        {
+          "name": "CANCEL-1",
+          "returnedBytes": 1536,
+          "remaining": 31232,
+          "eof": false,
+          "closed": true,
+          "failureType": null
+        },
+        {
+          "name": "CANCEL-2",
+          "returnedBytes": 32768,
+          "remaining": 0,
+          "eof": true,
+          "closed": true,
+          "failureType": null
+        }
+      ],
+      "supplierCalls": 2,
+      "subscriptions": [
+        {
+          "subscription": 1,
+          "onNextBytes": 1024,
+          "onNextBuffers": 2,
+          "cancelCalls": 1,
+          "onComplete": false,
+          "onErrorType": null
+        },
+        {
+          "subscription": 2,
+          "onNextBytes": 32768,
+          "onNextBuffers": 64,
+          "cancelCalls": 0,
+          "onComplete": true,
+          "onErrorType": null
+        }
+      ]
+    },
+    "normalSourceBeforeOwnerClose": {
+      "channelOpen": false,
+      "firstFailure": "ClosedByInterruptException",
+      "valid": false
+    },
+    "cancelSourceBeforeOwnerClose": {
+      "channelOpen": true,
+      "firstFailure": null,
+      "valid": true
+    },
+    "handlerFailure": null,
+    "serverBodyReadBytes": 98816,
+    "httpRequests": 4,
+    "listenerStopped": true,
+    "executorsStopped": true,
+    "status": "PASS_NARROW_ONLY",
+    "logicalFileReadBytes": 99840,
+    "sourceOpens": 2,
+    "elapsedMillis": 1272.0029
+  },
+  "elapsedSeconds": 3.155999999999949,
+  "executionStatus": "PASS_NARROW_ONLY",
+  "exitCode": 0
+}
