@@ -131,7 +131,7 @@ class WindowsScope:
         if status == 0xffffffff: raise C.WinError(C.get_last_error())
         return status == 0
 
-    def spawn(self, args, env, log, core):
+    def spawn(self, args, env, log, core, before_resume=None):
         # Java가 코드를 실행하기 전에 전용 Job 및 CPU에 넣는다. 실패 시 정지 상태인 본인 프로세스만 종료한다.
         process = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT,
             creationflags=subprocess.CREATE_NO_WINDOW | 0x4, close_fds=True)
@@ -140,6 +140,8 @@ class WindowsScope:
             self.check(self.kernel.AssignProcessToJobObject(self.job, W.HANDLE(int(process._handle))))
             self.check(self.kernel.SetProcessAffinityMask(W.HANDLE(int(process._handle)), self.cores[core]))
             identity = self.identity(process)
+            # 선택된 TEST runner만 정지 상태에서 읽기 전용 소유권 관측을 추가한다.
+            if before_resume is not None: before_resume(process, identity)
             resume = C.WinDLL('ntdll').NtResumeProcess
             resume.argtypes = [W.HANDLE]; resume.restype = C.c_long
             status = resume(W.HANDLE(int(process._handle)))

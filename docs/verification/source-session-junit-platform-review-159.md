@@ -117,3 +117,5 @@ python -B scripts/test_source_session_jupiter.py --parent <existing-owned-parent
 원장의 `kind=ACTUAL_JUPITER_SINGLE_JVM`은 **계획된 실행 경로** 식별자다. 실제 도달 여부는 `junitRuns=0`으로 판단한다. 같은 이름이 이번 Jupiter 성공이나 discovery를 뜻하지 않는다. 15개 기존 adapter와 신규2개가 실제 실행됐다는 근거는 여전히 없고, #204 standalone15 PASS를 가져와 채우지 않는다. GitHub CI PASS도 없다.
 
 최종 보완 commit은 실행 source 뒤 문서·새 evidence를 기록하는 commit이다. 제품 source/worker caller/보호 opener/Path·SHA·ACK·fencing/DB/API/config/runtime dependency 변경0이다. 기존 사전 원장과 #193~#204 증거는 그대로다. PR #205는 **검증 미완료 Draft**로 유지한다. C1 HOLD/A 전체 SHA/B 비권고/D2 보류이며 #157/#159를 닫지 않는다.
+
+후속 사용자 지시의 [Windows Job PID 관측 정적 분석](windows-job-pid-diagnostics-159.md)은 class3와 Accounting의 차이, 반환 길이/identity 수집의 빈틈과 다음 실행용 TEST-only 진단을 정리한다. 이번 후속은 실험0회이며 과거 원인 확정·17개 JUnit PASS를 주장하지 않는다.
