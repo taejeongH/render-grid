@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "runId": "9e82f857a21d49b6b6accdfd0fe87c68",
+  "sourceCommit": "4b83bb49ce86fb9647d0506b67e583edfdb38d6e",
+  "baselineCommit": "c68125ea7f3b5cf76811eca56306d7a8cac38019",
+  "status": "PASS_NARROW_ONLY",
+  "release": {
+    "IMPLEMENTOR": "Eclipse Adoptium",
+    "JAVA_RUNTIME_VERSION": "21.0.11+10-LTS",
+    "JAVA_VERSION": "21.0.11",
+    "OS_ARCH": "x86_64"
+  },
+  "osBuild": 26300,
+  "filesystem": "NTFS",
+  "cacheReadOnly": true,
+  "gradleRuns": 0,
+  "suiteRuns": 1,
+  "compileRuns": 1,
+  "productSourcesUnchanged": true,
+  "sourceHashes": {
+    "output-validation/src/main/java/io/rendergrid/validation/FileChannelCursor.java": "f0a2c586e28f3f9e7305147ef43a45d661c194f25d616d8fcacb3e372471559c",
+    "output-validation/src/main/java/io/rendergrid/validation/InvalidOutputFormatException.java": "681ea4919f7b463af2bc4e1b0eb58b286daf49f16b6fa5614b551fa2226bc0be",
+    "output-validation/src/main/java/io/rendergrid/validation/OutputFileValidator.java": "3f2918f699b7c4ce1673426fba9ec6f7682cdb79238f374742778a044779cefb",
+    "output-validation/src/main/java/io/rendergrid/validation/RandomAccessFileCursor.java": "a8fc7fd4a0f2923376209d386da5ae797fc151915281750e049db3d75cb69711",
+    "output-validation/src/main/java/io/rendergrid/validation/ReadOnlyCursor.java": "f3af495592cfb208acf5ec1f0c8ee4007970d71e36f1278d899d0c4fb0ff8562",
+    "worker/src/test/java/io/rendergrid/worker/OutputFormatFixture.java": "5dd120bc0f3892ea2b0fabba0608fa3a8f9e9f4882cfb0840cdd68557af4ed15",
+    "scripts/c1/ChannelLifetimeTest.java": "cb820da60aacf4ecd3f1cb2fff1a6de9cf5d25b2426663ac0d6baa1c63e79a80"
+  },
+  "toolHashes": {
+    "scripts/test_channel_lifetime.py": "5cac250233e324a96fa30fe6df880224caf8c258bf6c5a63f95ced5c981e210f",
+    "scripts/test_windows_read_handle.py": "aa5c2d876a1ab6ed0961f3fd76fef5d7070fead6c45b085451fdfea9f7b73702",
+    "scripts/windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c"
+  },
+  "cleanup": {
+    "jobClosed": true,
+    "ownedProcessesExited": true,
+    "fixtureRootsRemoved": 5
+  },
+  "servicesStarted": 0,
+  "controllerOutsideJob": true,
+  "parserReadBytes": "NO_SENSOR",
+  "peakJobCommitBytes": 165699584,
+  "peakSampledJobRssBytes": 118345728,
+  "budget": {
+    "jobBytes": 536870912,
+    "cpuCores": 1,
+    "seconds": 120,
+    "hostBytes": 16777216,
+    "payloadReadBytes": 16777216,
+    "compilerHeapBytes": 134217728,
+    "testHeapBytes": 134217728
+  },
+  "jobVerifiedBeforeSpawn": true,
+  "compileIdentity": {
+    "pid": 13496,
+    "creationFileTime": 134410826397808238
+  },
+  "compileExitCode": 0,
+  "lifetimeIdentity": {
+    "pid": 9048,
+    "creationFileTime": 134410826440364094
+  },
+  "lifetimeExitCode": 0,
+  "lifetime": {
+    "cases": [
+      {
+        "callerPosition": 2,
+        "bytes": 68,
+        "outcome": "PNG",
+        "sha256": "9126c80b9983a3a08a7958b356d26fa6371243d187db963627ddae2d3edd9798",
+        "callerChannelOpen": true,
+        "case": "parser-0",
+        "status": "PASS_NARROW"
+      },
+      {
+        "callerPosition": 2,
+        "bytes": 68,
+        "outcome": "InvalidOutputFormatException",
+        "sha256": "0576af0c50fb1f97c1d503075fdb1ca326186fdb906d192e0dfe20e58ff46848",
+        "callerChannelOpen": true,
+        "case": "parser-1",
+        "status": "PASS_NARROW"
+      },
+      {
+        "callerPosition": 2,
+        "bytes": 134,
+        "outcome": "EXR",
+        "sha256": "40eeef0f6730ac1cd8121a27261663bcde936aa4ee27fb4135b0a69548498ba8",
+        "callerChannelOpen": true,
+        "case": "parser-2",
+        "status": "PASS_NARROW"
+      },
+      {
+        "callerPosition": 2,
+        "bytes": 191,
+        "outcome": "EXR",
+        "sha256": "eff8b3937aa547414e2dac13339bd8216a54074d2cad7c082272f56f67c4c737",
+        "callerChannelOpen": true,
+        "case": "parser-3",
+        "status": "PASS_NARROW"
+      },
+      {
+        "second": {
+          "readBytes": 2,
+          "remaining": 0,
+          "eofObserved": true,
+          "cancelled": false,
+          "failureType": null
+        },
+        "first": {
+          "readBytes": 2,
+          "remaining": 0,
+          "eofObserved": true,
+          "cancelled": false,
+          "failureType": null
+        },
+        "source": {
+          "channelOpen": true,
+          "modelValid": true,
+          "invalidationReason": null,
+          "delegateCalls": 5,
+          "returnedViewBytes": 10,
+          "dispositionModel": "ACTIVE_MODEL"
+        },
+        "case": "independent-interleaved-parallel",
+        "status": "PASS_NARROW"
+      },
+      {
+        "cancelledView": {
+          "readBytes": 1,
+          "remaining": 2,
+          "eofObserved": false,
+          "cancelled": true,
+          "failureType": null
+        },
+        "source": {
+          "channelOpen": true,
+          "modelValid": true,
+          "invalidationReason": null,
+          "delegateCalls": 4,
+          "returnedViewBytes": 10,
+          "dispositionModel": "ACTIVE_MODEL"
+        },
+        "exactCountWithoutEof": {
+          "readBytes": 3,
+          "remaining": 0,
+          "eofObserved": false,
+          "cancelled": true,
+          "failureType": null
+        },
+        "serverAckCalls": 0,
+        "fresh": {
+          "readBytes": 3,
+          "remaining": 0,
+          "eofObserved": true,
+          "cancelled": false,
+          "failureType": null
+        },
+        "case": "consumer-close-fresh-stream-eof",
+        "status": "PASS_NARROW"
+      },
+      {
+        "view": {
+          "readBytes": 1,
+          "remaining": 2,
+          "eofObserved": false,
+          "cancelled": false,
+          "failureType": "ClosedChannelException"
+        },
+        "source": {
+          "channelOpen": false,
+          "modelValid": false,
+          "invalidationReason": "ClosedChannelException",
+          "delegateCalls": 1,
+          "returnedViewBytes": 1,
+          "dispositionModel": "HELD_MODEL"
+        },
+        "readException": "ClosedChannelException",
+        "parserException": "ClosedChannelException",
+        "newViewException": "ClosedChannelException",
+        "case": "parent-close-outstanding",
+        "status": "PASS_NARROW"
+      },
+      {
+        "gatePhase": "BEFORE_FILECHANNEL_READ",
+        "view": {
+          "readBytes": 0,
+          "remaining": 3,
+          "eofObserved": false,
+          "cancelled": false,
+          "failureType": "ClosedChannelException"
+        },
+        "source": {
+          "channelOpen": false,
+          "modelValid": false,
+          "invalidationReason": "ClosedChannelException",
+          "delegateCalls": 1,
+          "returnedViewBytes": 0,
+          "dispositionModel": "HELD_MODEL"
+        },
+        "nativeBlockObserved": false,
+        "exceptionType": "ClosedChannelException",
+        "case": "close-before-delegate-gate",
+        "status": "PASS_NARROW"
+      },
+      {
+        "parserRetryException": "ClosedChannelException",
+        "view": {
+          "readBytes": 0,
+          "remaining": 3,
+          "eofObserved": false,
+          "cancelled": false,
+          "failureType": "ClosedByInterruptException"
+        },
+        "claimException": "ClosedChannelException",
+        "nativeBlockObserved": false,
+        "peerException": "ClosedChannelException",
+        "newSourceOpensAfterFailure": 0,
+        "source": {
+          "channelOpen": false,
+          "modelValid": false,
+          "invalidationReason": "ClosedChannelException",
+          "delegateCalls": 2,
+          "returnedViewBytes": 3,
+          "dispositionModel": "HELD_MODEL"
+        },
+        "thread": {
+          "interruptedBeforeRead": true,
+          "exceptionType": "ClosedByInterruptException",
+          "interruptedAfterRead": true
+        },
+        "case": "preinterrupted-real-read-entry",
+        "status": "PASS_NARROW"
+      },
+      {
+        "exceptionType": "EOFException",
+        "completionAllowed": false,
+        "source": {
+          "channelOpen": true,
+          "modelValid": false,
+          "invalidationReason": "EOFException",
+          "delegateCalls": 2,
+          "returnedViewBytes": 68,
+          "dispositionModel": "HELD_MODEL"
+        },
+        "rawFormatWithoutOwnerGuard": "PNG",
+        "view": {
+          "readBytes": 68,
+          "remaining": 1,
+          "eofObserved": false,
+          "cancelled": false,
+          "failureType": "EOFException"
+        },
+        "faultKind": "MODEL_EXPECTED_LENGTH_PLUS_ONE",
+        "case": "premature-eof-declared-length-fault",
+        "status": "PASS_NARROW"
+      },
+      {
+        "status": "NOT_REPRODUCED",
+        "case": "native-blocked-read-interrupt-or-close",
+        "nativeBlockObserved": false,
+        "reason": "ONLY_READ_ENTRY_AND_BEFORE_DELEGATE_BOUNDARIES_CONTROLLED"
+      },
+      {
+        "status": "NOT_TESTED",
+        "networkRequests": 0,
+        "case": "actual-http-publisher-cancel"
+      }
+    ],
+    "vendor": "Eclipse Adoptium",
+    "version": "21.0.11+10-LTS",
+    "provider": "sun.nio.fs.WindowsFileSystemProvider",
+    "filesystem": "NTFS",
+    "javaHomeMatches": true,
+    "pngBytes": 68,
+    "pngSha256": "9126c80b9983a3a08a7958b356d26fa6371243d187db963627ddae2d3edd9798",
+    "sourceOpenCount": 10,
+    "status": "PASS_NARROW_ONLY"
+  },
+  "elapsedSeconds": 4.640999999999963,
+  "executionStatus": "PASS_NARROW_ONLY",
+  "exitCode": 0
+}

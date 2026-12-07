@@ -471,3 +471,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [동일 보호 handle 연결 모델](docs/verification/protected-source-chain-159.md)은 synthetic PNG70B에서 whole SHA/JDK 디코딩/범위 digest·재조립/독립 cursor·close 모델10case를1회 통과했다. 제품 parser/Multipart/HTTP 전송은 연결하지 않았고 EXR도 미검증이다. 기존 parser의 Path 재open과 공유 channel의 interrupt/consumer 수명 gate가 남아 C1 제품 도입과 SHA 감축은 HOLD다.
 
 [제품 parser cursor 입력 seam](docs/verification/output-validator-cursor-159.md)은 기존 Path API를 유지하고 caller 소유 FileChannel 입력을 추가했다. 실제 PNG/EXR parser를 변경 전 Path·변경 후 Path·보호 channel로36입력 대조하고 cursor/수명3항목과 기존 테스트6메서드를 제한 JVM에서 확인했다. Gradle 전체 실행은 아니며 Worker 연결·interrupt/consumer 수명·SHA 감축은 여전히 미완료다.
+
+[공유 channel 수명 TEST](docs/verification/shared-channel-lifetime-159.md)는 최초 사전검사 FAIL을 보존하고 별도 승인 후 실제 parser·bounded view 시험1회에서 기대 결과10개를 확인했다. 이미 interrupt된 thread의 read 진입이 공유 channel을 닫고 peer·완료 claim을 거부하는 것을 관측했다. native blocked read 경합은 미재현, 실제 HTTP publisher 취소는 미검증이다. 제품 변경·SHA 감축 없이 C1 통합 HOLD를 유지한다.
