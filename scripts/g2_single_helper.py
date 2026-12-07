@@ -63,6 +63,8 @@ class G2Api(G1Api):
     def call(self, name, *args, closing=False):
         if name == 'CreateProcessW':
             raise G1Failure('CREATE_GATE', 'G2_CREATE_OWNERSHIP_P1_UNRESOLVED')
+        if name == 'AssignProcessToJobObject':
+            raise G1Failure('LEGACY_ASSIGN_GATE', 'G2_POST_CREATION_ASSIGN_DISABLED')
         if name not in API_NAMES+EXTRA_API: raise G1Failure('API', 'G2_EXPORT_DENIED', 'FAIL')
         if not closing: check_time(self.started)
         if len(self.calls) >= 4096 and not closing: raise G1Failure('API', 'G2_CALL_BUDGET')
