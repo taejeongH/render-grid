@@ -489,3 +489,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [Job 진단의 순수 합성 검증](docs/verification/windows-job-model-synthetic-159.md)은 decoder29개와 상태/오류 보존19개를 Python으로1회 확인했다.48개 PASS_SYNTHETIC_ONLY이며 실제 WinAPI/Job/JVM이나 JUnit17개 성공을 의미하지 않는다. 과거 PID2 관측 원인은 미확정이고 C1 HOLD를 유지한다.
 
 [실제 Windows Job 검증 계획](docs/verification/windows-job-live-verification-plan-159.md)은 자식 없는 소유 Job 기준선1회를 다음 승인 후보로 제안한다. 기존 runner의 자동 javac/JUnit 연결, 정리 deadline, 관측 비용·민감정보·수명 빈틈을 먼저 보완해야 한다. 이번에는 문서만 작성했고 실제 실행·새 테스트는0회다.
+
+[G1 전용 TEST 도구](docs/verification/g1-empty-job-tool-159.md)는 기존 JVM runner와 분리된 자식0개 Job 기준선 경로를 구현했다. AST 경계13항목만 확인했고 실제 G1·WinAPI·Job 실행은0회다. native timeout 위험과 완료 receipt 조건을 별도로 리뷰·승인하기 전에는 실행하지 않는다.

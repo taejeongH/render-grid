@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "kind": "AST_STATIC_ONLY_NOT_G1_EXECUTION",
+  "sourceCommit": "5be6362130980c2abfd48cbb044c38f5e9d5255e",
+  "status": "STATIC_CHECKS_PASS",
+  "checks": {
+    "ast_parsed_two_sources": true,
+    "fixed_nine_exports": true,
+    "all_native_dispatch_names_are_constant": true,
+    "no_forbidden_process_detail_or_creation_calls": true,
+    "g1_import_allowlist": true,
+    "model_imports_pure_only": true,
+    "no_module_level_execution": true,
+    "constant_kernel32_binding_only": true,
+    "explicit_execution_and_native_risk_guard": true,
+    "first_limits_are_exact_no_three_gib_helper": true,
+    "budgets_are_fixed": true,
+    "one_limit_set_and_one_close_site": true,
+    "no_bytecode_requested": true
+  },
+  "apiAllowlist": [
+    "CloseHandle",
+    "CreateJobObjectW",
+    "GetCurrentProcess",
+    "GetDiskFreeSpaceExW",
+    "GetProcessAffinityMask",
+    "GetVolumeInformationW",
+    "GlobalMemoryStatusEx",
+    "QueryInformationJobObject",
+    "SetInformationJobObject"
+  ],
+  "g1Runs": 0,
+  "jobProbeRuns": 0,
+  "jvmRuns": 0,
+  "runtimeApiImported": false,
+  "sourceHashes": {
+    "g1_empty_job.py": "21ec31277857d89f19a02785a8f3d49a373c87aad18630d92741c29bfc5517b6",
+    "windows_job_model.py": "11e4b8319af3d4b2843c043ce5b947ca81525e6b13b3a9e087a7d0d347e8f733"
+  },
+  "checkerSha256": "080b2b7da6f3b79cda2b63b4b01a9d9cc42b52355551308b2573c261147612d9",
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "dontWriteBytecode": true,
+  "limitsUnchanged": true,
+  "nativeBehavior": "NOT_TESTED",
+  "junit17": "NOT_TESTED"
+}
