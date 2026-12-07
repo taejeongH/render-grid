@@ -1,0 +1,651 @@
+{
+  "schemaVersion": 1,
+  "runId": "2ea66a1f0ff24d7e882dd8ddf51a8bbf",
+  "sourceCommit": "7d1a98992a0cddfadaa7721376ca9a932be165c5",
+  "kind": "PURE_PYTHON_SYNTHETIC_ONLY",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "exitCode": 0,
+  "pythonImplementation": "cpython",
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "dontWriteBytecode": true,
+  "sourceBinding": "CONTROLLER_PINNED_NO_GIT_SUBPROCESS_IN_TEST",
+  "sourceHashes": {
+    "test_windows_job_model.py": "2bdbaf6172ddb284f6af20e1bdb0abd8229eb56e60e96a1d33778bc373cec83f",
+    "windows_job_model.py": "11e4b8319af3d4b2843c043ce5b947ca81525e6b13b3a9e087a7d0d347e8f733",
+    "windows_job_diagnostics.py": "7e8f2e536a5ea0864963ae52ca98f5627ab6661439432ec326ffb3c39165756e",
+    "test_source_session_jupiter.py": "e507079c449110f4b0c90e720b31addd3877d95d26445cce5d484f709808f066"
+  },
+  "discovered": 48,
+  "testsRun": 48,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "elapsedSeconds": 0.011064599999372149,
+  "cases": [
+    {
+      "case": "test_decode_array_beyond_64k",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.07089999780873768,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 8192,
+        "numberOfProcessIdsInList": 8192,
+        "rawPids": [],
+        "requiredBytes": 65544
+      }
+    },
+    {
+      "case": "test_decode_assigned_less",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.032199997804127634,
+      "observed": {
+        "bounded": true,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 2,
+        "rawPids": [
+          101,
+          202
+        ],
+        "requiredBytes": 24
+      }
+    },
+    {
+      "case": "test_decode_assigned_more",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.017799997294787318,
+      "observed": {
+        "bounded": true,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 2,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          101
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_boolean_return",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012900000001536682,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_duplicate_pid",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01669999983278103,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 2,
+        "numberOfProcessIdsInList": 2,
+        "rawPids": [
+          101,
+          101
+        ],
+        "requiredBytes": 24
+      }
+    },
+    {
+      "case": "test_decode_dword64_mismatch",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012600001355167478,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_empty_job",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.014400000509340316,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": true,
+        "numberOfAssignedProcesses": 0,
+        "numberOfProcessIdsInList": 0,
+        "rawPids": [],
+        "requiredBytes": 8
+      }
+    },
+    {
+      "case": "test_decode_empty_raw",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012600001355167478,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": null,
+        "numberOfProcessIdsInList": null,
+        "rawPids": [],
+        "requiredBytes": null
+      }
+    },
+    {
+      "case": "test_decode_failed_api_with_raw",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01300000076298602,
+      "observed": {
+        "bounded": true,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          101
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_failed_no_return",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012799999240087345,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 0,
+        "numberOfProcessIdsInList": 0,
+        "rawPids": [],
+        "requiredBytes": 8
+      }
+    },
+    {
+      "case": "test_decode_huge_listed",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012600001355167478,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 4294967295,
+        "numberOfProcessIdsInList": 4294967295,
+        "rawPids": [],
+        "requiredBytes": 34359738368
+      }
+    },
+    {
+      "case": "test_decode_malformed_ff",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012399999832268804,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 4294967295,
+        "numberOfProcessIdsInList": 4294967295,
+        "rawPids": [],
+        "requiredBytes": 34359738368
+      }
+    },
+    {
+      "case": "test_decode_malformed_nonuniform",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.011000000085914508,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 50462976,
+        "numberOfProcessIdsInList": 117835012,
+        "rawPids": [],
+        "requiredBytes": 942680104
+      }
+    },
+    {
+      "case": "test_decode_max_dword_pid",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.013600001693703234,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": true,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          4294967295
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_more_data_api",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01179999890155159,
+      "observed": {
+        "bounded": true,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 2,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          101
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_negative_return",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.009999999747378752,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_non_bytes_input",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.010299998393747956,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": null,
+        "numberOfProcessIdsInList": null,
+        "rawPids": [],
+        "requiredBytes": null
+      }
+    },
+    {
+      "case": "test_decode_offset_mismatch",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01059999704011716,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 24
+      }
+    },
+    {
+      "case": "test_decode_one_pid",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.012000000424450263,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": true,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          101
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_partial_array",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.010700001439545304,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_pid_above_dword",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.015199999324977398,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          4294967296
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_pointer16_mismatch",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.009999999747378752,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 24
+      }
+    },
+    {
+      "case": "test_decode_pointer32_mismatch",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.010200001270277426,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 12
+      }
+    },
+    {
+      "case": "test_decode_return_beyond_buffer",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.009800001862458885,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_return_dword_overflow",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01059999704011716,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_short_header",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.009700001101009548,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": null,
+        "numberOfProcessIdsInList": null,
+        "rawPids": [],
+        "requiredBytes": null
+      }
+    },
+    {
+      "case": "test_decode_short_return",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.011100000847363845,
+      "observed": {
+        "bounded": false,
+        "complete": false,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_decode_two_pids",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01300000076298602,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": true,
+        "numberOfAssignedProcesses": 2,
+        "numberOfProcessIdsInList": 2,
+        "rawPids": [
+          101,
+          202
+        ],
+        "requiredBytes": 24
+      }
+    },
+    {
+      "case": "test_decode_zero_pid",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.011899999663000926,
+      "observed": {
+        "bounded": true,
+        "complete": true,
+        "processQueriesAllowed": false,
+        "numberOfAssignedProcesses": 1,
+        "numberOfProcessIdsInList": 1,
+        "rawPids": [
+          0
+        ],
+        "requiredBytes": 16
+      }
+    },
+    {
+      "case": "test_anomaly_snapshot_is_first_and_deeply_preserved",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.05720000262954272,
+      "observed": null
+    },
+    {
+      "case": "test_cleanup_failure_rethrows_same_object_and_preserves_primary",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.03529999958118424,
+      "observed": null
+    },
+    {
+      "case": "test_cleanup_only_failure_cannot_keep_pass",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.019099999917671084,
+      "observed": null
+    },
+    {
+      "case": "test_failed_and_incomplete_decode_cannot_authorize",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.01929999780259095,
+      "observed": null
+    },
+    {
+      "case": "test_fake_snapshot_failure_stored_and_denied",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.029599999834317714,
+      "observed": null
+    },
+    {
+      "case": "test_fake_writer_failure_keeps_original_exception",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.08499999967170879,
+      "observed": null
+    },
+    {
+      "case": "test_fake_writer_success_cannot_mutate_first_snapshot",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.07389999882434495,
+      "observed": null
+    },
+    {
+      "case": "test_import_has_no_os_execution_dependency",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 2.896300000429619,
+      "observed": null
+    },
+    {
+      "case": "test_incomplete_missing_sections_fail_closed",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.026600002456689253,
+      "observed": null
+    },
+    {
+      "case": "test_interrupt_and_system_exit_are_not_converted_to_success",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.16830000095069408,
+      "observed": null
+    },
+    {
+      "case": "test_layout_error_and_budget_failure_reject",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.03400000059627928,
+      "observed": null
+    },
+    {
+      "case": "test_normal_single_observation_accepted",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.017799997294787318,
+      "observed": null
+    },
+    {
+      "case": "test_primary_failure_is_immutable_and_not_overwritten",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.022399999579647556,
+      "observed": null
+    },
+    {
+      "case": "test_raw_and_legacy_difference_not_hidden",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.13449999823933467,
+      "observed": null
+    },
+    {
+      "case": "test_real_wrappers_reference_tested_model_without_import",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 6.28589999905671,
+      "observed": null
+    },
+    {
+      "case": "test_secondary_and_cleanup_cannot_replace_primary",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.03840000135824084,
+      "observed": null
+    },
+    {
+      "case": "test_snapshot_cap_preserves_first_anomaly",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.32980000105453655,
+      "observed": null
+    },
+    {
+      "case": "test_two_valid_pids_preserved_but_active1_action_denied",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.03949999882024713,
+      "observed": null
+    },
+    {
+      "case": "test_unknown_complete_result_never_reclassified_pass",
+      "status": "PASS_SYNTHETIC_ONLY",
+      "failureType": null,
+      "elapsedMs": 0.06290000237640925,
+      "observed": null
+    }
+  ],
+  "decoderVectors": 29,
+  "stateCases": 19,
+  "syntheticInputBytes": 65979,
+  "syntheticMaxInputBytes": 65536,
+  "payloadFileReadBytes": 0,
+  "osJobProbeRuns": 0,
+  "jvmRuns": 0,
+  "junitRuns": 0,
+  "subprocessCallsInTest": 0,
+  "networkCallsInTest": 0,
+  "reruns": 0,
+  "boundaryEvidence": "IMPORT_GUARD_AND_SOURCE_REVIEW_NOT_OS_TELEMETRY",
+  "controllerMode": "ONE_PYTHON_TEST_PROCESS_NO_CHILDREN",
+  "budgetPlan": {
+    "hostBytes": 16777216,
+    "logicalReadBytes": 16777216,
+    "seconds": 120,
+    "existingJobActiveLimit": 1,
+    "existingJobMemoryBytes": 536870912,
+    "existingJobCpuCores": 1,
+    "jobOrJavaInvoked": false
+  },
+  "jobLimitsTested": false,
+  "processRssBytes": null,
+  "cpuAffinityMeasured": null,
+  "limitsUnchanged": true,
+  "newRuntimeResourcesCreated": 0,
+  "cleanup": "NO_OS_JOB_PROCESS_OR_FIXTURE_RESOURCES_CREATED",
+  "priorFailureRun": "75af3dbad86c4788b9039c21064abf25",
+  "priorFailureReclassified": false
+}

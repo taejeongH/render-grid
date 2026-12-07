@@ -76,3 +76,5 @@ OS 조회는 비차단 방식으로 요청하지만 각 native query 자체의 �
 이번 변경 경계는 TEST script/문서뿐이다. Java source/test/launcher, 제품 SourceCapability/SourceSession/SourceView, Worker caller, SHA 검증/Path/ACK/fencing/Gradle deps/DB/API/config와 기존 모든 evidence는 불변이다. protected opener UNSUPPORTED와 protectionAttested=false를 유지한다. A full SHA/B 비권고/C1 HOLD/D2 보류, #157/#159 OPEN이다.
 
 다음 최소 gate는 별도 승인 하에 **OS를 호출하지 않는 합성 class3 버퍼 decoder·오류 보존 단위 검증**을 먼저 수행하는 것이다. 이는 실제 Job 동작의 증명이 아니다. 그 결과와 새 진단의 footprint/실행 계획을 리뷰한 뒤에야 동일 active1/512MiB/CPU1 예산의 한정된 재실행을 별도로 승인할 수 있다. 이번에는 javac/JUnit/Gradle/JVM/Job probe를 시작하지 않으며 자동 재시도도 없다. PR #205는 검증 미완료 Draft로 리뷰를 기다린다.
+
+후속 별도 승인으로 [순수 합성 검증48개](windows-job-model-synthetic-159.md)를1회 수행했다. 이는 OS를 호출하지 않은 decoder·오류 상태 검증이며 이 문서의 기존 정적 분석/과거 FAIL을 재분류하지 않는다. 실제 Job/JVM/JUnit17개는 계속 미검증이다.

@@ -485,3 +485,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [D1 JUnit 등록과 플랫폼 계약 검토](docs/verification/source-session-junit-platform-review-159.md)는 기존 15개 계약 adapter와 admission 경계 2개를 JUnit 소스로 등록한다. Gradle의 build/test JVM 동시 실행이 승인된 Job active1 제한과 충돌하여 컴파일·discovery·실행은 미검증이다. 제품 코드·opener·검증 횟수는 그대로이며 D2는 시작하지 않았다.
 
 이후 별도 승인된 단일 JVM Jupiter 경로는 javac 시작 직후 Job PID 목록 센서가2개를 보고하여1회 안전 중단됐다. 재시도는 없고 Jupiter 실행0회이므로17개 계약의 실제 검증은 여전히 미완료다. 새 FAIL 원장은 위 보고서에 별도로 보존했다.
+
+[Job 진단의 순수 합성 검증](docs/verification/windows-job-model-synthetic-159.md)은 decoder29개와 상태/오류 보존19개를 Python으로1회 확인했다.48개 PASS_SYNTHETIC_ONLY이며 실제 WinAPI/Job/JVM이나 JUnit17개 성공을 의미하지 않는다. 과거 PID2 관측 원인은 미확정이고 C1 HOLD를 유지한다.
