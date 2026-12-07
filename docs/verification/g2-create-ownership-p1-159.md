@@ -1,5 +1,7 @@
 # G2 생성 소유권 P1 검토와 실행 차단
 
+> 후속으로 [생성 시 Job 할당 TEST 구현과 새 합성 검증](g2-job-list-creation-contract-159.md)을 추가했다. 아래 문서는 그 이전 검토 시점의 기록이다. native 실행 BLOCKED와 기존 합성37 원장은 그대로이며 새 adapter의 실제 동작이 입증된 것은 아니다.
+
 ## 결론과 이번 범위
 
 **P1의 native 정리 보증은 미해결이다. 실제 G2 실행은 BLOCKED/NO-GO다.** 기존 `CreateProcessW(CREATE_SUSPENDED) → Assign → Resume`를 안전하다고 승인하지 않는다. 코드에서는 `execute()`의 첫 gate에서 BLOCKED/exit4를 반환하고, `G2Api.call('CreateProcessW', …)`도 native dispatch 전에 거부한다. CLI 승인 플래그로 해제되지 않는다. G2 모듈·helper를 실제 import하거나 실행해서 확인한 결과가 아니라 AST와 순수 gate 함수로 확인한 경계다.
