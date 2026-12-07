@@ -381,6 +381,7 @@ def execute(args, started):
                     note_failure(result,'HELPER_FAILURE',G1Failure('HELPER_FAILURE','HELPER_REPORTED_FAILURE','FAIL'))
                 except BaseException as failure:
                     result.setdefault('secondaryErrors',[]).append(failure_record('HELPER_FAILURE_READ',failure))
+                    note_failure(result,'HELPER_FAILURE_READ',failure);result['status']='FAIL'
             # 핸들 해제 후 집계가 즉시0인지 추측하지 않는다. 딱1회 기록하고 불명확하면 nonzero다.
             if result['status']=='PASS_G2_HELPER_LIFECYCLE_ONLY':
                 try:
