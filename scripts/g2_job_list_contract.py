@@ -40,7 +40,10 @@ def descriptor(image, helper, root, run_id, source, python_sha, helper_sha, wind
 
 
 def record_failure(state, phase, error, cleanup=False):
-    row = {'phase': phase, 'type': type(error).__name__, 'code': getattr(error, 'code', 'UNEXPECTED_EXCEPTION')}
+    winerror = getattr(error, 'winerror', None)
+    row = {'phase': getattr(error, 'phase', phase), 'type': type(error).__name__,
+           'code': getattr(error, 'code', getattr(error, 'reason', 'UNEXPECTED_EXCEPTION')),
+           'winerror': winerror if type(winerror) is int else None}
     if state['firstFailure'] is None:
         state['firstFailure'] = row
     else:

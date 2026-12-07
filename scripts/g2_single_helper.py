@@ -12,39 +12,28 @@ from pathlib import Path
 import time
 
 from g2_lifecycle_contract import execution_gate
+from g2_controller_contract import run_controller
+from g2_job_list_contract import descriptor, require
+from g2_job_list_native import NativeJobList, deny_native
 
 from g1_empty_job import (API_NAMES, ARTIFACT, HOST, FLAGS, MEMORY, ROOT_RESERVE, Artifacts, G1Api,
-                          G1Failure, ExtendedLimit, abi_layout, check_time, digest, failure_record, note_failure,
+                          G1Failure, ExtendedLimit, abi_layout, check_time, digest, failure_record,
                           preflight, read_limits, read_accounting, read_pids, take_snapshot, verify_limits)
 
 G1_RECEIPT_SHA = 'ced11419ef1ef95c6ad3984841b7c28e0436b72433ad5002f84c4c731752129e'
 G1_SUMMARY_SHA = 'bf2edb458a32544be8cfe06eb63efe9f64a4a113e12c042a3ace973bb6ef4cd0'
-CREATION_FLAGS = 0x08000004
-EXTRA_API = ('CreateProcessW', 'AssignProcessToJobObject', 'ResumeThread', 'IsProcessInJob',
+EXTRA_API = ('ResumeThread', 'IsProcessInJob',
              'GetProcessId', 'GetProcessTimes', 'WaitForSingleObject', 'GetExitCodeProcess',
              'QueryFullProcessImageNameW', 'TerminateProcess')
 
 
-class StartupInfo(C.Structure):
-    _fields_ = [('cb', W.DWORD), ('reserved', W.LPWSTR), ('desktop', W.LPWSTR), ('title', W.LPWSTR)]
-    _fields_ += [(name, W.DWORD) for name in ('x', 'y', 'xsize', 'ysize', 'xchars', 'ychars', 'fill', 'flags')]
-    _fields_ += [('show', W.WORD), ('reserved_count', W.WORD), ('reserved_bytes', C.c_void_p),
-                 ('stdin', W.HANDLE), ('stdout', W.HANDLE), ('stderr', W.HANDLE)]
-
-
-class ProcessInfo(C.Structure):
-    _fields_ = [('process', W.HANDLE), ('thread', W.HANDLE), ('pid', W.DWORD), ('tid', W.DWORD)]
-
-
 class G2Api(G1Api):
     def __init__(self, started):
+        deny_native()
         super().__init__(started)
-        self.creation_succeeded = self.creation_failed = False
+        self.last_job_handle = None
         kernel = C.WinDLL('kernel32', use_last_error=True)
         signatures = {
-            'CreateProcessW': ([W.LPCWSTR, W.LPWSTR, C.c_void_p, C.c_void_p, W.BOOL, W.DWORD,
-                               C.c_void_p, W.LPCWSTR, C.POINTER(StartupInfo), C.POINTER(ProcessInfo)], W.BOOL),
-            'AssignProcessToJobObject': ([W.HANDLE, W.HANDLE], W.BOOL),
             'ResumeThread': ([W.HANDLE], W.DWORD),
             'IsProcessInJob': ([W.HANDLE, W.HANDLE, C.POINTER(W.BOOL)], W.BOOL),
             'GetProcessId': ([W.HANDLE], W.DWORD),
@@ -65,13 +54,14 @@ class G2Api(G1Api):
             raise G1Failure('CREATE_GATE', 'G2_CREATE_OWNERSHIP_P1_UNRESOLVED')
         if name == 'AssignProcessToJobObject':
             raise G1Failure('LEGACY_ASSIGN_GATE', 'G2_POST_CREATION_ASSIGN_DISABLED')
+        deny_native()
         if name not in API_NAMES+EXTRA_API: raise G1Failure('API', 'G2_EXPORT_DENIED', 'FAIL')
         if not closing: check_time(self.started)
         if len(self.calls) >= 4096 and not closing: raise G1Failure('API', 'G2_CALL_BUDGET')
         began = time.monotonic()
         value = self.functions[name](*args)
-        if name == 'CreateProcessW':
-            self.creation_succeeded, self.creation_failed = bool(value), not bool(value)
+        if name == 'CreateJobObjectW' and value:
+            self.last_job_handle = value
         failed = value == 0xffffffff if name in ('WaitForSingleObject', 'ResumeThread') else not value
         error = C.get_last_error() if failed else None
         row = {'api': name, 'beganMonotonic': began, 'finishedMonotonic': time.monotonic(),
@@ -209,25 +199,6 @@ def verify_accounting(row, phase, exited):
         raise G1Failure(phase,'LIVE_ACCOUNTING_UNCONFIRMED')
 
 
-def quote(value):
-    text = str(value)
-    if not text or any(c in text for c in ('"', '\x00', '\r', '\n')) or text.endswith('\\'):
-        raise G1Failure('COMMAND', 'UNSUPPORTED_FIXED_ARGUMENT', 'FAIL')
-    return '"'+text+'"'
-
-
-def record_snapshot(result, store, filename, observed, failure):
-    result['snapshots'].append(observed)
-    if failure is not None:
-        result.setdefault('firstAnomaly', observed); note_failure(result, observed['phase'], failure)
-    try: store.write(filename, observed)
-    except BaseException as secondary:
-        result.setdefault('secondaryErrors', []).append(failure_record('SNAPSHOT_WRITE', secondary))
-        note_failure(result, 'SNAPSHOT_WRITE', secondary)
-        if failure is None: failure = secondary
-    if failure is not None: raise failure
-
-
 def baseline(folder):
     name = 'g1-empty-job-3e42d8c18fc74b989a9b3c3012bac4bb-'
     receipt = folder/('docs/verification/'+name+'receipt.json')
@@ -240,186 +211,227 @@ def baseline(folder):
     return {'receiptSha256': G1_RECEIPT_SHA, 'summarySha256': G1_SUMMARY_SHA}
 
 
+RETAINED_OWNERS = []
+
+
+class G2ControllerOwner:
+    """공유 수명 절차의 실제 IO 경계다. 어떤 메서드도 BLOCKED를 우회하지 않는다."""
+    origin = 'NATIVE'
+
+    def __init__(self, args, started):
+        deny_native()
+        self.args, self.started = args, started
+        self.api = self.store = self.job = self.creation_backend = None
+        self.affinity = self.request = self.image = self.creation = None
+        self.close_attempts = set()
+
+    def prepare(self, result):
+        deny_native()
+        args = self.args
+        require(sys.platform == 'win32' and sys.version_info >= (3, 12)
+                and sys.getwindowsversion().build == args.expected_windows_build, 'G2_PLATFORM_MISMATCH')
+        result['runId'], result['sourceCommit'] = args.run_id, args.source_commit
+        result['abi'] = abi_layout()
+        require(result['abi']['matches'], 'G1_ABI_UNCONFIRMED')
+        folder = Path(__file__).resolve().parents[1]
+        self.helper = Path(__file__).with_name('g2_marker_helper.py').resolve(strict=True)
+        self.image = Path(sys.executable).resolve(strict=True)
+        require(digest(self.image) == args.expected_python_sha256, 'G2_IMAGE_HASH_MISMATCH')
+        result['runtime'] = {'pythonVersion': list(sys.version_info[:3]), 'pythonImageSha256': args.expected_python_sha256,
+                             'expectedWindowsBuild': args.expected_windows_build}
+        result['baseline'] = baseline(folder)
+        names = ('g2_single_helper.py', 'g2_controller_contract.py', 'g2_job_list_contract.py',
+                 'g2_job_list_native.py', 'g2_lifecycle_contract.py', 'g2_marker_helper.py', 'g1_empty_job.py', 'windows_job_model.py')
+        result['hashes'] = {name: digest(Path(__file__).with_name(name)) for name in names}
+        self.store = G2Artifacts(args.parent, args.run_id, self.started)
+        self.api = G2Api(self.started)
+        self.affinity, result['environment'] = preflight(self.api, args.parent)
+        environment = result['environment']
+        require(environment['filesystem'] == 'NTFS' and environment['availableMemoryBytes'] >= 1024**3
+                and environment['availableDiskBytes'] >= 128*1024**2, 'G2_CAPACITY_MISMATCH')
+        self.request = descriptor(str(self.image), str(self.helper), str(self.store.root), args.run_id,
+                                  args.source_commit, args.expected_python_sha256, digest(self.helper),
+                                  args.expected_windows_build, self.affinity)
+        result['commandBinding'] = {'commandSha256': hashlib.sha256(self.request['command'].encode('utf-8')).hexdigest(),
+                                    'osCommandLineReadback': False, 'helperSha256': digest(self.helper)}
+        self.store.write('prepared.json', result)
+
+    def setup_job(self):
+        deny_native()
+        self.job = self.api.call('CreateJobObjectW', None, None)
+        limits = ExtendedLimit()
+        limits.basic.flags, limits.basic.active, limits.basic.affinity = FLAGS, 1, self.affinity
+        limits.job_memory = MEMORY
+        self.api.call('SetInformationJobObject', self.job, 9, C.byref(limits), C.sizeof(limits))
+        verify_limits(read_limits(self.api, self.job), self.affinity)
+
+    def new_creation_backend(self):
+        deny_native()
+        require(self.creation_backend is None, 'SECOND_CREATION_DENIED')
+        self.creation_backend = NativeJobList(self.job)
+        return self.creation_backend
+
+    def custody(self):
+        deny_native()
+        backend = self.creation_backend
+        info = backend.info if backend is not None else None
+        outcome = backend.last_create if backend is not None else 'NOT_ATTEMPTED'
+        complete = bool(outcome == 'SUCCESS_RETURN_OBSERVED' and info is not None
+                        and info.process and info.thread and info.pid and info.tid)
+        return {'confirmed': complete, 'pid': info.pid if complete else None, 'createOutcome': outcome,
+                'nonzeroInfoNotAuthority': True}
+
+    def snapshot(self, phase):
+        deny_native()
+        if phase == 'FRESH_EMPTY':
+            return take_snapshot(self.api, self.job, phase, self.affinity)
+        if phase == 'AFTER_HANDLES':
+            row = {'phase': phase, 'atomicSnapshot': False}
+            try:
+                row['accounting'] = read_accounting(self.api, self.job)
+                verify_accounting(row['accounting'], phase, True)
+                require(row['accounting']['activeProcesses'] == 0, 'AFTER_HANDLES_ACTIVE_UNKNOWN')
+                row['pidList'] = read_pids(self.api, self.job)
+                require(row['pidList']['complete'] and row['pidList']['processQueriesAllowed']
+                        and not row['pidList']['rawPids'], 'AFTER_HANDLES_PID_UNKNOWN')
+                row['limits'] = read_limits(self.api, self.job)
+                verify_limits(row['limits'], self.affinity)
+                return row, None
+            except BaseException as error:
+                return row, error
+        row, error = child_snapshot(self.api, self.job, self.creation_backend.info, self.image,
+                                    self.creation, phase, self.affinity, phase == 'EXIT_WITH_HANDLE')
+        if error is None and self.creation is None:
+            self.creation = row['actor']['creationFileTime']
+        return row, error
+
+    def write(self, filename, value):
+        deny_native()
+        return self.store.write(filename, value)
+
+    def resume(self):
+        deny_native()
+        return self.api.call('ResumeThread', self.creation_backend.info.thread)
+
+    def binding(self):
+        deny_native()
+        return {'runId': self.args.run_id, 'sourceCommit': self.args.source_commit, 'pid': self.creation_backend.info.pid,
+                'helperSha256': self.request['helperSha256'], 'pythonSha256': self.args.expected_python_sha256}
+
+    def read_message(self, name):
+        deny_native()
+        self.store.verify()
+        path = self.store.root/name
+        require(path.is_file() and not path.is_symlink() and not path.is_junction()
+                and path.stat().st_size <= 4096, 'HELPER_MESSAGE_BOUNDARY')
+        return json.loads(path.read_text(encoding='utf-8'))
+
+    def ready(self):
+        deny_native()
+        deadline = min(self.started+100, time.monotonic()+5)
+        while not (self.store.root/'helper-ready.json').exists():
+            check_time(self.started)
+            require(time.monotonic() < deadline and self.wait_now() == 258, 'READY_TIMEOUT_OR_EARLY_EXIT')
+            time.sleep(.01)
+        require(time.monotonic() < deadline, 'READY_DEADLINE')
+        return self.read_message('helper-ready.json')
+
+    def release(self):
+        deny_native()
+        self.store.write('release.json', self.binding())
+        return True
+
+    def wait_now(self):
+        deny_native()
+        return self.api.call('WaitForSingleObject', self.creation_backend.info.process, 0, closing=True)
+
+    def wait_exit(self, cleanup):
+        deny_native()
+        deadline = min(self.started+(120 if cleanup else 100), time.monotonic()+5)
+        while self.wait_now() != 0:
+            require(time.monotonic() < deadline, 'CLEANUP_EXIT_TIMEOUT' if cleanup else 'EXIT_HANDSHAKE_TIMEOUT')
+            time.sleep(.01)
+        require(time.monotonic() < deadline, 'EXIT_WAIT_DEADLINE')
+        return True
+
+    def helper_result(self):
+        deny_native()
+        return self.read_message('helper-result.json')
+
+    def terminate(self):
+        deny_native()
+        require('terminate' not in self.close_attempts, 'TERMINATE_RETRY_DENIED')
+        self.close_attempts.add('terminate')
+        self.api.call('TerminateProcess', self.creation_backend.info.process, 137, closing=True)
+
+    def exit_code(self):
+        deny_native()
+        code = W.DWORD()
+        self.api.call('GetExitCodeProcess', self.creation_backend.info.process, C.byref(code), closing=True)
+        return code.value
+
+    def close_child_handle(self, role):
+        deny_native()
+        require(role in ('thread', 'process') and role not in self.close_attempts, 'HANDLE_CLOSE_RETRY_DENIED')
+        self.close_attempts.add(role)
+        self.api.call('CloseHandle', getattr(self.creation_backend.info, role), closing=True)
+
+    def has_creation_backend(self):
+        deny_native()
+        return self.creation_backend is not None
+
+    def has_job(self):
+        deny_native()
+        if self.job is None and self.api is not None:
+            self.job = self.api.last_job_handle
+        return self.job is not None
+
+    def pin_references(self):
+        deny_native()
+        # 참조 유지 자체가 native 정리 보증은 아니다. interpreter 종료까지 남는 pending 상태도 BLOCKED 사유다.
+        if self not in RETAINED_OWNERS:
+            require(not RETAINED_OWNERS, 'RETAINED_OWNER_BUDGET')
+            RETAINED_OWNERS.append(self)
+        return True
+
+    def helper_files(self, result):
+        deny_native()
+        result['helperFilesAfterExit'] = self.store.verify_helper_files_after_exit()
+        if (self.store.root/'helper-failure.json').exists():
+            result['helperFailure'] = self.read_message('helper-failure.json')
+            raise G1Failure('HELPER_FAILURE', 'HELPER_REPORTED_FAILURE', 'FAIL')
+
+    def close_job(self):
+        deny_native()
+        require('job' not in self.close_attempts, 'JOB_CLOSE_RETRY_DENIED')
+        self.close_attempts.add('job')
+        self.api.call('CloseHandle', self.job, closing=True)
+
+    def final_metadata(self, result):
+        deny_native()
+        result['apiCalls'] = self.api.calls if self.api is not None else []
+        result['elapsedSecondsThroughCleanup'] = time.monotonic()-self.started
+        result['hostPeakLogicalBytesBeforeReceipt'] = self.store.peak_bytes if self.store is not None else None
+
+    def write_receipt(self, result):
+        deny_native()
+        require(self.store is not None, 'RECEIPT_STORE_MISSING')
+        return self.store.write('receipt.json', result)
+
+    def check_final_deadline(self):
+        deny_native()
+        check_time(self.started, cleanup=True)
+
+
 def execute(args, started):
     # native 생성 전 소유권이 보장되지 않아 CLI 승인 플래그와 무관하게 차단한다.
     blocked = execution_gate()
     if blocked['status'] == 'BLOCKED':
         print(json.dumps(blocked))
         return blocked['exitCode']
-    result = {'schemaVersion': 1, 'scope': 'G2_SINGLE_PYTHON_HELPER_ONLY', 'status': 'INCONCLUSIVE',
-              'runId': args.run_id, 'sourceCommit': args.source_commit, 'snapshots': [], 'errors': [],
-              'created': False, 'creationAttempted': False, 'assigned': False, 'resumed': False, 'controllerOutsideThisJob': True,
-              'payloadReadBytes': 0, 'javaRuns': 0, 'junitRuns': 0,
-              'limits':{'jobActiveProcesses':1,'jobCommitBytes':MEMORY,'cpuCores':1,'hostBytes':HOST,
-                        'payloadReadBytes':0,'javaHeapBytesUnused':128*1024**2,'secondsCooperative':120,
-                        'cleanupReserveSeconds':20,'handshakeSeconds':5},
-              'sourceBinding':'CONTROLLER_DECLARED_WITH_ACTUAL_TOOL_HASHES_NO_GIT_SUBPROCESS',
-              'cleanup': {'ownedHelperExitConfirmed':False}, 'nativeHardTimeoutGuaranteed': False}
-    api = store = job = None
-    info = ProcessInfo(); created = False
-    thread_open = process_open = False
-    try:
-        if sys.platform != 'win32' or sys.version_info < (3, 12) or sys.getwindowsversion().build != args.expected_windows_build:
-            raise G1Failure('PREFLIGHT', 'G2_PLATFORM_MISMATCH')
-        result['abi'] = abi_layout()
-        result['processAbi'] = {'startupBytes': C.sizeof(StartupInfo), 'processBytes': C.sizeof(ProcessInfo),
-                                'processPidOffset': ProcessInfo.pid.offset, 'stdinOffset': StartupInfo.stdin.offset}
-        if not result['abi']['matches'] or result['processAbi'] != {'startupBytes':104,'processBytes':24,'processPidOffset':16,'stdinOffset':80}:
-            raise G1Failure('ABI', 'G2_LAYOUT_MISMATCH')
-        folder = Path(__file__).resolve().parents[1]
-        helper = Path(__file__).with_name('g2_marker_helper.py').resolve(strict=True)
-        image = Path(sys.executable).resolve(strict=True)
-        if digest(image) != args.expected_python_sha256: raise G1Failure('PREFLIGHT', 'G2_IMAGE_HASH_MISMATCH')
-        result['runtime']={'pythonVersion':list(sys.version_info[:3]),'pythonImageSha256':args.expected_python_sha256,
-                           'expectedWindowsBuild':args.expected_windows_build}
-        result['baseline'] = baseline(folder)
-        result['hashes'] = {p.name:digest(p) for p in (Path(__file__), helper, Path(__file__).with_name('g1_empty_job.py'),
-                                                     Path(__file__).with_name('windows_job_model.py'))}
-        store = G2Artifacts(args.parent, args.run_id, started)
-        api = G2Api(started)
-        affinity, result['environment'] = preflight(api, args.parent)
-        e = result['environment']
-        if not affinity or e['filesystem'] != 'NTFS' or e['availableMemoryBytes'] < 1024**3 or e['availableDiskBytes'] < 128*1024**2:
-            raise G1Failure('PREFLIGHT', 'G2_CAPACITY_MISMATCH')
-        store.write('prepared.json', result)
-        job = api.call('CreateJobObjectW', None, None)
-        # G1의 ctypes 정의를 재사용하지만 G1 execute/기존 helper의3GiB 설정은 호출하지 않는다.
-        limit = ExtendedLimit(); limit.basic.flags, limit.basic.active, limit.basic.affinity = FLAGS, 1, affinity
-        limit.job_memory = MEMORY
-        api.call('SetInformationJobObject', job, 9, C.byref(limit), C.sizeof(limit))
-        verify_limits(read_limits(api, job), affinity)
-        empty, failure = take_snapshot(api, job, 'FRESH_EMPTY', affinity)
-        record_snapshot(result,store,'empty.json',empty,failure)
-        arguments = [str(image), '-I', '-S', '-B', str(helper), '--root', str(store.root), '--run-id', args.run_id,
-                     '--source-commit', args.source_commit, '--helper-sha256', digest(helper),
-                     '--python-sha256', args.expected_python_sha256]
-        command = C.create_unicode_buffer(' '.join(quote(arg) for arg in arguments))
-        result['commandBinding'] = {'commandSha256':hashlib.sha256(command.value.encode('utf-8')).hexdigest(),
-                                    'role':'FIXED_ISOLATED_PYTHON_HELPER','marker':args.run_id,
-                                    'osCommandLineReadback':False,'helperSha256':digest(helper)}
-        startup = StartupInfo(); startup.cb = C.sizeof(startup)
-        result['creationAttempted'] = True
-        api.call('CreateProcessW', str(image), command, None, None, False, CREATION_FLAGS, None, str(store.root), C.byref(startup), C.byref(info))
-        created = thread_open = process_open = True; result['created'] = True; result['pid'] = info.pid
-        api.call('AssignProcessToJobObject', job, info.process); result['assigned'] = True
-        result['initialActor'] = {}
-        actor = observer(api, job, info.process, info.pid, image, row=result['initialActor'])
-        creation = actor['creationFileTime']
-        for phase, filename in (('SUSPENDED','suspended.json'),('POST_RESUME','running.json')):
-            if phase == 'POST_RESUME':
-                previous = api.call('ResumeThread', info.thread)
-                result['resumePreviousCount'] = previous
-                if previous != 1: raise G1Failure('RESUME','UNEXPECTED_SUSPEND_COUNT','FAIL')
-                result['resumed'] = True
-            observed, failure = child_snapshot(api, job, info, image, creation, phase, affinity)
-            record_snapshot(result,store,filename,observed,failure)
-        deadline = min(started+100, time.monotonic()+5)
-        ready_path = store.root/'helper-ready.json'
-        while not ready_path.exists():
-            check_time(started)
-            if time.monotonic() >= deadline or api.call('WaitForSingleObject',info.process,0) == 0:
-                raise G1Failure('READY','HELPER_DID_NOT_REACH_READY')
-            time.sleep(.01)
-        if ready_path.stat().st_size > 4096: raise G1Failure('READY','READY_LENGTH','FAIL')
-        ready = json.loads(ready_path.read_text(encoding='utf-8'))
-        binding = {'runId':args.run_id,'sourceCommit':args.source_commit,'pid':info.pid,
-                   'helperSha256':digest(helper),'pythonSha256':args.expected_python_sha256}
-        if any(ready.get(k) != v for k,v in binding.items()) or ready.get('phase') != 'READY':
-            raise G1Failure('READY','MARKER_BINDING_MISMATCH','FAIL')
-        result['ready'] = ready
-        store.write('release.json', binding)
-        deadline = min(started+100, time.monotonic()+5)
-        while api.call('WaitForSingleObject',info.process,0) != 0:
-            if time.monotonic() >= deadline: raise G1Failure('EXIT','EXIT_HANDSHAKE_TIMEOUT')
-            time.sleep(.01)
-        final, failure = child_snapshot(api, job, info, image, creation, 'EXIT_WITH_HANDLE', affinity, True)
-        record_snapshot(result,store,'finished.json',final,failure)
-        if final['actor']['exitCode'] != 0: raise G1Failure('EXIT','HELPER_EXIT_FAILED','FAIL')
-        outcome = store.root/'helper-result.json'
-        if outcome.stat().st_size > 4096: raise G1Failure('EXIT','HELPER_RESULT_LENGTH','FAIL')
-        message = json.loads(outcome.read_text(encoding='utf-8'))
-        if any(message.get(k) != v for k,v in binding.items()) or message.get('phase') != 'RELEASED':
-            raise G1Failure('EXIT','HELPER_RESULT_MISMATCH','FAIL')
-        result['helperResult'] = message
-        result['status'] = 'PASS_G2_HELPER_LIFECYCLE_ONLY'
-    except BaseException as failure: note_failure(result, 'EXECUTION', failure)
-    finally:
-        if api is not None and api.creation_succeeded:
-            # wrapper 반환 뒤 Python 기록이 중단돼도 native 성공으로 확정한 소유 handle은 회수한다.
-            created = thread_open = process_open = True
-            result['created'] = True
-        if result['creationAttempted']:
-            result['createOutcome'] = ('SUCCESS_CONFIRMED' if created else
-                'RETURNED_FAILURE' if api is not None and api.creation_failed else 'UNKNOWN_NATIVE_BOUNDARY')
-            if result['createOutcome'] == 'UNKNOWN_NATIVE_BOUNDARY':
-                result['cleanup']['creationOutcomeUnknown'] = True
-                note_failure(result,'CREATE',G1Failure('CREATE','UNKNOWN_CREATE_OUTCOME_NO_UNVERIFIED_HANDLE_CONTROL','FAIL'))
-        # 기존 PID로 재open하지 않는다. CreateProcess 성공으로 소유한 handle만 마지막 사용 후 닫는다.
-        if api is not None and created and process_open:
-            try:
-                if api.call('WaitForSingleObject',info.process,0,closing=True) != 0:
-                    if result['status']=='PASS_G2_HELPER_LIFECYCLE_ONLY':
-                        note_failure(result,'CLEANUP',G1Failure('CLEANUP','UNEXPECTED_LIVE_HELPER','FAIL'))
-                    api.call('TerminateProcess',info.process,137,closing=True)
-                    result['cleanup']['forcedOwnHelperTermination'] = True
-                    deadline = min(started+120,time.monotonic()+5)
-                    while api.call('WaitForSingleObject',info.process,0,closing=True) != 0:
-                        if time.monotonic() >= deadline: raise G1Failure('CLEANUP','OWN_EXIT_UNCONFIRMED','FAIL')
-                        time.sleep(.01)
-                result['cleanup']['ownedHelperExitConfirmed']=True
-                final_code=W.DWORD()
-                api.call('GetExitCodeProcess',info.process,C.byref(final_code),closing=True)
-                result['cleanup']['ownedHelperExitCode']=final_code.value
-            except BaseException as failure:
-                result['cleanup']['processFailure'] = failure_record('CLEANUP',failure); note_failure(result,'CLEANUP',failure)
-                result['status']='FAIL'
-        for role, handle, opened in (('thread',info.thread,thread_open),('process',info.process,process_open)):
-            if api is not None and opened:
-                try:
-                    api.call('CloseHandle',handle,closing=True); result['cleanup'][role+'HandleClosed']=True
-                except BaseException as failure:
-                    result['cleanup'][role+'Failure']=failure_record('CLOSE_'+role,failure); note_failure(result,'CLOSE_'+role,failure)
-                    result['status']='FAIL'
-        if api is not None and job is not None:
-            if store is not None and result['cleanup']['ownedHelperExitConfirmed']:
-                try: result['helperFilesAfterExit']=store.verify_helper_files_after_exit()
-                except BaseException as failure: note_failure(result,'HELPER_ARTIFACT',failure);result['status']='FAIL'
-            if store is not None and (store.root/'helper-failure.json').is_file():
-                try:
-                    path=store.root/'helper-failure.json'
-                    if path.stat().st_size>4096: raise G1Failure('HELPER_FAILURE','METADATA_SIZE','FAIL')
-                    result['helperFailure']=json.loads(path.read_text(encoding='utf-8'))
-                    note_failure(result,'HELPER_FAILURE',G1Failure('HELPER_FAILURE','HELPER_REPORTED_FAILURE','FAIL'))
-                except BaseException as failure:
-                    result.setdefault('secondaryErrors',[]).append(failure_record('HELPER_FAILURE_READ',failure))
-                    note_failure(result,'HELPER_FAILURE_READ',failure);result['status']='FAIL'
-            # 핸들 해제 후 집계가 즉시0인지 추측하지 않는다. 딱1회 기록하고 불명확하면 nonzero다.
-            if result['status']=='PASS_G2_HELPER_LIFECYCLE_ONLY':
-                try:
-                    after={'accounting':read_accounting(api,job)}
-                    result['afterHandles']=after
-                    verify_accounting(after['accounting'],'AFTER_HANDLES',True)
-                    if after['accounting']['activeProcesses']!=0:
-                        raise G1Failure('AFTER_HANDLES','FINAL_ACCOUNTING_UNCONFIRMED')
-                    after['pidList']=read_pids(api,job)
-                    if not after['pidList']['complete'] or after['pidList']['rawPids']:
-                        raise G1Failure('AFTER_HANDLES','FINAL_PID_UNCONFIRMED')
-                    after['limits']=read_limits(api,job);verify_limits(after['limits'],affinity)
-                    store.write('after-handles.json',after)
-                except BaseException as failure: note_failure(result,'AFTER_HANDLES',failure)
-            try: api.call('CloseHandle',job,closing=True); result['cleanup']['jobHandleClosed']=True
-            except BaseException as failure: note_failure(result,'JOB_CLOSE',failure); result['status']='FAIL'
-        result['apiCalls']=api.calls if api is not None else []
-    sha=None;result['elapsedSecondsThroughCleanup']=time.monotonic()-started
-    result['receiptAuthoritativeOnlyWithMatchingSuccessfulSummary']=True
-    if store is not None:
-        try: sha=store.write('receipt.json',result)
-        except BaseException as failure: note_failure(result,'RECEIPT',failure);result['status']='FAIL'
-    if time.monotonic()-started>=120: result['status']='FAIL';sha=None
-    code=0 if result['status']=='PASS_G2_HELPER_LIFECYCLE_ONLY' and sha else (4 if result['status']=='INCONCLUSIVE' else 1)
-    print(json.dumps({'runId':args.run_id,'status':result['status'],'exitCode':code,'receiptSha256':sha,
-                      'receiptFinalized':sha is not None,'firstFailure':result.get('firstFailure'),'cleanup':result['cleanup']}))
-    return code
+    result = run_controller(G2ControllerOwner(args, started))
+    print(json.dumps(result))
+    return result['exitCode']
 
 
 def main():
