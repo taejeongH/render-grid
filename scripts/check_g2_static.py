@@ -65,7 +65,7 @@ def main():
         'suspended_no_window_flags':declaration(runner,'CREATION_FLAGS')==0x08000004,
         'no_handle_inheritance':isinstance(create.args[5],ast.Constant) and create.args[5].value is False,
         'no_denied_process_lookup_or_shell_route':not ((identifiers|attrs)&DENIED),
-        'runner_import_allowlist':imports(runner)<={'sys','argparse','ctypes','ctypes.wintypes','hashlib','json','ntpath','pathlib','time','g1_empty_job'},
+        'runner_import_allowlist':imports(runner)<={'sys','argparse','ctypes','ctypes.wintypes','hashlib','json','ntpath','pathlib','time','g1_empty_job','g2_lifecycle_contract'},
         'helper_import_allowlist':imports(helper)<={'sys','argparse','hashlib','json','os','pathlib','time'},
         'helper_no_native_binding_or_creation':not (helper_calls & (EXTRA_EXPECTED|{'WinDLL','call','Popen','spawn','system'})),
         'no_module_level_execution':all(no_top_level_calls(t) for t in trees),

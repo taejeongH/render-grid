@@ -1,4 +1,4 @@
-"""G2 실제 실행은 별도 승인 필요. 고정 Python helper1개만 소유하는 TEST 진입점이다."""
+"""G2 생성 소유권 P1로 실행 BLOCKED. CLI 승인 플래그로 해제할 수 없다."""
 import sys
 
 sys.dont_write_bytecode = True
@@ -10,6 +10,8 @@ import json
 import ntpath
 from pathlib import Path
 import time
+
+from g2_lifecycle_contract import execution_gate
 
 from g1_empty_job import (API_NAMES, ARTIFACT, HOST, FLAGS, MEMORY, ROOT_RESERVE, Artifacts, G1Api,
                           G1Failure, ExtendedLimit, abi_layout, check_time, digest, failure_record, note_failure,
@@ -59,6 +61,8 @@ class G2Api(G1Api):
             self.functions[name] = function
 
     def call(self, name, *args, closing=False):
+        if name == 'CreateProcessW':
+            raise G1Failure('CREATE_GATE', 'G2_CREATE_OWNERSHIP_P1_UNRESOLVED')
         if name not in API_NAMES+EXTRA_API: raise G1Failure('API', 'G2_EXPORT_DENIED', 'FAIL')
         if not closing: check_time(self.started)
         if len(self.calls) >= 4096 and not closing: raise G1Failure('API', 'G2_CALL_BUDGET')
@@ -235,6 +239,11 @@ def baseline(folder):
 
 
 def execute(args, started):
+    # native 생성 전 소유권이 보장되지 않아 CLI 승인 플래그와 무관하게 차단한다.
+    blocked = execution_gate()
+    if blocked['status'] == 'BLOCKED':
+        print(json.dumps(blocked))
+        return blocked['exitCode']
     result = {'schemaVersion': 1, 'scope': 'G2_SINGLE_PYTHON_HELPER_ONLY', 'status': 'INCONCLUSIVE',
               'runId': args.run_id, 'sourceCommit': args.source_commit, 'snapshots': [], 'errors': [],
               'created': False, 'creationAttempted': False, 'assigned': False, 'resumed': False, 'controllerOutsideThisJob': True,
