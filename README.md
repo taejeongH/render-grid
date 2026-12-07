@@ -477,3 +477,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [실제 HTTP publisher와 보호 source 수명](docs/verification/http-protected-source-lifetime-159.md)은 소형 loopback HttpClient 요청4개를1회 실행했다. future·구독 취소 뒤500ms 동안 stream close가 관측되지 않았고 caller 정리 뒤 같은 Source/publisher의 명시적 재구독은200/SHA 일치였다. native blocked read·자동 retry·제품 Worker 연결은 미검증이며 C1 제품 통합과 SHA 감축은 HOLD다.
 
 [단일 보호 Source owner 연결 TEST](docs/verification/protected-source-owner-159.md)는 최초 handshake FAIL을 보존한다. 별도 승인 후 producer gate로 범위를 한정한1회 실행에서 같은 channel의 실제 PNG/EXR parser·SHA·HTTP와 취소·명시적 재구독·INVALID·cooperative drain·새 generation6항목을 확인했다. 취소 요청의 서버 prefix는 NOT_OBSERVED, native block/timeout drain은 미검증이며 C1 통합·SHA 감축은 HOLD다.
+
+[Worker Source session 연결 설계](docs/verification/worker-source-session-migration-159.md)는 현재 open·검증·영속화·권한 경계와 D1~D5 도입안을 정리한다. 실제 업로드 연결 전에 보호 mode의 영속 재진입과 ACK·discard 수명이 필요하며, native I/O 종료와 플랫폼 지원은 미해결 gate다. 이번은 문서만 작성했고 구현·새 테스트·실험은 없으며 A 전체 SHA와 C1 HOLD를 유지한다.
