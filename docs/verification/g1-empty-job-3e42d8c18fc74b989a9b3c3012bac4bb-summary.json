@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "kind": "CONTROLLER_CAPTURE_OF_G1_STDOUT",
+  "runId": "3e42d8c18fc74b989a9b3c3012bac4bb",
+  "executedSourceCommit": "c6c4f37f67748c414673a079e4a05062e3e6dce7",
+  "actualProcessExitCode": 0,
+  "g1Invocations": 1,
+  "reruns": 0,
+  "summary": {
+    "runId": "3e42d8c18fc74b989a9b3c3012bac4bb",
+    "status": "PASS_JOB_BASELINE_ONLY",
+    "exitCode": 0,
+    "receiptFinalized": true,
+    "receiptSha256": "ced11419ef1ef95c6ad3984841b7c28e0436b72433ad5002f84c4c731752129e",
+    "firstFailure": null,
+    "cleanup": {
+      "jobCreated": true,
+      "jobHandleClosed": true,
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609
+    },
+    "abi": {
+      "actual": {
+        "pointer": 8,
+        "dword": 4,
+        "basic": 64,
+        "extended": 144,
+        "accounting": 48,
+        "pid": 16,
+        "pidOffset": 8,
+        "flagsOffset": 16,
+        "activeOffset": 40,
+        "affinityOffset": 48,
+        "memoryStatus": 64
+      },
+      "expected": {
+        "pointer": 8,
+        "dword": 4,
+        "basic": 64,
+        "extended": 144,
+        "accounting": 48,
+        "pid": 16,
+        "pidOffset": 8,
+        "flagsOffset": 16,
+        "activeOffset": 40,
+        "affinityOffset": 48,
+        "memoryStatus": 64
+      },
+      "matches": true
+    },
+    "python": {
+      "version": [
+        3,
+        12,
+        1
+      ],
+      "implementation": "cpython",
+      "executableSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5"
+    },
+    "g1Only": true,
+    "elapsedSeconds": 0.0319999999992433
+  },
+  "encodingNote": "JSON parsed from captured stdout; this file is not a byte-for-byte pipe capture",
+  "authorization": "G1 only; cooperative native-hang risk accepted; G2/JVM not authorized"
+}
