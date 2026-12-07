@@ -229,13 +229,15 @@ class ControllerTests(unittest.TestCase):
         self.assertNotIn('TERMINATE', owner.calls)
         self.assertEqual(row['exitCode'], 1)
 
-    def test_unknown_create_retains_backend_before_job_close(self):
+    def test_unknown_create_retains_backend_and_open_job(self):
         owner = FakeOwner(factory=CreationFake(after_faults={'CREATE': KeyboardInterrupt()}))
         row = self.exercise(owner)
         self.assertEqual(row['creation']['createOutcome'], 'UNKNOWN_NATIVE_BOUNDARY')
         self.assertIs(owner.pinned, owner.backend)
         self.assertTrue(owner.backend.storage_live)
-        self.assertLess(owner.calls.index('PIN_REFERENCES'), owner.calls.index('CLOSE_JOB'))
+        self.assertNotIn('CLOSE_JOB', owner.calls)
+        self.assertTrue(owner.job_open)
+        self.assertTrue(row['cleanup']['jobCloseDeferred'])
         self.assertNotIn('TERMINATE', owner.calls)
         self.assertFalse(row['cleanup']['ownedHelperExitConfirmed'])
         self.assertEqual(row['firstFailure']['type'], 'KeyboardInterrupt')
@@ -260,16 +262,37 @@ class ControllerTests(unittest.TestCase):
         self.assertEqual(row['firstFailure']['phase'], 'DELETE')
         self.assertNotIn('RESUME', owner.calls)
         self.assertTrue(row['cleanup']['ownedHelperExitConfirmed'])
+        self.assertNotIn('CLOSE_JOB', owner.calls)
+        self.assertTrue(owner.job_open)
 
-    def test_initialize_unknown_keeps_storage_before_job_close(self):
+    def test_initialize_unknown_keeps_storage_and_open_job(self):
         owner = FakeOwner(factory=CreationFake(after_faults={'INITIALIZE': KeyboardInterrupt()}))
         row = self.exercise(owner)
         self.assertEqual(row['creation']['attributeState'], 'INITIALIZATION_OUTCOME_UNKNOWN')
         self.assertTrue(owner.backend.storage_live)
         self.assertIs(owner.pinned, owner.backend)
-        self.assertLess(owner.calls.index('PIN_REFERENCES'), owner.calls.index('CLOSE_JOB'))
+        self.assertNotIn('CLOSE_JOB', owner.calls)
+        self.assertTrue(owner.job_open)
         self.assertNotIn('CREATE', owner.backend.calls)
         self.assertNotIn('TERMINATE', owner.calls)
+
+    def test_pin_failure_cannot_turn_unknown_cleanup_into_success(self):
+        owner = FakeOwner(factory=CreationFake(after_faults={'CREATE': KeyboardInterrupt()}),
+                          faults={'PIN_REFERENCES': RuntimeError()})
+        row = self.exercise(owner)
+        self.assertEqual(row['firstFailure']['type'], 'KeyboardInterrupt')
+        self.assertFalse(row['cleanup']['referencesPinned'])
+        self.assertTrue(row['cleanup']['jobCloseDeferred'])
+        self.assertNotIn('CLOSE_JOB', owner.calls)
+        self.assertEqual(row['exitCode'], 1)
+
+    def test_confirmed_false_released_attributes_may_close_job(self):
+        owner = FakeOwner(factory=CreationFake(replies={'CREATE': {'ok': False, 'error': 5, 'handlesComplete': False}}))
+        row = self.exercise(owner)
+        self.assertTrue(row['creation']['storageReleased'])
+        self.assertTrue(row['cleanup']['jobHandleClosed'])
+        self.assertNotIn('TERMINATE', owner.calls)
+        self.assertEqual(row['exitCode'], 1)
 
     def test_ready_wrong_marker_cannot_release(self):
         owner = FakeOwner(changes={'READY': lambda value: value.update(runId='9'*32)})

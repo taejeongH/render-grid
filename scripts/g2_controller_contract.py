@@ -199,10 +199,18 @@ def run_controller(owner):
                 record_failure(result, 'AFTER_HANDLES', caught, cleanup=True)
         has_job, job_present = cleanup_step('JOB_CUSTODY', owner.has_job)
         if has_job and job_present:
-            ok, _ = cleanup_step('CLOSE_JOB', owner.close_job)
-            result['cleanup']['jobHandleClosed'] = ok
-            if not ok:
+            # 값 배열뿐 아니라 그 배열이 가리키는 Job handle도 Delete/해제 확정 전에는 보존한다.
+            attributes_released = (result['creation'] is not None and result['creation']['storageReleased'])
+            no_backend = has_backend and not backend_present
+            if not attributes_released and not no_backend:
                 pin()
+                result['cleanup']['jobCloseDeferred'] = True
+                record_failure(result, 'CLOSE_JOB_DEFERRED', ContractError('ATTRIBUTE_LIFETIME_UNKNOWN'), cleanup=True)
+            else:
+                ok, _ = cleanup_step('CLOSE_JOB', owner.close_job)
+                result['cleanup']['jobHandleClosed'] = ok
+                if not ok:
+                    pin()
         elif not has_job:
             pin()
         if (confirmed and (not result['cleanup']['ownedHelperExitConfirmed']
