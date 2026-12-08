@@ -26,10 +26,10 @@ def call_names(tree, attribute):
 def collect_checks():
     folder = Path(__file__).parent
     names = ('g2_single_helper.py', 'g2_controller_contract.py', 'g2_job_list_contract.py',
-             'g2_job_list_native.py', 'g2_marker_helper.py', 'g2_lifecycle_contract.py')
+             'g2_job_list_native.py', 'g2_marker_helper.py', 'g2_lifecycle_contract.py', 'g2_safety_contract.py')
     paths = [folder/name for name in names]
     trees = [ast.parse(p.read_text(encoding='utf-8'), filename=p.name) for p in paths]
-    runner, shared, factory, native, helper, gate = trees
+    runner, shared, factory, native, helper, gate, safety = trees
     execute = function(runner, 'execute')
     owner = methods(runner, 'G2ControllerOwner')
     api = methods(runner, 'G2Api')
@@ -45,7 +45,7 @@ def collect_checks():
                                if not isinstance(row, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom, ast.If))
                                for n in ast.walk(row)) for t in trees)
     checks = {
-        'six_sources_ast_only': len(trees) == 6,
+        'seven_sources_ast_only': len(trees) == 7,
         'execute_gate_before_owner': ast.unparse(execute.body[0]) == 'blocked = execution_gate()'
              and isinstance(execute.body[1].body[-1], ast.Return),
         'entry_uses_shared_controller': 'run_controller(G2ControllerOwner(args, started))' in ast.unparse(execute),
@@ -57,14 +57,14 @@ def collect_checks():
              for i, name in enumerate(('CreateProcessW', 'AssignProcessToJobObject'))),
         'resume_single_callsite': calls.count('ResumeThread') == 1,
         'native_create_single_callsite': native_calls.count('CreateProcessW') == 1,
-        'creation_backend_retained_before_factory': 'self.creation_backend = NativeJobList(self.job)' in ast.unparse(owner['new_creation_backend']),
+        'creation_backend_retained_before_factory': 'self.creation_backend = NativeJobList(self.job, self.budget)' in ast.unparse(owner['new_creation_backend']),
         'native_factory_entry_blocked': ast.unparse(create_entry.body[0]) == 'blocked = execution_gate()'
              and isinstance(create_entry.body[1].body[0], ast.Return),
         'native_constructor_dispatch_gate': all(ast.unparse(native_methods[n].body[0]) == 'deny_native()'
              for n in ('__init__', 'invoke', 'query_class9')),
         'owner_io_methods_guarded': all(ast.unparse(method.body[0]) == 'deny_native()' for method in owner.values()),
         'g2_api_constructor_guarded': ast.unparse(api['__init__'].body[0]) == 'deny_native()',
-        'shared_has_no_os_imports': imports == {'copy', 'g2_job_list_contract', 'windows_job_model'}
+        'shared_has_no_os_imports': imports == {'copy', 'g2_job_list_contract', 'windows_job_model', 'g2_safety_contract'}
              and not any(isinstance(n, ast.Import) for n in ast.walk(shared)),
         'no_lookup_shell_or_old_jvm_route': not identifiers & {'OpenProcess','Popen','spawn','system','WindowsScope','usage','eval','exec','__import__'},
         'no_module_level_runtime_calls': no_top_calls,
@@ -74,6 +74,12 @@ def collect_checks():
              and any(a.name == 'execute' for a in n.names) for t in (runner,native) for n in ast.walk(t)),
         'fixed_job_list_flags': 'CREATE_FLAGS = 134742020' in ast.unparse(factory),
         'explicit_reference_retention': 'RETAINED_OWNERS.append(self)' in ast.unparse(owner['pin_references']),
+        'native_dispatch_budget_bridge': 'guarded_native(self.budget, name, operation' in ast.unparse(native_methods['invoke']),
+        'class9_budget_bridge': "guarded_native(self.budget, 'QueryInformationJobObject_CLASS9', operation)" in ast.unparse(native_methods['query_class9']),
+        'factory_budget_is_required': not function(factory, 'create_suspended').args.defaults
+             and function(factory, 'create_suspended').args.args[-1].arg == 'budget',
+        'same_started_budget_and_cached_values': 'CooperativeBudget(started, time.monotonic)' in ast.unparse(owner['__init__'])
+             and 'lease.process' in ast.unparse(owner['terminate']) and 'getattr(lease, role)' in ast.unparse(owner['close_child_handle']),
     }
     return checks, paths
 

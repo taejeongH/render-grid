@@ -1,6 +1,7 @@
 """미실행 TEST-only ctypes adapter. 입구·생성자·dispatch 모두 G2 P1 gate로 차단한다."""
 from g2_lifecycle_contract import execution_gate
 from g2_job_list_contract import CREATE_FLAGS, JOB_LIST_ATTRIBUTE, EXPECTED_ABI, require, create_suspended, descriptor
+from g2_safety_contract import guarded_native
 
 
 def deny_native():
@@ -8,18 +9,20 @@ def deny_native():
         raise RuntimeError('G2 native 생성은 아직 BLOCKED입니다.')
 
 
-def try_create(job, request):
+def try_create(job, request, budget):
     blocked = execution_gate()
     if blocked['status'] == 'BLOCKED':
         return blocked
     # 실제 Job 생성·제한 설정은 호출자 책임. 이 adapter는 자기 것으로 확인된 Job만 빌려 쓴다.
-    api = NativeJobList(job)
-    return api, create_suspended(api, request)
+    api = NativeJobList(job, budget)
+    return api, create_suspended(api, request, budget)
 
 
 class NativeJobList:
-    def __init__(self, job):
+    def __init__(self, job, budget):
         deny_native()
+        self.budget = budget
+        budget.normal('NATIVE_BIND', 'before')
         # gate 이후에만 ctypes/Windows module/ABI에 접근하도록 둔다. 이번에는 import조차 하지 않는다.
         import ctypes as C
         import sysconfig
@@ -62,18 +65,24 @@ class NativeJobList:
         self.kernel = C.WinDLL('kernel32', use_last_error=True)
         self.functions = {name: C.WINFUNCTYPE(result, *args, use_last_error=True)((name, self.kernel))
                           for name, (result, args) in signatures.items()}
+        budget.observe_normal('NATIVE_BIND', 'after')
 
     def invoke(self, name, *args):
         deny_native()
         require(name in self.functions, 'NATIVE_EXPORT_NOT_ALLOWED')
-        self.C.set_last_error(0)
-        value = self.functions[name](*args)
-        error = self.C.get_last_error()
-        # 값과 last-error를 직후 보관한다. VOID Delete에는 last-error 판정을 적용하지 않는다.
-        return value, error
+        def operation():
+            self.C.set_last_error(0)
+            if name == 'CreateProcessW':
+                self.last_create = 'UNKNOWN_NATIVE_BOUNDARY'
+            value = self.functions[name](*args)
+            error = self.C.get_last_error()
+            return value, error
+        # 반환 후 budget 관측은 ownership 기록을 가리지 않는다. factory가 기록 후 post-check로 중단한다.
+        return guarded_native(self.budget, name, operation, cleanup=name == 'DeleteProcThreadAttributeList')
 
     def precheck(self, request):
         deny_native()
+        self.budget.normal('NATIVE_PRECHECK', 'before')
         import sys
         canonical = descriptor(request['image'], request['helper'], request['root'], request['runId'],
                                request['sourceCommit'], request['pythonSha256'], request['helperSha256'],
@@ -97,6 +106,7 @@ class NativeJobList:
                 and request['jobHandleCount'] == 1 and request['attribute'] == JOB_LIST_ATTRIBUTE
                 and request['startupCb'] == 112, 'REQUEST_MISMATCH')
         self.validated_request = canonical
+        self.budget.observe_normal('NATIVE_PRECHECK', 'after')
         return self.abi
 
     def query_class9(self, *args):
@@ -104,9 +114,12 @@ class NativeJobList:
         C = self.C
         function = C.WINFUNCTYPE(C.c_int32, C.c_void_p, C.c_int32, C.c_void_p, C.c_uint32,
                                 C.POINTER(C.c_uint32), use_last_error=True)(('QueryInformationJobObject', self.kernel))
-        C.set_last_error(0)
-        value = function(*args)
-        error = C.get_last_error()
+        def operation():
+            C.set_last_error(0)
+            value = function(*args)
+            error = C.get_last_error()
+            return value, error
+        value, error = guarded_native(self.budget, 'QueryInformationJobObject_CLASS9', operation)
         if not value:
             raise C.WinError(error)
         return value
@@ -152,7 +165,6 @@ class NativeJobList:
         self.startup.attributes = C.addressof(self.storage)
         self.command = C.create_unicode_buffer(request['command'])
         self.info = self.ProcessInfo()
-        self.last_create = 'UNKNOWN_NATIVE_BOUNDARY'
         value, error = self.invoke('CreateProcessW', request['image'], self.command, None, None, False, CREATE_FLAGS,
                                    None, request['root'], C.byref(self.startup), C.byref(self.info))
         self.last_create = 'SUCCESS_RETURN_OBSERVED' if value else 'RETURNED_FALSE'

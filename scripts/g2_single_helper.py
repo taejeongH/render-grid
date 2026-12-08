@@ -15,6 +15,7 @@ from g2_lifecycle_contract import execution_gate
 from g2_controller_contract import run_controller
 from g2_job_list_contract import descriptor, require
 from g2_job_list_native import NativeJobList, deny_native
+from g2_safety_contract import CooperativeBudget, CustodyLease
 
 from g1_empty_job import (API_NAMES, ARTIFACT, HOST, FLAGS, MEMORY, ROOT_RESERVE, Artifacts, G1Api,
                           G1Failure, ExtendedLimit, abi_layout, check_time, digest, failure_record,
@@ -28,8 +29,10 @@ EXTRA_API = ('ResumeThread', 'IsProcessInJob',
 
 
 class G2Api(G1Api):
-    def __init__(self, started):
+    def __init__(self, started, budget):
         deny_native()
+        self.budget = budget
+        budget.normal('G2_API_BIND', 'before')
         super().__init__(started)
         self.last_job_handle = None
         kernel = C.WinDLL('kernel32', use_last_error=True)
@@ -48,6 +51,7 @@ class G2Api(G1Api):
             function = getattr(kernel, name)
             function.argtypes, function.restype = arguments, result
             self.functions[name] = function
+        budget.observe_normal('G2_API_BIND', 'after')
 
     def call(self, name, *args, closing=False):
         if name == 'CreateProcessW':
@@ -56,14 +60,22 @@ class G2Api(G1Api):
             raise G1Failure('LEGACY_ASSIGN_GATE', 'G2_POST_CREATION_ASSIGN_DISABLED')
         deny_native()
         if name not in API_NAMES+EXTRA_API: raise G1Failure('API', 'G2_EXPORT_DENIED', 'FAIL')
-        if not closing: check_time(self.started)
+        if closing:
+            self.budget.cleanup(name, 'before')
+        else:
+            self.budget.normal(name, 'before')
         if len(self.calls) >= 4096 and not closing: raise G1Failure('API', 'G2_CALL_BUDGET')
         began = time.monotonic()
         value = self.functions[name](*args)
+        error = C.get_last_error()
         if name == 'CreateJobObjectW' and value:
             self.last_job_handle = value
         failed = value == 0xffffffff if name in ('WaitForSingleObject', 'ResumeThread') else not value
-        error = C.get_last_error() if failed else None
+        error = error if failed else None
+        if closing:
+            self.budget.cleanup(name, 'after')
+        else:
+            self.budget.observe_normal(name, 'after')
         row = {'api': name, 'beganMonotonic': began, 'finishedMonotonic': time.monotonic(),
                'success': not bool(failed), 'winerror': error}
         if name in ('WaitForSingleObject', 'ResumeThread'): row['rawReturn'] = value
@@ -72,6 +84,8 @@ class G2Api(G1Api):
         if failed: raise G1Failure('API_'+name, 'G2_WINAPI_FAILURE', winerror=error) from C.WinError(error)
         if name == 'WaitForSingleObject' and value not in (0, 258):
             raise G1Failure('WAIT', 'UNEXPECTED_WAIT_VALUE', 'FAIL')
+        if not closing:
+            self.budget.normal(name, 'after_record')
         return value
 
 
@@ -221,6 +235,7 @@ class G2ControllerOwner:
     def __init__(self, args, started):
         deny_native()
         self.args, self.started = args, started
+        self.budget = CooperativeBudget(started, time.monotonic)
         self.api = self.store = self.job = self.creation_backend = None
         self.affinity = self.request = self.image = self.creation = None
         self.close_attempts = set()
@@ -244,7 +259,7 @@ class G2ControllerOwner:
                  'g2_job_list_native.py', 'g2_lifecycle_contract.py', 'g2_marker_helper.py', 'g1_empty_job.py', 'windows_job_model.py')
         result['hashes'] = {name: digest(Path(__file__).with_name(name)) for name in names}
         self.store = G2Artifacts(args.parent, args.run_id, self.started)
-        self.api = G2Api(self.started)
+        self.api = G2Api(self.started, self.budget)
         self.affinity, result['environment'] = preflight(self.api, args.parent)
         environment = result['environment']
         require(environment['filesystem'] == 'NTFS' and environment['availableMemoryBytes'] >= 1024**3
@@ -268,7 +283,7 @@ class G2ControllerOwner:
     def new_creation_backend(self):
         deny_native()
         require(self.creation_backend is None, 'SECOND_CREATION_DENIED')
-        self.creation_backend = NativeJobList(self.job)
+        self.creation_backend = NativeJobList(self.job, self.budget)
         return self.creation_backend
 
     def custody(self):
@@ -279,7 +294,18 @@ class G2ControllerOwner:
         complete = bool(outcome == 'SUCCESS_RETURN_OBSERVED' and info is not None
                         and info.process and info.thread and info.pid and info.tid)
         return {'confirmed': complete, 'pid': info.pid if complete else None, 'createOutcome': outcome,
-                'nonzeroInfoNotAuthority': True}
+                '_lease': CustodyLease(backend, info.process, info.thread, info.pid) if complete else None}
+
+    def lease_current(self, lease):
+        deny_native()
+        return (self.lease_identity(lease) and not self.close_attempts.intersection({'thread', 'process'}))
+
+    def lease_identity(self, lease):
+        deny_native()
+        backend = self.creation_backend
+        return (isinstance(lease, CustodyLease) and lease.valid_values() and backend is lease.backend
+                and backend.last_create == 'SUCCESS_RETURN_OBSERVED' and backend.info is not None
+                and (backend.info.process, backend.info.thread, backend.info.pid) == (lease.process, lease.thread, lease.pid))
 
     def snapshot(self, phase):
         deny_native()
@@ -341,40 +367,48 @@ class G2ControllerOwner:
         self.store.write('release.json', self.binding())
         return True
 
-    def wait_now(self):
+    def wait_now(self, lease=None):
         deny_native()
-        return self.api.call('WaitForSingleObject', self.creation_backend.info.process, 0, closing=True)
+        if lease is not None:
+            require(self.lease_identity(lease), 'CLEANUP_LEASE_CHANGED')
+        handle = lease.process if lease is not None else self.creation_backend.info.process
+        return self.api.call('WaitForSingleObject', handle, 0, closing=lease is not None)
 
-    def wait_exit(self, cleanup):
+    def wait_exit(self, cleanup, lease=None):
         deny_native()
         deadline = min(self.started+(120 if cleanup else 100), time.monotonic()+5)
-        while self.wait_now() != 0:
+        while self.wait_now(lease) != 0:
             require(time.monotonic() < deadline, 'CLEANUP_EXIT_TIMEOUT' if cleanup else 'EXIT_HANDSHAKE_TIMEOUT')
             time.sleep(.01)
-        require(time.monotonic() < deadline, 'EXIT_WAIT_DEADLINE')
+        # cleanup의 signaled 관측은 늦었어도 사실대로 보존한다. 초과는 budget에 남아 최종 FAIL이다.
+        if not cleanup:
+            require(time.monotonic() < deadline, 'EXIT_WAIT_DEADLINE')
         return True
 
     def helper_result(self):
         deny_native()
         return self.read_message('helper-result.json')
 
-    def terminate(self):
+    def terminate(self, lease):
         deny_native()
+        require(self.lease_identity(lease), 'CLEANUP_LEASE_CHANGED')
         require('terminate' not in self.close_attempts, 'TERMINATE_RETRY_DENIED')
         self.close_attempts.add('terminate')
-        self.api.call('TerminateProcess', self.creation_backend.info.process, 137, closing=True)
+        self.api.call('TerminateProcess', lease.process, 137, closing=True)
 
-    def exit_code(self):
+    def exit_code(self, lease):
         deny_native()
+        require(self.lease_identity(lease), 'CLEANUP_LEASE_CHANGED')
         code = W.DWORD()
-        self.api.call('GetExitCodeProcess', self.creation_backend.info.process, C.byref(code), closing=True)
+        self.api.call('GetExitCodeProcess', lease.process, C.byref(code), closing=True)
         return code.value
 
-    def close_child_handle(self, role):
+    def close_child_handle(self, role, lease):
         deny_native()
+        require(self.lease_identity(lease), 'CLEANUP_LEASE_CHANGED')
         require(role in ('thread', 'process') and role not in self.close_attempts, 'HANDLE_CLOSE_RETRY_DENIED')
         self.close_attempts.add(role)
-        self.api.call('CloseHandle', getattr(self.creation_backend.info, role), closing=True)
+        self.api.call('CloseHandle', getattr(lease, role), closing=True)
 
     def has_creation_backend(self):
         deny_native()

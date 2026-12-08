@@ -15,6 +15,7 @@ from g2_controller_contract import run_controller
 from test_g2_job_list_synthetic import FakeApi, request
 from windows_job_model import decode_pid_list
 from check_g2_static import collect_checks
+from g2_safety_contract import CustodyLease
 
 
 class CreationFake(FakeApi):
@@ -22,6 +23,7 @@ class CreationFake(FakeApi):
         super().__init__(**kwargs)
         self.last_create = 'NOT_ATTEMPTED'
         self.bridge_interrupt = False
+        self.process_handle, self.thread_handle = 1001, 1002
 
     def create(self, value):
         self.last_create = 'UNKNOWN_NATIVE_BOUNDARY'
@@ -38,6 +40,7 @@ class FakeOwner:
     def __init__(self, faults=None, changes=None, factory=None):
         self.faults, self.changes = faults or {}, changes or {}
         self.backend = factory or CreationFake()
+        self.budget = self.backend.budget
         self.creation_backend = None
         self.affinity, self.request = 1, request()
         self.pid, self.creation, self.job_open, self.exited, self.terminated = 77, None, False, False, False
@@ -71,7 +74,17 @@ class FakeOwner:
         confirmed = bool(backend and backend.last_create == 'SUCCESS_RETURN_OBSERVED'
                          and backend.process_open and backend.thread_open)
         return {'confirmed': confirmed, 'pid': self.pid if confirmed else None,
-                'createOutcome': backend.last_create if backend else 'NOT_ATTEMPTED'}
+                'createOutcome': backend.last_create if backend else 'NOT_ATTEMPTED',
+                '_lease': CustodyLease(backend, backend.process_handle, backend.thread_handle, self.pid) if confirmed else None}
+
+    def lease_current(self, lease):
+        self.step('LEASE_CURRENT')
+        return self.lease_identity(lease) and not set(self.close_attempts) & {'thread', 'process'}
+
+    def lease_identity(self, lease):
+        return (isinstance(lease, CustodyLease) and lease.valid_values() and lease.backend is self.creation_backend
+                and self.creation_backend.last_create == 'SUCCESS_RETURN_OBSERVED'
+                and (lease.process, lease.thread, lease.pid) == (self.backend.process_handle, self.backend.thread_handle, self.pid))
 
     def limits(self):
         return {'queryFailure': None, 'returnLengthBytes': 144, 'expectedBytes': 144, 'flags': 0x2218,
@@ -127,12 +140,16 @@ class FakeOwner:
         self.writes['release.json'] = self.binding()
         return True
 
-    def wait_exit(self, cleanup):
+    def wait_exit(self, cleanup, lease=None):
+        if lease is not None:
+            assert self.lease_identity(lease)
         self.step('CLEANUP_EXIT_WAIT' if cleanup else 'EXIT_WAIT')
         self.exited = True
         return True
 
-    def wait_now(self):
+    def wait_now(self, lease=None):
+        if lease is not None:
+            assert self.lease_identity(lease)
         self.step('CLEANUP_WAIT')
         return 0 if self.exited else 258
 
@@ -143,15 +160,19 @@ class FakeOwner:
             self.changes['HELPER_RESULT'](value)
         return value
 
-    def terminate(self):
+    def terminate(self, lease):
+        assert self.lease_identity(lease)
         self.step('TERMINATE')
         self.terminated = True
 
-    def exit_code(self):
+    def exit_code(self, lease):
+        assert self.lease_identity(lease)
         self.step('CLEANUP_EXIT_CODE')
         return 137 if self.terminated else 0
 
-    def close_child_handle(self, role):
+    def close_child_handle(self, role, lease):
+        assert self.lease_identity(lease)
+        assert role not in self.close_attempts
         self.close_attempts.append(role)
         self.step('CLOSE_'+role.upper())
         setattr(self.backend, role+'_open', False)
@@ -242,14 +263,16 @@ class ControllerTests(unittest.TestCase):
         self.assertFalse(row['cleanup']['ownedHelperExitConfirmed'])
         self.assertEqual(row['firstFailure']['type'], 'KeyboardInterrupt')
 
-    def test_observed_true_bridge_interrupt_allows_same_handle_cleanup_only(self):
+    def test_unknown_factory_receipt_cannot_gain_authority_in_finally(self):
         backend = CreationFake()
         backend.bridge_interrupt = True
         owner = FakeOwner(factory=backend)
         row = self.exercise(owner)
         self.assertTrue(row['cleanup']['custody']['confirmed'])
-        self.assertTrue(row['cleanup']['ownedHelperExitConfirmed'])
-        self.assertIn('TERMINATE', owner.calls)
+        self.assertFalse(row['cleanup']['ownedHelperExitConfirmed'])
+        self.assertNotIn('TERMINATE', owner.calls)
+        self.assertNotIn('CLOSE_PROCESS', owner.calls)
+        self.assertFalse(row['cleanup']['initialLeaseAvailable'])
         self.assertNotIn('RESUME', owner.calls)
         self.assertEqual(row['exitCode'], 1)
         self.assertTrue(row['cleanup']['referencesPinned'])

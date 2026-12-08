@@ -53,7 +53,7 @@ def record_failure(state, phase, error, cleanup=False):
     state['status'] = 'FAIL'
 
 
-def create_suspended(api, request):
+def create_suspended(api, request, budget):
     """할당은 Create의 JOB_LIST만 사용한다. 호출자 Job은 빌려 쓰며 절대 여기서 닫지 않는다."""
     state = {'status': 'PENDING', 'phase': 'PRECHECK', 'firstFailure': None, 'secondaryErrors': [],
              'cleanupErrors': [], 'createOutcome': 'NOT_ATTEMPTED', 'attributeState': 'NOT_ATTEMPTED',
@@ -62,16 +62,24 @@ def create_suspended(api, request):
              'nativeSafety': 'NOT_TESTED', 'unsafeFallback': False, 'replies': {}}
     initialized = False
     try:
+        budget.normal('PRECHECK', 'before')
         require(api.precheck(request) == EXPECTED_ABI, 'ABI_OR_LIMITS_UNCONFIRMED')
+        budget.normal('PRECHECK', 'after')
         state['phase'] = 'SIZE_QUERY'
+        budget.normal('SIZE_QUERY', 'before')
         reply = api.size_query()
         state['replies']['sizeQuery'] = dict(reply)
         require(reply['ok'] is False and reply['error'] == 122, 'SIZE_QUERY_EXPECTED_122')
         size = reply['bytes']
         require(type(size) is int and 0 < size <= MAX_ATTRIBUTE_BYTES, 'ATTRIBUTE_SIZE_BOUNDARY')
+        budget.normal('SIZE_QUERY', 'after')
         state['phase'] = 'ALLOCATE'
+        budget.normal('ALLOCATE', 'before')
         require(api.allocate(size) is True, 'ALIGNED_STORAGE_UNCONFIRMED')
-        state['phase'], state['attributeState'] = 'INITIALIZE', 'INITIALIZATION_OUTCOME_UNKNOWN'
+        budget.normal('ALLOCATE', 'after')
+        state['phase'] = 'INITIALIZE'
+        budget.normal('INITIALIZE', 'before')
+        state['attributeState'] = 'INITIALIZATION_OUTCOME_UNKNOWN'
         reply = api.initialize(size)
         state['replies']['initialize'] = dict(reply)
         if reply['ok'] is True:
@@ -79,11 +87,16 @@ def create_suspended(api, request):
         if reply['ok'] is False:
             state['attributeState'] = 'INITIALIZE_RETURNED_FALSE'
         require(reply['ok'] is True and 0 < reply['bytes'] <= size, 'INITIALIZE_FAILED_OR_SIZE_CHANGED')
+        budget.normal('INITIALIZE', 'after')
         state['phase'] = 'UPDATE'
+        budget.normal('UPDATE', 'before')
         reply = api.update()
         state['replies']['update'] = dict(reply)
         require(reply == {'ok': True, 'error': None}, 'UPDATE_FAILED')
-        state['phase'], state['createOutcome'] = 'CREATE', 'UNKNOWN_NATIVE_BOUNDARY'
+        budget.normal('UPDATE', 'after')
+        state['phase'] = 'CREATE'
+        budget.normal('CREATE', 'before')
+        state['createOutcome'] = 'UNKNOWN_NATIVE_BOUNDARY'
         reply = api.create(request)
         state['replies']['create'] = dict(reply)
         if reply['ok'] is False:
@@ -93,33 +106,48 @@ def create_suspended(api, request):
         state['childCleanupRequired'] = True
         require(reply['handlesComplete'] is True, 'RETURNED_HANDLES_INCOMPLETE')
         state['confirmedHandleCustody'], state['childCleanupRequired'] = True, True
+        budget.normal('CREATE', 'after')
         state['phase'] = 'MEMBERSHIP'
+        budget.normal('MEMBERSHIP', 'before')
         require(api.membership() is True, 'MEMBERSHIP_UNCONFIRMED')
         state['membershipVerified'] = True
+        budget.normal('MEMBERSHIP', 'after')
         state['status'] = 'CREATED_SUSPENDED_LEASE_ONLY'
     except BaseException as error:
+        if state['phase'] == 'CREATE' and getattr(error, 'operation_not_started', None) == 'CreateProcessW':
+            state['createOutcome'] = 'NOT_DISPATCHED_BUDGET'
         record_failure(state, state['phase'], error)
+        budget.observe_normal(state['phase'], 'after_exception')
     finally:
         if initialized and state['createOutcome'] != 'UNKNOWN_NATIVE_BOUNDARY':
             state['deleteAttempted'] = True
             try:
+                budget.cleanup('DELETE', 'before')
                 # Delete는 VOID다. BOOL/last-error 성공으로 재해석하지 않는다.
                 api.delete()
                 state['attributeState'] = 'DELETE_RETURN_OBSERVED'
             except BaseException as error:
                 state['attributeState'] = 'DELETE_OUTCOME_UNKNOWN'
                 record_failure(state, 'DELETE', error, cleanup=True)
+            finally:
+                budget.cleanup('DELETE', 'after')
         elif initialized:
             state['attributeState'] = 'CREATE_UNKNOWN_STORAGE_RETAINED'
             record_failure(state, 'DELETE_DEFERRED', ContractError('CREATE_OUTCOME_UNKNOWN'), cleanup=True)
         # 초기화/삭제 반환 자체가 불명일 때 buffer 수명을 조기에 끝내지 않는다.
         if state['attributeState'] in ('NOT_ATTEMPTED', 'INITIALIZE_RETURNED_FALSE', 'DELETE_RETURN_OBSERVED'):
             try:
+                budget.cleanup('RELEASE_STORAGE', 'before')
                 api.release_storage()
                 state['storageReleased'] = True
             except BaseException as error:
                 record_failure(state, 'RELEASE_STORAGE', error, cleanup=True)
+            finally:
+                budget.cleanup('RELEASE_STORAGE', 'after')
         if state['createOutcome'] == 'UNKNOWN_NATIVE_BOUNDARY':
             state['childCleanupRequired'] = True
         state['phase'] = 'RETURN_TO_JOB_OWNER'
+        state['budget'] = budget.summary()
+        if budget.cleanup_expired or budget.clock_errors:
+            record_failure(state, 'FACTORY_CLEANUP_BUDGET', ContractError('CLEANUP_BUDGET_UNCONFIRMED'), cleanup=True)
     return state

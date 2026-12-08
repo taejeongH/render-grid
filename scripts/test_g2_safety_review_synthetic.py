@@ -16,6 +16,7 @@ from g2_lifecycle_contract import execution_gate
 from test_g2_controller_synthetic import ControllerTests, StaticTests, FakeOwner
 from test_g2_job_list_synthetic import FakeApi, request
 from check_g2_static import collect_checks
+from g2_safety_contract import CooperativeBudget
 
 
 class KnownErrorOwner(FakeOwner):
@@ -99,15 +100,16 @@ def review_witness():
             self.create_began_at = self.elapsed
             return super().create(value)
     api = ClockFake()
-    lease = create_suspended(api, request())
+    api.budget = CooperativeBudget(0, lambda: api.elapsed)
+    lease = create_suspended(api, request(), api.budget)
     tree = ast.parse(Path(__file__).with_name('g2_job_list_native.py').read_text(encoding='utf-8'))
     cls = next(n for n in tree.body if isinstance(n, ast.ClassDef))
     dispatch = next(n for n in cls.body if isinstance(n, ast.FunctionDef) and n.name == 'invoke')
     names = {n.id for n in ast.walk(dispatch) if isinstance(n, ast.Name)}
     names |= {n.attr for n in ast.walk(dispatch) if isinstance(n, ast.Attribute)}
-    return {'classification': 'REVIEW_COUNTEREXAMPLE_NOT_SAFETY_PASS', 'fakeElapsedAtCreate': api.create_began_at,
+    return {'classification': 'REVIEW_RECHECK_AFTER_R1_FIX', 'fakeElapsedAtCreate': api.create_began_at,
             'normalBudgetSeconds': 100, 'factoryAcceptedExpiredFakeClock': lease['status'] == 'CREATED_SUSPENDED_LEASE_ONLY',
-            'nativeDispatchHasDeadlineGuard': bool(names & {'check_time', 'check_budget', 'deadline'}),
+            'nativeDispatchHasDeadlineGuard': bool(names & {'check_time', 'check_budget', 'deadline', 'guarded_native'}),
             'actualClockOrNativeCalls': 0, 'g2Gate': execution_gate()}
 
 

@@ -12,6 +12,7 @@ import unittest
 
 from g2_job_list_contract import CREATE_FLAGS, EXPECTED_ABI, JOB_LIST_ATTRIBUTE, ContractError, descriptor, create_suspended
 from g2_lifecycle_contract import execution_gate, cleanup_model
+from g2_safety_contract import CooperativeBudget
 
 
 def request():
@@ -25,6 +26,7 @@ class FakeApi:
         self.replies, self.faults, self.after_faults = replies or {}, faults or {}, after_faults or {}
         self.calls, self.storage_live, self.initialized, self.updated = [], False, False, False
         self.job_open, self.process_open, self.thread_open = True, False, False
+        self.budget = CooperativeBudget(0, lambda: 0)
 
     def step(self, name, default):
         self.calls.append(name)
@@ -90,7 +92,7 @@ class FakeApi:
 class ProcedureTests(unittest.TestCase):
     def run_fake(self, **kwargs):
         api = FakeApi(**kwargs)
-        result = create_suspended(api, request())
+        result = create_suspended(api, request(), api.budget)
         self.assertEqual(len(api.calls), len(set(api.calls)), '단계 재시도는 없다.')
         self.assertFalse(set(api.calls) & {'ASSIGN', 'OPEN_PROCESS', 'RESUME', 'CREATE_JOB', 'CLOSE_JOB'})
         self.assertTrue(api.job_open, 'factory는 caller Job을 닫지 않는다.')
@@ -284,7 +286,7 @@ class StaticTests(unittest.TestCase):
 
     def test_native_no_module_level_ctypes_import_or_execution(self):
         imports = [n for n in self.native.body if isinstance(n, (ast.Import, ast.ImportFrom))]
-        self.assertEqual({n.module for n in imports}, {'g2_lifecycle_contract', 'g2_job_list_contract'})
+        self.assertEqual({n.module for n in imports}, {'g2_lifecycle_contract', 'g2_job_list_contract', 'g2_safety_contract'})
         self.assertTrue(all(isinstance(n, (ast.Expr, ast.ImportFrom, ast.FunctionDef, ast.ClassDef)) for n in self.native.body))
         self.assertTrue(all(isinstance(n.value, ast.Constant) for n in self.native.body if isinstance(n, ast.Expr)))
 

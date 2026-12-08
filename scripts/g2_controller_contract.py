@@ -2,6 +2,7 @@
 from copy import deepcopy
 from g2_job_list_contract import ContractError, create_suspended, record_failure, require
 from windows_job_model import process_queries_allowed
+from g2_safety_contract import CustodyLease
 
 
 def check_snapshot(row, phase, pid, affinity, creation):
@@ -51,11 +52,23 @@ def run_controller(owner):
                          'javaHeapBytesUnused': 128*1024**2, 'hostBytes': 16*1024**2,
                          'cooperativeSeconds': 120, 'cleanupReserveSeconds': 20, 'handshakeSeconds': 5}}
     phase, pid, creation, confirmed = 'PREPARE', None, None, False
+    backend = cached_lease = None
+
+    def normal(current, action):
+        owner.budget.normal(current, 'before')
+        try:
+            value = action()
+        except BaseException:
+            owner.budget.observe_normal(current, 'after_exception')
+            raise
+        owner.budget.normal(current, 'after')
+        return value
 
     def snapshot(current, filename):
         nonlocal phase
         phase = current
         try:
+            owner.budget.normal(current, 'before')
             observed, error = owner.snapshot(current)
         except BaseException as caught:
             observed, error = {'phase': current, 'atomicSnapshot': False, 'failureType': type(caught).__name__}, caught
@@ -67,6 +80,12 @@ def run_controller(owner):
         if error is not None:
             # 이미 관측한 원인부터 보존한다. 진단 복사 실패가 원인을 대신하면 안 된다.
             record_failure(result, current, error)
+        try:
+            owner.budget.normal(current, 'after')
+        except BaseException as caught:
+            record_failure(result, current, caught)
+            if error is None:
+                error = caught
         try:
             captured = deepcopy(observed)
             result['snapshots'].append(captured)
@@ -88,11 +107,14 @@ def run_controller(owner):
         return observed
 
     def cleanup_step(current, action):
+        owner.budget.cleanup(current, 'before')
         try:
             return True, action()
         except BaseException as caught:
             record_failure(result, current, caught, cleanup=True)
             return False, None
+        finally:
+            owner.budget.cleanup(current, 'after')
 
     def pin():
         if not result['cleanup'].get('pinAttempted'):
@@ -107,10 +129,16 @@ def run_controller(owner):
         require(type(row['confirmed']) is bool, 'CUSTODY_OBSERVATION_INVALID')
         if row['confirmed']:
             require(type(row['pid']) is int and 0 < row['pid'] <= 0xffffffff, 'CUSTODY_PID_INVALID')
-        return row
+            proof = row.get('_lease')
+            require(isinstance(proof, CustodyLease) and proof.valid_values() and proof.backend is backend
+                    and proof.pid == row['pid'], 'CUSTODY_LEASE_INVALID')
+        else:
+            proof = None
+        public = {key: row[key] for key in ('confirmed', 'pid', 'createOutcome') if key in row}
+        return public, proof
 
-    def wait_exit(cleanup):
-        require(owner.wait_exit(cleanup) is True, 'OWN_EXIT_UNCONFIRMED')
+    def wait_exit(cleanup, lease=None):
+        require(owner.wait_exit(cleanup, lease) is True, 'OWN_EXIT_UNCONFIRMED')
         return True
 
     def binding_checked(message, expected_phase):
@@ -119,60 +147,74 @@ def run_controller(owner):
         return message
 
     try:
-        owner.prepare(result)
+        normal('PREPARE', lambda: owner.prepare(result))
         phase = 'SETUP_JOB'
-        owner.setup_job()
+        normal('SETUP_JOB', owner.setup_job)
         snapshot('FRESH_EMPTY', 'empty.json')
         phase = 'CREATE_LEASE'
-        backend = owner.new_creation_backend()
-        lease = create_suspended(backend, owner.request)
+        backend = normal('NEW_CREATION_BACKEND', owner.new_creation_backend)
+        lease = create_suspended(backend, owner.request, owner.budget)
         result['creation'] = lease
         if lease['firstFailure'] is not None:
             result['firstFailure'] = dict(lease['firstFailure'])
             result['secondaryErrors'].extend(lease['secondaryErrors'])
             result['cleanupErrors'].extend(lease['cleanupErrors'])
-        require(lease['status'] == 'CREATED_SUSPENDED_LEASE_ONLY' and lease['storageReleased'], 'CREATION_LEASE_FAILED')
-        custody = custody_checked()
-        require(custody['confirmed'] is True, 'RETURNED_HANDLE_CUSTODY_UNCONFIRMED')
-        confirmed, pid = True, custody['pid']
+        # 생성이 확정된 경우만 본문에서 초기 custody를 봉인한다. finally는 권한을 새로 만들지 않는다.
+        if lease['createOutcome'] == 'SUCCESS_RETURN_OBSERVED' and lease['confirmedHandleCustody']:
+            owner.budget.cleanup('INITIAL_CUSTODY', 'before')
+            try:
+                custody, cached_lease = custody_checked()
+                require(custody['confirmed'] is True, 'RETURNED_HANDLE_CUSTODY_UNCONFIRMED')
+                confirmed, pid = True, custody['pid']
+            finally:
+                owner.budget.cleanup('INITIAL_CUSTODY', 'after')
+        require(lease['status'] == 'CREATED_SUSPENDED_LEASE_ONLY' and lease['storageReleased']
+                and cached_lease is not None, 'CREATION_LEASE_FAILED')
         initial = snapshot('SUSPENDED', 'suspended.json')
         creation = initial['actor']['creationFileTime']
         phase = 'RESUME'
-        previous = owner.resume()
+        previous = normal('RESUME', owner.resume)
         result['resumePreviousCount'] = previous
         require(previous == 1, 'UNEXPECTED_SUSPEND_COUNT')
         result['resumed'] = True
         snapshot('POST_RESUME', 'running.json')
         phase = 'READY'
-        result['ready'] = binding_checked(owner.ready(), 'READY')
+        result['ready'] = binding_checked(normal('READY', owner.ready), 'READY')
         require(result['ready']['runtimeFlags'] == {'isolated': True, 'noSite': True, 'noBytecode': True}, 'HELPER_RUNTIME_FLAGS')
         phase = 'RELEASE'
-        require(owner.release() is True, 'RELEASE_UNCONFIRMED')
+        require(normal('RELEASE', owner.release) is True, 'RELEASE_UNCONFIRMED')
         phase = 'EXIT_WAIT'
-        wait_exit(False)
+        normal('EXIT_WAIT', lambda: wait_exit(False))
         final = snapshot('EXIT_WITH_HANDLE', 'finished.json')
         require(final['actor']['exitCode'] == 0, 'HELPER_EXIT_FAILED')
         phase = 'HELPER_RESULT'
-        result['helperResult'] = binding_checked(owner.helper_result(), 'RELEASED')
+        result['helperResult'] = binding_checked(normal('HELPER_RESULT', owner.helper_result), 'RELEASED')
         result['normalSequenceComplete'] = True
     except BaseException as caught:
         record_failure(result, phase, caught)
     finally:
-        # factory 반환 전 Python 중단도 backend의 관측된 TRUE+완전 handle일 때만 제한적으로 회수한다.
+        # 초기 봉인 lease를 검증한다. 재조회 성공처럼 보여도 초기 UNKNOWN/FALSE를 승격하지 않는다.
         ok, custody = cleanup_step('CUSTODY', custody_checked)
         if ok:
-            confirmed = custody['confirmed'] is True
-            result['cleanup']['custody'] = custody
-        else:
-            confirmed = False
+            public, refreshed = custody
+            result['cleanup']['custody'] = public
+        confirmed = False
+        if cached_lease is not None:
+            current, same = cleanup_step('LEASE_CURRENT', lambda: owner.lease_current(cached_lease))
+            if current and same is True and (not ok or (public['confirmed'] and cached_lease.matches(refreshed))):
+                confirmed = True
+                result['cleanup']['usedCachedCustody'] = not ok
+            else:
+                record_failure(result, 'LEASE_CURRENT', ContractError('CACHED_LEASE_MISMATCH'), cleanup=True)
+        result['cleanup']['initialLeaseAvailable'] = cached_lease is not None
         if confirmed:
-            ok, wait = cleanup_step('CLEANUP_WAIT', owner.wait_now)
+            ok, wait = cleanup_step('CLEANUP_WAIT', lambda: owner.wait_now(cached_lease))
             if ok and type(wait) is int and wait == 258:
                 if result['normalSequenceComplete']:
                     record_failure(result, 'CLEANUP_WAIT', ContractError('UNEXPECTED_LIVE_HELPER'), cleanup=True)
-                terminated, _ = cleanup_step('TERMINATE', owner.terminate)
+                terminated, _ = cleanup_step('TERMINATE', lambda: owner.terminate(cached_lease))
                 if terminated:
-                    waited, _ = cleanup_step('CLEANUP_EXIT_WAIT', lambda: wait_exit(True))
+                    waited, _ = cleanup_step('CLEANUP_EXIT_WAIT', lambda: wait_exit(True, cached_lease))
                     result['cleanup']['ownedHelperExitConfirmed'] = waited
             elif ok and type(wait) is int and wait == 0:
                 result['cleanup']['ownedHelperExitConfirmed'] = True
@@ -181,13 +223,13 @@ def run_controller(owner):
             if not result['cleanup']['ownedHelperExitConfirmed']:
                 record_failure(result, 'CLEANUP_EXIT', ContractError('OWN_EXIT_UNCONFIRMED'), cleanup=True)
             else:
-                ok, code = cleanup_step('CLEANUP_EXIT_CODE', owner.exit_code)
+                ok, code = cleanup_step('CLEANUP_EXIT_CODE', lambda: owner.exit_code(cached_lease))
                 if ok:
                     result['cleanup']['ownedHelperExitCode'] = code
                     if type(code) is not int or not 0 <= code <= 0xffffffff or result['normalSequenceComplete'] and code != 0:
                         record_failure(result, 'CLEANUP_EXIT_CODE', ContractError('EXIT_CODE_UNCONFIRMED'), cleanup=True)
             for role in ('thread', 'process'):
-                ok, _ = cleanup_step('CLOSE_'+role.upper(), lambda r=role: owner.close_child_handle(r))
+                ok, _ = cleanup_step('CLOSE_'+role.upper(), lambda r=role: owner.close_child_handle(r, cached_lease))
                 result['cleanup'][role+'HandleClosed'] = ok
         elif result['creation'] is not None and result['creation']['childCleanupRequired']:
             record_failure(result, 'CUSTODY', ContractError('UNKNOWN_CHILD_NO_HANDLE_CONTROL'), cleanup=True)
@@ -226,6 +268,9 @@ def run_controller(owner):
                           or not result['cleanup']['threadHandleClosed'] or not result['cleanup']['processHandleClosed'])):
             pin()
         cleanup_step('FINAL_METADATA', lambda: owner.final_metadata(result))
+        result['budget'] = owner.budget.summary()
+        if owner.budget.cleanup_expired or owner.budget.clock_errors or owner.budget.normal_expired:
+            record_failure(result, 'FINAL_BUDGET', ContractError('BUDGET_EXCEEDED_OR_UNCONFIRMED'), cleanup=True)
 
     success = (result['normalSequenceComplete'] and result['firstFailure'] is None
                and result['cleanup']['jobHandleClosed'] and result['cleanup']['ownedHelperExitConfirmed'])
@@ -233,7 +278,11 @@ def run_controller(owner):
     result['receiptAuthoritativeOnlyWithMatchingSuccessfulSummary'] = True
     sha = None
     try:
+        owner.budget.cleanup('RECEIPT', 'before')
         sha = owner.write_receipt(result)
+        owner.budget.cleanup('RECEIPT', 'after')
+        result['budget'] = owner.budget.summary()
+        require(not owner.budget.cleanup_expired and not owner.budget.clock_errors, 'FINAL_CLEANUP_BUDGET_EXCEEDED')
         require(isinstance(sha, str) and len(sha) == 64 and all(c in '0123456789abcdef' for c in sha), 'RECEIPT_SHA_UNCONFIRMED')
         owner.check_final_deadline()
     except BaseException as caught:
