@@ -1,5 +1,7 @@
 # G2 Job List lease와 controller 수명 통합 — TEST-only / 실행 BLOCKED
 
+> [후속 실행 전 안전성 리뷰](g2-pre-execution-safety-review-159.md)는 budget/UNKNOWN/creator 사망 blocker를 구체화하고 snapshot 원인 보존만 최소 수정했다. 기존61/63 원장은 그대로이며 새로운68 합성 PASS가 실제 G2 실행 승인은 아니다.
+
 ## 결론과 변경 경계
 
 Job List factory의 suspended creation lease를 G2 controller의 정상·실패 정리 흐름에 **코드로 연결했다**. 기존 사후 Create→Assign 실행 본문과 그 native binding은 제거했다. legacy Create/Assign 요청은 명시 거부하며 fallback은 없다. 이 문서의 Job은 Windows 자원 관리 Job이며 RenderGrid 도메인 Job/DB 실험이 아니다.

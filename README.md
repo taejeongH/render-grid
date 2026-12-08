@@ -501,3 +501,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [G2 생성 시 Job 할당 TEST 구현](docs/verification/g2-job-list-creation-contract-159.md)은 JOB_LIST/STARTUPINFOEXW adapter와 공유 순수 절차를 추가했다. 별도 합성 suite37개만 통과했고 native adapter는 import/실행하지 않았다. caller handle 수명 통합과 native 보증이 없어 G2 BLOCKED를 유지한다.
 
 [G2 controller 수명 통합](docs/verification/g2-controller-lifecycle-integration-159.md)은 factory lease와 Resume/handshake/정리/receipt를 공유 절차에 연결했다. 소스별 합성2회(초기61·최종63), 최종 AST20조건만 확인했고 실제 native 실행0회다. attribute 수명 불명이면 Job close도 보류하며 G2 BLOCKED와 C1 HOLD를 유지한다.
+
+[G2 실행 전 안전성 리뷰](docs/verification/g2-pre-execution-safety-review-159.md)는 factory budget 누락과 UNKNOWN 자원·creator 사망 위험을 P1 blocker로 남겼다. snapshot 진단 실패의 최초 원인 보존만 수정하고 순수68개를 확인했다. native 실행0회이며 G2 BLOCKED/NO-GO를 유지한다.
