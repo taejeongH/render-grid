@@ -59,15 +59,24 @@ def run_controller(owner):
             observed, error = owner.snapshot(current)
         except BaseException as caught:
             observed, error = {'phase': current, 'atomicSnapshot': False, 'failureType': type(caught).__name__}, caught
-        result['snapshots'].append(deepcopy(observed))
         if error is None:
             try:
                 check_snapshot(observed, current, pid, owner.affinity, creation)
             except BaseException as caught:
                 error = caught
         if error is not None:
-            result.setdefault('firstAnomaly', deepcopy(observed))
+            # 이미 관측한 원인부터 보존한다. 진단 복사 실패가 원인을 대신하면 안 된다.
             record_failure(result, current, error)
+        try:
+            captured = deepcopy(observed)
+            result['snapshots'].append(captured)
+            if error is not None:
+                result.setdefault('firstAnomaly', captured)
+        except BaseException as caught:
+            result['snapshotCaptureIncomplete'] = True
+            record_failure(result, 'SNAPSHOT_CAPTURE', caught)
+            if error is None:
+                error = caught
         try:
             owner.write(filename, observed)
         except BaseException as caught:
