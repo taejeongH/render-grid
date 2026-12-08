@@ -23,7 +23,7 @@ R5는 본문에서 확인한 동일 backend·반환 process/thread/PID 묶음을
 | `g2_single_helper.py:G2ControllerOwner/G2Api` | 같은 started/monotonic budget을 factory까지 전달. cached 값으로 cleanup하고 직전 backend/값/close-attempt를 재검사 |
 | Python fake/AST 도구 | 새 필수 budget·private lease interface로 이식. runtime feature flag나 production fallback 추가 없음 |
 
-최종 실행 source는 **`2396c766ba3c4c8bbe24543f737d8eb9b3da8f79`**다. 이후 변경은 보고서/README/새 원장뿐이다.
+최종 실행 source는 **`96d0492ce7aed949336ec9d2a77bfbee91f4e664`**다. 최초 검증 source `2396c766ba3c4c8bbe24543f737d8eb9b3da8f79`의176개 PASS 뒤 정적 검토에서 반환 데이터 검증 실패를 조회 불능과 더 엄격히 분리했다. 최종 source 이후 변경은 보고서/README/새 원장뿐이다.
 
 ## R1: 전후 검사와 ownership 기록의 순서
 
@@ -55,6 +55,7 @@ cleanup sampler는 만료/clock 예외를 표시하고 필수 정리를 계속�
 |---|---|
 | 초기 확정 lease, finally 재조회도 같음 | 동일 backend와 handle/PID 값, 아직 close-attempt가 없는 lease만 cleanup에 사용 |
 | 초기 확정 lease, finally 재조회만 예외 | `lease_current`의 독립 로컬 확인이 TRUE이면 cached 값 사용. 조회 오류는 최초/secondary에 남아 최종 FAIL. cleanup 성공과 전체 PASS를 분리 |
+| finally가 값을 반환했지만 wrong backend proof/malformed custody | 조회 자체의 불능과 구별한다. cache fallback 거부. actual owner가 여전히 같아 보여도 명시적 검증 오류를 가리지 않음 |
 | 최초 custody 실패/false 후 finally TRUE | cache 없음. 새 권한을 만들지 않고 child handle 제어0, 미회수/nonzero |
 | 최초 factory UNKNOWN/FALSE/incomplete 후 finally TRUE처럼 보임 | cache 발급0. PID/info/조작된 callback만으로 권한 승격0 |
 | backend·process/thread/PID 변경, 이전 close-attempt | cache 불일치/무효. 추측 제어·double close0, FAIL·미회수 보존 |
@@ -66,18 +67,25 @@ cleanup sampler는 만료/clock 예외를 표시하고 필수 정리를 계속�
 
 ## 검증과 기존 회귀의 의미
 
-새 runId **`4945c727ccce4e5f9049828b89d91025`**, 순수 suite **총1회, 176/176 PASS_SYNTHETIC_ONLY**, failures0/errors0/skipped0/exit0, 동일 source 재실행0. fail-fast runner를 사용했다.
+순수 suite는 **총2회, 소스별1회**, 같은 소스 재실행0이다. fail-fast runner를 사용했다. 실패 후 blind retry가 아니라 최초 PASS 뒤 정적 검토에서 R5 반환 데이터 불일치 거부를 강화한 별도 소스 검증이다. 두 원장은 서로 덮어쓰지 않는다.
+
+| 실행 | source / 결과 |
+|---|---|
+| `4945c727ccce4e5f9049828b89d91025` | `2396c766ba3c4c8bbe24543f737d8eb9b3da8f79`, **176/176 PASS_SYNTHETIC_ONLY**, failures0/errors0/skipped0/exit0, AST24/24 |
+| `24ecfe45f91b420e940b0a9f611e6ba0` | `96d0492ce7aed949336ec9d2a77bfbee91f4e664`, **178/178 PASS_SYNTHETIC_ONLY**, failures0/errors0/skipped0/exit0, AST24/24 |
+
+176+178을354개의 독립 사례로 합산하지 않는다. 아래는 최종178의 구성이다.
 
 | 구성 | testcase 수/조건 |
 |---|---|
 | 기존68 회귀 | 새 필수 budget/lease interface로 이식. 이 중 과거 UNKNOWN factory receipt가 finally flag로 cleanup 권한을 얻던1개 사례는 이번 명시 지시에 따라 승격 거부로 강화. 과거 원장의 PASS를 소급 재분류하지 않음 |
 | R1 추가96 | factory7phase×전후×4시간=56, Create/class9 dispatch2×전후×4시간=16, Delete/release2×전후×4시간=16, controller/clock/반례 등8 |
-| R5 추가12 | 마지막 조회만 실패, 최초 실패/false→나중 TRUE, factory FALSE/incomplete/UNKNOWN 위조 승격 거부3, backend/handle 변경, prior-close, Terminate/Close 실패, frozen identity |
+| R5 추가14 | 마지막 조회만 실패, 최초 실패/false→나중 TRUE, factory FALSE/incomplete/UNKNOWN 위조 승격 거부3, backend/handle 변경, prior-close, Terminate/Close 실패, frozen identity, 반환 proof/malformed 불일치 거부2 |
 | AST24조건 | 위 suite의 구조 testcase에 포함. native24회 또는 별도24개 safety 실행이 아님 |
 
 시간 fixture는99.99/100/100.01/101, cleanup은119.99/120/120.01/121을 사용했다. 만료 후 Delete/storage release/known child close가 시도됐고 최종 nonzero가 되는지 확인했다. 모든 시간은 fake clock이며 실제 Windows 지연 측정이 아니다. 실제 WinAPI/Job/G2/helper/G1/JVM/JUnit/Gradle은0회이고 G2/native/helper module import0이다. Python controller와 pure dataclass/AST/fake만 실행했다.
 
-[새 독립 원장](g2-budget-custody-4945c727ccce4e5f9049828b89d91025-evidence.json) SHA256은 **`1ca12a197ce0b732adba7137a22a5dd88e9f9bbbe0ec2aff590fa4886952af19`**다. testcase별 결과·source/tool hashes·Python3.12.1·interpreter executable SHA256 `cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5`·R1 재확인 자료를 보존했다. executable hash는 전체 loaded runtime 공급망 보장이 아니다. private 경로/command/stack/raw handle은 공개하지 않았다.
+[첫 독립 원장](g2-budget-custody-4945c727ccce4e5f9049828b89d91025-evidence.json) SHA256은 `1ca12a197ce0b732adba7137a22a5dd88e9f9bbbe0ec2aff590fa4886952af19`다. [최종 독립 원장](g2-budget-custody-24ecfe45f91b420e940b0a9f611e6ba0-evidence.json) SHA256은 **`20faad607d26fc43ca26aada02c20f2ab66d91966c35082994b22dcddf348f18`**다. testcase별 결과·source/tool hashes·Python3.12.1·interpreter executable SHA256 `cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5`·R1 재확인 자료를 보존했다. executable hash는 전체 loaded runtime 공급망 보장이 아니다. private 경로/command/stack/raw handle은 공개하지 않았다.
 
 ## 여전히 남는 blocker와 정리
 
