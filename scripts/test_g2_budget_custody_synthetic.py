@@ -295,6 +295,41 @@ class CustodyTests(unittest.TestCase):
         self.assertEqual(row['exitCode'], 1)
         self.assertNotIn('CLOSE_PROCESS', owner.calls)
 
+    def test_returned_wrong_backend_proof_is_not_unavailable_observation(self):
+        class BadProof(FakeOwner):
+            def __init__(self):
+                super().__init__()
+                self.count = 0
+            def custody(self):
+                self.count += 1
+                row = super().custody()
+                if self.count == 2:
+                    row['_lease'] = CustodyLease(object(), 1001, 1002, self.pid)
+                return row
+        owner = BadProof()
+        row = run_controller(owner)
+        self.assertFalse(row['cleanup']['custodyObservationUnavailable'])
+        self.assertEqual(row['firstFailure']['code'], 'CUSTODY_LEASE_INVALID')
+        self.assertNotIn('CLOSE_PROCESS', owner.calls)
+        self.assertEqual(row['exitCode'], 1)
+
+    def test_returned_malformed_custody_never_falls_back_to_cache(self):
+        class Malformed(FakeOwner):
+            def __init__(self):
+                super().__init__()
+                self.count = 0
+            def custody(self):
+                self.count += 1
+                if self.count == 2:
+                    return {'confirmed': 'INVALID'}
+                return super().custody()
+        owner = Malformed()
+        row = run_controller(owner)
+        self.assertFalse(row['cleanup']['custodyObservationUnavailable'])
+        self.assertNotIn('CLOSE_THREAD', owner.calls)
+        self.assertNotIn('CLOSE_PROCESS', owner.calls)
+        self.assertEqual(row['exitCode'], 1)
+
     def test_changed_handle_refuses_cached_control(self):
         class Changed(FakeOwner):
             def helper_result(self):

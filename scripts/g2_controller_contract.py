@@ -124,8 +124,7 @@ def run_controller(owner):
             if ok and value is not True:
                 record_failure(result, 'PIN_REFERENCES', ContractError('PIN_UNCONFIRMED'), cleanup=True)
 
-    def custody_checked():
-        row = owner.custody()
+    def custody_checked(row):
         require(type(row['confirmed']) is bool, 'CUSTODY_OBSERVATION_INVALID')
         if row['confirmed']:
             require(type(row['pid']) is int and 0 < row['pid'] <= 0xffffffff, 'CUSTODY_PID_INVALID')
@@ -163,7 +162,7 @@ def run_controller(owner):
         if lease['createOutcome'] == 'SUCCESS_RETURN_OBSERVED' and lease['confirmedHandleCustody']:
             owner.budget.cleanup('INITIAL_CUSTODY', 'before')
             try:
-                custody, cached_lease = custody_checked()
+                custody, cached_lease = custody_checked(owner.custody())
                 require(custody['confirmed'] is True, 'RETURNED_HANDLE_CUSTODY_UNCONFIRMED')
                 confirmed, pid = True, custody['pid']
             finally:
@@ -194,14 +193,24 @@ def run_controller(owner):
         record_failure(result, phase, caught)
     finally:
         # 초기 봉인 lease를 검증한다. 재조회 성공처럼 보여도 초기 UNKNOWN/FALSE를 승격하지 않는다.
-        ok, custody = cleanup_step('CUSTODY', custody_checked)
+        result['cleanup']['custodyObservationUnavailable'] = False
+        def requery():
+            try:
+                row = owner.custody()
+            except BaseException:
+                # 조회 자체의 불능만 cache fallback 후보이며, 반환된 데이터의 검증 실패는 별개다.
+                result['cleanup']['custodyObservationUnavailable'] = True
+                raise
+            return custody_checked(row)
+        ok, custody = cleanup_step('CUSTODY', requery)
         if ok:
             public, refreshed = custody
             result['cleanup']['custody'] = public
         confirmed = False
         if cached_lease is not None:
             current, same = cleanup_step('LEASE_CURRENT', lambda: owner.lease_current(cached_lease))
-            if current and same is True and (not ok or (public['confirmed'] and cached_lease.matches(refreshed))):
+            unavailable = not ok and result['cleanup']['custodyObservationUnavailable']
+            if current and same is True and (unavailable or (ok and public['confirmed'] and cached_lease.matches(refreshed))):
                 confirmed = True
                 result['cleanup']['usedCachedCustody'] = not ok
             else:

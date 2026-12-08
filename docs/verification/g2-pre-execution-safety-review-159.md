@@ -1,5 +1,7 @@
 # PR #205 G2 실행 전 안전성 리뷰
 
+> [R1/R5 TEST-only 후속 보완](g2-budget-custody-followup-159.md)이 checkpoint와 초기 확정 lease를 추가했다. 아래는 리뷰 당시의 finding이며 기존68 원장은 그대로다. native/creator 사망·UNKNOWN의 P1과 G2 BLOCKED는 유지한다.
+
 ## 리뷰 결론
 
 **실제 G2는 BLOCKED/NO-GO를 유지한다.** 이 리뷰는 코드·공식 API 계약 분석과 OS 비의존 합성 검증이다. G2/Native/helper 모듈 import, WinAPI/Job/helper 프로세스, G1/JVM/JUnit/Gradle 실행은0회다. 순수 Python 검증은1회다. 문서와 GitHub 메타데이터 읽기는 실험 네트워크가 아니다.
