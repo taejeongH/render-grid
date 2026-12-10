@@ -23,6 +23,101 @@ def call_names(tree, attribute):
             and n.args and isinstance(n.args[0], ast.Constant)]
 
 
+def analyze_calls(tree):
+    """호출 대상의 제한적 별칭 분석이다. 동적 dispatch·임의 Python 의미론의 증명이 아니다."""
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                aliases.setdefault(alias.asname or alias.name.split('.')[0], set()).add(
+                    alias.name if alias.asname else alias.name.split('.')[0])
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            for alias in node.names:
+                aliases.setdefault(alias.asname or alias.name, set()).add(node.module+'.'+alias.name)
+
+    def resolve(node):
+        if isinstance(node, ast.Name):
+            return aliases.get(node.id, {node.id})
+        if isinstance(node, ast.Attribute):
+            return {base+'.'+node.attr for base in resolve(node.value)}
+        if isinstance(node, ast.Call):
+            targets = resolve(node.func)
+            if targets & {'getattr', 'builtins.getattr'} and len(node.args) >= 2:
+                key = node.args[1]
+                suffix = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '<dynamic>'
+                return {base+'.'+suffix for base in resolve(node.args[0])}
+            return {'<returned-callable>'}
+        if isinstance(node, ast.Subscript):
+            bases = resolve(node.value)
+            if any(base.split('.')[0] in {'os', 'builtins', '__builtins__', 'subprocess', 'multiprocessing'} for base in bases):
+                key = node.slice
+                suffix = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '<dynamic>'
+                return {base+'.'+suffix for base in bases}
+            return {'<indirect>'}
+        return set()
+
+    # scope를 합쳐 보수적으로 합집합을 남긴다. shadow/reassign을 완전히 해석하지 않는다.
+    truncated = False
+    for _ in range(8):
+        changed = False
+        for node in ast.walk(tree):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(node, ast.AnnAssign) else []
+            if not targets or node.value is None:
+                continue
+            values = resolve(node.value)
+            for target in targets:
+                if isinstance(target, ast.Name):
+                    old = aliases.get(target.id, set())
+                    bounded = {value for value in values if len(value) <= 256}
+                    if len(old | bounded) > 32 or len(bounded) != len(values):
+                        truncated = True
+                        bounded = {'<indirect>'}
+                    merged = old | bounded
+                    if merged != old:
+                        aliases[target.id] = merged
+                        changed = True
+        if not changed:
+            break
+    else:
+        truncated = True
+
+    forbidden_leaf = {'system', 'popen', 'Popen', 'spawn', 'spawnl', 'spawnle', 'spawnlp', 'spawnlpe',
+        'spawnv', 'spawnve', 'spawnvp', 'spawnvpe', 'posix_spawn', 'posix_spawnp', 'fork', 'forkpty',
+        'exec', 'eval', '__import__', 'execl', 'execle', 'execlp', 'execlpe', 'execv', 'execve', 'execvp',
+        'execvpe', 'OpenProcess', 'WindowsScope', 'usage', 'startfile', 'create_subprocess_exec', 'create_subprocess_shell'}
+    forbidden, unresolved = [], []
+    if truncated:
+        forbidden.append({'line': 0, 'reason': 'ALIAS_ANALYSIS_BOUND_REACHED'})
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        targets = resolve(node.func)
+        literal_leaf = node.func.id if isinstance(node.func, ast.Name) else node.func.attr if isinstance(node.func, ast.Attribute) else None
+        reasons = set()
+        if literal_leaf in forbidden_leaf:
+            reasons.add('FORBIDDEN_CALLEE')
+        for target in targets:
+            if (target.split('.')[-1] in forbidden_leaf or target.split('.')[0] in {'subprocess', 'multiprocessing'}
+                    or target == 'importlib.import_module'):
+                reasons.add('FORBIDDEN_RESOLVED_CALLEE')
+            if '<dynamic>' in target and target.split('.')[0] in {'os', 'builtins', '__builtins__', 'subprocess', 'multiprocessing'}:
+                reasons.add('DYNAMIC_DANGEROUS_RECEIVER')
+        # 고정 문자열 WinAPI dispatcher/ctypes export의 OpenProcess 우회도 금지한다.
+        if literal_leaf in {'call', 'invoke'} and node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == 'OpenProcess':
+            reasons.add('FORBIDDEN_EXPORT_DISPATCH')
+        if isinstance(node.func, ast.Subscript) and isinstance(node.func.slice, ast.Constant) and node.func.slice.value == 'OpenProcess':
+            reasons.add('FORBIDDEN_EXPORT_SUBSCRIPT')
+        if any(isinstance(arg, ast.Tuple) and arg.elts and isinstance(arg.elts[0], ast.Constant)
+               and arg.elts[0].value == 'OpenProcess' for arg in node.args):
+            reasons.add('FORBIDDEN_EXPORT_BINDING')
+        if reasons:
+            forbidden.append({'line': node.lineno, 'reasons': sorted(reasons)})
+        if any('<' in target for target in targets):
+            unresolved.append({'line': node.lineno, 'reason': 'DYNAMIC_CALL_TARGET_UNRESOLVED'})
+    return {'forbidden': forbidden, 'unresolved': unresolved,
+            'completeSemanticProof': False, 'aliasAnalysisTruncated': truncated}
+
+
 def collect_checks():
     folder = Path(__file__).parent
     names = ('g2_single_helper.py', 'g2_controller_contract.py', 'g2_job_list_contract.py',
@@ -39,8 +134,6 @@ def collect_checks():
     calls = call_names(runner, 'call')
     native_calls = call_names(native, 'invoke')
     imports = {n.module for n in shared.body if isinstance(n, ast.ImportFrom)}
-    identifiers = {n.id for t in (runner, shared, native, helper) for n in ast.walk(t) if isinstance(n, ast.Name)}
-    identifiers |= {n.attr for t in (runner, shared, native, helper) for n in ast.walk(t) if isinstance(n, ast.Attribute)}
     no_top_calls = all(not any(isinstance(n, ast.Call) for row in t.body
                                if not isinstance(row, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom, ast.If))
                                for n in ast.walk(row)) for t in trees)
@@ -66,7 +159,7 @@ def collect_checks():
         'g2_api_constructor_guarded': ast.unparse(api['__init__'].body[0]) == 'deny_native()',
         'shared_has_no_os_imports': imports == {'copy', 'g2_job_list_contract', 'windows_job_model', 'g2_safety_contract'}
              and not any(isinstance(n, ast.Import) for n in ast.walk(shared)),
-        'no_lookup_shell_or_old_jvm_route': not identifiers & {'OpenProcess','Popen','spawn','system','WindowsScope','usage','eval','exec','__import__'},
+        'no_lookup_shell_or_old_jvm_route': not any(analyze_calls(t)['forbidden'] for t in (runner, shared, native, helper)),
         'no_module_level_runtime_calls': no_top_calls,
         'helper_isolated_and_no_reentry': all(text in paths[2].read_text(encoding='utf-8') for text in ("'-I'", "'-S'", "'-B'"))
              and not any(isinstance(n, ast.ImportFrom) and n.module in {'g2_single_helper','g1_empty_job','g2_job_list_native'} for n in ast.walk(helper)),

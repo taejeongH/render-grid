@@ -17,7 +17,11 @@ from g2_controller_contract import run_controller
 from test_g2_controller_synthetic import FakeOwner, ControllerTests, StaticTests
 from test_g2_safety_review_synthetic import ReviewTests
 from test_g2_budget_custody_synthetic import BudgetTests, CustodyTests, EvidenceResult
-from check_g2_static import collect_checks, methods
+from check_g2_static import collect_checks, methods, analyze_calls
+
+
+# 모듈을 import하지 않고 AST로만 읽은 결과다. native 실행 기록이 아니다.
+RUNTIME_CALL_SCAN = {}
 
 
 class SourceTests(unittest.TestCase):
@@ -248,6 +252,8 @@ for field in ('statusBefore', 'statusAfter'):
 
 
 class SourceStaticTests(unittest.TestCase):
+    import_assertions_reached = False
+
     def test_local_import_closure_and_collector_manifest_match(self):
         folder = Path(__file__).parent
         paths = {p.stem: p for p in folder.glob('*.py')}
@@ -289,12 +295,97 @@ class SourceStaticTests(unittest.TestCase):
         for name in contract.SOURCE_FILES:
             if name.endswith('.py'):
                 tree = ast.parse((folder/name).read_text(encoding='utf-8'))
-                identifiers = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
-                identifiers |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
-                self.assertFalse(identifiers & {'Popen','subprocess','system','popen','exec','eval','OpenProcess'})
+                analysis = analyze_calls(tree)
+                RUNTIME_CALL_SCAN[name] = analysis
+                self.assertEqual(analysis['forbidden'], [], name)
         self.assertNotIn('g2_single_helper', sys.modules)
         self.assertNotIn('g2_job_list_native', sys.modules)
         self.assertNotIn('g2_marker_helper', sys.modules)
+        type(self).import_assertions_reached = True
+
+
+class CallScannerTests(unittest.TestCase):
+    def test_original_system_variable_false_positive_reproduced(self):
+        tree = ast.parse(Path(__file__).with_name('g1_empty_job.py').read_text(encoding='utf-8'))
+        old_names = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+        old_names |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+        self.assertIn('system', old_names)
+        self.assertFalse(analyze_calls(tree)['forbidden'])
+
+    def test_dictionary_indirection_is_unresolved_not_safety_proof(self):
+        row = analyze_calls(ast.parse("import os\ndispatch = {'runner': os.system}\ndispatch['runner']('x')"))
+        self.assertTrue(row['unresolved'])
+        self.assertFalse(row['completeSemanticProof'])
+        # 컨테이너 값의 흐름까지 증명하지 않는다. 이 경우도 안전하다고 승인할 수 없다.
+        self.assertFalse(row['forbidden'])
+
+    def test_reassignment_cannot_erase_dangerous_alias(self):
+        tree = ast.parse('import os\nrunner = os.system\nrunner = safe\nrunner("x")')
+        self.assertTrue(analyze_calls(tree)['forbidden'])
+
+    def test_analysis_bound_is_explicit_rejection(self):
+        row = analyze_calls(ast.parse('runner = runner.next\nrunner()'))
+        self.assertTrue(row['aliasAnalysisTruncated'])
+        self.assertTrue(row['forbidden'])
+
+
+def call_case(code, forbidden):
+    def test(self):
+        row = analyze_calls(ast.parse(code))
+        self.assertEqual(bool(row['forbidden']), forbidden, row)
+        self.assertFalse(row['completeSemanticProof'])
+    return test
+
+
+# 코드는 문자열에서 AST로만 변환한다. eval/exec/import/프로세스 호출을 실행하지 않는다.
+FORBIDDEN_CALL_CASES = {
+    'bare_popen': 'Popen(["x"])',
+    'os_system': 'import os\nos.system("x")',
+    'module_alias': 'import os as platform\nplatform.system("x")',
+    'from_alias': 'from os import system as runner\nrunner("x")',
+    'assignment_alias': 'import os\nrunner = os.system\nrunner("x")',
+    'alias_chain': 'import os as platform\na = platform\nb = a.system\nc = b\nc("x")',
+    'attribute_chain': 'owner.platform.system("x")',
+    'subprocess_alias': 'import subprocess as transport\ntransport.Popen(["x"])',
+    'subprocess_run': 'import subprocess\nsubprocess.run(["x"])',
+    'subprocess_from_alias': 'from subprocess import run as send\nsend(["x"])',
+    'spawn': 'import os\nos.spawnv(0,"x",[])',
+    'spawn_bare': 'spawn("x")',
+    'multiprocessing': 'import multiprocessing as parallel\nparallel.Process(target=work)',
+    'async_process': 'import asyncio\nasyncio.create_subprocess_exec("x")',
+    'eval': 'eval("x")',
+    'exec': 'exec("x")',
+    'builtin_alias': 'import builtins as runtime\nrunner = runtime.eval\nrunner("x")',
+    'eval_alias': 'runner = eval\nrunner("x")',
+    'builtin_from': 'from builtins import exec as runner\nrunner("x")',
+    'dynamic_import': '__import__("os")',
+    'importlib': 'import importlib as loader\nloader.import_module("os")',
+    'open_process': 'OpenProcess(0,False,1)',
+    'open_process_attribute': 'kernel.OpenProcess(0,False,1)',
+    'open_process_getattr': 'getattr(kernel,"OpenProcess")(0,False,1)',
+    'system_getattr': 'import os\ngetattr(os,"system")("x")',
+    'dynamic_os_getattr': 'import os\ngetattr(os, name)("x")',
+    'getattr_alias': 'from builtins import getattr as access\nimport os\naccess(os,"system")("x")',
+    'builtin_subscript': '__builtins__["eval"]("x")',
+    'dynamic_builtin_subscript': '__builtins__[name]("x")',
+    'open_process_dispatch': 'api.call("OpenProcess",0,False,1)',
+    'open_process_export': 'C.WINFUNCTYPE(BOOL)(("OpenProcess",kernel))(1)',
+    'open_process_subscript': 'functions["OpenProcess"](1)',
+    'module_dict': 'import os\nos.__dict__["system"]("x")',
+}
+ALLOWED_DATA_CASES = {
+    'affinity_variable': 'mask, system = C.c_size_t(), C.c_size_t()\nC.byref(system)',
+    'data_names': 'system = 1\nPopen = 2\nOpenProcess = 3\nvalue = system',
+    'attribute_data': 'value = metadata.system',
+    'string_only': 'value = "os.system(ignored)"',
+    'safe_os_call': 'import os\nos.getpid()',
+    'safe_ctypes_call': 'C.c_size_t()',
+    'ordinary_callback': 'runner = harmless\nrunner()',
+}
+for name, code in FORBIDDEN_CALL_CASES.items():
+    setattr(CallScannerTests, 'test_reject_'+name, call_case(code, True))
+for name, code in ALLOWED_DATA_CASES.items():
+    setattr(CallScannerTests, 'test_allow_'+name, call_case(code, False))
 
 
 def main():
@@ -304,7 +395,7 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls) for cls in
-        (SourceTests, SourceStaticTests, ControllerTests, StaticTests, ReviewTests, BudgetTests, CustodyTests))
+        (SourceTests, SourceStaticTests, CallScannerTests, ControllerTests, StaticTests, ReviewTests, BudgetTests, CustodyTests))
     result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=EvidenceResult, failfast=True).run(suite)
     checks, paths = collect_checks()
     folder = Path(__file__).parent
@@ -316,11 +407,18 @@ def main():
         'runId':args.run_id, 'status':'PASS_SYNTHETIC_ONLY' if result.wasSuccessful() else 'FAIL',
         'tests':result.testsRun, 'failures':len(result.failures), 'errors':len(result.errors), 'skipped':len(result.skipped),
         'cases':result.rows, 'astChecks':checks, 'sourceManifestNames':contract.SOURCE_FILES,
+        'runtimeCallScan':RUNTIME_CALL_SCAN, 'importAbsenceAssertionsReached':SourceStaticTests.import_assertions_reached,
+        'forbiddenCallCounterexamples':len(FORBIDDEN_CALL_CASES), 'allowedDataCounterexamples':len(ALLOWED_DATA_CASES),
+        'legacyRegressionExpected':178,
+        'legacyRegressionExecuted':sum(any('.'+cls+'.' in row['case'] for cls in
+            ('ControllerTests','StaticTests','ReviewTests','BudgetTests','CustodyTests')) for row in result.rows),
         'hashes':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
         'pythonVersion':list(sys.version_info[:3]), 'dontWriteBytecode':sys.dont_write_bytecode,
         'runtimeExecutableSha256':hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest(),
         'g2Runs':0, 'nativeCalls':0, 'g1Runs':0, 'helperRuns':0, 'jvmRuns':0, 'junitRuns':0,
-        'collectorExecuted':False, 'nativeModulesImported':False, 'g2Execution':'BLOCKED',
+        'collectorExecuted':False,
+        'nativeModulesImported':any(name in sys.modules for name in ('g2_single_helper','g2_job_list_native','g2_marker_helper')),
+        'g2Execution':'BLOCKED',
         'fakeG1AnchorsInSourceCasesOnly':True, 'runtimeOrDllAttested':False, 'toctouEliminated':False}
     raw = (json.dumps(report, indent=2)+'\n').encode('utf-8')
     with args.output.open('xb') as stream:
