@@ -43,7 +43,8 @@ def run_controller(owner):
     """owner는 IO 경계를 제공한다. 실제 owner의 모든 native 경계에는 별도 BLOCKED gate가 있다."""
     result = {'schemaVersion': 2, 'scope': 'G2_JOB_LIST_CONTROLLER', 'origin': owner.origin,
               'status': 'INCONCLUSIVE', 'firstFailure': None, 'secondaryErrors': [], 'cleanupErrors': [],
-              'snapshots': [], 'creation': None, 'resumed': False, 'normalSequenceComplete': False,
+              'snapshots': [], 'creation': None, 'resumed': False,
+              'resumeOutcome': 'NOT_ATTEMPTED', 'normalSequenceComplete': False,
               'cleanup': {'ownedHelperExitConfirmed': False, 'threadHandleClosed': False,
                           'processHandleClosed': False, 'jobHandleClosed': False, 'referencesPinned': False},
               'nativeHardTimeoutGuaranteed': False, 'controllerOutsideThisJob': True,
@@ -145,6 +146,15 @@ def run_controller(owner):
                 'HELPER_BINDING_MISMATCH')
         return message
 
+    def resume_recorded():
+        # 반환 직후 예산이 만료돼도 관측값을 잃지 않는다. 불명 반환은 재개 성공/미실행으로 추정하지 않는다.
+        result['resumeOutcome'] = 'RETURN_UNKNOWN'
+        previous = owner.resume()
+        result['resumePreviousCount'] = previous
+        result['resumed'] = type(previous) is int and previous == 1
+        result['resumeOutcome'] = 'RETURN_OBSERVED'
+        return previous
+
     try:
         normal('PREPARE', lambda: owner.prepare(result))
         phase = 'SETUP_JOB'
@@ -172,10 +182,8 @@ def run_controller(owner):
         initial = snapshot('SUSPENDED', 'suspended.json')
         creation = initial['actor']['creationFileTime']
         phase = 'RESUME'
-        previous = normal('RESUME', owner.resume)
-        result['resumePreviousCount'] = previous
-        require(previous == 1, 'UNEXPECTED_SUSPEND_COUNT')
-        result['resumed'] = True
+        previous = normal('RESUME', resume_recorded)
+        require(type(previous) is int and previous == 1, 'UNEXPECTED_SUSPEND_COUNT')
         snapshot('POST_RESUME', 'running.json')
         phase = 'READY'
         result['ready'] = binding_checked(normal('READY', owner.ready), 'READY')
