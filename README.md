@@ -515,3 +515,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [G2 alias 출처 분리 회귀](docs/verification/g2-alias-domain-regression-159.md)는 위험 namespace/callable만 추적해 일반 `item.parent` 순회를 분리했다. 새 source의 단일 순수 suite272개(P2 39·구조2·기존 반례44·새 반례9·회귀178)가 PASS_SYNTHETIC_ONLY였고 AST24/24·import 부재 assertion 도달을 확인했다. 두 과거 FAIL은 불변이며 native0회/G2 BLOCKED를 유지한다.
 
 [PS→Python 증거 경계 리뷰](docs/verification/g2-preflight-wire-review-159.md)는 marker CreateNew·사전 읽기 예약·build 정수 타입·Git 전 checkout guard를 TEST-only로 보완했다. 새20개 golden/fake와 기존272개가 단일 순수 suite292 PASS였으며 실제 PS/Git 수집·native는0회다. 디렉터리 배타 소유권/외부 실행·자원 및 native P1은 미해결이므로 G2 BLOCKED를 유지한다.
+
+[S5/S6 소유권·외부 실행 책임 리뷰](docs/verification/g2-s5-s6-ownership-executor-review-159.md)는 root 배타 생성과 PS/Git 실행·출력·시각·합산16MiB의 미입증 경계를 정리했다. 이번에는 실행 코드/테스트 변경0·신규 검증 실행0이며 별도 정적 원장만 추가했다. Python G2의 BLOCKED가 독립 PS collector까지 차단하는 것은 아니므로 실제 수집/G2는 승인하지 않고 NO-GO를 유지한다.
