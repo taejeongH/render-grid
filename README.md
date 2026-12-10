@@ -513,3 +513,5 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [G2 Call 기반 AST 후속](docs/verification/g2-call-ast-followup-159.md)은 정상 `system` 변수를 허용하고 금지 호출·alias를 분석하도록 TEST 검사만 바꿨다. 새 단일 suite도 alias 분석 상한에서41개 중40 PASS·1 FAIL로 중단했다. 신규44 반례와 기존178 회귀는 NOT_RUN이며 native0회/G2 BLOCKED를 유지한다.
 
 [G2 alias 출처 분리 회귀](docs/verification/g2-alias-domain-regression-159.md)는 위험 namespace/callable만 추적해 일반 `item.parent` 순회를 분리했다. 새 source의 단일 순수 suite272개(P2 39·구조2·기존 반례44·새 반례9·회귀178)가 PASS_SYNTHETIC_ONLY였고 AST24/24·import 부재 assertion 도달을 확인했다. 두 과거 FAIL은 불변이며 native0회/G2 BLOCKED를 유지한다.
+
+[PS→Python 증거 경계 리뷰](docs/verification/g2-preflight-wire-review-159.md)는 marker CreateNew·사전 읽기 예약·build 정수 타입·Git 전 checkout guard를 TEST-only로 보완했다. 새20개 golden/fake와 기존272개가 단일 순수 suite292 PASS였으며 실제 PS/Git 수집·native는0회다. 디렉터리 배타 소유권/외부 실행·자원 및 native P1은 미해결이므로 G2 BLOCKED를 유지한다.
