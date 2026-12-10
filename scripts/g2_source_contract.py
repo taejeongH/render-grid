@@ -86,7 +86,8 @@ def verify_source_evidence(raw, *, expected_sha, source, run_id, checkout_token,
             'HEAD_OR_SOURCE_OR_RUN_MISMATCH')
     require(value['statusBefore'] == value['statusAfter'] == '', 'DIRTY_OR_UNKNOWN_GIT_STATE')
     require(value['checkoutToken'] == checkout_token and value['pythonSha256'] == runtime_sha
-            and type(windows_build) is int and value['windowsBuild'] == windows_build, 'ENVIRONMENT_BINDING')
+            and type(windows_build) is int and type(value['windowsBuild']) is int
+            and value['windowsBuild'] == windows_build, 'ENVIRONMENT_BINDING')
     times = [value[k] for k in ('observedBeforeMs', 'observedAfterMs', 'expiresMs')] + [now_ms]
     require(all(type(t) is int and t > 0 for t in times), 'TIME_UNKNOWN')
     before, after, expires, now = times

@@ -20,6 +20,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw '읽기 전용 Git 관측에 실패했습니다.' }
         return ($lines -join "`n")
     }
+    $readBudget = @{reservedBytes=[long]0}
     function Read-Bounded([string]$File) {
         $item = Get-Item -LiteralPath $File -Force
         # 최종 파일뿐 아니라 상위 reparse 경로도 거부한다. ACL/관리자 불변성 증명은 아니다.
@@ -30,6 +31,10 @@ try {
         }
         if ($item -isnot [IO.FileInfo] -or $item.Length -le 0 -or $item.Length -gt 4MB) { throw '사전검사 파일 한도 초과입니다.' }
         $length = [int]$item.Length
+        # G1/image를 포함한 모든 읽기를 시작 전에 예약한다. EOF 확인1B도 상한에 포함한다.
+        $reservation = [long]$length+1
+        if ($readBudget.reservedBytes+$reservation -gt 16MB) { throw '사전검사 누적 읽기 한도 초과입니다.' }
+        $readBudget.reservedBytes += $reservation
         $buffer = [byte[]]::new($length)
         $stream = [IO.File]::Open($item.FullName,[IO.FileMode]::Open,[IO.FileAccess]::Read,[IO.FileShare]::Read)
         try {
@@ -47,6 +52,14 @@ try {
         $algorithm = [Security.Cryptography.SHA256]::Create()
         try { return ([BitConverter]::ToString($algorithm.ComputeHash($Bytes))).Replace('-', '').ToLowerInvariant() }
         finally { $algorithm.Dispose() }
+    }
+    # Git 관측보다 먼저 checkout 상위 경로를 검사한다. 이후 교체 race까지 배제하지는 못한다.
+    $checkoutItem = Get-Item -LiteralPath $checkout -Force
+    if ($checkoutItem -isnot [IO.DirectoryInfo]) { throw 'checkout 디렉터리를 확인하지 못했습니다.' }
+    $part = $checkoutItem
+    while ($null -ne $part) {
+        if (($part.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { throw 'checkout 재분석 경로는 지원하지 않습니다.' }
+        $part = $part.Parent
     }
     $gitRoot = [IO.Path]::GetFullPath((Read-Git -GitArgs @('rev-parse','--show-toplevel')))
     if ($gitRoot -cne $checkout) { throw '관측 대상 checkout이 다릅니다.' }
@@ -112,7 +125,10 @@ try {
     $runRoot = Join-Path $parent.FullName ('g2-preflight-'+$RunId)
     if (Test-Path -LiteralPath $runRoot) { throw '기존 원장은 덮어쓰지 않습니다.' }
     [IO.Directory]::CreateDirectory($runRoot) | Out-Null
-    [IO.File]::WriteAllText((Join-Path $runRoot '.g2-preflight-owned'),$RunId,[Text.UTF8Encoding]::new($false))
+    # 사전 존재 검사와 mkdir 사이 race에서도 기존 marker를 덮어쓰지 않는다.
+    $markerBytes = [Text.Encoding]::UTF8.GetBytes($RunId)
+    $markerStream = [IO.File]::Open((Join-Path $runRoot '.g2-preflight-owned'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
+    try { $markerStream.Write($markerBytes,0,$markerBytes.Length); $markerStream.Flush($true) } finally { $markerStream.Dispose() }
     $bytes = [Text.Encoding]::UTF8.GetBytes(($evidence | ConvertTo-Json -Depth 10 -Compress))
     if ($bytes.Length -gt 65536) { throw '증거 크기 상한을 넘었습니다.' }
     $stream = [IO.File]::Open((Join-Path $runRoot 'source-preflight.json'),[IO.FileMode]::CreateNew,[IO.FileAccess]::Write,[IO.FileShare]::None)
