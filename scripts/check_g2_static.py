@@ -25,35 +25,56 @@ def call_names(tree, attribute):
 
 def analyze_calls(tree):
     """호출 대상의 제한적 별칭 분석이다. 동적 dispatch·임의 Python 의미론의 증명이 아니다."""
+    forbidden_leaf = {'system', 'popen', 'Popen', 'spawn', 'spawnl', 'spawnle', 'spawnlp', 'spawnlpe',
+        'spawnv', 'spawnve', 'spawnvp', 'spawnvpe', 'posix_spawn', 'posix_spawnp', 'fork', 'forkpty',
+        'exec', 'eval', '__import__', 'execl', 'execle', 'execlp', 'execlpe', 'execv', 'execve', 'execvp',
+        'execvpe', 'OpenProcess', 'WindowsScope', 'usage', 'startfile', 'create_subprocess_exec', 'create_subprocess_shell'}
+    module_roots = {'os', 'subprocess', 'multiprocessing', 'builtins', '__builtins__', 'importlib', 'asyncio'}
+
+    def tracked(value):
+        # 데이터 객체의 속성 경로를 늘리지 않는다. 위험 namespace/callable과 getter만 전달한다.
+        parts = value.split('.')
+        return parts[0] in module_roots or any(part in forbidden_leaf for part in parts) or value == 'getattr'
+
     aliases = {}
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
-                aliases.setdefault(alias.asname or alias.name.split('.')[0], set()).add(
-                    alias.name if alias.asname else alias.name.split('.')[0])
+                value = alias.name if alias.asname else alias.name.split('.')[0]
+                if tracked(value):
+                    aliases.setdefault(alias.asname or alias.name.split('.')[0], set()).add(value)
         elif isinstance(node, ast.ImportFrom) and node.module:
             for alias in node.names:
-                aliases.setdefault(alias.asname or alias.name, set()).add(node.module+'.'+alias.name)
+                value = node.module+'.'+alias.name
+                if tracked(value):
+                    aliases.setdefault(alias.asname or alias.name, set()).add(value)
 
     def resolve(node):
         if isinstance(node, ast.Name):
-            return aliases.get(node.id, {node.id})
+            return aliases.get(node.id, {node.id} if tracked(node.id) else set())
         if isinstance(node, ast.Attribute):
-            return {base+'.'+node.attr for base in resolve(node.value)}
+            values = {base+'.'+node.attr for base in resolve(node.value)}
+            if not values and node.attr in forbidden_leaf:
+                values = {'<unresolved-receiver>.'+node.attr}
+            return {value for value in values if tracked(value)}
         if isinstance(node, ast.Call):
             targets = resolve(node.func)
             if targets & {'getattr', 'builtins.getattr'} and len(node.args) >= 2:
                 key = node.args[1]
                 suffix = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '<dynamic>'
-                return {base+'.'+suffix for base in resolve(node.args[0])}
-            return {'<returned-callable>'}
+                bases = resolve(node.args[0])
+                if not bases and suffix in forbidden_leaf:
+                    bases = {'<unresolved-receiver>'}
+                return {base+'.'+suffix for base in bases if tracked(base+'.'+suffix)}
+            # 일반 함수 호출 결과가 원래 module/callable 자체라는 가정은 하지 않는다.
+            return set()
         if isinstance(node, ast.Subscript):
             bases = resolve(node.value)
-            if any(base.split('.')[0] in {'os', 'builtins', '__builtins__', 'subprocess', 'multiprocessing'} for base in bases):
+            if any(base.split('.')[0] in module_roots for base in bases):
                 key = node.slice
                 suffix = key.value if isinstance(key, ast.Constant) and isinstance(key.value, str) else '<dynamic>'
                 return {base+'.'+suffix for base in bases}
-            return {'<indirect>'}
+            return set()
         return set()
 
     # scope를 합쳐 보수적으로 합집합을 남긴다. shadow/reassign을 완전히 해석하지 않는다.
@@ -81,10 +102,6 @@ def analyze_calls(tree):
     else:
         truncated = True
 
-    forbidden_leaf = {'system', 'popen', 'Popen', 'spawn', 'spawnl', 'spawnle', 'spawnlp', 'spawnlpe',
-        'spawnv', 'spawnve', 'spawnvp', 'spawnvpe', 'posix_spawn', 'posix_spawnp', 'fork', 'forkpty',
-        'exec', 'eval', '__import__', 'execl', 'execle', 'execlp', 'execlpe', 'execv', 'execve', 'execvp',
-        'execvpe', 'OpenProcess', 'WindowsScope', 'usage', 'startfile', 'create_subprocess_exec', 'create_subprocess_shell'}
     forbidden, unresolved = [], []
     if truncated:
         forbidden.append({'line': 0, 'reason': 'ALIAS_ANALYSIS_BOUND_REACHED'})
@@ -97,10 +114,10 @@ def analyze_calls(tree):
         if literal_leaf in forbidden_leaf:
             reasons.add('FORBIDDEN_CALLEE')
         for target in targets:
-            if (target.split('.')[-1] in forbidden_leaf or target.split('.')[0] in {'subprocess', 'multiprocessing'}
+            if (any(part in forbidden_leaf for part in target.split('.')) or target.split('.')[0] in {'subprocess', 'multiprocessing'}
                     or target == 'importlib.import_module'):
                 reasons.add('FORBIDDEN_RESOLVED_CALLEE')
-            if '<dynamic>' in target and target.split('.')[0] in {'os', 'builtins', '__builtins__', 'subprocess', 'multiprocessing'}:
+            if '<dynamic>' in target and target.split('.')[0] in module_roots:
                 reasons.add('DYNAMIC_DANGEROUS_RECEIVER')
         # 고정 문자열 WinAPI dispatcher/ctypes export의 OpenProcess 우회도 금지한다.
         if literal_leaf in {'call', 'invoke'} and node.args and isinstance(node.args[0], ast.Constant) and node.args[0].value == 'OpenProcess':
@@ -112,10 +129,11 @@ def analyze_calls(tree):
             reasons.add('FORBIDDEN_EXPORT_BINDING')
         if reasons:
             forbidden.append({'line': node.lineno, 'reasons': sorted(reasons)})
-        if any('<' in target for target in targets):
+        if not targets or any('<' in target for target in targets):
             unresolved.append({'line': node.lineno, 'reason': 'DYNAMIC_CALL_TARGET_UNRESOLVED'})
     return {'forbidden': forbidden, 'unresolved': unresolved,
-            'completeSemanticProof': False, 'aliasAnalysisTruncated': truncated}
+            'completeSemanticProof': False, 'aliasAnalysisTruncated': truncated,
+            'aliasDomain': 'DANGEROUS_NAMESPACE_OR_CALLABLE_ONLY', 'trackedAliasCount': len(aliases)}
 
 
 def collect_checks():

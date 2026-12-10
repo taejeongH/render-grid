@@ -324,8 +324,60 @@ class CallScannerTests(unittest.TestCase):
         self.assertTrue(analyze_calls(tree)['forbidden'])
 
     def test_analysis_bound_is_explicit_rejection(self):
-        row = analyze_calls(ast.parse('runner = runner.next\nrunner()'))
+        # 위험 namespace 유래의 무한 경로는 여전히 같은8회 상한으로 거부한다.
+        row = analyze_calls(ast.parse('import os\nrunner = os\nrunner = runner.next\nrunner()'))
         self.assertTrue(row['aliasAnalysisTruncated'])
+        self.assertTrue(row['forbidden'])
+
+
+class AliasDomainTests(unittest.TestCase):
+    def test_path_parent_data_does_not_enter_alias_domain(self):
+        row = analyze_calls(ast.parse('item = path\nwhile item != item.parent:\n    item = item.parent'))
+        self.assertEqual(row['forbidden'], [])
+        self.assertFalse(row['aliasAnalysisTruncated'])
+        self.assertEqual(row['trackedAliasCount'], 0)
+
+    def test_actual_owner_path_walk_no_longer_hits_bound(self):
+        tree = ast.parse(Path(__file__).with_name('g2_single_helper.py').read_text(encoding='utf-8'))
+        row = analyze_calls(tree)
+        self.assertEqual(row['forbidden'], [])
+        self.assertFalse(row['aliasAnalysisTruncated'])
+        self.assertEqual(row['aliasDomain'], 'DANGEROUS_NAMESPACE_OR_CALLABLE_ONLY')
+
+    def test_imported_callable_result_is_not_namespace_alias(self):
+        code = 'from pathlib import Path\nimport os\nitem = Path("x")\nitem = item.parent\npid = os.getpid()'
+        row = analyze_calls(ast.parse(code))
+        self.assertEqual(row['forbidden'], [])
+        self.assertFalse(row['aliasAnalysisTruncated'])
+        self.assertEqual(row['trackedAliasCount'], 1)
+
+    def test_open_process_alias_from_unknown_receiver_is_rejected(self):
+        row = analyze_calls(ast.parse('runner = kernel.OpenProcess\nrunner(0,False,1)'))
+        self.assertTrue(row['forbidden'])
+
+    def test_dangerous_callable_call_attribute_alias_is_rejected(self):
+        row = analyze_calls(ast.parse('import os\nrunner = os.system.__call__\nrunner("x")'))
+        self.assertTrue(row['forbidden'])
+
+    def test_builtin_getattr_alias_and_subscript_chain_is_rejected(self):
+        row = analyze_calls(ast.parse('import os as platform\nfrom builtins import getattr as access\na = platform.__dict__\nb = a["system"]\nrunner = b\nrunner("x")'))
+        self.assertTrue(row['forbidden'])
+
+    def test_unknown_returned_callable_is_unresolved(self):
+        row = analyze_calls(ast.parse('make_callable()()'))
+        self.assertFalse(row['forbidden'])
+        self.assertTrue(row['unresolved'])
+        self.assertFalse(row['completeSemanticProof'])
+
+    def test_unknown_recursive_data_stays_unresolved_not_truncated(self):
+        row = analyze_calls(ast.parse('runner = runner.next\nrunner()'))
+        self.assertFalse(row['aliasAnalysisTruncated'])
+        self.assertFalse(row['forbidden'])
+        self.assertTrue(row['unresolved'])
+        self.assertFalse(row['completeSemanticProof'])
+
+    def test_dynamic_importlib_receiver_is_rejected(self):
+        row = analyze_calls(ast.parse('import importlib as loader\ngetattr(loader,name)("x")'))
         self.assertTrue(row['forbidden'])
 
 
@@ -395,7 +447,8 @@ def main():
     parser.add_argument('--output', type=Path, required=True)
     args = parser.parse_args()
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls) for cls in
-        (SourceTests, SourceStaticTests, CallScannerTests, ControllerTests, StaticTests, ReviewTests, BudgetTests, CustodyTests))
+        (SourceTests, SourceStaticTests, CallScannerTests, AliasDomainTests, ControllerTests, StaticTests, ReviewTests, BudgetTests, CustodyTests))
+    planned = suite.countTestCases()
     result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=EvidenceResult, failfast=True).run(suite)
     checks, paths = collect_checks()
     folder = Path(__file__).parent
@@ -406,9 +459,12 @@ def main():
     report = {'scope':'G2_SOURCE_PREFLIGHT_PURE_SYNTHETIC_ONLY', 'sourceCommit':args.source_commit,
         'runId':args.run_id, 'status':'PASS_SYNTHETIC_ONLY' if result.wasSuccessful() else 'FAIL',
         'tests':result.testsRun, 'failures':len(result.failures), 'errors':len(result.errors), 'skipped':len(result.skipped),
+        'plannedTests':planned, 'notRun':planned-result.testsRun,
+        'uniqueExecutedCaseCount':len({row['case'] for row in result.rows}),
         'cases':result.rows, 'astChecks':checks, 'sourceManifestNames':contract.SOURCE_FILES,
         'runtimeCallScan':RUNTIME_CALL_SCAN, 'importAbsenceAssertionsReached':SourceStaticTests.import_assertions_reached,
         'forbiddenCallCounterexamples':len(FORBIDDEN_CALL_CASES), 'allowedDataCounterexamples':len(ALLOWED_DATA_CASES),
+        'aliasDomainCasesExecuted':sum('.AliasDomainTests.' in row['case'] for row in result.rows),
         'legacyRegressionExpected':178,
         'legacyRegressionExecuted':sum(any('.'+cls+'.' in row['case'] for cls in
             ('ControllerTests','StaticTests','ReviewTests','BudgetTests','CustodyTests')) for row in result.rows),
