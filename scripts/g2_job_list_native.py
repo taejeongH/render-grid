@@ -14,13 +14,16 @@ def try_create(job, request, budget):
     if blocked['status'] == 'BLOCKED':
         return blocked
     # 실제 Job 생성·제한 설정은 호출자 책임. 이 adapter는 자기 것으로 확인된 Job만 빌려 쓴다.
-    api = NativeJobList(job, budget)
-    return api, create_suspended(api, request, budget)
+    # 별도 wrapper로도 외부 source 증거 없이 native 생성 후보에 진입하지 않는다.
+    raise RuntimeError('검증된 caller source checkpoint 없는 직접 생성은 금지합니다.')
 
 
 class NativeJobList:
-    def __init__(self, job, budget):
+    def __init__(self, job, budget, source_guard):
         deny_native()
+        require(callable(source_guard), 'SOURCE_GUARD_REQUIRED')
+        self.source_guard = source_guard
+        source_guard()
         self.budget = budget
         budget.normal('NATIVE_BIND', 'before')
         # gate 이후에만 ctypes/Windows module/ABI에 접근하도록 둔다. 이번에는 import조차 하지 않는다.
@@ -70,6 +73,8 @@ class NativeJobList:
     def invoke(self, name, *args):
         deny_native()
         require(name in self.functions, 'NATIVE_EXPORT_NOT_ALLOWED')
+        if name == 'CreateProcessW':
+            self.source_guard()
         def operation():
             self.C.set_last_error(0)
             if name == 'CreateProcessW':

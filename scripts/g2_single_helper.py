@@ -16,6 +16,7 @@ from g2_controller_contract import run_controller
 from g2_job_list_contract import descriptor, require
 from g2_job_list_native import NativeJobList, deny_native
 from g2_safety_contract import CooperativeBudget, CustodyLease
+from g2_source_contract import SOURCE_FILES, verify_source_evidence
 
 from g1_empty_job import (API_NAMES, ARTIFACT, HOST, FLAGS, MEMORY, ROOT_RESERVE, Artifacts, G1Api,
                           G1Failure, ExtendedLimit, abi_layout, check_time, digest, failure_record,
@@ -239,10 +240,48 @@ class G2ControllerOwner:
         self.api = self.store = self.job = self.creation_backend = None
         self.affinity = self.request = self.image = self.creation = None
         self.close_attempts = set()
+        self.source_metadata_read_bytes = 0
+        self.source_proof = None
+
+    def source_checkpoint(self):
+        deny_native()
+        args = self.args
+        checkout = Path(__file__).resolve().parents[1]
+        require(args.parent.is_absolute() and args.parent.resolve(strict=True) == args.parent
+                and args.source_preflight.is_absolute(), 'SOURCE_EVIDENCE_PARENT')
+        expected_root = args.parent/('g2-preflight-'+args.run_id)
+        require(args.source_preflight == expected_root/'source-preflight.json', 'SOURCE_EVIDENCE_LOCATION')
+        def bounded(path):
+            item = path
+            while item != item.parent:
+                require(not item.is_symlink() and not item.is_junction(), 'SOURCE_REPARSE_PATH')
+                item = item.parent
+            require(path.is_file() and 0 < path.stat().st_size <= 4*1024**2, 'SOURCE_METADATA_FILE')
+            size = path.stat().st_size
+            require(self.source_metadata_read_bytes+size+1 <= 16*1024**2, 'SOURCE_METADATA_READ_BUDGET')
+            with path.open('rb') as stream:
+                data = stream.read(size)
+                extra = stream.read(1)
+            self.source_metadata_read_bytes += len(data)+len(extra)
+            require(len(data) == size and not extra and path.stat().st_size == size, 'SOURCE_METADATA_CHANGED')
+            return data
+        require(bounded(expected_root/'.g2-preflight-owned') == args.run_id.encode('ascii'), 'SOURCE_EVIDENCE_OWNER')
+        proof = verify_source_evidence(bounded(args.source_preflight),
+            expected_sha=args.expected_source_preflight_sha256, source=args.source_commit, run_id=args.run_id,
+            checkout_token=hashlib.sha256(str(checkout).encode('utf-8')).hexdigest(),
+            runtime_sha=hashlib.sha256(bounded(Path(sys.executable))).hexdigest(),
+            windows_build=args.expected_windows_build, now_ms=time.time_ns()//1000000,
+            read_source=lambda name: bounded(checkout/'scripts'/name),
+            read_g1=lambda name: bounded(checkout/'docs'/'verification'/name))
+        # 재검사 실패는 갱신/새 manifest 생성 없이 예외로 중단한다. 현재 byte 관측은 snapshot이다.
+        require(time.time_ns()//1000000 < proof['expiresMs'], 'SOURCE_PREFLIGHT_EXPIRED_DURING_CHECK')
+        self.source_proof = proof
+        return proof
 
     def prepare(self, result):
         deny_native()
         args = self.args
+        result['sourcePreflight'] = self.source_checkpoint()
         require(sys.platform == 'win32' and sys.version_info >= (3, 12)
                 and sys.getwindowsversion().build == args.expected_windows_build, 'G2_PLATFORM_MISMATCH')
         result['runId'], result['sourceCommit'] = args.run_id, args.source_commit
@@ -255,9 +294,9 @@ class G2ControllerOwner:
         result['runtime'] = {'pythonVersion': list(sys.version_info[:3]), 'pythonImageSha256': args.expected_python_sha256,
                              'expectedWindowsBuild': args.expected_windows_build}
         result['baseline'] = baseline(folder)
-        names = ('g2_single_helper.py', 'g2_controller_contract.py', 'g2_job_list_contract.py',
-                 'g2_job_list_native.py', 'g2_lifecycle_contract.py', 'g2_marker_helper.py', 'g1_empty_job.py', 'windows_job_model.py')
-        result['hashes'] = {name: digest(Path(__file__).with_name(name)) for name in names}
+        names = SOURCE_FILES
+        # 승인된 고정 manifest를 기록한다. 이후 새 목록을 만들어 과거 증거로 소급하지 않는다.
+        result['hashes'] = {name: self.source_proof['manifest'][name]['sha256'] for name in names}
         self.store = G2Artifacts(args.parent, args.run_id, self.started)
         self.api = G2Api(self.started, self.budget)
         self.affinity, result['environment'] = preflight(self.api, args.parent)
@@ -265,7 +304,8 @@ class G2ControllerOwner:
         require(environment['filesystem'] == 'NTFS' and environment['availableMemoryBytes'] >= 1024**3
                 and environment['availableDiskBytes'] >= 128*1024**2, 'G2_CAPACITY_MISMATCH')
         self.request = descriptor(str(self.image), str(self.helper), str(self.store.root), args.run_id,
-                                  args.source_commit, args.expected_python_sha256, digest(self.helper),
+                                  args.source_commit, args.expected_python_sha256,
+                                  self.source_proof['manifest']['g2_marker_helper.py']['sha256'],
                                   args.expected_windows_build, self.affinity)
         result['commandBinding'] = {'commandSha256': hashlib.sha256(self.request['command'].encode('utf-8')).hexdigest(),
                                     'osCommandLineReadback': False, 'helperSha256': digest(self.helper)}
@@ -273,6 +313,7 @@ class G2ControllerOwner:
 
     def setup_job(self):
         deny_native()
+        self.source_checkpoint()
         self.job = self.api.call('CreateJobObjectW', None, None)
         limits = ExtendedLimit()
         limits.basic.flags, limits.basic.active, limits.basic.affinity = FLAGS, 1, self.affinity
@@ -283,7 +324,7 @@ class G2ControllerOwner:
     def new_creation_backend(self):
         deny_native()
         require(self.creation_backend is None, 'SECOND_CREATION_DENIED')
-        self.creation_backend = NativeJobList(self.job, self.budget)
+        self.creation_backend = NativeJobList(self.job, self.budget, self.source_checkpoint)
         return self.creation_backend
 
     def custody(self):
@@ -443,6 +484,8 @@ class G2ControllerOwner:
 
     def final_metadata(self, result):
         deny_native()
+        result['sourcePreflightLastObservation'] = self.source_proof
+        result['sourceMetadataReadBytes'] = self.source_metadata_read_bytes
         result['apiCalls'] = self.api.calls if self.api is not None else []
         result['elapsedSecondsThroughCleanup'] = time.monotonic()-self.started
         result['hostPeakLogicalBytesBeforeReceipt'] = self.store.peak_bytes if self.store is not None else None
@@ -475,6 +518,8 @@ def main():
     parser.add_argument('--parent',type=Path,required=True)
     parser.add_argument('--run-id',required=True);parser.add_argument('--source-commit',required=True)
     parser.add_argument('--expected-python-sha256',required=True);parser.add_argument('--expected-windows-build',type=int,required=True)
+    parser.add_argument('--source-preflight',type=Path,required=True)
+    parser.add_argument('--expected-source-preflight-sha256',required=True)
     args=parser.parse_args()
     if not args.execute_g2 or not args.accept_cooperative_timeout_risk:
         print(json.dumps({'status':'BLOCKED','exitCode':4,'reason':'G2_SEPARATE_APPROVAL_REQUIRED'}));return 4

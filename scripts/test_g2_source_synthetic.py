@@ -1,0 +1,335 @@
+"""합성 Git/파일/clock과 AST만 검증한다. 외부 수집기·G2/native/helper import·실행은 없다."""
+import sys
+sys.dont_write_bytecode = True
+import argparse
+import ast
+from copy import deepcopy
+import hashlib
+import io
+import json
+from pathlib import Path
+import re
+import unittest
+from unittest.mock import patch
+
+import g2_source_contract as contract
+from g2_controller_contract import run_controller
+from test_g2_controller_synthetic import FakeOwner, ControllerTests, StaticTests
+from test_g2_safety_review_synthetic import ReviewTests
+from test_g2_budget_custody_synthetic import BudgetTests, CustodyTests, EvidenceResult
+from check_g2_static import collect_checks, methods
+
+
+class SourceTests(unittest.TestCase):
+    def setUp(self):
+        self.files = {name: ('fake-byte:'+name).encode('ascii') for name in contract.SOURCE_FILES}
+        self.g1 = {name: ('fake-g1:'+name).encode('ascii') for name in contract.G1_FILES}
+        self.anchors = {name: contract.sha(raw) for name, raw in self.g1.items()}
+        self.anchor_patch = patch.object(contract, 'G1_FILES', self.anchors)
+        self.anchor_patch.start()
+        self.addCleanup(self.anchor_patch.stop)
+        manifest = {name: {'bytes': len(raw), 'sha256': contract.sha(raw)} for name, raw in self.files.items()}
+        self.value = {'schemaVersion': 1, 'scope': 'EXTERNAL_GIT_SNAPSHOT_NOT_EXECUTION_APPROVAL',
+            'runId': '1'*32, 'sourceCommit': '2'*40, 'headBefore': '2'*40, 'headAfter': '2'*40,
+            'statusBefore': '', 'statusAfter': '', 'checkoutToken': '3'*64,
+            'observedBeforeMs': 1000, 'observedAfterMs': 1010, 'expiresMs': 31000,
+            'pythonSha256': '4'*64, 'windowsBuild': 22631, 'manifest': manifest,
+            'manifestSha256': contract.manifest_digest(manifest), 'g1': self.anchors}
+        self.context = dict(source='2'*40, run_id='1'*32, checkout_token='3'*64,
+                            runtime_sha='4'*64, windows_build=22631, now_ms=1020)
+
+    def invoke(self, *, value=None, raw=None, read_source=None, read_g1=None, **changes):
+        raw = json.dumps(self.value if value is None else value, sort_keys=True).encode('utf-8') if raw is None else raw
+        args = dict(self.context, expected_sha=contract.sha(raw), read_source=read_source or self.files.__getitem__,
+                    read_g1=read_g1 or self.g1.__getitem__)
+        args.update(changes)
+        return contract.verify_source_evidence(raw, **args)
+
+    def rejected(self, code, **kwargs):
+        with self.assertRaises(contract.SourceEvidenceError) as caught:
+            self.invoke(**kwargs)
+        self.assertEqual(caught.exception.code, code)
+
+    def test_valid_is_snapshot_only_never_execution_approval(self):
+        row = self.invoke()
+        self.assertEqual(row['sourceFileCount'], 11)
+        self.assertEqual(row['readBytes'], 2*sum(map(len, list(self.files.values())+list(self.g1.values()))))
+        self.assertFalse(row['executionAuthorized'])
+        self.assertFalse(row['toctouEliminated'])
+        self.assertFalse(row['loadedModuleOrDllAttestation'])
+        self.assertEqual(row['manifest'], self.value['manifest'])
+
+    def test_missing_safety_module_rejected(self):
+        del self.value['manifest']['g2_safety_contract.py']
+        self.rejected('MANIFEST_FILE_SET')
+
+    def test_extra_manifest_file_rejected(self):
+        self.value['manifest']['other.py'] = {'bytes': 1, 'sha256': '0'*64}
+        self.rejected('MANIFEST_FILE_SET')
+
+    def test_source_argument_forgery_rejected(self):
+        self.rejected('HEAD_OR_SOURCE_OR_RUN_MISMATCH', source='9'*40)
+
+    def test_run_replay_rejected(self):
+        self.rejected('HEAD_OR_SOURCE_OR_RUN_MISMATCH', run_id='9'*32)
+
+    def test_checkout_mismatch_rejected(self):
+        self.rejected('ENVIRONMENT_BINDING', checkout_token='9'*64)
+
+    def test_runtime_image_mismatch_rejected(self):
+        self.rejected('ENVIRONMENT_BINDING', runtime_sha='9'*64)
+
+    def test_build_mismatch_rejected(self):
+        self.rejected('ENVIRONMENT_BINDING', windows_build=22632)
+
+    def test_stale_at_deadline_rejected(self):
+        self.rejected('STALE_OR_FUTURE_EVIDENCE', now_ms=31000)
+
+    def test_future_evidence_rejected(self):
+        self.rejected('STALE_OR_FUTURE_EVIDENCE', now_ms=1009)
+
+    def test_ttl_extension_rejected(self):
+        self.value['expiresMs'] = 31001
+        self.rejected('STALE_OR_FUTURE_EVIDENCE')
+
+    def test_missing_time_rejected(self):
+        self.value['observedAfterMs'] = None
+        self.rejected('TIME_UNKNOWN')
+
+    def test_boolean_time_rejected(self):
+        self.rejected('TIME_UNKNOWN', now_ms=True)
+
+    def test_boolean_schema_rejected(self):
+        self.value['schemaVersion'] = True
+        self.rejected('EVIDENCE_SCOPE')
+
+    def test_wrong_evidence_digest_rejected_before_reads(self):
+        self.rejected('EVIDENCE_DIGEST', expected_sha='0'*64,
+                      read_source=lambda _: self.fail('digest 거부 전 파일을 읽었습니다.'))
+
+    def test_manifest_digest_mismatch_rejected(self):
+        self.value['manifestSha256'] = '0'*64
+        self.rejected('MANIFEST_DIGEST')
+
+    def test_manifest_boolean_size_rejected(self):
+        self.value['manifest']['g2_safety_contract.py']['bytes'] = True
+        self.rejected('MANIFEST_VALUE')
+
+    def test_missing_file_rejected(self):
+        del self.files['g2_safety_contract.py']
+        self.rejected('BOUND_FILE_UNREADABLE')
+
+    def test_same_size_file_changed_after_preflight_rejected(self):
+        data = self.files['g2_safety_contract.py']
+        self.files['g2_safety_contract.py'] = b'X'+data[1:]
+        self.rejected('SOURCE_CHANGED')
+
+    def test_second_sweep_change_rejected(self):
+        calls = {}
+        def reader(name):
+            calls[name] = calls.get(name, 0)+1
+            data = self.files[name]
+            return b'X'+data[1:] if name == 'g2_safety_contract.py' and calls[name] == 2 else data
+        self.rejected('SOURCE_CHANGED', read_source=reader)
+
+    def test_final_read_then_aba_is_explicitly_not_attested(self):
+        # 관측 때마다 같은 byte를 반환한 뒤 변경된 상태는 callback만으로 검출 불가다.
+        observed = []
+        def reader(name):
+            observed.append(name)
+            return self.files[name]
+        row = self.invoke(read_source=reader)
+        self.files['g2_safety_contract.py'] = b'changed-after-last-read'
+        self.assertEqual(len(observed), 2*len(contract.SOURCE_FILES))
+        self.assertFalse(row['toctouEliminated'])
+        self.assertFalse(row['executionAuthorized'])
+
+    def test_empty_read_rejected(self):
+        self.rejected('BOUND_FILE_BYTES', read_source=lambda _: b'')
+
+    def test_reader_permission_error_rejected(self):
+        def reader(_):
+            raise PermissionError('합성 권한 오류')
+        self.rejected('BOUND_FILE_UNREADABLE', read_source=reader)
+
+    def test_g1_binding_forgery_rejected(self):
+        self.value['g1'] = {name: '0'*64 for name in self.anchors}
+        self.rejected('G1_BINDING')
+
+    def test_g1_current_bytes_changed_rejected(self):
+        self.g1[next(iter(self.g1))] = b'changed'
+        self.rejected('G1_CHANGED')
+
+    def test_duplicate_json_key_rejected(self):
+        self.rejected('DUPLICATE_JSON_KEY', raw=b'{"schemaVersion":1,"schemaVersion":1}')
+
+    def test_malformed_json_rejected(self):
+        self.rejected('EVIDENCE_JSON', raw=b'{partial')
+
+    def test_missing_evidence_rejected(self):
+        self.rejected('EVIDENCE_BYTES', raw=b'')
+
+    def test_nonmatching_scope_rejected(self):
+        self.value['scope'] = 'PASS'
+        self.rejected('EVIDENCE_SCOPE')
+
+    def test_unrecognized_schema_rejected(self):
+        self.value['trusted'] = True
+        self.rejected('EVIDENCE_SCHEMA')
+
+    def test_oversized_evidence_rejected(self):
+        self.rejected('EVIDENCE_BYTES', raw=b' '*65537)
+
+    def test_preflight_denial_prevents_setup_and_preserves_first_failure(self):
+        verify = self.invoke
+        self.context['now_ms'] = 31000
+        class Owner(FakeOwner):
+            def prepare(self, result):
+                verify()
+            def final_metadata(self, result):
+                raise RuntimeError('합성 cleanup 오류')
+        owner = Owner()
+        row = run_controller(owner)
+        self.assertEqual(row['status'], 'FAIL')
+        self.assertEqual(row['firstFailure']['code'], 'STALE_OR_FUTURE_EVIDENCE')
+        self.assertFalse(owner.job_open)
+        self.assertIsNone(owner.creation_backend)
+        self.assertTrue(row['secondaryErrors'])
+
+    def test_change_before_creation_denies_backend_and_closes_empty_owned_job(self):
+        verify, files = self.invoke, self.files
+        class Owner(FakeOwner):
+            def prepare(self, result):
+                result['sourcePreflight'] = verify()
+                super().prepare(result)
+            def setup_job(self):
+                verify()
+                super().setup_job()
+            def new_creation_backend(self):
+                files['g2_safety_contract.py'] = b'changed'
+                verify()
+                return super().new_creation_backend()
+        owner = Owner()
+        row = run_controller(owner)
+        self.assertEqual(row['firstFailure']['code'], 'SOURCE_CHANGED')
+        self.assertIsNone(owner.creation_backend)
+        self.assertFalse(row['resumed'])
+        self.assertTrue(row['cleanup']['jobHandleClosed'])
+        self.assertEqual(row['exitCode'], 1)
+
+    def test_expiry_before_creation_never_calls_backend(self):
+        verify, context = self.invoke, self.context
+        class Owner(FakeOwner):
+            def prepare(self, result):
+                result['sourcePreflight'] = verify()
+                super().prepare(result)
+            def new_creation_backend(self):
+                context['now_ms'] = 31000
+                verify()
+                return super().new_creation_backend()
+        owner = Owner()
+        row = run_controller(owner)
+        self.assertEqual(row['firstFailure']['code'], 'STALE_OR_FUTURE_EVIDENCE')
+        self.assertIsNone(owner.creation_backend)
+        self.assertEqual(row['exitCode'], 1)
+
+
+def field_case(field, value, code):
+    def test(self):
+        self.value[field] = value
+        self.rejected(code)
+    return test
+
+
+for field in ('headBefore', 'headAfter', 'sourceCommit'):
+    setattr(SourceTests, 'test_wrong_'+field, field_case(field, '9'*40, 'HEAD_OR_SOURCE_OR_RUN_MISMATCH'))
+for field in ('statusBefore', 'statusAfter'):
+    setattr(SourceTests, 'test_dirty_'+field, field_case(field, ' M scripts/g2_safety_contract.py', 'DIRTY_OR_UNKNOWN_GIT_STATE'))
+
+
+class SourceStaticTests(unittest.TestCase):
+    def test_local_import_closure_and_collector_manifest_match(self):
+        folder = Path(__file__).parent
+        paths = {p.stem: p for p in folder.glob('*.py')}
+        closure = set()
+        def visit(name):
+            if name in closure:
+                return
+            closure.add(name)
+            tree = ast.parse(paths[name].read_text(encoding='utf-8'))
+            for node in ast.walk(tree):
+                if isinstance(node, ast.ImportFrom) and node.module in paths:
+                    visit(node.module)
+                if isinstance(node, ast.Import):
+                    for alias in node.names:
+                        if alias.name in paths:
+                            visit(alias.name)
+        visit('g2_single_helper')
+        visit('g2_marker_helper')
+        self.assertEqual({name+'.py' for name in closure}, set(contract.SOURCE_FILES)-{'prepare_g2_source_preflight.ps1'})
+        ps = (folder/'prepare_g2_source_preflight.ps1').read_text(encoding='utf-8')
+        block = ps.split('$files = @(', 1)[1].split(')', 1)[0]
+        self.assertEqual(tuple(re.findall(r"'([^']+)'", block)), contract.SOURCE_FILES)
+        self.assertIn('GIT_OPTIONAL_LOCKS', ps)
+        self.assertIn('core.fsmonitor=false', ps)
+        self.assertIn('core.untrackedCache=false', ps)
+        self.assertNotRegex(ps, r'(?i)Start-Process|CreateProcess|AssignProcess|WinDLL|Invoke-Expression')
+
+    def test_source_checks_before_native_and_no_git_subprocess_in_g2(self):
+        folder = Path(__file__).parent
+        runner = ast.parse((folder/'g2_single_helper.py').read_text(encoding='utf-8'))
+        owner = methods(runner, 'G2ControllerOwner')
+        prepare = ast.unparse(owner['prepare'])
+        self.assertLess(prepare.index('self.source_checkpoint()'), prepare.index('G2Api('))
+        self.assertLess(ast.unparse(owner['setup_job']).index('self.source_checkpoint()'),
+                        ast.unparse(owner['setup_job']).index("'CreateJobObjectW'"))
+        native = ast.parse((folder/'g2_job_list_native.py').read_text(encoding='utf-8'))
+        invoke = ast.unparse(methods(native, 'NativeJobList')['invoke'])
+        self.assertLess(invoke.index('self.source_guard()'), invoke.index('guarded_native('))
+        for name in contract.SOURCE_FILES:
+            if name.endswith('.py'):
+                tree = ast.parse((folder/name).read_text(encoding='utf-8'))
+                identifiers = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name)}
+                identifiers |= {n.attr for n in ast.walk(tree) if isinstance(n, ast.Attribute)}
+                self.assertFalse(identifiers & {'Popen','subprocess','system','popen','exec','eval','OpenProcess'})
+        self.assertNotIn('g2_single_helper', sys.modules)
+        self.assertNotIn('g2_job_list_native', sys.modules)
+        self.assertNotIn('g2_marker_helper', sys.modules)
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--source-commit', required=True)
+    parser.add_argument('--run-id', required=True)
+    parser.add_argument('--output', type=Path, required=True)
+    args = parser.parse_args()
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls) for cls in
+        (SourceTests, SourceStaticTests, ControllerTests, StaticTests, ReviewTests, BudgetTests, CustodyTests))
+    result = unittest.TextTestRunner(stream=io.StringIO(), resultclass=EvidenceResult, failfast=True).run(suite)
+    checks, paths = collect_checks()
+    folder = Path(__file__).parent
+    paths += [folder/name for name in contract.SOURCE_FILES]
+    paths += [Path(__file__), folder/'check_g2_static.py', folder/'test_g2_controller_synthetic.py',
+              folder/'test_g2_job_list_synthetic.py', folder/'test_g2_safety_review_synthetic.py',
+              folder/'test_g2_budget_custody_synthetic.py']
+    report = {'scope':'G2_SOURCE_PREFLIGHT_PURE_SYNTHETIC_ONLY', 'sourceCommit':args.source_commit,
+        'runId':args.run_id, 'status':'PASS_SYNTHETIC_ONLY' if result.wasSuccessful() else 'FAIL',
+        'tests':result.testsRun, 'failures':len(result.failures), 'errors':len(result.errors), 'skipped':len(result.skipped),
+        'cases':result.rows, 'astChecks':checks, 'sourceManifestNames':contract.SOURCE_FILES,
+        'hashes':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in paths},
+        'pythonVersion':list(sys.version_info[:3]), 'dontWriteBytecode':sys.dont_write_bytecode,
+        'runtimeExecutableSha256':hashlib.sha256(Path(sys.executable).read_bytes()).hexdigest(),
+        'g2Runs':0, 'nativeCalls':0, 'g1Runs':0, 'helperRuns':0, 'jvmRuns':0, 'junitRuns':0,
+        'collectorExecuted':False, 'nativeModulesImported':False, 'g2Execution':'BLOCKED',
+        'fakeG1AnchorsInSourceCasesOnly':True, 'runtimeOrDllAttested':False, 'toctouEliminated':False}
+    raw = (json.dumps(report, indent=2)+'\n').encode('utf-8')
+    with args.output.open('xb') as stream:
+        stream.write(raw)
+    print(json.dumps({'status':report['status'],'tests':result.testsRun,'failures':len(result.failures),
+        'errors':len(result.errors),'skipped':len(result.skipped),'astChecks':len(checks),
+        'astPassed':sum(checks.values()),'rawSha256':hashlib.sha256(raw).hexdigest()}))
+    return 0 if result.wasSuccessful() else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

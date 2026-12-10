@@ -57,7 +57,7 @@ def collect_checks():
              for i, name in enumerate(('CreateProcessW', 'AssignProcessToJobObject'))),
         'resume_single_callsite': calls.count('ResumeThread') == 1,
         'native_create_single_callsite': native_calls.count('CreateProcessW') == 1,
-        'creation_backend_retained_before_factory': 'self.creation_backend = NativeJobList(self.job, self.budget)' in ast.unparse(owner['new_creation_backend']),
+        'creation_backend_retained_before_factory': 'self.creation_backend = NativeJobList(self.job, self.budget, self.source_checkpoint)' in ast.unparse(owner['new_creation_backend']),
         'native_factory_entry_blocked': ast.unparse(create_entry.body[0]) == 'blocked = execution_gate()'
              and isinstance(create_entry.body[1].body[0], ast.Return),
         'native_constructor_dispatch_gate': all(ast.unparse(native_methods[n].body[0]) == 'deny_native()'
