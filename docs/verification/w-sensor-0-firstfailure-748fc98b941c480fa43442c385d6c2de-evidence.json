@@ -1,0 +1,75 @@
+{
+  "schemaVersion": 1,
+  "runId": "748fc98b941c480fa43442c385d6c2de",
+  "sourceCommit": "5a46c744dbfd319d63409975232949ec5d51f057",
+  "previousHead": "c058d32cf5ef347aa95d653f9b1610744513b377",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "skip": 0,
+    "not_run": 0,
+    "errors": 0,
+    "pass": 21,
+    "planned": 21,
+    "fail": 0
+  },
+  "exitCode": 0,
+  "elapsedSeconds": 0.0527086,
+  "runtime": {
+    "version": "3.12.1",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "image": "python.exe",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "toolByteSha256": {
+    "controller_os_observation.py": "2e5f7a76d544f2937e6b513184c3228d93d50f6c4662eb57c9cc526b2d584b20",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588",
+    "test_preowner_failure_order.py": "e71bee8fe30900e15392b533374b67ebbf87d9e747aab04a70c39392d52bdb86",
+    "controller_self_windows.py": "5f5bf72c0b4a4d31ac3cad79e5f8570b67a1d21e4ada9e023d56ff13bf059a35"
+  },
+  "rawFile": "w-sensor-0-firstfailure-748fc98b941c480fa43442c385d6c2de-raw.txt",
+  "rawSha256": "0e832459dcf546406799198e11930e23314ce7df48bab95f785753cede63cdee",
+  "importReview": {
+    "nativeBinderFirstStatementsUnconditionalBlocked": true,
+    "separateAstSuiteExecutions": 0,
+    "oldSuiteMainEntered": false,
+    "closure": [
+      "sys_builtin",
+      "controller_os_observation_no_import",
+      "controller_self_windows_pure_import_only",
+      "test_w_sensor0_provenance_definitions_only"
+    ],
+    "method": "SOURCE_ONLY_BEFORE_EXECUTION"
+  },
+  "nativeDllWinApiG1G2JobCollectorOsExperimentCalls": 0,
+  "purePythonInterpreterInvocations": 1,
+  "actualFileWriterFsyncDurabilityTested": false,
+  "previousSuites": "NOT_RUN_NOT_INHERITED",
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "threadCount": "UNSUPPORTED",
+  "gates": {
+    "D2": "NOT_STARTED",
+    "G2": "BLOCKED",
+    "sensor": "BLOCKED",
+    "C1": "HOLD",
+    "collectorI3": "BLOCKED"
+  },
+  "cleanup": {
+    "helperProcesses": 0,
+    "rawPreserved": true,
+    "jobs": 0,
+    "testTempFiles": 0,
+    "threads": 0
+  },
+  "limitsChanged": false
+}
