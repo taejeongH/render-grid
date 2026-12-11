@@ -1,6 +1,44 @@
 """미연결 TEST-only 자기 센서. 명시 fake table만 실행 가능하고 native bind는 닫혀 있다."""
-from controller_os_observation import APIS, ORDER, SOURCES, SensorError, check, api_value, copy_value
+from controller_os_observation import APIS, ORDER, SOURCES, SensorError, check, api_value, copy_value, validate_context
 
+
+# 같은 선언을 순수 layout 검토와 미실행 ctypes 후보가 공유한다.
+FILETIME_FIELDS = (('low', 'DWORD'), ('high', 'DWORD'))
+MEMORY_FIELDS = (('cb', 'DWORD'), ('faults', 'DWORD')) + tuple(
+    (key, 'SIZE_T') for key in ('peakWorkingSet', 'workingSet', 'peakPaged', 'paged',
+                               'peakNonPaged', 'nonPaged', 'pagefile', 'peakPagefile', 'private'))
+SIGNATURES = {'GetCurrentProcess': ('HANDLE', ()), 'GetCurrentProcessId': ('DWORD', ()),
+              'GetProcessTimes': ('BOOL', ('HANDLE', 'FILETIME*', 'FILETIME*', 'FILETIME*', 'FILETIME*')),
+              'K32GetProcessMemoryInfo': ('BOOL', ('HANDLE', 'MEMORY*', 'DWORD')),
+              'GetProcessHandleCount': ('BOOL', ('HANDLE', 'DWORD*'))}
+
+
+def static_abi(pointer_bytes=8):
+    # 정수 정렬 계산일 뿐 실제 ctypes/Windows runtime layout 검증이 아니다.
+    check(type(pointer_bytes) is int and pointer_bytes == 8, 'WINDOWS_X64_ABI')
+    widths = {'DWORD': 4, 'SIZE_T': pointer_bytes}
+    def layout(fields):
+        offset, offsets = 0, {}
+        alignment = max(widths[kind] for _, kind in fields)
+        for name, kind in fields:
+            size = widths[kind]
+            offset = ((offset + size - 1) // size) * size
+            offsets[name] = offset
+            offset += size
+        return {'size': ((offset + alignment - 1) // alignment) * alignment, 'offsets': offsets}
+    return {'pointerBytes': 8, 'boolBytes': 4, 'filetime': layout(FILETIME_FIELDS),
+            'memory': layout(MEMORY_FIELDS), 'runtimeVerified': False}
+
+
+def prepare_w_sensor0(context, expected_context, clock, budget_clock, *, now_unix_ms, abi):
+    # callable identity를 비교할 뿐 clock/API/binder를 호출하지 않는다.
+    validate_context(context, expected_context, now_unix_ms)
+    check(callable(clock) and clock is budget_clock, 'CLOCK_CALLABLE_MISMATCH')
+    check(type(abi) is dict and abi == static_abi(), 'STATIC_ABI_MISMATCH')
+    return {'executionGate': 'BLOCKED', 'context': copy_value(context), 'signatures': copy_value(SIGNATURES),
+            'abi': copy_value(abi), 'baselineCalls': 3, 'windowCalls': 7, 'maxDirectCalls': 10,
+            'nativeExecuted': False, 'clockCallableIdentityCompared': True,
+            'sourceAttested': False, 'runtimeImageAttested': False}
 
 def bind_windows():
     # 별도 승인·검증 전 어떤 인자/환경 변수로도 native DLL 경계를 열지 않는다.
@@ -10,22 +48,20 @@ def bind_windows():
     DWORD, BOOL, HANDLE, SIZE_T = C.c_uint32, C.c_int32, C.c_void_p, C.c_size_t
 
     class FileTime(C.Structure):
-        _fields_ = [('low', DWORD), ('high', DWORD)]
+        _fields_ = [(name, DWORD) for name, _ in FILETIME_FIELDS]
 
     class Memory(C.Structure):
-        _fields_ = [('cb', DWORD), ('faults', DWORD)]
-        _fields_ += [(key, SIZE_T) for key in ('peakWorkingSet', 'workingSet', 'peakPaged', 'paged',
-                                              'peakNonPaged', 'nonPaged', 'pagefile', 'peakPagefile', 'private')]
+        _fields_ = [(name, {'DWORD': DWORD, 'SIZE_T': SIZE_T}[kind]) for name, kind in MEMORY_FIELDS]
 
     check(C.sizeof(HANDLE) == C.sizeof(SIZE_T) == 8 and C.sizeof(DWORD) == C.sizeof(BOOL) == 4
           and C.sizeof(FileTime) == 8 and C.sizeof(Memory) == 80
           and Memory.private.offset == 72, 'WINDOWS_X64_ABI')
     # System32 검색만 요청하는 후보다. loaded image/DLL attestation은 별도 미해결이다.
     kernel = C.WinDLL('kernel32.dll', use_last_error=True, winmode=0x00000800)
-    signatures = {'GetCurrentProcess': (HANDLE, []), 'GetCurrentProcessId': (DWORD, []),
-                  'GetProcessTimes': (BOOL, [HANDLE] + [C.POINTER(FileTime)] * 4),
-                  'K32GetProcessMemoryInfo': (BOOL, [HANDLE, C.POINTER(Memory), DWORD]),
-                  'GetProcessHandleCount': (BOOL, [HANDLE, C.POINTER(DWORD)])}
+    types = {'HANDLE': HANDLE, 'DWORD': DWORD, 'BOOL': BOOL, 'FILETIME*': C.POINTER(FileTime),
+             'MEMORY*': C.POINTER(Memory), 'DWORD*': C.POINTER(DWORD)}
+    signatures = {name: (types[result], [types[kind] for kind in args])
+                  for name, (result, args) in SIGNATURES.items()}
     functions = {}
     for name, (restype, argtypes) in signatures.items():
         function = getattr(kernel, name)
@@ -75,6 +111,24 @@ class SelfWindowsAdapter:
         check(type(api_table) is dict and set(api_table) == set(APIS)
               and all(callable(item) for item in api_table.values()) and callable(clock_ns), 'FAKE_TABLE')
         self.apis, self.clock = dict(api_table), clock_ns
+
+    def collect_baseline(self):
+        # 호출자는 명시 fake gate를 거친다. sample까지 자동 실행하지 않는 별도3call이다.
+        events, failure = [], None
+        handle = None
+        try:
+            for phase in ('SELF_HANDLE', 'PID_BEFORE', 'TIMES_BEFORE'):
+                api = SOURCES[phase]
+                response = self.apis[api]() if api in ('GetCurrentProcess', 'GetCurrentProcessId') else self.apis[api](handle)
+                events.append({'phase': phase, 'api': api, 'result': copy_value(response)})
+                value = api_value(api, response)
+                if phase == 'SELF_HANDLE':
+                    handle = value
+        except SensorError as error:
+            failure = {'phase': phase, 'code': error.code, 'exceptionType': None}
+        except BaseException as error:
+            failure = {'phase': phase, 'code': 'API_OR_CLOCK_UNKNOWN', 'exceptionType': type(error).__name__}
+        return {'bindingMode': 'FAKE_BINDING', 'events': events, 'failure': failure}
 
     def collect(self):
         raw = {'bindingMode': 'FAKE_BINDING', 'clockBeforeNs': None, 'clockAfterNs': None,

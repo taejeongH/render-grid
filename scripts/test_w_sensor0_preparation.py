@@ -1,0 +1,258 @@
+"""W-SENSOR-0 준비 경계의 직접 영향 subset. 실제 binder/WinAPI는 호출하지 않는다."""
+import sys
+import controller_self_windows as adapter
+from controller_os_observation import (SensorError, ObservationJournal, prepared_observation,
+                                       observation, seconds_ns, cpu_ns, copy_value)
+
+
+def context():
+    return {'runId': 'a'*32, 'sourceCommit': 'b'*40, 'clockId': 'caller-monotonic',
+            'startedSeconds': 10.0, 'pythonImageSha256': 'c'*64,
+            'observedBeforeUnixMs': 100_000, 'expiresUnixMs': 130_000}
+
+
+def ok(data=None, value=1, error=0):
+    return {'returnValue': value, 'lastError': error, 'data': {} if data is None else data}
+
+
+def parts(value): return [value >> 32, value & 0xffffffff]
+
+
+class Fake:
+    def __init__(self):
+        self.calls, self.failure_api = [], None
+        self.times_count = self.pid_count = 0
+        self.clock_values = [10_000_000_100, 10_000_000_200]
+    def clock(self):
+        value = self.clock_values.pop(0)
+        if isinstance(value, BaseException): raise value
+        return value
+    def call(self, name, *args):
+        self.calls.append((name, args))
+        if self.failure_api == name: return ok(value=0, error=5)
+        if name == 'GetCurrentProcess': return ok(value=2**64-1)
+        if name == 'GetCurrentProcessId':
+            self.pid_count += 1
+            return ok(value=41)
+        if name == 'GetProcessTimes':
+            self.times_count += 1
+            return ok({'creation': parts(1000), 'kernel': parts(10+self.times_count),
+                       'user': parts(20+self.times_count)})
+        if name == 'K32GetProcessMemoryInfo':
+            return ok({'cb': 80, 'privateUsage': 50, 'workingSetSize': 90,
+                       'peakPagefileUsage': 100, 'peakWorkingSetSize': 120})
+        return ok({'count': 4})
+    def table(self):
+        return {name: (lambda *args, api=name: self.call(api, *args)) for name in adapter.APIS}
+    def sensor(self): return adapter.SelfWindowsAdapter(self.table(), self.clock, fake_only=True)
+
+
+class ExpectedError:
+    def __enter__(self): return self
+    def __exit__(self, kind, error, traceback):
+        if kind is None: raise AssertionError('예외가 필요합니다.')
+        return issubclass(kind, SensorError)
+
+
+class Tests:
+    def equal(self, expected, actual):
+        if expected != actual: raise AssertionError('기대값과 실제값이 다릅니다.')
+    def pair(self):
+        fake = Fake(); sensor = fake.sensor()
+        return fake, sensor.collect_baseline(), sensor.collect()
+    def result(self, raw=None, baseline=None, ctx=None, expected=None):
+        if raw is None or baseline is None:
+            _, baseline, raw = self.pair()
+        return prepared_observation(raw, baseline, ctx or context(), expected or context(),
+                                    'PREPARE', now_unix_ms=100_010)
+    def error(self, code, **kwargs):
+        row = self.result(**kwargs)
+        self.equal(True, code in [error['code'] for error in row['errors']])
+        self.equal(False, row['complete']); self.equal('NOT_ADMITTED', row['admission'])
+        return row
+    def ack(self, **changes):
+        row = {'accepted': True, 'writtenBytes': 100, 'flushConfirmed': True, 'fsyncConfirmed': True}
+        row.update(changes)
+        return row
+    def test_static_x64_sizes(self):
+        abi = adapter.static_abi(); self.equal(8, abi['pointerBytes']); self.equal(4, abi['boolBytes'])
+        self.equal(8, abi['filetime']['size']); self.equal(80, abi['memory']['size'])
+        self.equal(False, abi['runtimeVerified'])
+    def test_static_offsets(self):
+        abi = adapter.static_abi()
+        self.equal({'low': 0, 'high': 4}, abi['filetime']['offsets'])
+        self.equal(8, abi['memory']['offsets']['peakWorkingSet'])
+        self.equal(72, abi['memory']['offsets']['private'])
+    def test_32bit_unsupported(self):
+        with ExpectedError(): adapter.static_abi(4)
+    def test_bool_pointer_rejected(self):
+        with ExpectedError(): adapter.static_abi(True)
+    def test_signature_allowlist(self):
+        self.equal(set(adapter.APIS), set(adapter.SIGNATURES))
+        self.equal(('BOOL', ('HANDLE', 'MEMORY*', 'DWORD')), adapter.SIGNATURES['K32GetProcessMemoryInfo'])
+    def test_prep_no_calls_and_gate(self):
+        f = Fake(); clock = f.clock
+        row = adapter.prepare_w_sensor0(context(), context(), clock, clock, now_unix_ms=100_010, abi=adapter.static_abi())
+        self.equal([], f.calls); self.equal(0, f.pid_count)
+        self.equal([10_000_000_100, 10_000_000_200], f.clock_values)
+        self.equal('BLOCKED', row['executionGate']); self.equal(10, row['maxDirectCalls'])
+    def test_abi_mismatch(self):
+        f = Fake(); clock = f.clock; abi = adapter.static_abi(); abi['memory']['size'] = 72
+        with ExpectedError(): adapter.prepare_w_sensor0(context(), context(), clock, clock, now_unix_ms=100_010, abi=abi)
+    def test_clock_callable_mismatch(self):
+        f = Fake()
+        with ExpectedError(): adapter.prepare_w_sensor0(context(), context(), f.clock, lambda: 0, now_unix_ms=100_010, abi=adapter.static_abi())
+    def test_source_mismatch(self):
+        ctx = context(); ctx['sourceCommit'] = 'd'*40; self.error('CONTEXT_MISMATCH', ctx=ctx)
+    def test_run_mismatch(self):
+        ctx = context(); ctx['runId'] = 'd'*32; self.error('CONTEXT_MISMATCH', ctx=ctx)
+    def test_image_mismatch(self):
+        ctx = context(); ctx['pythonImageSha256'] = 'd'*64; self.error('CONTEXT_MISMATCH', ctx=ctx)
+    def test_clock_epoch_mismatch(self):
+        ctx = context(); ctx['startedSeconds'] = 0; self.error('CONTEXT_MISMATCH', ctx=ctx)
+    def test_clock_identity_mismatch(self):
+        ctx = context(); ctx['clockId'] = 'another'; self.error('CONTEXT_MISMATCH', ctx=ctx)
+    def test_context_missing(self):
+        ctx = context(); del ctx['clockId']; self.error('CONTEXT_FIELDS', ctx=ctx)
+    def test_bad_source_format(self):
+        ctx = context(); ctx['sourceCommit'] = 'wrong'; self.error('CONTEXT_IDENTITY', ctx=ctx, expected=ctx)
+    def test_expired_not_reset_by_sample(self):
+        ctx = context(); ctx['observedBeforeUnixMs'] = 69_000; ctx['expiresUnixMs'] = 99_000
+        self.error('SOURCE_FRESHNESS', ctx=ctx, expected=ctx)
+    def test_more_than_30s(self):
+        ctx = context(); ctx['expiresUnixMs'] = 140_000; self.error('SOURCE_FRESHNESS', ctx=ctx, expected=ctx)
+    def test_seconds_epoch_preserved(self): self.equal(10_000_000_000, seconds_ns(10.0))
+    def test_seconds_overflow(self):
+        with ExpectedError(): seconds_ns(2**63)
+    def test_seconds_nonfinite(self):
+        with ExpectedError(): seconds_ns(float('inf'))
+    def test_cpu_high_low(self): self.equal(((1 << 32)+2)*100, cpu_ns([1, 2]))
+    def test_cpu_overflow(self):
+        with ExpectedError(): cpu_ns(parts((2**63-1)//100+1))
+    def test_baseline_three_and_sample_seven(self):
+        f = Fake(); sensor = f.sensor(); baseline = sensor.collect_baseline()
+        self.equal(3, len(f.calls)); self.equal(0, len(f.clock_values)-2)
+        raw = sensor.collect(); self.equal(10, len(f.calls))
+        row = self.result(raw, baseline); self.equal([], row['errors'])
+        self.equal(1000, row['values']['startIdentity']); self.equal(200, row['values']['elapsedNs'])
+    def test_pseudo_handle_no_ownership(self):
+        f, baseline, raw = self.pair(); row = self.result(raw, baseline)
+        self.equal('BORROWED_SELF_PSEUDO_NO_CLOSE', row['handleOwnership'])
+        self.equal(False, any(name in ('CloseHandle', 'OpenProcess') for name, _ in f.calls))
+    def test_baseline_partial_preserves_first(self):
+        f = Fake(); f.failure_api = 'GetProcessTimes'; baseline = f.sensor().collect_baseline()
+        _, _, raw = self.pair(); row = self.error('BASELINE_PARTIAL', raw=raw, baseline=baseline)
+        self.equal('API_RETURNED_FALSE', row['errors'][0]['code'])
+    def test_baseline_order(self):
+        _, baseline, raw = self.pair(); baseline['events'].reverse(); self.error('BASELINE_ORDER', raw=raw, baseline=baseline)
+    def test_baseline_pseudo_mismatch(self):
+        _, baseline, raw = self.pair(); baseline['events'][0]['result']['returnValue'] = 99
+        self.error('SELF_HANDLE_MISMATCH', raw=raw, baseline=baseline)
+    def test_baseline_pid_mismatch(self):
+        _, baseline, raw = self.pair(); baseline['events'][1]['result']['returnValue'] = 42
+        self.error('PID_IDENTITY_CHANGED', raw=raw, baseline=baseline)
+    def test_baseline_pid_reuse(self):
+        _, baseline, raw = self.pair(); baseline['events'][2]['result']['data']['creation'] = parts(1001)
+        self.error('START_IDENTITY_CHANGED', raw=raw, baseline=baseline)
+    def test_baseline_mode_mismatch(self):
+        _, baseline, raw = self.pair(); baseline['bindingMode'] = 'OS_REPORTED_UNATTESTED'
+        self.error('BASELINE_FIELDS', raw=raw, baseline=baseline)
+    def test_os_declaration_not_attestation(self):
+        _, baseline, raw = self.pair()
+        baseline['bindingMode'] = raw['bindingMode'] = 'OS_REPORTED_UNATTESTED'
+        row = self.result(raw, baseline); self.equal([], row['errors'])
+        for key in ('apiExecutionVerified', 'sourceAttested', 'runtimeImageAttested', 'trustedSensorProven', 'osResourceCapProven'):
+            self.equal(False, row[key])
+        self.equal(False, row['complete']); self.equal('NOT_ADMITTED', row['admission'])
+    def test_legacy_fake_boundary_stays_fake(self):
+        _, baseline, raw = self.pair(); raw['bindingMode'] = 'OS_REPORTED_UNATTESTED'
+        row = observation(raw, {'pid': 41, 'startIdentity': 1000, 'runId': 'a'*32}, 10_000_000_000, 'PREPARE')
+        self.equal(True, 'BINDING_MODE_NOT_APPROVED' in [x['code'] for x in row['errors']])
+    def test_memory_units_distinct(self):
+        row = self.result(); self.equal(50, row['values']['committedBytes']); self.equal(90, row['values']['workingSetBytes'])
+        self.equal('bytes', row['units']['memory']); self.equal('nanoseconds', row['units']['cpu'])
+    def test_thread_and_budget_unsupported(self):
+        row = self.result(); self.equal(None, row['threadCount']); self.equal(None, row['fileLedger'])
+        self.equal(True, 'globalFileReservation' in row['unavailable'])
+    def test_false_and_stale_error(self):
+        f = Fake(); sensor = f.sensor(); baseline = sensor.collect_baseline()
+        f.failure_api = 'K32GetProcessMemoryInfo'; raw = sensor.collect()
+        row = self.error('API_RETURNED_FALSE', raw=raw, baseline=baseline)
+        self.equal(5, row['rawObservation']['events'][-1]['result']['lastError'])
+    def test_success_stale_error(self):
+        _, baseline, raw = self.pair(); raw['events'][3]['result']['lastError'] = 123
+        self.equal([], self.result(raw, baseline)['errors'])
+    def test_short_receipt(self):
+        journal = ObservationJournal(lambda row: self.ack(writtenBytes=99))
+        self.equal(False, journal.record_partial(self.result(), 100)); self.equal('WRITE_UNCONFIRMED', journal.firstFailure['code'])
+    def test_rejected_receipt(self):
+        journal = ObservationJournal(lambda row: self.ack(accepted=False))
+        self.equal(False, journal.record_partial(self.result(), 100))
+    def test_fsync_unconfirmed(self):
+        journal = ObservationJournal(lambda row: self.ack(fsyncConfirmed=None))
+        self.equal(False, journal.record_partial(self.result(), 100)); self.equal('WRITE_UNCONFIRMED', journal.firstFailure['code'])
+    def test_flush_unconfirmed(self):
+        journal = ObservationJournal(lambda row: self.ack(flushConfirmed=False))
+        self.equal(False, journal.record_partial(self.result(), 100))
+    def test_missing_receipt(self):
+        journal = ObservationJournal(lambda row: None)
+        self.equal(False, journal.record_partial(self.result(), 100))
+    def test_partial_receipt_is_not_durable(self):
+        journal = ObservationJournal(lambda row: self.ack())
+        self.equal(True, journal.record_partial(self.result(), 100))
+        for key in ('durabilityProven', 'reservationVerified', 'globalBudgetVerified'):
+            self.equal(False, journal.records[0][key])
+        self.equal(False, journal.records[0]['observation']['complete'])
+    def test_writer_exception(self):
+        def broken(row): raise OSError('비공개 fake writer 오류')
+        journal = ObservationJournal(broken); self.equal(False, journal.record_partial(self.result(), 100))
+        self.equal('WRITE_FAILED', journal.firstFailure['code']); self.equal('OSError', journal.firstFailure['exceptionType'])
+    def test_api_clock_writer_cleanup_first_failure(self):
+        f = Fake(); sensor = f.sensor(); baseline = sensor.collect_baseline()
+        f.failure_api = 'K32GetProcessMemoryInfo'; f.clock_values = [10_000_000_100, MemoryError()]
+        raw = sensor.collect(); row = self.result(raw, baseline)
+        def broken(value): raise MemoryError()
+        journal = ObservationJournal(broken); journal.record_partial(row, 100)
+        journal.failure({'code': 'CLEANUP_FAILED', 'exceptionType': 'OSError'})
+        self.equal('API_RETURNED_FALSE', journal.firstFailure['code'])
+        codes = [x['code'] for x in journal.secondary]
+        self.equal(True, 'CLOCK_UNKNOWN' in codes); self.equal(True, 'WRITE_FAILED' in codes)
+        self.equal('CLEANUP_FAILED', codes[-1])
+    def test_no_receipt_retry(self):
+        calls = []
+        def broken(row): calls.append(1); return self.ack(writtenBytes=1)
+        journal = ObservationJournal(broken); journal.record_partial(self.result(), 100)
+        journal.record_partial(self.result(), 100); self.equal(1, len(calls))
+        self.equal('RECORD_AFTER_FAILURE', journal.secondary[-1]['code'])
+    def test_incomplete_cannot_admit(self):
+        row = self.result(); row['complete'] = True
+        journal = ObservationJournal(lambda row: self.ack()); self.equal(False, journal.record_partial(row, 100))
+    def test_no_new_file_budget(self):
+        journal = ObservationJournal(lambda row: self.ack())
+        self.equal(False, journal.record_partial(self.result(), 16*1024*1024+1))
+    def test_no_native_imports(self):
+        for name in ('ctypes', 'psutil', 'subprocess', 'g1_empty_job', 'g2_single_helper', 'g2_job_list_native'):
+            self.equal(False, name in sys.modules)
+        self.equal(False, 'C' in vars(adapter)); self.equal(False, 'kernel' in vars(adapter))
+    def test_binder_static_guard(self):
+        self.equal(True, 'WINDOWS_SENSOR_BIND_BLOCKED' in adapter.bind_windows.__code__.co_consts)
+        self.equal(0, adapter.bind_windows.__code__.co_argcount)
+
+
+if __name__ == '__main__':
+    suite = Tests()
+    names = sorted(name for name in dir(suite) if name.startswith('test_'))
+    passed = 0
+    for name in names:
+        try:
+            getattr(suite, name)()
+            passed += 1
+            print('PASS ' + name)
+        except BaseException as failure:
+            failed = int(isinstance(failure, AssertionError)); errors = 1-failed
+            print('FAIL ' + name + ' ' + type(failure).__name__)
+            print('SUMMARY planned=' + str(len(names)) + ' pass=' + str(passed) + ' fail=' + str(failed)
+                  + ' errors=' + str(errors) + ' skip=0 not_run=' + str(len(names)-passed-1))
+            raise SystemExit(1)
+    print('SUMMARY planned=' + str(len(names)) + ' pass=' + str(passed)
+          + ' fail=0 errors=0 skip=0 not_run=0 PASS_SYNTHETIC_ONLY')

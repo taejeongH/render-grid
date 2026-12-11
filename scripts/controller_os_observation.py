@@ -76,9 +76,8 @@ def api_value(api, row):
     return data['count']
 
 
-def observation(raw, expected, started_ns, phase, previous=None):
-    """API 기록을 변환하되 mandatory threadCount 부재로 항상 NOT_ADMITTED다."""
-    result = {'origin': 'OS_REPORTED_UNATTESTED', 'bindingMode': 'FAKE_BINDING',
+def _empty_observation(binding_mode):
+    return {'origin': 'OS_REPORTED_UNATTESTED', 'bindingMode': binding_mode,
               'assurance': 'UNATTESTED', 'complete': False, 'admission': 'NOT_ADMITTED',
               'atomic': False, 'units': dict(UNITS), 'values': {}, 'apiEvents': [], 'errors': [],
               'unavailable': ['threadCount', 'fileLedger', 'globalFileReservation', 'metadataReadMeasurement'],
@@ -86,6 +85,15 @@ def observation(raw, expected, started_ns, phase, previous=None):
               'osResourceCapProven': False, 'actualLifetimePeakProven': False,
               'sourceAttested': False, 'runtimeImageAttested': False,
               'handleOwnership': 'BORROWED_SELF_PSEUDO_NO_CLOSE'}
+
+
+def observation(raw, expected, started_ns, phase, previous=None):
+    return _observation(raw, expected, started_ns, phase, previous, 'FAKE_BINDING')
+
+
+def _observation(raw, expected, started_ns, phase, previous, binding_mode):
+    """API 기록을 변환하되 mandatory threadCount 부재로 항상 NOT_ADMITTED다."""
+    result = _empty_observation(binding_mode)
     try:
         check(type(expected) is dict and set(expected) == {'pid', 'startIdentity', 'runId'}, 'EXPECTED_IDENTITY')
         check(uint(expected['pid'], U32) and expected['pid'] > 0
@@ -93,7 +101,7 @@ def observation(raw, expected, started_ns, phase, previous=None):
         check(type(expected['runId']) is str and len(expected['runId']) == 32
               and all(char in '0123456789abcdef' for char in expected['runId']), 'RUN_ID')
         check(type(raw) is dict and set(raw) == {'bindingMode', 'clockBeforeNs', 'clockAfterNs', 'events', 'failure', 'secondaryErrors'}, 'RAW_FIELDS')
-        check(raw['bindingMode'] == 'FAKE_BINDING', 'BINDING_MODE_NOT_APPROVED')
+        check(raw['bindingMode'] == binding_mode, 'BINDING_MODE_NOT_APPROVED')
         # 수집 중 최초 오류는 clock/변환 오류보다 먼저 남긴다. 후속 오류로 덮지 않는다.
         check(type(raw['secondaryErrors']) is list, 'SECONDARY_FIELDS')
         for failure in ([raw['failure']] if raw['failure'] is not None else []) + raw['secondaryErrors']:
@@ -139,6 +147,73 @@ def observation(raw, expected, started_ns, phase, previous=None):
     return result
 
 
+def seconds_ns(value):
+    # 기존 budget의 초 단위 epoch를 같은 축의 정수ns로 양자화한다. 새 epoch를 만들지 않는다.
+    check(type(value) in (int, float) and 0 <= value < float('inf') and value <= MAX / 1_000_000_000,
+          'CLOCK_VALUE')
+    result = int(value * 1_000_000_000)
+    check(result <= MAX, 'CLOCK_VALUE')
+    return result
+
+
+def validate_context(context, expected_context, now_unix_ms):
+    fields = {'runId', 'sourceCommit', 'clockId', 'startedSeconds', 'pythonImageSha256',
+              'observedBeforeUnixMs', 'expiresUnixMs'}
+    check(type(context) is dict and type(expected_context) is dict
+          and set(context) == set(expected_context) == fields, 'CONTEXT_FIELDS')
+    check(context == expected_context, 'CONTEXT_MISMATCH')
+    for name, size in (('runId', 32), ('sourceCommit', 40), ('pythonImageSha256', 64)):
+        check(type(context[name]) is str and len(context[name]) == size
+              and all(char in '0123456789abcdef' for char in context[name]), 'CONTEXT_IDENTITY')
+    check(type(context['clockId']) is str and 0 < len(context['clockId']) <= 64
+          and all(char in 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-' for char in context['clockId']),
+          'CLOCK_IDENTITY')
+    seconds_ns(context['startedSeconds'])
+    before, expires = context['observedBeforeUnixMs'], context['expiresUnixMs']
+    check(all(uint(value, MAX) for value in (before, expires, now_unix_ms))
+          and before <= now_unix_ms < expires and 0 < expires - before <= 30_000, 'SOURCE_FRESHNESS')
+
+
+def prepared_observation(raw, baseline, context, expected_context, phase, *, now_unix_ms, previous=None):
+    # OS provenance는 선언의 검증이다. fake 입력의 실제 OS 실행/attestation을 증명하지 않는다.
+    mode = raw.get('bindingMode') if type(raw) is dict else None
+    result = _empty_observation(mode)
+    result['apiExecutionVerified'] = False
+    result['rawObservation'] = copy_value(raw)
+    try:
+        validate_context(context, expected_context, now_unix_ms)
+        check(mode in ('FAKE_BINDING', 'OS_REPORTED_UNATTESTED'), 'BINDING_MODE_NOT_APPROVED')
+        check(type(baseline) is dict and set(baseline) == {'bindingMode', 'events', 'failure'}
+              and baseline['bindingMode'] == mode, 'BASELINE_FIELDS')
+        check(type(baseline['events']) is list and len(baseline['events']) <= 3, 'BASELINE_PARTIAL')
+        result['baselineApiEvents'] = copy_value(baseline['events'])
+        if baseline['failure'] is not None:
+            failure = baseline['failure']
+            check(type(failure) is dict and set(failure) == {'phase', 'code', 'exceptionType'}
+                  and type(failure['phase']) is str and type(failure['code']) is str
+                  and (failure['exceptionType'] is None or type(failure['exceptionType']) is str), 'FAILURE_FIELDS')
+            result['errors'].append(copy_value(failure))
+        check(len(baseline['events']) == 3 and baseline['failure'] is None, 'BASELINE_PARTIAL')
+        values = []
+        for index, event in enumerate(baseline['events']):
+            check(type(event) is dict and set(event) == {'phase', 'api', 'result'}
+                  and event['phase'] == ORDER[index] and event['api'] == SOURCES[ORDER[index]], 'BASELINE_ORDER')
+            values.append(api_value(event['api'], event['result']))
+        expected = {'pid': values[1], 'startIdentity': values[2]['startIdentity'], 'runId': context['runId']}
+        result = _observation(raw, expected, seconds_ns(context['startedSeconds']), phase, previous, mode)
+        result['apiExecutionVerified'] = False
+        result['rawObservation'] = copy_value(raw)
+        result['baselineApiEvents'] = copy_value(baseline['events'])
+        result['sourceContext'] = copy_value(context)
+        result['sourceFreshnessSeparateFromMonotonic'] = True
+        if not result['errors']:
+            check(api_value('GetCurrentProcess', raw['events'][0]['result']) == values[0], 'SELF_HANDLE_MISMATCH')
+    except SensorError as error:
+        result['errors'].append({'phase': 'PREPARATION', 'code': error.code, 'exceptionType': None})
+    except BaseException as error:
+        result['errors'].append({'phase': 'PREPARATION', 'code': 'OBSERVATION_UNKNOWN', 'exceptionType': type(error).__name__})
+    return result
+
 class ObservationJournal:
     """fake writer 수락과 API 관측은 영속 receipt·신뢰 증명과 별개다."""
     def __init__(self, writer):
@@ -169,6 +244,38 @@ class ObservationJournal:
         try:
             check(self.writer(copy_value(row)) is True, 'WRITE_UNCONFIRMED')
             self.records.append(copy_value(row))
+        except SensorError as error:
+            self.failure({'code': error.code, 'exceptionType': None})
+        except BaseException as error:
+            self.failure({'code': 'WRITE_FAILED', 'exceptionType': type(error).__name__})
+        return self.firstFailure is None
+
+    def record_partial(self, row, expected_bytes):
+        # bytes/flush/fsync는 fake writer의 주장만 대조하며 실제 파일/영속화를 수행하지 않는다.
+        if self.firstFailure is not None:
+            self.failure({'code': 'RECORD_AFTER_FAILURE', 'exceptionType': None})
+            return False
+        try:
+            check(type(row) is dict and row.get('origin') == 'OS_REPORTED_UNATTESTED'
+                  and row.get('bindingMode') in ('FAKE_BINDING', 'OS_REPORTED_UNATTESTED')
+                  and row.get('complete') is False and row.get('admission') == 'NOT_ADMITTED'
+                  and row.get('assurance') == 'UNATTESTED' and row.get('trustedSensorProven') is False
+                  and row.get('sourceAttested') is False and row.get('runtimeImageAttested') is False
+                  and row.get('osResourceCapProven') is False and row.get('threadCount') is None
+                  and type(row.get('errors')) is list, 'OBSERVATION_ADMISSION_INVALID')
+            check(type(expected_bytes) is int and 0 < expected_bytes <= 16*1024*1024, 'WRITE_UNCONFIRMED')
+            for error in row['errors']:
+                check(type(error) is dict and type(error.get('code')) is str, 'OBSERVATION_ADMISSION_INVALID')
+                self.failure(error)
+            ack = self.writer(copy_value(row))
+            check(type(ack) is dict and set(ack) == {'accepted', 'writtenBytes', 'flushConfirmed', 'fsyncConfirmed'},
+                  'WRITE_UNCONFIRMED')
+            check(ack['accepted'] is True and type(ack['writtenBytes']) is int
+                  and ack['writtenBytes'] == expected_bytes
+                  and ack['flushConfirmed'] is True and ack['fsyncConfirmed'] is True, 'WRITE_UNCONFIRMED')
+            self.records.append({'observation': copy_value(row), 'writeClaim': copy_value(ack),
+                                 'expectedBytes': expected_bytes, 'durabilityProven': False,
+                                 'reservationVerified': False, 'globalBudgetVerified': False})
         except SensorError as error:
             self.failure({'code': error.code, 'exceptionType': None})
         except BaseException as error:
