@@ -1,6 +1,8 @@
 """기존 Fake/Journal과 메모리 함수 주입만 사용한다. 실제 filesystem/native 호출은 없다."""
-import json
 import sys
+# 이 단일 테스트 interpreter에서는 JSON의 선택적 C 가속기 import도 차단한다.
+sys.modules['_json'] = None
+import json
 from w_sensor0_caller import prepare_caller, save_receipt
 from controller_self_windows import call_preowner
 from test_w_sensor0_provenance import Fake, context
@@ -15,7 +17,7 @@ class Tests:
                               receipt_root=root, reserved_bytes=cap)
         def builder(mark): mark('DLL_LOAD'); raise OSError('공개하지 않을 fake 오류')
         call_preowner(caller['journal'], builder, ctx, ctx, clock, clock, now_unix_ms=100_010, expected_bytes=100)
-        files={}; events=[]; owned={}; mutations={}
+        files={}; events=[]; owned={}
         def check_root(token,run):
             events.append('root')
             return token is root and run==ctx['runId'] and fault!='root' and not(fault=='root_changed' and len(events)>2)
@@ -104,6 +106,7 @@ class Tests:
             except Exception: continue
             raise AssertionError('준비 단계가 거부해야 합니다.')
     def test_import_absence(self):
+        self.equal(None,sys.modules['_json'])
         for name in ('ctypes','psutil','subprocess','g1_empty_job','g2_single_helper','g2_job_list_native'):
             self.equal(False,name in sys.modules)
 
