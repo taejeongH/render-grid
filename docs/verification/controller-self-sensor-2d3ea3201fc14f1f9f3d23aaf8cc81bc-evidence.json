@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "runId": "2d3ea3201fc14f1f9f3d23aaf8cc81bc",
+  "sourceCommit": "2afb3ddd14c40a648e59f588c1f71a9b2c455bc6",
+  "baseBeforeChange": "128f20a08a7728d5b21183c39c4f06e5e84af163",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "planned": 62,
+    "pass": 62,
+    "not_run": 0,
+    "errors": 0,
+    "skip": 0,
+    "fail": 0
+  },
+  "actualExitCode": 0,
+  "elapsedSeconds": 0.0576598,
+  "runtime": {
+    "imageName": "python.exe",
+    "fileVersion": "3.12.1",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "tools": {
+    "controller_self_windows.py": "f00d59d08d734dde2f4504206ff8be9b02b7ccfcaccd8f34fe445a96fc2031ff",
+    "controller_os_observation.py": "3c73fc774c71d421fd8059e810626b5aca66a480017f8ff8871b677247d90375",
+    "test_controller_self_windows_fake.py": "ae5cddbfcfca883d5db1d4185a0e7830ee88f77b8252f9fb85f59898b4e0d8d5"
+  },
+  "importReview": {
+    "method": "SOURCE_ONLY_MANUAL_AND_TEXT",
+    "beforeSuite": true,
+    "testDirectImports": [
+      "sys_builtin",
+      "controller_self_windows",
+      "controller_os_observation"
+    ],
+    "adapterTopLevelImports": [
+      "controller_os_observation"
+    ],
+    "observationImports": [],
+    "nativeBindingFunctionCallsInTests": 0,
+    "unconditionalNativeGateBeforeCtypes": true,
+    "astSuiteExecutions": 0,
+    "bytecodeDisabled": true,
+    "siteDisabled": true,
+    "pythonEnvironmentIgnored": true
+  },
+  "rawFile": "controller-self-sensor-2d3ea3201fc14f1f9f3d23aaf8cc81bc-raw.txt",
+  "rawSha256": "52d7d2665753787476ed937e1ae411455fee8bfe278b0cacb6b6e8ec4d98c3f5",
+  "rawBytes": 1908,
+  "purePythonInterpreterInvocations": 1,
+  "actualNativeBindDllWinApiSensorJobG1G2CollectorOsProcessExperimentJvmGradleBlenderExecutions": 0,
+  "actualHttpOrNetworkExperiment": 0,
+  "fakeApiCallsOnly": true,
+  "threadCountSupported": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "nativeSensorGate": "BLOCKED",
+  "g2EntryOwnerNative": "BLOCKED",
+  "collectorI3": "BLOCKED",
+  "C1": "HOLD",
+  "D2": "NOT_STARTED",
+  "osResourceCapProven": false,
+  "actualLifetimePeakProven": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "fileReservationImplemented": false,
+  "global16MiBAggregationProven": false,
+  "old43And29218676": "NOT_RUN_NOT_INHERITED",
+  "cleanup": {
+    "nativeBindCalls": 0,
+    "helperCreated": 0,
+    "jobCreated": 0,
+    "fixtureCreated": 0,
+    "newThreads": 0,
+    "temporaryTestResources": 0,
+    "rawPreserved": true
+  },
+  "limitations": [
+    "bind_windows는 테스트에서 호출하지 않았다. native binding source는 미실행이다.",
+    "OS_REPORTED_UNATTESTED envelope에 FAKE_BINDING provenance를 함께 기록한다. 실제 OS 관측이 아니다.",
+    "writer True는 영속 receipt 증거가 아니다.",
+    "실제 ABI/loaded DLL/OS cap/센서 비용은 NOT_TESTED/NO_SENSOR."
+  ]
+}
