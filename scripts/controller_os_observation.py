@@ -32,6 +32,16 @@ def copy_value(value):
     return value
 
 
+def same_record(left, right):
+    # bool과int의 Python 동등성처럼 값만 같은 변조도 발급 view 대조에서는 허용하지 않는다.
+    if type(left) is not type(right):
+        return False
+    if type(left) is dict:
+        return set(left) == set(right) and all(same_record(left[key], right[key]) for key in left)
+    if type(left) in (list, tuple):
+        return len(left) == len(right) and all(same_record(a, b) for a, b in zip(left, right))
+    return type(left) in (str, int, float, bool, type(None)) and left == right
+
 def ticks(parts):
     check(type(parts) in (tuple, list) and len(parts) == 2
           and all(uint(part, U32) for part in parts), 'FILETIME_PARTS')
@@ -236,6 +246,8 @@ class ObservationJournal:
         if (row.get('origin') != 'OS_REPORTED_UNATTESTED' or row.get('bindingMode') != 'FAKE_BINDING'
                 or row.get('assurance') != 'UNATTESTED' or row.get('trustedSensorProven') is not False
                 or row.get('osResourceCapProven') is not False or row.get('threadCount') is not None
+                or row.get('apiExecutionVerified', False) is not False or row.get('sourceAttested', False) is not False
+                or row.get('runtimeImageAttested', False) is not False
                 or type(row.get('errors')) is not list):
             self.failure({'code': 'OBSERVATION_ADMISSION_INVALID', 'exceptionType': None})
             return False
@@ -250,7 +262,7 @@ class ObservationJournal:
             self.failure({'code': 'WRITE_FAILED', 'exceptionType': type(error).__name__})
         return self.firstFailure is None
 
-    def record_partial(self, row, expected_bytes):
+    def record_partial(self, row, expected_bytes, *, receipt_binding=None):
         # bytes/flush/fsync는 fake writer의 주장만 대조하며 실제 파일/영속화를 수행하지 않는다.
         if self.firstFailure is not None:
             self.failure({'code': 'RECORD_AFTER_FAILURE', 'exceptionType': None})
@@ -262,20 +274,30 @@ class ObservationJournal:
                   and row.get('assurance') == 'UNATTESTED' and row.get('trustedSensorProven') is False
                   and row.get('sourceAttested') is False and row.get('runtimeImageAttested') is False
                   and row.get('osResourceCapProven') is False and row.get('threadCount') is None
+                  and row.get('apiExecutionVerified', False) is False
                   and type(row.get('errors')) is list, 'OBSERVATION_ADMISSION_INVALID')
             check(type(expected_bytes) is int and 0 < expected_bytes <= 16*1024*1024, 'WRITE_UNCONFIRMED')
             for error in row['errors']:
                 check(type(error) is dict and type(error.get('code')) is str, 'OBSERVATION_ADMISSION_INVALID')
                 self.failure(error)
+            keys = {'accepted', 'writtenBytes', 'flushConfirmed', 'fsyncConfirmed'}
+            if receipt_binding is not None:
+                check(type(receipt_binding) is dict and set(receipt_binding) == {'runId', 'sourceCommit'}
+                      and type(row.get('sourceContext')) is dict
+                      and all(row['sourceContext'].get(key) == value for key, value in receipt_binding.items()),
+                      'WRITE_UNCONFIRMED')
+                keys |= set(receipt_binding)
             ack = self.writer(copy_value(row))
-            check(type(ack) is dict and set(ack) == {'accepted', 'writtenBytes', 'flushConfirmed', 'fsyncConfirmed'},
-                  'WRITE_UNCONFIRMED')
+            check(type(ack) is dict and set(ack) == keys, 'WRITE_UNCONFIRMED')
+            if receipt_binding is not None:
+                check(all(ack[key] == value for key, value in receipt_binding.items()), 'WRITE_UNCONFIRMED')
             check(ack['accepted'] is True and type(ack['writtenBytes']) is int
                   and ack['writtenBytes'] == expected_bytes
                   and ack['flushConfirmed'] is True and ack['fsyncConfirmed'] is True, 'WRITE_UNCONFIRMED')
             self.records.append({'observation': copy_value(row), 'writeClaim': copy_value(ack),
                                  'expectedBytes': expected_bytes, 'durabilityProven': False,
-                                 'reservationVerified': False, 'globalBudgetVerified': False})
+                                 'reservationVerified': False, 'globalBudgetVerified': False,
+                                 'receiptBinding': copy_value(receipt_binding)})
         except SensorError as error:
             self.failure({'code': error.code, 'exceptionType': None})
         except BaseException as error:

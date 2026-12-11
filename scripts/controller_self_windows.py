@@ -1,5 +1,5 @@
 """미연결 TEST-only 자기 센서. 명시 fake table만 실행 가능하고 native bind는 닫혀 있다."""
-from controller_os_observation import APIS, ORDER, SOURCES, SensorError, check, api_value, copy_value, validate_context
+from controller_os_observation import APIS, ORDER, SOURCES, SensorError, check, api_value, copy_value, validate_context, prepared_observation, ObservationJournal, same_record
 
 
 # 같은 선언을 순수 layout 검토와 미실행 ctypes 후보가 공유한다.
@@ -100,9 +100,11 @@ def bind_windows():
         return {'returnValue': value, 'lastError': error, 'data': {'count': count.value} if value else {}}
 
     # kernel과 ctypes 소유 storage는 callback closure에 유지된다. close할 real handle은 생성하지 않는다.
-    return {'GetCurrentProcess': lambda: simple('GetCurrentProcess'),
-            'GetCurrentProcessId': lambda: simple('GetCurrentProcessId'), 'GetProcessTimes': times,
-            'K32GetProcessMemoryInfo': memory, 'GetProcessHandleCount': handles}
+    table = {'GetCurrentProcess': lambda: simple('GetCurrentProcess'),
+             'GetCurrentProcessId': lambda: simple('GetCurrentProcessId'), 'GetProcessTimes': times,
+             'K32GetProcessMemoryInfo': memory, 'GetProcessHandleCount': handles}
+    # 향후 승인된 binder도 raw dict를 실행 증거로 반환하지 않아야 한다. 이 mint 경계 역시 차단됐다.
+    return SensorInvocation._from_native(table)
 
 
 class SelfWindowsAdapter:
@@ -159,3 +161,65 @@ class SelfWindowsAdapter:
                     raw['secondaryErrors'].append({'phase': 'CLOCK_AFTER', 'code': 'CLOCK_UNKNOWN', 'exceptionType': type(error).__name__})
                 # 사후 clock 오류가 최초 API 오류를 덮지 않는다. None window도 pure 경계에서 거부한다.
         return raw
+class SensorInvocation:
+    """협조적 코드의 invocation 혼입 방지다. Python 변조 방지·OS attestation capability가 아니다."""
+    @classmethod
+    def _from_native(cls, table):
+        # 기본 binder 외에 결과 owner를 mint하는 경계도 승인 전 항상 차단한다.
+        raise SensorError('WINDOWS_SENSOR_BIND_BLOCKED')
+
+    def __init__(self, api_table, clock, budget_clock, context, expected_context, writer,
+                 *, now_unix_ms, fake_only=False):
+        check(fake_only is True, 'EXPLICIT_FAKE_GATE_REQUIRED')
+        prepare_w_sensor0(context, expected_context, clock, budget_clock, now_unix_ms=now_unix_ms, abi=static_abi())
+        self._context = copy_value(context)
+        self._sensor = SelfWindowsAdapter(api_table, clock, fake_only=True)
+        self._journal = ObservationJournal(writer)
+        self._attempted = self._redeemed = False
+        self._ticket = self._issued_view = self._capture = None
+
+    def capture(self, phase, *, now_unix_ms):
+        # 허용된 Mock invocation도 수집 시도는 한 번이다. baseline 실패 뒤 sample을 시작하지 않는다.
+        check(not self._attempted, 'CAPTURE_RETRY_DENIED')
+        self._attempted = True
+        validate_context(self._context, self._context, now_unix_ms)
+        check(phase in ('PREPARE', 'ACTIVE', 'DRAINING', 'CLEANUP', 'CLOSED'), 'PHASE')
+        baseline = self._sensor.collect_baseline()
+        raw = {'bindingMode': 'FAKE_BINDING', 'clockBeforeNs': None, 'clockAfterNs': None,
+               'events': [], 'failure': None, 'secondaryErrors': []}
+        if baseline['failure'] is None:
+            raw = self._sensor.collect()
+        self._capture = {'context': copy_value(self._context), 'baseline': copy_value(baseline),
+                         'raw': copy_value(raw), 'phase': phase, 'bindingKind': 'MOCK_ONLY'}
+        self._ticket = object()
+        self._issued_view = copy_value(self._capture)
+        return self._ticket, self._issued_view
+
+    def record(self, ticket, view, expected_context, *, now_unix_ms, expected_bytes):
+        try:
+            check(not self._redeemed, 'RECEIPT_REPLAY_DENIED')
+            # 다른 owner의 object를 추측 소비하거나 ticket만 바꾼 dict를 받아들이지 않는다.
+            check(self._ticket is not None and ticket is self._ticket, 'INVOCATION_OWNER_MISMATCH')
+            self._redeemed = True
+            check(view is self._issued_view and same_record(view, self._capture), 'CAPTURE_VIEW_CHANGED')
+            validate_context(self._context, expected_context, now_unix_ms)
+            row = prepared_observation(self._capture['raw'], self._capture['baseline'],
+                self._context, expected_context, self._capture['phase'], now_unix_ms=now_unix_ms)
+            row['sourceContext'] = copy_value(self._context)
+            row['invocationBinding'] = {'mockOnly': True, 'ownerScoped': True, 'oneShotInThisInterpreter': True,
+                'nativeBinderInvoked': False, 'nativeExecutionProven': False,
+                'runId': self._context['runId'], 'sourceCommit': self._context['sourceCommit']}
+            binding = {'runId': self._context['runId'], 'sourceCommit': self._context['sourceCommit']}
+            self._journal.record_partial(row, expected_bytes, receipt_binding=binding)
+        except SensorError as error:
+            self._journal.failure({'code': error.code, 'exceptionType': None})
+        except BaseException as error:
+            self._journal.failure({'code': 'OBSERVATION_UNKNOWN', 'exceptionType': type(error).__name__})
+        return self.summary()
+
+    def summary(self):
+        # 진단 복사본을 바꿔도 내부 기록/실행 증거가 되지 않는다. opaque ticket은 직렬화하지 않는다.
+        return copy_value({'records': self._journal.records, 'firstFailure': self._journal.firstFailure,
+            'secondary': self._journal.secondary, 'bindingKind': 'MOCK_ONLY',
+            'nativeExecutionProven': False, 'apiExecutionVerified': False, 'sourceAttested': False,
+            'runtimeImageAttested': False, 'complete': False, 'admission': 'NOT_ADMITTED'})
