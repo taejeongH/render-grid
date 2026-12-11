@@ -40,10 +40,13 @@ def prepare_w_sensor0(context, expected_context, clock, budget_clock, *, now_uni
             'nativeExecuted': False, 'clockCallableIdentityCompared': True,
             'sourceAttested': False, 'runtimeImageAttested': False}
 
-def bind_windows():
+def bind_windows(*, clock=None, budget_clock=None, context=None, expected_context=None,
+                 writer=None, now_unix_ms=None):
     # 별도 승인·검증 전 어떤 인자/환경 변수로도 native DLL 경계를 열지 않는다.
     raise SensorError('WINDOWS_SENSOR_BIND_BLOCKED')
     # 아래 후보 binding은 미실행 source다. fake 테스트는 이 함수도 호출하지 않는다.
+    prepare_w_sensor0(context, expected_context, clock, budget_clock, now_unix_ms=now_unix_ms, abi=static_abi())
+    check(callable(writer), 'WRITER')
     import ctypes as C
     DWORD, BOOL, HANDLE, SIZE_T = C.c_uint32, C.c_int32, C.c_void_p, C.c_size_t
 
@@ -104,7 +107,11 @@ def bind_windows():
              'GetCurrentProcessId': lambda: simple('GetCurrentProcessId'), 'GetProcessTimes': times,
              'K32GetProcessMemoryInfo': memory, 'GetProcessHandleCount': handles}
     # 향후 승인된 binder도 raw dict를 실행 증거로 반환하지 않아야 한다. 이 mint 경계 역시 차단됐다.
-    return SensorInvocation._from_native(table)
+    owner = SensorInvocation._from_native(table, clock=clock, budget_clock=budget_clock,
+        context=context, expected_context=expected_context, writer=writer, now_unix_ms=now_unix_ms)
+    # 이 사실 표시는 실제로 이 binder 후보를 통과한 owner에만 붙인다. attestation/proof가 아니다.
+    owner._binder_call_observed = True
+    return owner
 
 
 class SelfWindowsAdapter:
@@ -113,6 +120,7 @@ class SelfWindowsAdapter:
         check(type(api_table) is dict and set(api_table) == set(APIS)
               and all(callable(item) for item in api_table.values()) and callable(clock_ns), 'FAKE_TABLE')
         self.apis, self.clock = dict(api_table), clock_ns
+        self._binding_mode = 'FAKE_BINDING'
 
     def collect_baseline(self):
         # 호출자는 명시 fake gate를 거친다. sample까지 자동 실행하지 않는 별도3call이다.
@@ -130,10 +138,10 @@ class SelfWindowsAdapter:
             failure = {'phase': phase, 'code': error.code, 'exceptionType': None}
         except BaseException as error:
             failure = {'phase': phase, 'code': 'API_OR_CLOCK_UNKNOWN', 'exceptionType': type(error).__name__}
-        return {'bindingMode': 'FAKE_BINDING', 'events': events, 'failure': failure}
+        return {'bindingMode': self._binding_mode, 'events': events, 'failure': failure}
 
     def collect(self):
-        raw = {'bindingMode': 'FAKE_BINDING', 'clockBeforeNs': None, 'clockAfterNs': None,
+        raw = {'bindingMode': self._binding_mode, 'clockBeforeNs': None, 'clockAfterNs': None,
                'events': [], 'failure': None, 'secondaryErrors': []}
         phase = 'CLOCK_BEFORE'
         try:
@@ -161,12 +169,28 @@ class SelfWindowsAdapter:
                     raw['secondaryErrors'].append({'phase': 'CLOCK_AFTER', 'code': 'CLOCK_UNKNOWN', 'exceptionType': type(error).__name__})
                 # 사후 clock 오류가 최초 API 오류를 덮지 않는다. None window도 pure 경계에서 거부한다.
         return raw
+
+
 class SensorInvocation:
     """협조적 코드의 invocation 혼입 방지다. Python 변조 방지·OS attestation capability가 아니다."""
     @classmethod
-    def _from_native(cls, table):
-        # 기본 binder 외에 결과 owner를 mint하는 경계도 승인 전 항상 차단한다.
+    def _from_native(cls, table, *, clock=None, budget_clock=None, context=None,
+                     expected_context=None, writer=None, now_unix_ms=None):
+        # native owner 생성도 별도 승인 전 어떤 인자/상태로도 활성화하지 않는다.
         raise SensorError('WINDOWS_SENSOR_BIND_BLOCKED')
+        # 아래 owner 후보는 fake constructor를 호출하거나 fake 결과를 native로 재분류하지 않는다.
+        prepare_w_sensor0(context, expected_context, clock, budget_clock, now_unix_ms=now_unix_ms, abi=static_abi())
+        check(type(table) is dict and set(table) == set(APIS) and all(callable(item) for item in table.values()), 'FAKE_TABLE')
+        owner = object.__new__(cls)
+        source = object.__new__(SelfWindowsAdapter)
+        source.apis, source.clock = dict(table), clock
+        source._binding_mode = 'OS_REPORTED_UNATTESTED'
+        owner._context = copy_value(context)
+        owner._sensor, owner._journal = source, ObservationJournal(writer)
+        owner._attempted = owner._redeemed = False
+        owner._ticket = owner._issued_view = owner._capture = None
+        owner._binding_kind, owner._binder_call_observed = 'OS_REPORTED_UNATTESTED', False
+        return owner
 
     def __init__(self, api_table, clock, budget_clock, context, expected_context, writer,
                  *, now_unix_ms, fake_only=False):
@@ -177,20 +201,22 @@ class SensorInvocation:
         self._journal = ObservationJournal(writer)
         self._attempted = self._redeemed = False
         self._ticket = self._issued_view = self._capture = None
+        self._binding_kind, self._binder_call_observed = 'MOCK_ONLY', False
 
     def capture(self, phase, *, now_unix_ms):
         # 허용된 Mock invocation도 수집 시도는 한 번이다. baseline 실패 뒤 sample을 시작하지 않는다.
+        check(self._binding_kind == 'MOCK_ONLY' or self._binder_call_observed is True, 'WINDOWS_SENSOR_BIND_BLOCKED')
         check(not self._attempted, 'CAPTURE_RETRY_DENIED')
         self._attempted = True
         validate_context(self._context, self._context, now_unix_ms)
         check(phase in ('PREPARE', 'ACTIVE', 'DRAINING', 'CLEANUP', 'CLOSED'), 'PHASE')
         baseline = self._sensor.collect_baseline()
-        raw = {'bindingMode': 'FAKE_BINDING', 'clockBeforeNs': None, 'clockAfterNs': None,
+        raw = {'bindingMode': self._sensor._binding_mode, 'clockBeforeNs': None, 'clockAfterNs': None,
                'events': [], 'failure': None, 'secondaryErrors': []}
         if baseline['failure'] is None:
             raw = self._sensor.collect()
         self._capture = {'context': copy_value(self._context), 'baseline': copy_value(baseline),
-                         'raw': copy_value(raw), 'phase': phase, 'bindingKind': 'MOCK_ONLY'}
+                         'raw': copy_value(raw), 'phase': phase, 'bindingKind': self._binding_kind}
         self._ticket = object()
         self._issued_view = copy_value(self._capture)
         return self._ticket, self._issued_view
@@ -206,8 +232,8 @@ class SensorInvocation:
             row = prepared_observation(self._capture['raw'], self._capture['baseline'],
                 self._context, expected_context, self._capture['phase'], now_unix_ms=now_unix_ms)
             row['sourceContext'] = copy_value(self._context)
-            row['invocationBinding'] = {'mockOnly': True, 'ownerScoped': True, 'oneShotInThisInterpreter': True,
-                'nativeBinderInvoked': False, 'nativeExecutionProven': False,
+            row['invocationBinding'] = {'mockOnly': self._binding_kind == 'MOCK_ONLY', 'ownerScoped': True, 'oneShotInThisInterpreter': True,
+                'nativeBinderInvoked': self._binder_call_observed, 'nativeExecutionProven': False,
                 'runId': self._context['runId'], 'sourceCommit': self._context['sourceCommit']}
             binding = {'runId': self._context['runId'], 'sourceCommit': self._context['sourceCommit']}
             self._journal.record_partial(row, expected_bytes, receipt_binding=binding)
@@ -220,6 +246,7 @@ class SensorInvocation:
     def summary(self):
         # 진단 복사본을 바꿔도 내부 기록/실행 증거가 되지 않는다. opaque ticket은 직렬화하지 않는다.
         return copy_value({'records': self._journal.records, 'firstFailure': self._journal.firstFailure,
-            'secondary': self._journal.secondary, 'bindingKind': 'MOCK_ONLY',
+            'secondary': self._journal.secondary, 'bindingKind': self._binding_kind,
+            'nativeBinderInvoked': self._binder_call_observed,
             'nativeExecutionProven': False, 'apiExecutionVerified': False, 'sourceAttested': False,
             'runtimeImageAttested': False, 'complete': False, 'admission': 'NOT_ADMITTED'})
