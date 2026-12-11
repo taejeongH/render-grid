@@ -1,4 +1,4 @@
-"""W-SENSOR-0 준비와 주입식 receipt 저장만 담당한다. native/실제 filesystem 구현은 없다."""
+"""W-SENSOR-0 준비와 주입식 receipt 저장을 담당한다. native 호출 경로는 없다."""
 import json
 from controller_os_observation import ObservationJournal, SensorError, check, copy_value, same_record
 from controller_self_windows import prepare_w_sensor0, static_abi
@@ -20,7 +20,7 @@ def prepare_caller(context, expected_context, clock, budget_clock, writer, *, no
 
 
 def save_receipt(caller, storage):
-    """기존 Journal을 한 번만 저장한다. storage는 메모리 주입 전용이며 실제 OS 구현은 없다."""
+    """기존 Journal을 한 번만 저장한다. storage는 명시 TEST-only 주입 경계다."""
     journal = caller['journal']
     check(type(journal) is ObservationJournal, 'WRITER')
     if caller['receiptAttempted']:
