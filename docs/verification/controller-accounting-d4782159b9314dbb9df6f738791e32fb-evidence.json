@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "runId": "d4782159b9314dbb9df6f738791e32fb",
+  "sourceCommit": "ac0dbc266ec161c380b53863be8978919a3b9f82",
+  "baseBeforeChange": "f6a7a0ab1f53c17a09681fcaae0af7de82602455",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "planned": 43,
+    "not_run": 0,
+    "pass": 43,
+    "errors": 0,
+    "skip": 0,
+    "fail": 0
+  },
+  "actualExitCode": 0,
+  "elapsedSeconds": 0.0420211,
+  "runtime": {
+    "imageName": "python.exe",
+    "fileVersion": "3.12.1",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "tools": {
+    "contractSha256": "12d23c3cc70c84706af43beeea64938529e57cd20e6286f80b6d5a8f34e9b76f",
+    "testSha256": "7f8d16525cee8fc4f77dd161d208782fbe56210bf80a6beb3aace8d27cf0c09a"
+  },
+  "importReview": {
+    "method": "SOURCE_ONLY_MANUAL_AND_TEXT",
+    "beforeSuite": true,
+    "testDirectImports": [
+      "controller_accounting_contract"
+    ],
+    "contractImports": [],
+    "standardLibraryTestFrameworkImports": [],
+    "nativeOrOsImportOrProcessCallsInTestClosure": 0,
+    "astSuiteExecutions": 0,
+    "siteDisabled": true,
+    "pythonEnvironmentIgnored": true,
+    "bytecodeDisabled": true
+  },
+  "rawFile": "controller-accounting-d4782159b9314dbb9df6f738791e32fb-raw.txt",
+  "rawSha256": "da8d6a4cdbb8bf8d6d61742308c7c5d7de096d33fa556daba138a77175adfa9e",
+  "rawBytes": 1298,
+  "realSensorExecuted": false,
+  "osEnforcedCapProven": false,
+  "actualLifetimePeakProven": false,
+  "trustedSensorProven": false,
+  "reservationImplemented": false,
+  "global16MiBAggregationProven": false,
+  "actualOsProcessExperimentNativeWinApiJobG1G2CollectorJvmGradleBlenderExecutions": 0,
+  "purePythonInterpreterInvocations": 1,
+  "old29218676": "NOT_RUN_NOT_INHERITED",
+  "g2EntryOwnerNative": "BLOCKED",
+  "collectorI3": "BLOCKED",
+  "C1": "HOLD",
+  "D2": "NOT_STARTED",
+  "cleanup": {
+    "helperCreated": 0,
+    "jobCreated": 0,
+    "fixtureCreated": 0,
+    "threadsCreatedByTests": 0,
+    "tempResourceCleanupNeeded": false,
+    "rawPreserved": true
+  },
+  "notes": [
+    "합성 PID/시작 identity는 실제 process 관측이 아니다.",
+    "기록은 hard cap·OS 안전성·fsync/영속성 증거가 아니다.",
+    "관리 256MiB/PJ256/768MiB 미채택.",
+    "Python 실행은 승인된 pure subset만 1회이며 OS process 실험이 아니다."
+  ]
+}
