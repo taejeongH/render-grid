@@ -57,6 +57,7 @@ def create_suspended(api, request, budget):
     """할당은 Create의 JOB_LIST만 사용한다. 호출자 Job은 빌려 쓰며 절대 여기서 닫지 않는다."""
     state = {'status': 'PENDING', 'phase': 'PRECHECK', 'firstFailure': None, 'secondaryErrors': [],
              'cleanupErrors': [], 'createOutcome': 'NOT_ATTEMPTED', 'attributeState': 'NOT_ATTEMPTED',
+             'updateOutcome': 'NOT_ATTEMPTED',
              'deleteAttempted': False, 'storageReleased': False, 'confirmedHandleCustody': False,
              'membershipVerified': False, 'jobBorrowed': True, 'childCleanupRequired': False,
              'nativeSafety': 'NOT_TESTED', 'unsafeFallback': False, 'replies': {}}
@@ -90,9 +91,14 @@ def create_suspended(api, request, budget):
         budget.normal('INITIALIZE', 'after')
         state['phase'] = 'UPDATE'
         budget.normal('UPDATE', 'before')
+        state['updateOutcome'] = 'UNKNOWN_NATIVE_BOUNDARY'
         reply = api.update()
         state['replies']['update'] = dict(reply)
-        require(reply == {'ok': True, 'error': None}, 'UPDATE_FAILED')
+        if reply['ok'] is True:
+            state['updateOutcome'] = 'RETURNED_TRUE'
+        if reply['ok'] is False:
+            state['updateOutcome'] = 'RETURNED_FALSE'
+        require(reply['ok'] is True and reply == {'ok': True, 'error': None}, 'UPDATE_FAILED')
         budget.normal('UPDATE', 'after')
         state['phase'] = 'CREATE'
         budget.normal('CREATE', 'before')
@@ -116,10 +122,13 @@ def create_suspended(api, request, budget):
     except BaseException as error:
         if state['phase'] == 'CREATE' and getattr(error, 'operation_not_started', None) == 'CreateProcessW':
             state['createOutcome'] = 'NOT_DISPATCHED_BUDGET'
+        if state['phase'] == 'UPDATE' and getattr(error, 'operation_not_started', None) == 'UpdateProcThreadAttribute':
+            state['updateOutcome'] = 'NOT_DISPATCHED_BUDGET'
         record_failure(state, state['phase'], error)
         budget.observe_normal(state['phase'], 'after_exception')
     finally:
-        if initialized and state['createOutcome'] != 'UNKNOWN_NATIVE_BOUNDARY':
+        if (initialized and state['createOutcome'] != 'UNKNOWN_NATIVE_BOUNDARY'
+                and state['updateOutcome'] != 'UNKNOWN_NATIVE_BOUNDARY'):
             state['deleteAttempted'] = True
             try:
                 budget.cleanup('DELETE', 'before')
@@ -132,8 +141,14 @@ def create_suspended(api, request, budget):
             finally:
                 budget.cleanup('DELETE', 'after')
         elif initialized:
-            state['attributeState'] = 'CREATE_UNKNOWN_STORAGE_RETAINED'
-            record_failure(state, 'DELETE_DEFERRED', ContractError('CREATE_OUTCOME_UNKNOWN'), cleanup=True)
+            if state['createOutcome'] == 'UNKNOWN_NATIVE_BOUNDARY':
+                state['attributeState'] = 'CREATE_UNKNOWN_STORAGE_RETAINED'
+                reason = 'CREATE_OUTCOME_UNKNOWN'
+            else:
+                # Update 완료를 모르면 인자 배열·backing과 borrowed Job을 조기에 해제하지 않는다.
+                state['attributeState'] = 'UPDATE_UNKNOWN_STORAGE_RETAINED'
+                reason = 'UPDATE_OUTCOME_UNKNOWN'
+            record_failure(state, 'DELETE_DEFERRED', ContractError(reason), cleanup=True)
         # 초기화/삭제 반환 자체가 불명일 때 buffer 수명을 조기에 끝내지 않는다.
         if state['attributeState'] in ('NOT_ATTEMPTED', 'INITIALIZE_RETURNED_FALSE', 'DELETE_RETURN_OBSERVED'):
             try:

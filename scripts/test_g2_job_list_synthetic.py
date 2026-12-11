@@ -188,8 +188,9 @@ class ProcedureTests(unittest.TestCase):
         self.assertFalse(row['membershipVerified'])
         self.assertTrue(api.job_open)
 
-    def test_update_error_not_overwritten_by_delete_failure(self):
-        row, api = self.run_fake(faults={'UPDATE': OSError(), 'DELETE': RuntimeError()})
+    def test_update_false_error_not_overwritten_by_delete_failure(self):
+        # FALSE가 확정된 Update의 정리와 반환 불명 보류를 구분한다.
+        row, api = self.run_fake(replies={'UPDATE': {'ok': False, 'error': 5}}, faults={'DELETE': RuntimeError()})
         self.assertEqual(row['firstFailure']['phase'], 'UPDATE')
         self.assertEqual(row['cleanupErrors'][0]['phase'], 'DELETE')
         self.assertEqual(row['attributeState'], 'DELETE_OUTCOME_UNKNOWN')
