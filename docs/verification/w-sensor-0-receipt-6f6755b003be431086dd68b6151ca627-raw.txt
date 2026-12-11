@@ -1,0 +1,21 @@
+PASS test_budget_before_create
+PASS test_changed_context_path_traversal
+PASS test_close_failure
+PASS test_create_collision
+PASS test_final_collision
+PASS test_flush_failure
+PASS test_fsync_unknown
+PASS test_handoff_rejected
+PASS test_import_absence
+PASS test_missing_injection_gate
+PASS test_normal_custody_unproven
+PASS test_prepare_invalid_root_and_clock
+PASS test_publish_failure
+PASS test_retry_no_io
+PASS test_root_change
+PASS test_root_rejected
+PASS test_serialization_failure
+PASS test_short_write
+PASS test_write_exception
+PASS test_write_then_close_errors
+SUMMARY planned=20 pass=20 fail=0 errors=0 skip=0 not_run=0 PASS_SYNTHETIC_ONLY

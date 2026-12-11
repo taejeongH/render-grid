@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "runId": "6f6755b003be431086dd68b6151ca627",
+  "sourceCommit": "7d9d13ad924c6e1ac30f379ace3b484382bc6f08",
+  "previousPrHead": "269325ab5477f213cc62654645c20ad93755a823",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "planned": 20,
+    "not_run": 0,
+    "pass": 20,
+    "errors": 0,
+    "fail": 0,
+    "skip": 0
+  },
+  "exitCode": 0,
+  "elapsedSeconds": 0.1084347,
+  "runtime": {
+    "image": "python.exe",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ],
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "version": "3.12.1"
+  },
+  "toolByteSha256": {
+    "controller_os_observation.py": "2e5f7a76d544f2937e6b513184c3228d93d50f6c4662eb57c9cc526b2d584b20",
+    "test_w_sensor0_receipt.py": "5f827c1720b7a37f30055558ac8f2be85ec1cc627bc0ed812ee8b19b99df1745",
+    "w_sensor0_caller.py": "a03d9bfa35a8baee1d503e8cdb36c7d678d85069c6370c2e0064d5d3277daab4",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588",
+    "controller_self_windows.py": "5f5bf72c0b4a4d31ac3cad79e5f8570b67a1d21e4ada9e023d56ff13bf059a35"
+  },
+  "rawFile": "w-sensor-0-receipt-6f6755b003be431086dd68b6151ca627-raw.txt",
+  "rawSha256": "b25d4ad9046c62eb92aff3a386aac2bbc03f223e716ec33dda24a35ca1a32844",
+  "importReview": {
+    "bindAndNativeMintFirstStatementsUnconditionalBlocked": true,
+    "oldSuiteMainEntered": false,
+    "method": "SOURCE_ONLY_BEFORE_SUITE",
+    "optionalJsonNativeAcceleratorBlocked": true,
+    "separateAstSuiteExecutions": 0,
+    "closure": [
+      "sys_builtin",
+      "json_standard_library_python_fallback",
+      "w_sensor0_caller",
+      "controller_os_observation",
+      "controller_self_windows_pure_import_only",
+      "test_w_sensor0_provenance_definitions_only"
+    ]
+  },
+  "receiptTestStorage": "MEMORY_DICTIONARY_AND_FUNCTIONS_ONLY",
+  "actualReceiptFilesystemWrites": 0,
+  "actualReceiptFlushFsyncRename": 0,
+  "actualOwnedRootAclIdentityVerification": 0,
+  "artifactFilesystemWrites": "NEW_RAW_EVIDENCE_AND_REPORT_ONLY_NOT_RECEIPT_IO_PROOF",
+  "purePythonInterpreterInvocations": 1,
+  "actualWinApiDllBindingNativeMeasurementJobG1G2CollectorOsExperimentCalls": 0,
+  "durabilityProven": false,
+  "rootOwnershipVerified": false,
+  "globalReservationVerified": false,
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "threadCount": "UNSUPPORTED",
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "previousSuites": "NOT_RUN_NOT_INHERITED",
+  "limitsChanged": false,
+  "gates": {
+    "collectorI3": "BLOCKED",
+    "sensor": "BLOCKED",
+    "C1": "HOLD",
+    "G2": "BLOCKED",
+    "D2": "NOT_STARTED"
+  },
+  "cleanup": {
+    "rawPreserved": true,
+    "threads": 0,
+    "actualReceiptTempFiles": 0,
+    "jobs": 0,
+    "memoryStorageReleasedAtInterpreterExit": true,
+    "newHelperProcesses": 0
+  }
+}
