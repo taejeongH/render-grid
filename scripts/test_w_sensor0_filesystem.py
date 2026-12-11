@@ -17,7 +17,7 @@ class Tests:
     def equal(self, expected, actual):
         if expected != actual: raise AssertionError('기대값과 실제값이 다릅니다.')
     def setup(self, cap=16000):
-        self.number+=1; f=Fake(); ctx=context(); ctx['runId']=format(self.number,'032x'); ctx['clockId']='공유-clock'
+        self.number+=1; f=Fake(); ctx=context(); ctx['runId']=format(self.number,'032x')
         clock=f.clock
         caller=prepare_caller(ctx,ctx,clock,clock,f.writer,now_unix_ms=100_010,
                               receipt_root=self.fs.token,reserved_bytes=cap)
@@ -45,10 +45,14 @@ class Tests:
         storage['write'](handle,b'old'); storage['flush'](handle); storage['fsync'](handle); storage['close'](handle)
         if final: storage['publish_new'](self.fs.token,name,ctx['runId']+'.receipt.json')
     def test_normal_utf8_readback(self):
-        caller,storage,ctx=self.setup(); self.store(caller,storage,True,'normal')
+        caller,storage,ctx=self.setup()
+        # clock identity와 분리해 기존 Journal 진단 문자열의 UTF-8 roundtrip을 검사한다.
+        caller['journal'].failure({'phase':'한글 진단 fixture','code':'WRITE_UNCONFIRMED','exceptionType':None})
+        self.store(caller,storage,True,'normal')
         payload=self.read_known(ctx['runId']+'.receipt.json',16000)
-        self.equal(True,'공유-clock'.encode('utf-8') in payload)
+        self.equal(True,'한글 진단 fixture'.encode('utf-8') in payload)
         row=json.loads(payload.decode('utf-8')); self.equal(ctx,row['context'])
+        self.equal(caller['journal'].secondary,row['secondary'])
         self.equal(caller['journal'].firstFailure,row['firstFailure']); self.equal(False,row['complete'])
         self.equal(None,row['threadCount'])
         for key in ('apiExecutionVerified','nativeExecutionProven','sourceAttested','runtimeImageAttested'):
