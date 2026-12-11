@@ -303,3 +303,29 @@ class ObservationJournal:
         except BaseException as error:
             self.failure({'code': 'WRITE_FAILED', 'exceptionType': type(error).__name__})
         return self.firstFailure is None
+
+    def record_preowner_failure(self, context, phase, error, expected_bytes):
+        # caller가 소유한 기존 Journal로 진단만 넘긴다. 실제 disk/flush/fsync는 수행하지 않는다.
+        first = {'phase': phase, 'code': error.code if isinstance(error, SensorError) else 'OBSERVATION_UNKNOWN',
+                 'exceptionType': type(error).__name__}
+        if self.firstFailure is not None:
+            self.failure(first)
+            return False
+        try:
+            check(type(context) is dict, 'WRITE_UNCONFIRMED')
+            for key, size in (('runId', 32), ('sourceCommit', 40)):
+                value = context.get(key)
+                check(type(value) is str and len(value) == size
+                      and all(char in '0123456789abcdef' for char in value), 'WRITE_UNCONFIRMED')
+            row = _empty_observation('OS_REPORTED_UNATTESTED')
+            row['apiExecutionVerified'] = row['nativeExecutionProven'] = False
+            row['sourceContext'] = copy_value(context)
+            row['errors'] = [first]
+            row['preOwnerFailure'] = {'phase': phase, 'ownerReturned': False,
+                                     'nativeOutcomeVerified': False, 'callerPhaseReportOnly': True}
+        except BaseException as secondary:
+            self.failure(first)
+            self.failure({'code': 'WRITE_UNCONFIRMED', 'exceptionType': type(secondary).__name__})
+            return False
+        return self.record_partial(row, expected_bytes,
+            receipt_binding={'runId': context['runId'], 'sourceCommit': context['sourceCommit']})
