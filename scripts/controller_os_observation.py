@@ -262,9 +262,10 @@ class ObservationJournal:
             self.failure({'code': 'WRITE_FAILED', 'exceptionType': type(error).__name__})
         return self.firstFailure is None
 
-    def record_partial(self, row, expected_bytes, *, receipt_binding=None):
+    def record_partial(self, row, expected_bytes, *, receipt_binding=None, _preowner_first=None):
         # bytes/flush/fsync는 fake writer의 주장만 대조하며 실제 파일/영속화를 수행하지 않는다.
-        if self.firstFailure is not None:
+        preowner = _preowner_first is not None and _preowner_first is self.firstFailure
+        if self.firstFailure is not None and not preowner:
             self.failure({'code': 'RECORD_AFTER_FAILURE', 'exceptionType': None})
             return False
         try:
@@ -277,9 +278,14 @@ class ObservationJournal:
                   and row.get('apiExecutionVerified', False) is False
                   and type(row.get('errors')) is list, 'OBSERVATION_ADMISSION_INVALID')
             check(type(expected_bytes) is int and 0 < expected_bytes <= 16*1024*1024, 'WRITE_UNCONFIRMED')
+            if preowner:
+                check(len(row['errors']) == 1 and row['errors'][0] == _preowner_first,
+                      'OBSERVATION_ADMISSION_INVALID')
             for error in row['errors']:
                 check(type(error) is dict and type(error.get('code')) is str, 'OBSERVATION_ADMISSION_INVALID')
-                self.failure(error)
+                # 이미 보존한 pre-owner 오류는 row에 남기되 Journal에는 중복 등록하지 않는다.
+                if not preowner:
+                    self.failure(error)
             keys = {'accepted', 'writtenBytes', 'flushConfirmed', 'fsyncConfirmed'}
             if receipt_binding is not None:
                 check(type(receipt_binding) is dict and set(receipt_binding) == {'runId', 'sourceCommit'}
@@ -311,6 +317,9 @@ class ObservationJournal:
         if self.firstFailure is not None:
             self.failure(first)
             return False
+        # 입력/byte/writer 검사보다 원래 오류를 먼저 보존한다.
+        self.failure(first)
+        first = self.firstFailure
         try:
             check(type(context) is dict, 'WRITE_UNCONFIRMED')
             for key, size in (('runId', 32), ('sourceCommit', 40)):
@@ -324,8 +333,8 @@ class ObservationJournal:
             row['preOwnerFailure'] = {'phase': phase, 'ownerReturned': False,
                                      'nativeOutcomeVerified': False, 'callerPhaseReportOnly': True}
         except BaseException as secondary:
-            self.failure(first)
             self.failure({'code': 'WRITE_UNCONFIRMED', 'exceptionType': type(secondary).__name__})
             return False
         return self.record_partial(row, expected_bytes,
-            receipt_binding={'runId': context['runId'], 'sourceCommit': context['sourceCommit']})
+            receipt_binding={'runId': context['runId'], 'sourceCommit': context['sourceCommit']},
+            _preowner_first=first)
