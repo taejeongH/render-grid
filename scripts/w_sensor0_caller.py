@@ -6,7 +6,7 @@ from controller_self_windows import prepare_w_sensor0, static_abi
 
 def prepare_caller(context, expected_context, clock, budget_clock, writer, *, now_unix_ms,
                    receipt_root, reserved_bytes):
-    """기존 caller가 binder 전에 Journal/writer를 보유한다. 이 함수는 binder를 부르지 않는다."""
+    """binder 전에 Journal을 보유한다. writer=None은 파일 ack 없는 staging이며 binder는 부르지 않는다."""
     prepared = prepare_w_sensor0(context, expected_context, clock, budget_clock,
                                 now_unix_ms=now_unix_ms, abi=static_abi())
     # opaque root는 주입 경계의 identity다. 실제 ACL/parent/reparse 검증을 뜻하지 않는다.
@@ -53,6 +53,7 @@ def save_receipt(caller, storage):
                'sourceAttested': False, 'runtimeImageAttested': False,
                'durabilityProven': False, 'rootOwnershipVerified': False,
                'globalReservationVerified': False}
+        # records의 writeClaim=None은 미영속 관측이다. 이 snapshot 저장도 기존 claim을 승격하지 않는다.
         chunks, size = [], 0
         for chunk in json.JSONEncoder(ensure_ascii=False, allow_nan=False, sort_keys=True,
                                       separators=(',', ':')).iterencode(row):

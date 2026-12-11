@@ -227,7 +227,8 @@ def prepared_observation(raw, baseline, context, expected_context, phase, *, now
 class ObservationJournal:
     """fake writer 수락과 API 관측은 영속 receipt·신뢰 증명과 별개다."""
     def __init__(self, writer):
-        check(callable(writer), 'WRITER')
+        # 명시적인 None만 record_partial의 메모리 staging이다. 실패한 writer의 fallback은 없다.
+        check(writer is None or callable(writer), 'WRITER')
         self.writer, self.firstFailure, self.secondary, self.records = writer, None, [], []
 
     def failure(self, row):
@@ -276,8 +277,10 @@ class ObservationJournal:
                   and row.get('sourceAttested') is False and row.get('runtimeImageAttested') is False
                   and row.get('osResourceCapProven') is False and row.get('threadCount') is None
                   and row.get('apiExecutionVerified', False) is False
+                  and row.get('nativeExecutionProven', False) is False
                   and type(row.get('errors')) is list, 'OBSERVATION_ADMISSION_INVALID')
-            check(type(expected_bytes) is int and 0 < expected_bytes <= 16*1024*1024, 'WRITE_UNCONFIRMED')
+            check((self.writer is None and expected_bytes is None)
+                  or (type(expected_bytes) is int and 0 < expected_bytes <= 16*1024*1024), 'WRITE_UNCONFIRMED')
             if preowner:
                 check(len(row['errors']) == 1 and row['errors'][0] == _preowner_first,
                       'OBSERVATION_ADMISSION_INVALID')
@@ -293,6 +296,15 @@ class ObservationJournal:
                       and all(row['sourceContext'].get(key) == value for key, value in receipt_binding.items()),
                       'WRITE_UNCONFIRMED')
                 keys |= set(receipt_binding)
+            # 유효한 부분 관측은 writer의 실패/미확정 응답과 무관하게 보존한다.
+            record = {'observation': copy_value(row), 'writeClaim': None,
+                      'expectedBytes': expected_bytes, 'durabilityProven': False,
+                      'reservationVerified': False, 'globalBudgetVerified': False,
+                      'receiptBinding': copy_value(receipt_binding)}
+            self.records.append(record)
+            if self.writer is None:
+                # True는 메모리 staging의 검사 결과일 뿐 파일 저장/인수 ack가 아니다.
+                return self.firstFailure is None
             ack = self.writer(copy_value(row))
             check(type(ack) is dict and set(ack) == keys, 'WRITE_UNCONFIRMED')
             if receipt_binding is not None:
@@ -300,10 +312,7 @@ class ObservationJournal:
             check(ack['accepted'] is True and type(ack['writtenBytes']) is int
                   and ack['writtenBytes'] == expected_bytes
                   and ack['flushConfirmed'] is True and ack['fsyncConfirmed'] is True, 'WRITE_UNCONFIRMED')
-            self.records.append({'observation': copy_value(row), 'writeClaim': copy_value(ack),
-                                 'expectedBytes': expected_bytes, 'durabilityProven': False,
-                                 'reservationVerified': False, 'globalBudgetVerified': False,
-                                 'receiptBinding': copy_value(receipt_binding)})
+            record['writeClaim'] = copy_value(ack)
         except SensorError as error:
             self.failure({'code': error.code, 'exceptionType': None})
         except BaseException as error:
