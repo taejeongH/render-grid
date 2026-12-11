@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "runId": "087f80b12dd44969b09185f0409b8a4e",
+  "sourceCommit": "a4a4e33832bebf5eb2a7118bfee808e925a3ca7a",
+  "baseBeforeChange": "c6e28b594081486529f9ac061dba6f52687d8044",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "skip": 0,
+    "fail": 0,
+    "planned": 49,
+    "not_run": 0,
+    "pass": 49,
+    "errors": 0
+  },
+  "actualExitCode": 0,
+  "elapsedSeconds": 0.0508539,
+  "runtime": {
+    "imageName": "python.exe",
+    "fileVersion": "3.12.1",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "tools": {
+    "controller_self_windows.py": "e9b79131d3327e5e490182793b5f654a61ae21095d533616bd96d77c157a7ceb",
+    "controller_os_observation.py": "bd81fff436e1d645120f9c5ba0a735a45d9a5e2c5a377b6a3b7e4c37cf6019ff",
+    "test_w_sensor0_preparation.py": "42fd71b5e880b8a87a143d2caeaa4bdad5e2490b261ef8e72674e8fc8443de0c"
+  },
+  "importReview": {
+    "method": "SOURCE_ONLY_MANUAL_AND_TEXT_BEFORE_SUITE",
+    "testDirectImports": [
+      "sys_builtin",
+      "controller_self_windows",
+      "controller_os_observation"
+    ],
+    "adapterTopLevelImports": [
+      "controller_os_observation"
+    ],
+    "observationImports": [],
+    "bindWindowsCalls": 0,
+    "unconditionalRaiseBeforeCtypes": true,
+    "nativeModuleImportAssertionsExecuted": true,
+    "astSuiteExecutions": 0,
+    "staticAbiKind": "PURE_INTEGER_LAYOUT_SHARED_SOURCE_DECLARATIONS_NOT_WINDOWS_RUNTIME",
+    "staticAbiRuntimeVerified": false
+  },
+  "rawFile": "w-sensor-0-preparation-087f80b12dd44969b09185f0409b8a4e-raw.txt",
+  "rawSha256": "7a9df985a217cc4723818539b97e11fc80fda23f5d713ef6fad191cfc37dd14a",
+  "rawBytes": 1593,
+  "purePythonInterpreterInvocations": 1,
+  "actualNativeBindDllWinApiOsSensorJobG1G2CollectorProcessExperimentJvmGradleBlenderNetworkExecutions": 0,
+  "newHelperThreadJobFixture": 0,
+  "threadCountSupported": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "actualDurabilityProven": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "globalFileReservationVerified": false,
+  "nativeSensorGate": "BLOCKED",
+  "g2EntryOwnerNative": "BLOCKED",
+  "collectorI3": "BLOCKED",
+  "C1": "HOLD",
+  "D2": "NOT_STARTED",
+  "old624376186292": "NOT_RUN_NOT_INHERITED",
+  "preSuiteShellTypo": "한 번의 파일편집 명령에 미정의 토큰 오류가 있었음. 외부 command 실행 없이 source를 정적으로 확인하고 고정함. suite 실행 전이며 재실행 아님.",
+  "cleanup": {
+    "rawPreserved": true,
+    "temporaryFixtures": 0,
+    "helperProcesses": 0,
+    "jobs": 0,
+    "threads": 0,
+    "cleanupNeeded": false
+  },
+  "limitations": [
+    "native binder의 무조건 raise 유지. 준비 함수도 clock/API를 호출하지 않음.",
+    "OS provenance는 선언/구조의 pure 검증이며 실제 OS/loaded DLL attestation 아님.",
+    "fake structured writer ack는 실제 byte write/flush/fsync/receipt 증거 아님.",
+    "단일 subset49만 실행. 과거62/43/76/186/292를 이번 PASS로 승계하지 않음."
+  ]
+}
