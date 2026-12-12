@@ -238,3 +238,118 @@ def validate_test22_custody(request, expected_request, evidence):
     except (KeyError, TypeError, ValueError, OverflowError):
         result['failureReason'] = 'TEST22_FIELDS'
     return result
+
+
+def validate_test22_storage_transition(request, expected_request, previous, following):
+    """합성 수명 기록 두 개만 대조한다. 해제·Close 권한이나 원자적 시도 소비가 아니다."""
+    result = _result()
+    result.update(retainedState=None, modelState=None, firstFailure=None, secondary=[], storageReleaseActuallyVerified=False,
+                  handleCloseAllowed=False, processControlAllowed=False,
+                  cleanupActuallyVerified=False, receiptActuallyVerified=False)
+    try:
+        _plain(request, expected_request, previous, following)
+        # 인자 사이의 container 공유도 거부한다. 문자열·정수의 공유는 수명 상태 alias가 아니다.
+        pending, seen = [request, expected_request, previous, following], set()
+        while pending:
+            item = pending.pop()
+            if type(item) in (dict, list):
+                require(id(item) not in seen, 'TEST22_DATA')
+                seen.add(id(item))
+                pending.extend(item.values() if type(item) is dict else item)
+        normalized = fixed_test22_request(request['binding'], expected_request['binding'])
+        require(normalized['status'] == 'MODEL_INPUT_VALID'
+                and same_record(request, normalized['request']) and same_record(request, expected_request),
+                'TEST22_BINDING_DRIFT')
+        binding = request['binding']
+        fields = {'origin', 'runId', 'sourceCommit', 'ownerId', 'clockId', 'startedNs', 'attempt',
+                  'jobRef', 'processRef', 'threadRef', 'backingRef', 'arrayRef', 'handleOrigin',
+                  'sequence', 'observedNs', 'event', 'updateOutcome', 'createOutcome', 'deleteOutcome',
+                  'nativePending', 'backingHeld', 'jobArrayHeld', 'jobBorrowed', 'jobHandleOpen',
+                  'firstFailure', 'secondary'}
+        # 이전 기록도 인증된 사실이 아니다. 형식 검사를 마친 사본만 거부 결과에 보존한다.
+        for state in (previous, following):
+            require(type(state) is dict and set(state) == fields, 'TEST22_LIFETIME_FIELDS')
+            require(state['origin'] == 'SYNTHETIC_FAKE', 'TEST22_ORIGIN')
+            for name in ('runId', 'sourceCommit', 'ownerId', 'clockId', 'startedNs', 'jobRef'):
+                require(same_record(state[name], binding[name]), 'TEST22_BINDING_DRIFT')
+            require(type(state['attempt']) is int and state['attempt'] == 1, 'TEST22_REPLAY')
+            require(state['handleOrigin'] == 'ORIGINAL_CREATE_RETURN', 'TEST22_PARTIAL_CUSTODY')
+            refs = [state[name] for name in ('jobRef', 'processRef', 'threadRef', 'backingRef', 'arrayRef')]
+            require(all(type(ref) is str and ref.startswith('fake:') and len(ref) > 5 for ref in refs)
+                    and len(set(refs)) == 5, 'TEST22_FAKE_REFERENCE')
+            for ref in refs:
+                _utf16_units(ref, MAX_FAKE_REF_UTF16)
+            require(type(state['sequence']) is int and 0 <= state['sequence'] < 2**63,
+                    'TEST22_REPLAY')
+            require(type(state['observedNs']) is int
+                    and binding['startedNs'] <= state['observedNs'] < request['cleanupDeadlineNs'],
+                    'TEST22_CLOCK')
+            require(state['updateOutcome'] in ('RETURNED_TRUE', 'UNKNOWN')
+                    and state['createOutcome'] in ('TRUE_COMPLETE', 'UNKNOWN', 'PARTIAL')
+                    and state['deleteOutcome'] in ('NOT_ATTEMPTED', 'RETURN_OBSERVED', 'UNKNOWN'),
+                    'TEST22_LIFETIME_OUTCOME')
+            require(state['event'] in ('HOLD', 'DELETE_RETURN', 'DELETE_UNKNOWN', 'STORAGE_RELEASE'),
+                    'TEST22_LIFETIME_EVENT')
+            require(all(type(state[name]) is bool for name in
+                        ('nativePending', 'backingHeld', 'jobArrayHeld', 'jobBorrowed', 'jobHandleOpen'))
+                    and state['jobBorrowed'] is True and state['jobHandleOpen'] is True,
+                    'TEST22_BORROWED_JOB_HOLD')
+            require(state['backingHeld'] is state['jobArrayHeld'], 'TEST22_STORAGE_LIFETIME')
+            require(type(state['secondary']) is list, 'TEST22_FAILURE_ORDER')
+            errors = ([state['firstFailure']] if state['firstFailure'] is not None else []) + state['secondary']
+            require(state['firstFailure'] is not None or not state['secondary'], 'TEST22_FAILURE_ORDER')
+            for error in errors:
+                require(type(error) is dict and set(error) == {'phase', 'code', 'exceptionType'}
+                        and all(type(value) is str and 0 < len(value) <= MAX_ID_UTF16
+                                and all(c.isascii() and (c.isalnum() or c == '_') for c in value)
+                                for value in error.values()), 'TEST22_FAILURE_ORDER')
+            require(all(not same_record(error, other) for index, error in enumerate(errors)
+                        for other in errors[:index]), 'TEST22_FAILURE_DUPLICATE')
+            if state['event'] == 'HOLD':
+                require(state['deleteOutcome'] == 'NOT_ATTEMPTED' and state['backingHeld'],
+                        'TEST22_STORAGE_LIFETIME')
+            elif state['event'] == 'DELETE_UNKNOWN':
+                require(state['deleteOutcome'] == 'UNKNOWN' and state['backingHeld'],
+                        'TEST22_STORAGE_LIFETIME')
+            else:
+                require(state['deleteOutcome'] == 'RETURN_OBSERVED'
+                        and state['backingHeld'] is (state['event'] == 'DELETE_RETURN'),
+                        'TEST22_STORAGE_LIFETIME')
+            if state is previous:
+                result['retainedState'] = copy_value(state)
+                result['firstFailure'] = copy_value(state['firstFailure'])
+                result['secondary'] = copy_value(state['secondary'])
+        for name in fields - {'sequence', 'observedNs', 'event', 'deleteOutcome', 'backingHeld',
+                              'jobArrayHeld', 'firstFailure', 'secondary'}:
+            require(same_record(previous[name], following[name]), 'TEST22_LIFETIME_DRIFT')
+        require(following['sequence'] == previous['sequence']+1
+                and following['observedNs'] >= previous['observedNs'], 'TEST22_REPLAY')
+        # 최초 원인은 교체하지 않고, 후속 오류는 중복 없는 접미부 한 건만 허용한다.
+        if previous['firstFailure'] is not None:
+            require(same_record(previous['firstFailure'], following['firstFailure'])
+                    and following['secondary'][:len(previous['secondary'])] == previous['secondary']
+                    and len(following['secondary']) in (len(previous['secondary']), len(previous['secondary'])+1),
+                    'TEST22_FAILURE_ORDER')
+        else:
+            require(not following['secondary'], 'TEST22_FAILURE_ORDER')
+        # UNKNOWN으로 전이를 거부해도 검증된 최초/후속 오류 기록은 별도로 인수한다.
+        result['firstFailure'] = copy_value(following['firstFailure'])
+        result['secondary'] = copy_value(following['secondary'])
+        require(previous['event'] in ('HOLD', 'DELETE_RETURN'), 'TEST22_LIFETIME_ORDER')
+        require((previous['event'], following['event']) in
+                (('HOLD', 'HOLD'), ('HOLD', 'DELETE_RETURN'), ('HOLD', 'DELETE_UNKNOWN'),
+                 ('DELETE_RETURN', 'STORAGE_RELEASE')), 'TEST22_LIFETIME_ORDER')
+        require(previous['updateOutcome'] == 'RETURNED_TRUE'
+                and previous['createOutcome'] == 'TRUE_COMPLETE'
+                and previous['nativePending'] is False and following['deleteOutcome'] != 'UNKNOWN',
+                'TEST22_UNKNOWN_STORAGE_HOLD')
+        result.update(status='MODEL_INPUT_VALID', nextStage='MODEL_ONLY_STORAGE_TRANSITION',
+                      modelState=copy_value(following),
+                      custodyObligation=('STORAGE_RELEASE_RECORDED_JOB_STILL_BORROWED_NO_CLOSE_PERMISSION'
+                                         if following['event'] == 'STORAGE_RELEASE'
+                                         else 'HOLD_ORIGINAL_REFERENCES_NO_RELEASE_PERMISSION'))
+    except ContractError as error:
+        result['failureReason'] = error.code
+    except (KeyError, TypeError, ValueError, OverflowError):
+        result['failureReason'] = 'TEST22_LIFETIME_FIELDS'
+    return result

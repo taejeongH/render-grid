@@ -6,6 +6,7 @@ from test22_launch_contract import (ContractError, _plain, _utf16_units, _comman
                                     MAX_ENV_VALUE_UTF16, MAX_ID_UTF16, MAX_FAKE_REF_UTF16,
                                     MAX_COMMAND_UTF16, MAX_INTEGER_BITS)
 from controller_os_observation import copy_value
+from test22_launch_contract import validate_test22_storage_transition
 
 
 class Tests:
@@ -79,6 +80,144 @@ class Tests:
         else:
             self.equal('MODEL_INPUT_VALID', result['status'])
         return result
+
+    def lifetime(self, request):
+        binding = request['binding']
+        return dict(origin='SYNTHETIC_FAKE', runId=binding['runId'], sourceCommit=binding['sourceCommit'],
+                    ownerId=binding['ownerId'], clockId=binding['clockId'], startedNs=binding['startedNs'],
+                    attempt=1, jobRef=binding['jobRef'], processRef='fake:process', threadRef='fake:thread',
+                    backingRef='fake:backing', arrayRef='fake:array', handleOrigin='ORIGINAL_CREATE_RETURN',
+                    sequence=0, observedNs=binding['startedNs']+100, event='HOLD', updateOutcome='RETURNED_TRUE',
+                    createOutcome='TRUE_COMPLETE', deleteOutcome='NOT_ATTEMPTED', nativePending=False,
+                    backingHeld=True, jobArrayHeld=True, jobBorrowed=True, jobHandleOpen=True,
+                    firstFailure=None, secondary=[])
+
+    def next_lifetime(self, previous, event='DELETE_RETURN'):
+        following = copy_value(previous)
+        following.update(sequence=previous['sequence']+1, observedNs=previous['observedNs']+1, event=event)
+        following['deleteOutcome'] = {'HOLD': 'NOT_ATTEMPTED', 'DELETE_RETURN': 'RETURN_OBSERVED',
+                                      'DELETE_UNKNOWN': 'UNKNOWN', 'STORAGE_RELEASE': 'RETURN_OBSERVED'}[event]
+        following['backingHeld'] = following['jobArrayHeld'] = event != 'STORAGE_RELEASE'
+        return following
+
+    def check_lifetime(self, request, previous, following, deny=False):
+        expected = copy_value(request)
+        before = copy_value([request, expected, previous, following])
+        result = validate_test22_storage_transition(request, expected, previous, following)
+        self.equal(before, [request, expected, previous, following]); self.safe(result)
+        for key in ('storageReleaseActuallyVerified', 'handleCloseAllowed', 'processControlAllowed',
+                    'cleanupActuallyVerified', 'receiptActuallyVerified'):
+            self.equal(False, result[key])
+        self.equal('MODEL_DENY' if deny else 'MODEL_INPUT_VALID', result['status'])
+        if deny:
+            self.equal('STOP', result['nextStage'])
+            self.equal('UNKNOWN_HOLD_NO_GUESSED_CLEANUP', result['custodyObligation'])
+            self.equal(None, result['modelState'])
+        return result
+
+    def test_storage_lifetime_delete_then_release(self):
+        request = self.request(); held = self.lifetime(request)
+        deleted = self.next_lifetime(held)
+        result = self.check_lifetime(request, held, deleted)
+        self.equal(deleted, result['modelState'])
+        released = self.next_lifetime(deleted, 'STORAGE_RELEASE')
+        result = self.check_lifetime(request, deleted, released)
+        self.equal(True, result['modelState']['jobHandleOpen'])
+        self.equal(True, result['modelState']['jobBorrowed'])
+        self.equal('STORAGE_RELEASE_RECORDED_JOB_STILL_BORROWED_NO_CLOSE_PERMISSION', result['custodyObligation'])
+
+    def test_storage_lifetime_unknown_or_pending_keeps_hold(self):
+        request = self.request()
+        for key, value in (('updateOutcome', 'UNKNOWN'), ('createOutcome', 'UNKNOWN'),
+                           ('createOutcome', 'PARTIAL'), ('nativePending', True)):
+            previous = self.lifetime(request); previous[key] = value
+            result = self.check_lifetime(request, previous, self.next_lifetime(previous), deny=True)
+            self.equal(previous, result['retainedState'])
+            self.equal(True, result['retainedState']['backingHeld'])
+        previous = self.lifetime(request)
+        self.check_lifetime(request, previous, self.next_lifetime(previous, 'DELETE_UNKNOWN'), deny=True)
+        previous = self.next_lifetime(previous, 'DELETE_UNKNOWN')
+        self.check_lifetime(request, previous, self.next_lifetime(previous), deny=True)
+
+    def test_storage_lifetime_premature_release_and_order(self):
+        request = self.request(); previous = self.lifetime(request)
+        self.check_lifetime(request, previous, self.next_lifetime(previous, 'STORAGE_RELEASE'), deny=True)
+        deleted = self.next_lifetime(previous)
+        self.check_lifetime(request, deleted, self.next_lifetime(deleted, 'HOLD'), deny=True)
+        released = self.next_lifetime(deleted, 'STORAGE_RELEASE')
+        self.check_lifetime(request, released, self.next_lifetime(released, 'STORAGE_RELEASE'), deny=True)
+        for key, value in (('deleteOutcome', 'NOT_ATTEMPTED'), ('deleteOutcome', True),
+                           ('backingHeld', False), ('jobArrayHeld', False)):
+            following = self.next_lifetime(previous); following[key] = value
+            self.check_lifetime(request, previous, following, deny=True)
+
+    def test_storage_lifetime_job_close_and_identity_drift(self):
+        request = self.request(); previous = self.lifetime(request)
+        for key, value in (('jobHandleOpen', False), ('jobBorrowed', False), ('ownerId', 'other'),
+                           ('runId', 'e'*32), ('sourceCommit', 'e'*40), ('clockId', 'other'),
+                           ('startedNs', previous['startedNs']+1), ('jobRef', 'fake:other'),
+                           ('processRef', 'fake:other'), ('threadRef', 'fake:other'),
+                           ('backingRef', 'fake:other'), ('arrayRef', 'fake:other'),
+                           ('handleOrigin', 'PID_REOPEN'), ('threadRef', None)):
+            following = self.next_lifetime(previous); following[key] = value
+            result = self.check_lifetime(request, previous, following, deny=True)
+            self.equal(previous, result['retainedState'])
+
+    def test_storage_lifetime_replay_and_deadline(self):
+        request = self.request(); previous = self.lifetime(request)
+        for key, value in (('sequence', 0), ('sequence', 2), ('sequence', True), ('attempt', 2),
+                           ('observedNs', previous['observedNs']-1),
+                           ('observedNs', request['cleanupDeadlineNs'])):
+            following = self.next_lifetime(previous); following[key] = value
+            self.check_lifetime(request, previous, following, deny=True)
+        following = self.next_lifetime(previous)
+        # 같은 비교를 반복해도 원자적 소비를 수행한 것은 아니다.
+        self.equal(self.check_lifetime(request, previous, following),
+                   self.check_lifetime(request, previous, following))
+
+    def test_storage_lifetime_first_failure_and_secondary(self):
+        request = self.request(); previous = self.lifetime(request)
+        first = {'phase': 'CREATE', 'code': 'PRIMARY', 'exceptionType': 'OSError'}
+        cleanup = {'phase': 'DELETE', 'code': 'CLEANUP', 'exceptionType': 'RuntimeError'}
+        previous['firstFailure'] = first
+        following = self.next_lifetime(previous); following['secondary'].append(cleanup)
+        result = self.check_lifetime(request, previous, following)
+        self.equal(first, result['modelState']['firstFailure'])
+        self.equal([cleanup], result['modelState']['secondary'])
+        unknown = self.next_lifetime(previous, 'DELETE_UNKNOWN'); unknown['secondary'].append(copy_value(cleanup))
+        result = self.check_lifetime(request, previous, unknown, deny=True)
+        self.equal(first, result['firstFailure']); self.equal([cleanup], result['secondary'])
+        self.equal(previous, result['retainedState'])
+        following['firstFailure'] = copy_value(cleanup)
+        self.check_lifetime(request, previous, following, deny=True)
+        following = self.next_lifetime(previous); following['secondary'].append(copy_value(first))
+        self.check_lifetime(request, previous, following, deny=True)
+        previous['secondary'] = [cleanup]; following = self.next_lifetime(previous)
+        following['secondary'] = []
+        self.check_lifetime(request, previous, following, deny=True)
+
+    def test_storage_lifetime_delete_void_not_boolean(self):
+        request = self.request(); previous = self.lifetime(request)
+        for key, value in (('deleteReturn', True), ('lastError', 0), ('closePermission', True)):
+            following = self.next_lifetime(previous); following[key] = value
+            self.check_lifetime(request, previous, following, deny=True)
+
+    def test_storage_lifetime_malformed_bounded_and_unsafe_data(self):
+        request = self.request(); previous = self.lifetime(request)
+        following = self.next_lifetime(previous)
+        for bad in (None, [], {'extra': [None]*MAX_INPUT_NODES}, {'extra': 'x'*(MAX_STRING_UTF16+1)}):
+            self.check_lifetime(request, previous, bad, deny=True)
+        for value in (object(), lambda: None):
+            bad = self.next_lifetime(previous); bad['extra'] = value
+            result = validate_test22_storage_transition(request, copy_value(request), previous, bad)
+            self.equal('MODEL_DENY', result['status']); self.safe(result)
+        shared = []; bad = self.next_lifetime(previous); bad['extra'] = [shared, shared]
+        self.equal('MODEL_DENY', validate_test22_storage_transition(request, copy_value(request), previous, bad)['status'])
+        bad = self.next_lifetime(previous); bad['secondary'] = previous['secondary']
+        self.equal('MODEL_DENY', validate_test22_storage_transition(request, copy_value(request), previous, bad)['status'])
+        cycle = []; cycle.append(cycle); bad['extra'] = cycle
+        self.equal('MODEL_DENY', validate_test22_storage_transition(request, copy_value(request), previous, bad)['status'])
+        self.equal(True, cycle[0] is cycle)
 
     def test_fixed_request_is_data_only(self):
         binding = self.binding(); expected = copy_value(binding); before = copy_value([binding, expected])
