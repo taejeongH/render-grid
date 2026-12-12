@@ -1,8 +1,11 @@
 """W-SENSOR-0 준비 경계의 직접 영향 subset. 실제 binder/WinAPI는 호출하지 않는다."""
 import sys
+# 직접 영향 subset에서도 JSON의 선택적 C 가속기를 불러오지 않는다.
+sys.modules['_json'] = None
 import controller_self_windows as adapter
 from controller_os_observation import (SensorError, ObservationJournal, prepared_observation,
                                        observation, seconds_ns, cpu_ns, copy_value)
+from w_sensor0_caller import prepare_caller, validate_precreate_admission
 
 
 def context():
@@ -57,6 +60,118 @@ class ExpectedError:
 class Tests:
     def equal(self, expected, actual):
         if expected != actual: raise AssertionError('기대값과 실제값이 다릅니다.')
+    def precreate_fixture(self):
+        fake = Fake(); clock = fake.clock; ctx = context()
+        caller = prepare_caller(ctx, ctx, clock, clock, None, now_unix_ms=100_010,
+                                receipt_root=object(), reserved_bytes=16000)
+        units = {'userCpu': 'ns', 'kernelCpu': 'ns', 'cpuRate': 'basisPoints', 'affinity': 'bitmask',
+                 'privateCommit': 'bytes', 'workingSet': 'bytes', 'virtualReservation': 'bytes',
+                 'handles': 'count', 'threads': 'count', 'processes': 'count'}
+        # 모든 수치는 형식 검증용 fixture다. 운영 상한 제안이나 승인값이 아니다.
+        evidence = {'scope': 'TEST_ONLY_PRECHECK', 'stage': 'PRECHECK', 'context': copy_value(ctx),
+                    'review': {'origin': 'INDEPENDENT_PRESTART_REVIEW_RECORD', 'owner': 'reviewer',
+                               'artifactId': 'review', 'pImageSha256': 'd'*64, 'conditionsSha256': 'e'*64,
+                               'reviewedUnixMs': 99_000, 'pStartedUnixMs': 100_000},
+                    'caps': {actor: {'owner': 'owner', 'contractId': actor+'-plan',
+                                    'limits': {name: {'value': 1, 'unit': unit, 'enforcement': 'OBSERVE_STOP'}
+                                               for name, unit in units.items()}} for actor in ('P', 'M')},
+                    'boundary': {'owner': 'owner', 'parentPlanId': 'parent', 'outerJobPlanId': 'outer',
+                                 'inheritancePlanId': 'inheritance', 'state': 'KNOWN_PLAN'},
+                    'root': {'owner': 'owner', 'leaseId': 'lease', 'state': 'KNOWN_PLAN'},
+                    'ledger': {'owner': 'owner', 'state': 'KNOWN_PLAN', 'logicalReservedBytes': 16000,
+                               'logicalRequiredBytes': 100, 'logicalUnknownBytes': 0,
+                               'readRemainingBytes': 16000, 'readRequiredBytes': 100},
+                    'receipt': {'owner': 'receiver', 'deathCustodyOwner': 'parent',
+                                'planId': 'receipt', 'state': 'KNOWN_PLAN'}, 'attempts': {'M': 0, 'T': 0}}
+        return caller, evidence, copy_value(evidence), fake
+    def precreate_result(self, fixture, *, elapsed_ns=100):
+        caller, evidence, expected, fake = fixture
+        before = (copy_value(caller['context']), copy_value(evidence), copy_value(expected),
+                  copy_value(vars(caller['journal'])), dict(caller), list(fake.clock_values))
+        result = validate_precreate_admission(caller, evidence, expected, now_unix_ms=100_010, elapsed_ns=elapsed_ns)
+        after = (caller['context'], evidence, expected, vars(caller['journal']), caller, fake.clock_values)
+        self.equal(before, after); self.equal([], fake.calls)
+        self.equal(False, result['canProceed']); self.equal('BLOCKED', result['executionGate'])
+        self.equal('NOT_ADMITTED', result['admission'])
+        for key in ('nativeExecutionProven', 'apiExecutionVerified', 'sourceAttested',
+                    'runtimeImageAttested', 'provenanceAuthenticated',
+                    'rootOwnershipVerified', 'globalReservationVerified'):
+            self.equal(False, result[key])
+        return result
+    def precreate_denied(self, fixture, **kwargs):
+        row = self.precreate_result(fixture, **kwargs)
+        self.equal(False, row['allowInTestModel']); self.equal('STOP', row['nextStage'])
+        self.equal(True, type(row['failureReason']) is str)
+        self.equal('UNKNOWN', row['custodyObligation'])
+    def test_precreate_model_only(self):
+        fx = self.precreate_fixture(); row = self.precreate_result(fx)
+        self.equal(True, row['allowInTestModel']); self.equal('CREATE_READY', row['nextStage'])
+        self.equal(None, row['failureReason']); self.equal('MODEL_NO_CREATE_ATTEMPT', row['custodyObligation'])
+        # 입력을 바꾸지 않아 같은 결과일 뿐 실행용 one-shot capability를 발급하지 않는다.
+        self.equal(row, self.precreate_result(fx))
+    def test_precreate_missing_records(self):
+        for key in ('review', 'caps', 'boundary', 'root', 'ledger', 'receipt', 'attempts'):
+            fx = self.precreate_fixture(); del fx[1][key]; self.precreate_denied(fx)
+    def test_precreate_self_review_rejected(self):
+        fx = self.precreate_fixture(); fx[1]['review']['origin'] = 'SELF_HASH_ONLY'; self.precreate_denied(fx)
+        fx = self.precreate_fixture(); fx[1]['review']['reviewedUnixMs'] = 100_001; self.precreate_denied(fx)
+    def test_precreate_context_mismatch(self):
+        for key, value in (('sourceCommit', 'f'*40), ('clockId', 'other'), ('startedSeconds', 11.0)):
+            fx = self.precreate_fixture(); fx[1]['context'][key] = value; self.precreate_denied(fx)
+    def test_precreate_stale(self):
+        fx = self.precreate_fixture(); fx[1]['context']['expiresUnixMs'] = 100_010; self.precreate_denied(fx)
+    def test_precreate_elapsed(self):
+        for value in (-1, True, 100*1_000_000_000, 120*1_000_000_000):
+            self.precreate_denied(self.precreate_fixture(), elapsed_ns=value)
+    def test_precreate_caps_unspecified(self):
+        for actor in ('P', 'M'):
+            for value in (None, 0, -1, True, 'pending'):
+                fx = self.precreate_fixture(); fx[1]['caps'][actor]['limits']['privateCommit']['value'] = value
+                self.precreate_denied(fx)
+            fx = self.precreate_fixture(); del fx[1]['caps'][actor]; self.precreate_denied(fx)
+    def test_precreate_cap_unit_owner(self):
+        fx = self.precreate_fixture(); fx[1]['caps']['M']['limits']['privateCommit']['unit'] = 'RSS'
+        self.precreate_denied(fx)
+        fx = self.precreate_fixture(); fx[1]['caps']['P']['owner'] = 'UNKNOWN'; self.precreate_denied(fx)
+    def test_precreate_responsibility_unknown(self):
+        for key in ('boundary', 'root', 'ledger', 'receipt'):
+            fx = self.precreate_fixture(); fx[1][key]['state'] = 'UNKNOWN'; self.precreate_denied(fx)
+            fx = self.precreate_fixture(); fx[1][key]['owner'] = ''; self.precreate_denied(fx)
+    def test_precreate_global_reservation(self):
+        for key, value in (('logicalReservedBytes', 1), ('logicalUnknownBytes', 1),
+                           ('readRemainingBytes', 0), ('logicalReservedBytes', 16*1024*1024+1)):
+            fx = self.precreate_fixture(); fx[1]['ledger'][key] = value; self.precreate_denied(fx)
+    def test_precreate_attempt_replay(self):
+        for actor in ('M', 'T'):
+            fx = self.precreate_fixture(); fx[1]['attempts'][actor] = 1; self.precreate_denied(fx)
+        for key in ('_preowner_attempted', '_handoff_consumed'):
+            fx = self.precreate_fixture(); setattr(fx[0]['journal'], key, True); self.precreate_denied(fx)
+        fx = self.precreate_fixture(); fx[0]['receiptAttempted'] = True; self.precreate_denied(fx)
+    def test_precreate_postcreate_out_of_scope(self):
+        for key in ('originalHandles', 'partialCreate', 'membership', 'nestedJob', 'breakaway',
+                    'mReadiness', 'resumeResult'):
+            fx = self.precreate_fixture(); fx[1][key] = 'UNKNOWN'; self.precreate_denied(fx)
+        fx = self.precreate_fixture(); fx[1]['stage'] = 'FINAL_ADMISSION'; self.precreate_denied(fx)
+    def test_precreate_expected_binding(self):
+        fx = self.precreate_fixture(); fx[2]['review']['pImageSha256'] = 'f'*64; self.precreate_denied(fx)
+        fx = self.precreate_fixture(); fx[2]['receipt']['deathCustodyOwner'] = 'other'; self.precreate_denied(fx)
+    def test_precreate_type_confusion(self):
+        fx = self.precreate_fixture(); fx[1]['attempts']['T'] = False; self.precreate_denied(fx)
+        fx = self.precreate_fixture(); fx[1]['root']['leaseId'] = object()
+        row = validate_precreate_admission(fx[0], fx[1], fx[2], now_unix_ms=100_010, elapsed_ns=100)
+        self.equal(False, row['allowInTestModel'])
+    def test_precreate_alias_rejected_unchanged(self):
+        fx = self.precreate_fixture(); fx[1]['caps']['M'] = fx[1]['caps']['P']
+        row = validate_precreate_admission(fx[0], fx[1], fx[2], now_unix_ms=100_010, elapsed_ns=100)
+        self.equal(False, row['allowInTestModel']); self.equal(True, fx[1]['caps']['M'] is fx[1]['caps']['P'])
+        self.equal(None, fx[0]['journal'].firstFailure); self.equal([], fx[3].calls)
+    def test_precreate_error_staging_untouched(self):
+        fx = self.precreate_fixture(); original = {'code': 'ORIGINAL'}
+        fx[0]['journal'].firstFailure = original; fx[0]['journal'].records.append({'partial': True})
+        self.precreate_denied(fx); self.equal(True, fx[0]['journal'].firstFailure is original)
+    def test_precreate_no_native_imports(self):
+        self.test_no_native_imports()
+        self.equal(True, 'WINDOWS_SENSOR_BIND_BLOCKED' in adapter.bind_windows.__code__.co_consts)
     def pair(self):
         fake = Fake(); sensor = fake.sensor()
         return fake, sensor.collect_baseline(), sensor.collect()
@@ -242,6 +357,10 @@ class Tests:
 if __name__ == '__main__':
     suite = Tests()
     names = sorted(name for name in dir(suite) if name.startswith('test_'))
+    if sys.argv[1:] == ['--precreate-only']:
+        names = [name for name in names if name.startswith('test_precreate_')]
+    elif sys.argv[1:]:
+        raise SystemExit('지원하지 않는 테스트 선택 인자입니다.')
     passed = 0
     for name in names:
         try:

@@ -1,6 +1,6 @@
 """W-SENSOR-0 준비와 주입식 receipt 저장을 담당한다. native 호출 경로는 없다."""
 import json
-from controller_os_observation import ObservationJournal, SensorError, check, copy_value, same_record, seconds_ns
+from controller_os_observation import ObservationJournal, SensorError, check, copy_value, same_record, seconds_ns, validate_context
 from controller_self_windows import prepare_w_sensor0, static_abi, SensorInvocation
 
 
@@ -17,6 +17,106 @@ def prepare_caller(context, expected_context, clock, budget_clock, writer, *, no
             'root': receipt_root, 'reservedBytes': reserved_bytes, 'receiptAttempted': False,
             'executionGate': 'BLOCKED', 'rootOwnershipVerified': False,
             'globalReservationVerified': False, 'admission': 'NOT_ADMITTED'}
+
+
+def validate_precreate_admission(caller, evidence, expected, *, now_unix_ms, elapsed_ns):
+    """미연결 PRECHECK 모델의 입력만 검사한다. 출처 인증·시도 소비·상태 변경은 하지 않는다."""
+    result = {'allowInTestModel': False, 'nextStage': 'STOP', 'failureReason': None,
+              'custodyObligation': 'UNKNOWN', 'executionGate': 'BLOCKED',
+              'admission': 'NOT_ADMITTED', 'canProceed': False,
+              'provenanceAuthenticated': False,
+              'rootOwnershipVerified': False, 'globalReservationVerified': False,
+              'nativeExecutionProven': False, 'apiExecutionVerified': False,
+              'sourceAttested': False, 'runtimeImageAttested': False}
+    try:
+        check(type(caller) is dict and type(caller.get('journal')) is ObservationJournal, 'WRITER')
+        # 호출 가능한 객체·사용자 정의 비교·순환/공유 container를 증거로 받지 않는다.
+        for document in (caller.get('context'), caller.get('_receiptContext'), evidence, expected):
+            pending, seen = [document], set()
+            while pending:
+                value = pending.pop()
+                if type(value) is dict:
+                    check(id(value) not in seen and all(type(key) is str for key in value), 'CONTEXT_FIELDS')
+                    seen.add(id(value)); pending.extend(value.values())
+                elif type(value) is list:
+                    check(id(value) not in seen, 'CONTEXT_FIELDS')
+                    seen.add(id(value)); pending.extend(value)
+                else:
+                    check(type(value) in (str, int, float, bool, type(None)), 'CONTEXT_FIELDS')
+        fields = {'scope', 'stage', 'context', 'review', 'caps', 'boundary', 'root', 'ledger', 'receipt', 'attempts'}
+        units = {'userCpu': 'ns', 'kernelCpu': 'ns', 'cpuRate': 'basisPoints', 'affinity': 'bitmask',
+                 'privateCommit': 'bytes', 'workingSet': 'bytes', 'virtualReservation': 'bytes',
+                 'handles': 'count', 'threads': 'count', 'processes': 'count'}
+        for document in (evidence, expected):
+            check(type(document) is dict and set(document) == fields, 'CONTEXT_FIELDS')
+            check(document['scope'] == 'TEST_ONLY_PRECHECK' and document['stage'] == 'PRECHECK', 'CONTEXT_MISMATCH')
+            validate_context(document['context'], caller['context'], now_unix_ms)
+            review = document['review']
+            check(type(review) is dict and set(review) == {'origin', 'owner', 'artifactId', 'pImageSha256',
+                  'conditionsSha256', 'reviewedUnixMs', 'pStartedUnixMs'}, 'CONTEXT_FIELDS')
+            check(review['origin'] == 'INDEPENDENT_PRESTART_REVIEW_RECORD', 'CONTEXT_MISMATCH')
+            for name in ('pImageSha256', 'conditionsSha256'):
+                check(type(review[name]) is str and len(review[name]) == 64
+                      and all(char in '0123456789abcdef' for char in review[name]), 'CONTEXT_IDENTITY')
+            check(all(type(review[key]) is int and 0 <= review[key] <= 2**63-1
+                      for key in ('reviewedUnixMs', 'pStartedUnixMs'))
+                  and review['reviewedUnixMs'] < review['pStartedUnixMs'] <= now_unix_ms, 'SOURCE_FRESHNESS')
+            check(type(document['caps']) is dict and set(document['caps']) == {'P', 'M'}, 'CONTEXT_FIELDS')
+            for actor in ('P', 'M'):
+                plan = document['caps'][actor]
+                check(type(plan) is dict and set(plan) == {'owner', 'contractId', 'limits'}, 'CONTEXT_FIELDS')
+                check(type(plan['limits']) is dict and set(plan['limits']) == set(units), 'CONTEXT_FIELDS')
+                for resource, unit in units.items():
+                    limit = plan['limits'][resource]
+                    check(type(limit) is dict and set(limit) == {'value', 'unit', 'enforcement'}, 'CONTEXT_FIELDS')
+                    check(type(limit['value']) is int and 0 < limit['value'] <= 2**63-1
+                          and limit['unit'] == unit and limit['enforcement'] in ('OS_HARD', 'OBSERVE_STOP'),
+                          'ABI_OR_LIMITS_UNCONFIRMED')
+            for name, keys in (
+                    ('boundary', {'owner', 'parentPlanId', 'outerJobPlanId', 'inheritancePlanId', 'state'}),
+                    ('root', {'owner', 'leaseId', 'state'}),
+                    ('ledger', {'owner', 'state', 'logicalReservedBytes', 'logicalRequiredBytes',
+                                'logicalUnknownBytes', 'readRemainingBytes', 'readRequiredBytes'}),
+                    ('receipt', {'owner', 'deathCustodyOwner', 'planId', 'state'})):
+                record = document[name]
+                check(type(record) is dict and set(record) == keys and record['state'] == 'KNOWN_PLAN', 'WRITE_UNCONFIRMED')
+            ledger = document['ledger']
+            check(all(type(ledger[key]) is int and 0 <= ledger[key] <= 16*1024*1024
+                      for key in ('logicalReservedBytes', 'logicalRequiredBytes', 'logicalUnknownBytes',
+                                  'readRemainingBytes', 'readRequiredBytes'))
+                  and ledger['logicalUnknownBytes'] == 0
+                  and 0 < ledger['logicalRequiredBytes'] <= ledger['logicalReservedBytes']
+                  and 0 < ledger['readRequiredBytes'] <= ledger['readRemainingBytes'], 'WRITE_UNCONFIRMED')
+            # 선언의 형식과 미지정 값만 검사한다. 실제 외부 proof 인증은 아니다.
+            for record in (review, document['caps']['P'], document['caps']['M'],
+                           document['boundary'], document['root'], ledger, document['receipt']):
+                for key, value in record.items():
+                    if key in ('owner', 'artifactId', 'contractId', 'parentPlanId', 'outerJobPlanId',
+                               'inheritancePlanId', 'leaseId', 'deathCustodyOwner', 'planId'):
+                        check(type(value) is str and bool(value.strip())
+                              and value.strip().upper() not in ('UNKNOWN', 'UNSPECIFIED', 'PENDING', 'NOT_VERIFIED'), 'CONTEXT_IDENTITY')
+            attempts = document['attempts']
+            check(type(attempts) is dict and set(attempts) == {'M', 'T'}
+                  and all(type(value) is int and value == 0 for value in attempts.values()), 'CAPTURE_RETRY_DENIED')
+        validate_context(caller['context'], caller['_receiptContext'], now_unix_ms)
+        check(same_record(evidence, expected), 'CONTEXT_MISMATCH')
+        check(type(elapsed_ns) is int and 0 <= elapsed_ns < 100*1_000_000_000
+              and seconds_ns(caller['context']['startedSeconds'])+elapsed_ns <= 2**63-1, 'PERIOD_EXPIRED')
+        journal = caller['journal']
+        check(caller.get('receiptAttempted') is False and getattr(journal, '_handoff_consumed', False) is False
+              and getattr(journal, '_preowner_attempted', False) is False, 'CAPTURE_RETRY_DENIED')
+        check(journal.firstFailure is None and type(journal.secondary) is list and len(journal.secondary) == 0
+              and type(journal.records) is list and len(journal.records) == 0, 'RECORD_AFTER_FAILURE')
+        check(type(caller.get('root')) is object and type(caller.get('reservedBytes')) is int
+              and evidence['ledger']['logicalRequiredBytes'] <= caller['reservedBytes'] <= 16*1024*1024,
+              'WRITE_UNCONFIRMED')
+        check(caller.get('executionGate') == 'BLOCKED' and caller.get('admission') == 'NOT_ADMITTED', 'CONTEXT_MISMATCH')
+        result.update(allowInTestModel=True, nextStage='CREATE_READY', custodyObligation='MODEL_NO_CREATE_ATTEMPT')
+    except SensorError as error:
+        result['failureReason'] = error.code
+    except (KeyError, TypeError, ValueError, OverflowError):
+        result['failureReason'] = 'CONTEXT_FIELDS'
+    return result
 
 
 def save_receipt(caller, storage):
