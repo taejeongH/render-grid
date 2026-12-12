@@ -29,11 +29,21 @@ def save_receipt(caller, storage):
     caller['receiptAttempted'] = True
     phase, handle, close_attempted, stored = 'RECEIPT_PREPARE', None, False, False
     def failure(error):
+        if isinstance(error, SensorError) and error.code == 'INVOCATION_OWNER_MISMATCH':
+            if any(row and row['code'] == error.code for row in [journal.firstFailure]+journal.secondary):
+                return
         journal.failure({'phase': phase,
             'code': error.code if isinstance(error, SensorError) else 'WRITE_FAILED',
             'exceptionType': type(error).__name__})
+    def journal_current():
+        check(caller.get('journal') is journal, 'INVOCATION_OWNER_MISMATCH')
+    def storage_call(name, *args):
+        journal_current()
+        value = storage[name](*args)
+        journal_current()
+        return value
     def root_current():
-        check(storage['check_root'](caller['root'], caller['context']['runId']) is True, 'WRITE_UNCONFIRMED')
+        check(storage_call('check_root', caller['root'], caller['context']['runId']) is True, 'WRITE_UNCONFIRMED')
     try:
         check(type(storage) is dict and storage.get('injected_only') is True, 'WRITE_UNCONFIRMED')
         context = caller['context']
@@ -63,19 +73,22 @@ def save_receipt(caller, storage):
             chunks.append(encoded)
         payload = b''.join(chunks)
         phase = 'RECEIPT_ROOT'; root_current()
-        phase = 'RECEIPT_CREATE'; handle = storage['create_new'](caller['root'], temporary)
+        phase = 'RECEIPT_CREATE'; journal_current()
+        # 반환 handle을 먼저 보유한다. 콜백 중 참조 교체를 발견해도 확정 자원의 정리 책임은 남는다.
+        handle = storage['create_new'](caller['root'], temporary)
+        journal_current()
         check(type(handle) is object, 'WRITE_UNCONFIRMED')
         phase = 'RECEIPT_WRITE'; root_current()
-        written = storage['write'](handle, payload)
+        written = storage_call('write', handle, payload)
         check(type(written) is int and written == size, 'WRITE_UNCONFIRMED')
-        phase = 'RECEIPT_FLUSH'; check(storage['flush'](handle) is True, 'WRITE_UNCONFIRMED')
-        phase = 'RECEIPT_FSYNC'; check(storage['fsync'](handle) is True, 'WRITE_UNCONFIRMED')
+        phase = 'RECEIPT_FLUSH'; check(storage_call('flush', handle) is True, 'WRITE_UNCONFIRMED')
+        phase = 'RECEIPT_FSYNC'; check(storage_call('fsync', handle) is True, 'WRITE_UNCONFIRMED')
         phase = 'RECEIPT_CLOSE'; close_attempted = True
-        check(storage['close'](handle) is True, 'WRITE_UNCONFIRMED')
+        check(storage_call('close', handle) is True, 'WRITE_UNCONFIRMED')
         phase = 'RECEIPT_PUBLISH'; root_current()
-        check(storage['publish_new'](caller['root'], temporary, final) is True, 'WRITE_UNCONFIRMED')
+        check(storage_call('publish_new', caller['root'], temporary, final) is True, 'WRITE_UNCONFIRMED')
         phase = 'RECEIPT_ACCEPT'; root_current()
-        check(storage['accept'](caller['root'], final, size) is True, 'WRITE_UNCONFIRMED')
+        check(storage_call('accept', caller['root'], final, size) is True, 'WRITE_UNCONFIRMED')
         stored = True
     except BaseException as error:
         failure(error)
@@ -88,6 +101,12 @@ def save_receipt(caller, storage):
                 check(storage['close'](handle) is True, 'WRITE_UNCONFIRMED')
             except BaseException as error:
                 failure(error)
+        # 원래 콜백 예외를 먼저 기록한 뒤 identity 변경을 후속 오류로 남긴다.
+        try:
+            journal_current()
+        except BaseException as error:
+            stored = False
+            failure(error)
     return {'storedClaimOnly': stored, 'durabilityProven': False,
             'rootOwnershipVerified': False, 'globalReservationVerified': False,
             'admission': 'NOT_ADMITTED', 'complete': False}
@@ -109,14 +128,22 @@ def consume_handoff(caller, handoff, storage, expected_context, clock, budget_cl
             error = failure
         if failed_stage is None:
             failed_stage = stage
+        if isinstance(failure, SensorError) and failure.code == 'INVOCATION_OWNER_MISMATCH':
+            if any(row and row['code'] == failure.code for row in [journal.firstFailure]+journal.secondary):
+                return
         journal.failure({'phase': stage,
             'code': failure.code if isinstance(failure, SensorError) else 'OBSERVATION_UNKNOWN',
             'exceptionType': type(failure).__name__})
 
+    def journal_current():
+        check(caller.get('journal') is journal, 'INVOCATION_OWNER_MISMATCH')
+
     def budget(limit):
         nonlocal clock_usable, elapsed_ns
         clock_usable = False
+        journal_current()
         value = clock()
+        journal_current()
         check(type(value) is int and 0 <= value <= 2**63-1
               and value >= seconds_ns(caller['context']['startedSeconds']), 'CLOCK_WINDOW')
         elapsed_ns = value-seconds_ns(caller['context']['startedSeconds'])
@@ -170,21 +197,27 @@ def consume_handoff(caller, handoff, storage, expected_context, clock, budget_cl
         check(callable(now_unix_ms) and (journal.writer is None or callable(journal.writer)), 'WRITER')
         prepare_w_sensor0(caller['context'], expected_context, clock, budget_clock,
                          now_unix_ms=now_unix_ms(), abi=static_abi())
+        journal_current()
         context_ready = True
         budget(100 if owner is not None else 120)
         stage = 'ROOT'
         check(type(storage) is dict and storage.get('injected_only') is True
               and storage['check_root'](caller['root'], caller['context']['runId']) is True, 'WRITE_UNCONFIRMED')
+        journal_current()
         root_ready = True
         if owner is not None:
             stage = 'CAPTURE'; budget(100)
-            ticket, view = owner.capture(phase, now_unix_ms=now_unix_ms())
+            current_unix_ms = now_unix_ms(); journal_current()
+            ticket, view = owner.capture(phase, now_unix_ms=current_unix_ms)
             capture_returned = True
+            journal_current()
             check(owner._journal is journal and owner._attempted is True and owner._redeemed is False
                   and ticket is owner._ticket and view is owner._issued_view, 'INVOCATION_OWNER_MISMATCH')
             # 수집 후 오류/기간 만료도 cleanup reserve 안에서 record 한 번으로 진단 staging한다.
             stage = 'RECORD'; budget(120)
-            summary = owner.record(ticket, view, expected_context, now_unix_ms=now_unix_ms(), expected_bytes=expected_bytes)
+            current_unix_ms = now_unix_ms(); journal_current()
+            summary = owner.record(ticket, view, expected_context, now_unix_ms=current_unix_ms, expected_bytes=expected_bytes)
+            journal_current()
             check(owner._journal is journal and owner._redeemed is True
                   and same_record(summary, SensorInvocation.summary(owner)), 'INVOCATION_OWNER_MISMATCH')
             if journal.firstFailure is None:
@@ -194,15 +227,21 @@ def consume_handoff(caller, handoff, storage, expected_context, clock, budget_cl
             budget(100)
     except BaseException as failure:
         failed(failure)
+    try:
+        journal_current()
+    except BaseException as failure:
+        failed(failure)
 
     # root/clock가 불명확하면 저장을 추측 시도하지 않는다. cleanup은 이 함수가 소유하지 않는다.
-    if context_ready and root_ready and clock_usable is True:
+    if context_ready and root_ready and clock_usable is True and caller.get('journal') is journal:
         stage = 'RECEIPT'
         previous = copy_value([journal.firstFailure, journal.secondary])
         secondary_count = len(journal.secondary)
         try:
             budget(120)
+            journal_current()
             receipt = save_receipt(caller, storage)
+            journal_current()
             check(type(receipt) is dict and type(receipt.get('storedClaimOnly')) is bool
                   and receipt.get('durabilityProven') is False and receipt.get('complete') is False
                   and receipt.get('admission') == 'NOT_ADMITTED', 'WRITE_UNCONFIRMED')

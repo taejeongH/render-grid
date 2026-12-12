@@ -166,6 +166,106 @@ class Tests:
         for name in ('ctypes','psutil','subprocess','g1_empty_job','g2_single_helper','g2_job_list_native','w_sensor0_filesystem'):
             self.equal(False,name in sys.modules)
 
+    def test_root_precheck_journal_swap_stops_before_capture(self):
+        fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
+        def swap(*args): fx[0]['journal']=foreign; return True
+        fx[2]['check_root']=swap; result=self.run_case(fx)
+        self.equal('INVOCATION_OWNER_MISMATCH',original.firstFailure['code'])
+        self.equal(False,result['narrowSuccess']); self.equal(None,result['receipt'])
+        self.equal([],fx[5].calls); self.equal([],fx[4]); self.equal(False,fx[0]['receiptAttempted'])
+        self.equal(True,fx[0]['journal'] is foreign); self.equal(None,foreign.firstFailure)
+
+    def test_save_callbacks_journal_swap_stops_remaining_storage(self):
+        for name in ('check_root','create_new','write','flush','fsync','close','publish_new','accept'):
+            fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
+            callback=fx[2][name]; calls=[0]
+            def swap(*args):
+                calls[0]+=1; value=callback(*args)
+                if name!='check_root' or calls[0]==2: fx[0]['journal']=foreign
+                return value
+            fx[2][name]=swap; result=self.run_case(fx)
+            self.equal(False,result['narrowSuccess']); self.equal(True,result['stop'])
+            self.equal(False,result['receipt']['storedClaimOnly'])
+            self.equal('INVOCATION_OWNER_MISMATCH',original.firstFailure['code'])
+            self.equal(1,len(original.records)); self.equal(None,original.records[0]['writeClaim'])
+            self.equal(None,foreign.firstFailure); self.equal([],foreign.records)
+            self.equal(True,fx[0]['journal'] is foreign); self.equal(True,fx[0]['receiptAttempted'])
+            self.equal(1,len([row for row in [original.firstFailure]+original.secondary
+                              if row['code']=='INVOCATION_OWNER_MISMATCH']))
+            if name in ('check_root','create_new','write','flush','fsync','close'):
+                self.equal(False,'publish' in fx[4]); self.equal(False,'accept' in fx[4])
+            if name=='publish_new': self.equal(False,'accept' in fx[4])
+            self.equal(0 if name=='check_root' else 1,fx[4].count('close'))
+            if name=='accept': self.equal(1,len(self.snapshot(fx[3])['records']))
+
+    def test_capture_record_callbacks_journal_swap_keep_original_staging(self):
+        for name in ('capture','record'):
+            fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
+            callback=getattr(fx[1]['owner'],name)
+            def swap(*args,**kwargs):
+                value=callback(*args,**kwargs); fx[0]['journal']=foreign; return value
+            setattr(fx[1]['owner'],name,swap); result=self.run_case(fx)
+            self.equal(False,result['narrowSuccess']); self.equal(None,result['receipt'])
+            self.equal('INVOCATION_OWNER_MISMATCH',original.firstFailure['code'])
+            self.equal(1 if name=='record' else 0,len(original.records)); self.equal([],fx[4])
+            self.equal(None,foreign.firstFailure)
+
+    def test_clock_swap_immediately_before_save_prevents_storage(self):
+        fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None); calls=[0]
+        def clock():
+            calls[0]+=1
+            if calls[0]==7: fx[0]['journal']=foreign
+            return 10_000_000_000+calls[0]*100
+        fx[1]['owner']._sensor.clock=clock
+        result=consume_handoff(fx[0],fx[1],fx[2],context(),clock,clock,now_unix_ms=lambda:100_010)
+        self.equal(False,result['narrowSuccess']); self.equal(None,result['receipt'])
+        self.equal('INVOCATION_OWNER_MISMATCH',original.firstFailure['code'])
+        self.equal(1,len(original.records)); self.equal(False,fx[0]['receiptAttempted'])
+        self.equal(['root'],fx[4])
+
+    def test_swap_and_writer_exception_preserve_original_error_then_identity(self):
+        fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
+        def failed(*args): fx[0]['journal']=foreign; raise OSError('비공개 저장 실패')
+        fx[2]['write']=failed; result=self.run_case(fx)
+        self.equal('WRITE_FAILED',original.firstFailure['code'])
+        self.equal('OSError',original.firstFailure['exceptionType'])
+        self.equal('INVOCATION_OWNER_MISMATCH',original.secondary[-1]['code'])
+        self.equal(1,len(original.records)); self.equal(1,fx[4].count('close'))
+        self.equal(False,result['narrowSuccess']); self.equal(None,foreign.firstFailure)
+
+    def test_preowner_failure_then_swap_preserves_first_and_replay(self):
+        error=OSError('비공개 최초 오류'); fx=self.fixture(error)
+        original=fx[0]['journal']; first=dict(original.firstFailure); foreign=ObservationJournal(None)
+        def swap(*args): fx[0]['journal']=foreign; return True
+        fx[2]['check_root']=swap; result=self.run_case(fx)
+        self.equal(first,original.firstFailure); self.equal(True,result['error'] is error)
+        self.equal('INVOCATION_OWNER_MISMATCH',original.secondary[-1]['code'])
+        self.equal(1,len(original.records)); self.equal(None,foreign.firstFailure)
+        copied=dict(fx[0]); copied['journal']=original
+        result=consume_handoff(copied,fx[1],fx[2],context(),fx[6],fx[6],now_unix_ms=lambda:100_010)
+        self.equal(False,result['narrowSuccess']); self.equal([],fx[4]); self.equal([],fx[5].calls)
+
+    def test_foreign_journal_accept_true_cannot_claim_success(self):
+        fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
+        foreign.records.append({'別': '다른 Journal 내용'})
+        def accept(*args): fx[0]['journal']=foreign; return True
+        fx[2]['accept']=accept; result=self.run_case(fx)
+        self.equal(False,result['receipt']['storedClaimOnly']); self.equal(False,result['narrowSuccess'])
+        self.equal(1,len(original.records)); self.equal([{'別':'다른 Journal 내용'}],foreign.records)
+        self.equal(None,foreign.firstFailure); self.equal(1,len(self.snapshot(fx[3])['records']))
+
+    def test_swap_cleanup_error_is_secondary_without_double_close(self):
+        fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
+        create=fx[2]['create_new']; closed=[]
+        def swap(*args):
+            handle=create(*args); fx[0]['journal']=foreign; return handle
+        def close(handle): closed.append(handle); raise OSError('비공개 정리 실패')
+        fx[2]['create_new']=swap; fx[2]['close']=close; result=self.run_case(fx)
+        self.equal('INVOCATION_OWNER_MISMATCH',original.firstFailure['code'])
+        self.equal('WRITE_FAILED',original.secondary[-1]['code']); self.equal(1,len(closed))
+        self.equal(False,result['narrowSuccess']); self.equal(False,result['receipt']['storedClaimOnly'])
+        self.equal(1,len(fx[3])); self.equal(None,foreign.firstFailure)
+
 
 if __name__=='__main__':
     suite=Tests(); names=sorted(name for name in dir(suite) if name.startswith('test_')); passed=0
