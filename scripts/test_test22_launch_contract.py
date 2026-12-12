@@ -1,5 +1,10 @@
 """TEST22 고정 요청·custody 데이터의 직접 영향 반례만 검사한다. 실제 파일·handle·API는 없다."""
 from test22_launch_contract import fixed_test22_request, validate_test22_custody, LOCAL_FILES, IMPORT_POLICY
+from test22_launch_contract import (ContractError, _plain, _utf16_units, _command_units,
+                                    MAX_INPUT_NODES, MAX_INPUT_DEPTH, MAX_TOTAL_UTF16,
+                                    MAX_STRING_UTF16, MAX_KEY_UTF16, MAX_PATH_UTF16,
+                                    MAX_ENV_VALUE_UTF16, MAX_ID_UTF16, MAX_FAKE_REF_UTF16,
+                                    MAX_COMMAND_UTF16, MAX_INTEGER_BITS)
 from controller_os_observation import copy_value
 
 
@@ -7,6 +12,13 @@ class Tests:
     def equal(self, expected, actual):
         if expected != actual:
             raise AssertionError('기대값과 실제값이 다릅니다.')
+
+    def rejected(self, action):
+        try:
+            action()
+        except ContractError:
+            return
+        raise AssertionError('형식 상한 위반을 거부해야 합니다.')
 
     def binding(self):
         # 존재하지 않는 합성 경로와 hash다. 로컬 사용자 이미지·운영 예산을 선언하지 않는다.
@@ -174,6 +186,103 @@ class Tests:
         evidence = self.evidence(request); evidence['storage'] = evidence
         self.equal('MODEL_DENY', validate_test22_custody(request, expected, evidence)['status'])
         self.equal(True, evidence['storage'] is evidence)
+
+    def test_format_path_bounds(self):
+        binding = self.binding(); suffix = '\\python.exe'
+        binding['image'] = 'X:\\'+'p'*(MAX_PATH_UTF16-3-len(suffix))+suffix
+        self.equal('MODEL_INPUT_VALID', fixed_test22_request(binding, copy_value(binding))['status'])
+        binding['image'] = binding['image'][:3]+'p'+binding['image'][3:]
+        self.equal('MODEL_DENY', fixed_test22_request(binding, copy_value(binding))['status'])
+        binding = self.binding(); suffix = '\\scripts\\test_w_sensor0_preparation.py'
+        binding['workingDirectory'] = 'X:\\'+'p'*(MAX_PATH_UTF16-3-len(suffix))
+        binding['script'] = binding['workingDirectory']+suffix
+        self.equal('MODEL_INPUT_VALID', fixed_test22_request(binding, copy_value(binding))['status'])
+        binding['workingDirectory'] += 'p'; binding['script'] = binding['workingDirectory']+suffix
+        self.equal('MODEL_DENY', fixed_test22_request(binding, copy_value(binding))['status'])
+
+    def test_format_environment_and_key_bounds(self):
+        binding = self.binding(); binding['environment']['TEMP'] = 'x'*MAX_ENV_VALUE_UTF16
+        self.equal('MODEL_INPUT_VALID', fixed_test22_request(binding, copy_value(binding))['status'])
+        binding['environment']['TEMP'] += 'x'
+        self.equal('MODEL_DENY', fixed_test22_request(binding, copy_value(binding))['status'])
+        _plain({'k'*MAX_KEY_UTF16: None})
+        self.rejected(lambda: _plain({'k'*(MAX_KEY_UTF16+1): None}))
+        binding = self.binding(); binding['environment']['k'*(MAX_KEY_UTF16+1)] = 'x'
+        self.equal('MODEL_DENY', fixed_test22_request(binding, copy_value(binding))['status'])
+
+    def test_format_identity_reference_bounds(self):
+        for name in ('ownerId', 'clockId'):
+            binding = self.binding(); binding[name] = 'a'*MAX_ID_UTF16
+            self.equal('MODEL_INPUT_VALID', fixed_test22_request(binding, copy_value(binding))['status'])
+            binding[name] += 'a'
+            self.equal('MODEL_DENY', fixed_test22_request(binding, copy_value(binding))['status'])
+        binding = self.binding(); binding['jobRef'] = 'fake:'+'j'*(MAX_FAKE_REF_UTF16-5)
+        self.equal('MODEL_INPUT_VALID', fixed_test22_request(binding, copy_value(binding))['status'])
+        binding['jobRef'] += 'j'
+        self.equal('MODEL_DENY', fixed_test22_request(binding, copy_value(binding))['status'])
+        request = self.request(); evidence = self.evidence(request, True)
+        reference = 'fake:'+'p'*(MAX_FAKE_REF_UTF16-5)
+        evidence['creation']['processRef'] = reference; evidence['membership']['processRef'] = reference
+        self.check_record(request, evidence)
+        evidence['creation']['processRef'] += 'p'; evidence['membership']['processRef'] += 'p'
+        self.check_record(request, evidence, deny=True)
+
+    def test_format_utf16_strings(self):
+        self.equal(2, _utf16_units('\U0001f600', 2))
+        _plain('x'*MAX_STRING_UTF16)
+        self.rejected(lambda: _plain('x'*(MAX_STRING_UTF16+1)))
+        _plain('\U0001f600'*(MAX_STRING_UTF16//2))
+        self.rejected(lambda: _plain('\U0001f600'*(MAX_STRING_UTF16//2)+'x'))
+        for value in ('\ud800', '\udfff', '\0'):
+            self.rejected(lambda value=value: _utf16_units(value, MAX_STRING_UTF16))
+
+    def test_format_command_quoting(self):
+        base = _command_units('', '')
+        self.equal(base+3, _command_units('a', '\U0001f600'))
+        self.equal(base+7, _command_units('a\\', 'b"c'))
+        self.equal(base+4, _command_units('\\\\', ''))
+
+    def test_format_command_limit(self):
+        base = _command_units('', '')
+        # 경로별 제한이 더 작으므로 명령행 최후 방어의 경계는 순수 길이 함수에서 직접 검사한다.
+        length = MAX_COMMAND_UTF16-base
+        self.equal(MAX_COMMAND_UTF16, _command_units('a'*length, ''))
+        self.rejected(lambda: _command_units('a'*(length+1), ''))
+        self.rejected(lambda: _command_units('\ud800', ''))
+
+    def test_format_tree_nodes_depth(self):
+        _plain([None]*(MAX_INPUT_NODES-1))
+        self.rejected(lambda: _plain([None]*MAX_INPUT_NODES))
+        _plain([None]*(MAX_INPUT_NODES-2), None)
+        self.rejected(lambda: _plain([None]*(MAX_INPUT_NODES-1), None))
+        value = None
+        for _ in range(MAX_INPUT_DEPTH): value = [value]
+        _plain(value)
+        self.rejected(lambda: _plain([value]))
+        _plain((1 << MAX_INTEGER_BITS)-1)
+        self.rejected(lambda: _plain(1 << MAX_INTEGER_BITS))
+
+    def test_format_total_strings(self):
+        chunk = 'x'*MAX_STRING_UTF16
+        count = MAX_TOTAL_UTF16//MAX_STRING_UTF16
+        left, right = [chunk]*(count//2), [chunk]*(count-count//2)
+        _plain(left, right)
+        self.rejected(lambda: _plain(left, right+['x']))
+
+    def test_format_early_reject_and_alias(self):
+        binding = self.binding(); binding['extra'] = [None]*MAX_INPUT_NODES
+        result = fixed_test22_request(binding, self.binding())
+        self.equal('MODEL_DENY', result['status']); self.equal('TEST22_INPUT_SIZE', result['failureReason'])
+        self.equal(MAX_INPUT_NODES, len(binding['extra'])); self.safe(result)
+        request = self.request(); evidence = self.evidence(request)
+        evidence['extra'] = 'x'*(MAX_STRING_UTF16+1)
+        result = validate_test22_custody(request, copy_value(request), evidence)
+        self.equal('MODEL_DENY', result['status']); self.safe(result)
+        shared = []
+        self.rejected(lambda: _plain([shared, shared]))
+        cycle = []; cycle.append(cycle)
+        self.rejected(lambda: _plain(cycle))
+        self.equal(True, cycle[0] is cycle)
 
 
 if __name__ == '__main__':

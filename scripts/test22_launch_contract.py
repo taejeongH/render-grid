@@ -6,21 +6,84 @@ from controller_os_observation import copy_value, same_record
 LOCAL_FILES = ('test_w_sensor0_preparation.py', 'w_sensor0_caller.py',
                'controller_self_windows.py', 'controller_os_observation.py')
 IMPORT_POLICY = 'SOURCE_REVIEWED_LOCAL_CLOSURE_UNATTESTED'
+# 아래 값은 순수 입력 형식/탐색 비용의 상한이다. P/M 예산이나 Windows 운영 허용치가 아니다.
+MAX_INPUT_NODES = 2048
+MAX_INPUT_DEPTH = 12
+MAX_TOTAL_UTF16 = 65536
+MAX_STRING_UTF16 = 4096
+MAX_KEY_UTF16 = 64
+MAX_PATH_UTF16 = 2048
+MAX_ENV_VALUE_UTF16 = 2048
+MAX_ID_UTF16 = 64
+MAX_FAKE_REF_UTF16 = 128
+MAX_COMMAND_UTF16 = 32767
+MAX_INTEGER_BITS = 64
 
 
-def _plain(value):
-    """호출 가능한 값·OS 객체·사용자 정의 비교·순환/공유 container를 거부한다."""
-    pending, seen = [value], set()
-    while pending:
-        item = pending.pop()
-        if type(item) is dict:
-            require(id(item) not in seen and all(type(key) is str for key in item), 'TEST22_DATA')
-            seen.add(id(item)); pending.extend(item.values())
-        elif type(item) is list:
-            require(id(item) not in seen, 'TEST22_DATA')
-            seen.add(id(item)); pending.extend(item)
-        else:
-            require(type(item) in (str, int, bool, type(None)), 'TEST22_DATA')
+def _utf16_units(value, maximum):
+    """인코딩 사본 없이 센다. 비BMP는 두 단위이며 NUL·직접 surrogate codepoint는 거부한다."""
+    require(type(value) is str and len(value) <= maximum, 'TEST22_STRING_SIZE')
+    units = 0
+    for char in value:
+        point = ord(char)
+        require(point != 0 and not 0xd800 <= point <= 0xdfff, 'TEST22_UTF16')
+        units += 2 if point > 0xffff else 1
+        require(units <= maximum, 'TEST22_STRING_SIZE')
+    return units
+
+
+def _plain(*documents):
+    """모든 인자의 합산 크기를 복사/비교 전에 제한한다. alias/cycle과 OS 객체도 거부한다."""
+    nodes, total_units = 0, 0
+    for document in documents:
+        nodes += 1
+        require(nodes <= MAX_INPUT_NODES, 'TEST22_INPUT_SIZE')
+        pending, seen = [(document, 0)], set()
+        while pending:
+            item, depth = pending.pop()
+            require(depth <= MAX_INPUT_DEPTH, 'TEST22_INPUT_DEPTH')
+            if type(item) in (dict, list):
+                require(id(item) not in seen, 'TEST22_DATA')
+                seen.add(id(item))
+                children = 2*len(item) if type(item) is dict else len(item)
+                # 큰 폭의 container를 pending에 넣기 전에 O(1) 길이로 거부한다.
+                require(nodes+children <= MAX_INPUT_NODES, 'TEST22_INPUT_SIZE')
+                require(not children or depth < MAX_INPUT_DEPTH, 'TEST22_INPUT_DEPTH')
+                nodes += children
+                if type(item) is dict:
+                    for key, value in item.items():
+                        _utf16_units(key, MAX_KEY_UTF16)
+                        pending.append((key, depth+1)); pending.append((value, depth+1))
+                else:
+                    pending.extend((value, depth+1) for value in item)
+            elif type(item) is str:
+                total_units += _utf16_units(item, MAX_STRING_UTF16)
+                require(total_units <= MAX_TOTAL_UTF16, 'TEST22_INPUT_SIZE')
+            else:
+                require(type(item) in (int, bool, type(None)), 'TEST22_DATA')
+                if type(item) is int:
+                    require(item.bit_length() <= MAX_INTEGER_BITS, 'TEST22_INTEGER_SIZE')
+
+
+def _command_units(image, script):
+    """고정 argv의 모든 인자를 인용할 때 길이만 센다. 실행 문자열은 만들지 않는다."""
+    units = 1  # 종결 NUL을 포함한다.
+    for index, argument in enumerate((image, '-B', '-S', '-E', script, '--precreate-only')):
+        _utf16_units(argument, MAX_COMMAND_UTF16)
+        units += (1 if index else 0)+2  # 구분 공백과 양끝 따옴표.
+        slashes = 0
+        for char in argument:
+            if char == '\\':
+                slashes += 1
+            elif char == '"':
+                units += 2*slashes+2
+                slashes = 0
+            else:
+                units += slashes+(2 if ord(char) > 0xffff else 1)
+                slashes = 0
+        units += 2*slashes  # 닫는 따옴표 직전의 backslash는 두 배가 된다.
+        require(units <= MAX_COMMAND_UTF16, 'TEST22_COMMAND_SIZE')
+    return units
 
 
 def _result():
@@ -38,8 +101,8 @@ def fixed_test22_request(binding, expected_binding):
     """별도 expected 기록과 데이터만 대조한다. 실제 파일·서명·출처 인증은 하지 않는다."""
     result = _result()
     try:
+        _plain(binding, expected_binding)
         for document in (binding, expected_binding):
-            _plain(document)
             require(type(document) is dict and set(document) == {
                 'origin', 'image', 'script', 'workingDirectory', 'environment', 'imageSha256',
                 'sourceCommit', 'runId', 'toolHashes', 'importPolicy', 'affinityMask',
@@ -48,6 +111,7 @@ def fixed_test22_request(binding, expected_binding):
                     'TEST22_ORIGIN')
             for name in ('image', 'script', 'workingDirectory'):
                 path = document[name]
+                _utf16_units(path, MAX_PATH_UTF16)
                 require(type(path) is str and len(path) > 3 and path[0].isascii() and path[0].isalpha()
                         and path[1:3] == ':\\' and ':' not in path[2:]
                         and not any(char in path for char in '/"\0\r\n<>|?*'), 'PATH_ARGUMENT')
@@ -64,6 +128,9 @@ def fixed_test22_request(binding, expected_binding):
                     and set(document['environment']) == {'SystemRoot', 'TEMP', 'TMP'}
                     and all(type(value) is str and bool(value) and not any(c in value for c in '\0\r\n')
                             for value in document['environment'].values()), 'TEST22_ENVIRONMENT')
+            for name, value in document['environment'].items():
+                _utf16_units(name, MAX_KEY_UTF16)
+                _utf16_units(value, MAX_ENV_VALUE_UTF16)
             require(type(document['toolHashes']) is dict and set(document['toolHashes']) == set(LOCAL_FILES), 'HASH_BINDING')
             for value, size in [(document['imageSha256'], 64), (document['sourceCommit'], 40),
                                 (document['runId'], 32)]+[(value, 64) for value in document['toolHashes'].values()]:
@@ -71,19 +138,23 @@ def fixed_test22_request(binding, expected_binding):
                         and all(char in '0123456789abcdef' for char in value), 'HASH_BINDING')
             for name in ('ownerId', 'clockId'):
                 value = document[name]
-                require(type(value) is str and 0 < len(value) <= 64
+                _utf16_units(value, MAX_ID_UTF16)
+                require(type(value) is str and 0 < len(value)
                         and all(c.isascii() and (c.isalnum() or c in '_-') for c in value)
                         and value.upper() not in ('UNKNOWN', 'PENDING'), 'TEST22_OWNER')
             require(type(document['jobRef']) is str and document['jobRef'].startswith('fake:')
                     and len(document['jobRef']) > 5, 'TEST22_FAKE_REFERENCE')
+            _utf16_units(document['jobRef'], MAX_FAKE_REF_UTF16)
             affinity, started = document['affinityMask'], document['startedNs']
             require(type(affinity) is int and 0 < affinity < 2**64 and affinity & (affinity-1) == 0, 'ONE_CPU_REQUIRED')
             require(type(started) is int and 0 <= started <= 2**63-1-120*10**9, 'TEST22_CLOCK')
         require(same_record(binding, expected_binding), 'TEST22_BINDING_DRIFT')
+        command_units = _command_units(binding['image'], binding['script'])
         result.update(status='MODEL_INPUT_VALID', nextStage='MODEL_ONLY_FIXED_REQUEST',
                       custodyObligation='NO_CREATE_OBSERVED', request={
                           'binding': copy_value(binding),
                           'argv': [binding['image'], '-B', '-S', '-E', binding['script'], '--precreate-only'],
+                          'commandLineUtf16UnitsIncludingNul': command_units,
                           'inheritEnvironment': False, 'inheritHandles': False, 'flags': CREATE_FLAGS,
                           'attribute': JOB_LIST_ATTRIBUTE, 'jobHandleCount': 1,
                           'limits': {'activeProcessLimit': 1, 'jobCommitBytes': 512*1024**2,
@@ -101,8 +172,7 @@ def validate_test22_custody(request, expected_request, evidence):
     """pre-create와 post-create 기록을 구별한다. 실제 handle·API·정리 작업은 받지 않는다."""
     result = _result()
     try:
-        for document in (request, expected_request, evidence):
-            _plain(document)
+        _plain(request, expected_request, evidence)
         normalized = fixed_test22_request(request['binding'], expected_request['binding'])
         require(normalized['status'] == 'MODEL_INPUT_VALID' and same_record(request, normalized['request'])
                 and same_record(request, expected_request), 'TEST22_BINDING_DRIFT')
@@ -135,6 +205,8 @@ def validate_test22_custody(request, expected_request, evidence):
         refs = [creation[name] for name in ('processRef', 'threadRef', 'jobRef')]
         require(all(type(value) is str and value.startswith('fake:') and len(value) > 5 for value in refs)
                 and len(set(refs)) == 3, 'TEST22_FAKE_REFERENCE')
+        for value in refs:
+            _utf16_units(value, MAX_FAKE_REF_UTF16)
         require(all(type(creation[key]) is int and 0 < creation[key] <= 2**64-1
                     for key in ('pid', 'tid', 'creation100ns')), 'TEST22_PARTIAL_CUSTODY')
         require(type(membership) is dict and set(membership) == {
