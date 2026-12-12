@@ -1,0 +1,15 @@
+PASS test_ast_guard_order_and_journal_borrow
+PASS test_ast_no_journal_or_double_preowner
+PASS test_ast_unconditional_gates
+PASS test_context_source_mismatch_before_builder
+PASS test_handoff_callable_legacy
+PASS test_handoff_none_staging
+PASS test_import_absence_native_proof_false
+PASS test_invalid_run_before_builder
+PASS test_nested_handoff_rejected
+PASS test_preowner_one_shot
+PASS test_returned_owner_context_mismatch
+PASS test_writer_condition_none_callable_invalid
+PASS test_writer_identity_mismatch
+PASS test_wrong_owner_journal_same_none
+SUMMARY planned=14 pass=14 fail=0 errors=0 skip=0 not_run=0 PASS_SYNTHETIC_ONLY
