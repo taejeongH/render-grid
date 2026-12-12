@@ -211,6 +211,7 @@ class Tests:
             bad = self.next_lifetime(previous); bad['extra'] = value
             result = validate_test22_storage_transition(request, copy_value(request), previous, bad)
             self.equal('MODEL_DENY', result['status']); self.safe(result)
+            self.equal(previous, result['retainedState'])
         shared = []; bad = self.next_lifetime(previous); bad['extra'] = [shared, shared]
         self.equal('MODEL_DENY', validate_test22_storage_transition(request, copy_value(request), previous, bad)['status'])
         bad = self.next_lifetime(previous); bad['secondary'] = previous['secondary']
@@ -218,6 +219,103 @@ class Tests:
         cycle = []; cycle.append(cycle); bad['extra'] = cycle
         self.equal('MODEL_DENY', validate_test22_storage_transition(request, copy_value(request), previous, bad)['status'])
         self.equal(True, cycle[0] is cycle)
+
+    def check_retained_previous(self, request, previous, following):
+        before = copy_value([request, previous])
+        result = validate_test22_storage_transition(request, copy_value(request), previous, following)
+        self.safe(result)
+        self.equal('MODEL_DENY', result['status']); self.equal('STOP', result['nextStage'])
+        self.equal('UNKNOWN_HOLD_NO_GUESSED_CLEANUP', result['custodyObligation'])
+        self.equal(None, result['modelState']); self.equal(previous, result['retainedState'])
+        self.equal(previous['firstFailure'], result['firstFailure'])
+        self.equal(previous['secondary'], result['secondary'])
+        self.equal(False, result['retainedState'] is previous)
+        self.equal(before, [request, previous])
+        for key in ('storageReleaseActuallyVerified', 'handleCloseAllowed', 'processControlAllowed',
+                    'cleanupActuallyVerified', 'receiptActuallyVerified'):
+            self.equal(False, result[key])
+        return result
+
+    def test_p2_retains_previous_for_malformed_following(self):
+        request = self.request(); previous = self.lifetime(request)
+        previous['firstFailure'] = {'phase': 'CREATE', 'code': 'PRIMARY', 'exceptionType': 'OSError'}
+        previous['secondary'] = [{'phase': 'WAIT', 'code': 'SECONDARY', 'exceptionType': 'RuntimeError'}]
+        for following in (None, [], {}, {'extra': [None]*MAX_INPUT_NODES},
+                          {'extra': 'x'*(MAX_STRING_UTF16+1)}):
+            before = copy_value(following)
+            result = self.check_retained_previous(request, previous, following)
+            self.equal(before, following)
+            # 반환 사본의 수정이 원본 오류·secondary에 전파되지 않는다.
+            result['retainedState']['secondary'][0]['code'] = 'CHANGED'
+            self.equal('SECONDARY', previous['secondary'][0]['code'])
+
+    def test_p2_retains_previous_for_following_alias_cycle(self):
+        request = self.request(); previous = self.lifetime(request)
+        following = self.next_lifetime(previous); cycle = []; cycle.append(cycle)
+        following['extra'] = cycle
+        self.check_retained_previous(request, previous, following)
+        self.equal(True, following['extra'] is cycle); self.equal(True, cycle[0] is cycle)
+        shared = []; following = self.next_lifetime(previous); following['extra'] = [shared, shared]
+        self.check_retained_previous(request, previous, following)
+        self.equal(True, following['extra'][0] is following['extra'][1])
+        following = self.next_lifetime(previous); following['secondary'] = previous['secondary']
+        self.check_retained_previous(request, previous, following)
+        self.check_retained_previous(request, previous, previous)
+
+    def test_p2_combined_limits_still_apply_after_retention(self):
+        binding = self.binding()
+        binding['environment'] = {name: 'x'*MAX_ENV_VALUE_UTF16 for name in ('SystemRoot', 'TEMP', 'TMP')}
+        request = fixed_test22_request(binding, copy_value(binding))['request']
+        previous = self.lifetime(request)
+        for following in ({'padding': [None]*(MAX_INPUT_NODES-3)},
+                          {'padding': ['x'*MAX_STRING_UTF16]*(MAX_TOTAL_UTF16//MAX_STRING_UTF16-1)}):
+            # 개별 입력은 상한 이내여도 전체 인자 합계로 거부한다. 합성 데이터만 사용한다.
+            _plain(request, copy_value(request), previous); _plain(following)
+            result = self.check_retained_previous(request, previous, following)
+            self.equal('TEST22_INPUT_SIZE', result['failureReason'])
+
+    def test_p2_retains_previous_for_unknown_drift_replay_and_error_tamper(self):
+        request = self.request(); previous = self.lifetime(request)
+        previous['firstFailure'] = {'phase': 'CREATE', 'code': 'PRIMARY', 'exceptionType': 'OSError'}
+        for key, value in (('updateOutcome', 'UNKNOWN'), ('createOutcome', 'UNKNOWN'),
+                           ('deleteOutcome', 'UNKNOWN'), ('nativePending', True), ('ownerId', 'other'),
+                           ('backingRef', 'fake:foreign'), ('sequence', 0), ('clockId', 'other'),
+                           ('firstFailure', None), ('secondary', [{}])):
+            following = self.next_lifetime(previous); following[key] = value
+            before = copy_value(following)
+            self.check_retained_previous(request, previous, following)
+            self.equal(before, following)
+        self.check_retained_previous(request, previous, self.next_lifetime(previous, 'DELETE_UNKNOWN'))
+
+    def test_p2_invalid_previous_never_reconstructed(self):
+        request = self.request(); valid = self.lifetime(request); following = self.next_lifetime(valid)
+        bad_ref = copy_value(valid); bad_ref['jobRef'] = 'fake:foreign'
+        bad_outcome = copy_value(valid); bad_outcome['updateOutcome'] = 'INVALID'
+        bad_error = copy_value(valid); bad_error['secondary'] = [{}]
+        bad_alias = copy_value(valid); shared = []; bad_alias['extra'] = [shared, shared]
+        bad_cross_alias = copy_value(valid); bad_cross_alias['secondary'] = request['argv']
+        cycle = []; cycle.append(cycle)
+        bad_cycle = copy_value(valid); bad_cycle['extra'] = cycle
+        for previous in (None, {}, {'extra': [None]*MAX_INPUT_NODES},
+                         {'extra': 'x'*(MAX_STRING_UTF16+1)}, bad_ref, bad_outcome,
+                         bad_error, bad_alias, bad_cross_alias, bad_cycle):
+            result = validate_test22_storage_transition(request, copy_value(request), previous, following)
+            self.safe(result); self.equal('MODEL_DENY', result['status'])
+            self.equal('STOP', result['nextStage']); self.equal(None, result['retainedState'])
+            self.equal(None, result['firstFailure']); self.equal([], result['secondary'])
+        self.equal(True, cycle[0] is cycle)
+
+    def test_p2_released_previous_not_replaced_with_invented_hold(self):
+        request = self.request(); held = self.lifetime(request)
+        deleted = self.next_lifetime(held); released = self.next_lifetime(deleted, 'STORAGE_RELEASE')
+        result = self.check_retained_previous(request, released, None)
+        self.equal(False, result['retainedState']['backingHeld'])
+        self.equal(False, result['retainedState']['jobArrayHeld'])
+        self.equal(True, result['retainedState']['jobHandleOpen'])
+        for key, value in (('updateOutcome', 'UNKNOWN'), ('createOutcome', 'PARTIAL'), ('nativePending', True)):
+            invalid = copy_value(released); invalid[key] = value
+            result = validate_test22_storage_transition(request, copy_value(request), invalid, None)
+            self.equal(None, result['retainedState']); self.equal('MODEL_DENY', result['status'])
 
     def test_fixed_request_is_data_only(self):
         binding = self.binding(); expected = copy_value(binding); before = copy_value([binding, expected])

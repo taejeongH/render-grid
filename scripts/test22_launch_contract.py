@@ -247,9 +247,10 @@ def validate_test22_storage_transition(request, expected_request, previous, foll
                   handleCloseAllowed=False, processControlAllowed=False,
                   cleanupActuallyVerified=False, receiptActuallyVerified=False)
     try:
-        _plain(request, expected_request, previous, following)
-        # 인자 사이의 container 공유도 거부한다. 문자열·정수의 공유는 수명 상태 alias가 아니다.
-        pending, seen = [request, expected_request, previous, following], set()
+        # following에 접근하기 전에 독립 검증 가능한 이전 기록을 먼저 보존한다.
+        _plain(request, expected_request, previous)
+        # 인자 사이의 container 공유도 거부한다. 문자열·정수 공유는 상태 alias가 아니다.
+        pending, seen = [request, expected_request, previous], set()
         while pending:
             item = pending.pop()
             if type(item) in (dict, list):
@@ -267,7 +268,17 @@ def validate_test22_storage_transition(request, expected_request, previous, foll
                   'nativePending', 'backingHeld', 'jobArrayHeld', 'jobBorrowed', 'jobHandleOpen',
                   'firstFailure', 'secondary'}
         # 이전 기록도 인증된 사실이 아니다. 형식 검사를 마친 사본만 거부 결과에 보존한다.
-        for state in (previous, following):
+        for index, state in enumerate((previous, following)):
+            if index == 1:
+                # 단계 분리로 전체 누적 한도를 우회할 수 없다. 실패해도 이전 사본은 유지한다.
+                _plain(request, expected_request, previous, following)
+                pending = [following]
+                while pending:
+                    item = pending.pop()
+                    if type(item) in (dict, list):
+                        require(id(item) not in seen, 'TEST22_DATA')
+                        seen.add(id(item))
+                        pending.extend(item.values() if type(item) is dict else item)
             require(type(state) is dict and set(state) == fields, 'TEST22_LIFETIME_FIELDS')
             require(state['origin'] == 'SYNTHETIC_FAKE', 'TEST22_ORIGIN')
             for name in ('runId', 'sourceCommit', 'ownerId', 'clockId', 'startedNs', 'jobRef'):
@@ -315,7 +326,10 @@ def validate_test22_storage_transition(request, expected_request, previous, foll
                 require(state['deleteOutcome'] == 'RETURN_OBSERVED'
                         and state['backingHeld'] is (state['event'] == 'DELETE_RETURN'),
                         'TEST22_STORAGE_LIFETIME')
-            if state is previous:
+                require(state['updateOutcome'] == 'RETURNED_TRUE'
+                        and state['createOutcome'] == 'TRUE_COMPLETE' and state['nativePending'] is False,
+                        'TEST22_UNKNOWN_STORAGE_HOLD')
+            if index == 0:
                 result['retainedState'] = copy_value(state)
                 result['firstFailure'] = copy_value(state['firstFailure'])
                 result['secondary'] = copy_value(state['secondary'])
