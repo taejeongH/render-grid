@@ -201,14 +201,20 @@ class Tests:
     def test_capture_record_callbacks_journal_swap_keep_original_staging(self):
         for name in ('capture','record'):
             fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None)
-            callback=getattr(fx[1]['owner'],name)
+            callback=getattr(fx[1]['owner'],name); at_swap=[]; callback_calls=[]
             def swap(*args,**kwargs):
-                value=callback(*args,**kwargs); fx[0]['journal']=foreign; return value
+                callback_calls.append(name); value=callback(*args,**kwargs)
+                at_swap.append(list(fx[4])); fx[0]['journal']=foreign; return value
             setattr(fx[1]['owner'],name,swap); result=self.run_case(fx)
             self.equal(False,result['narrowSuccess']); self.equal(None,result['receipt'])
             self.equal('INVOCATION_OWNER_MISMATCH',original.firstFailure['code'])
-            self.equal(1 if name=='record' else 0,len(original.records)); self.equal([],fx[4])
-            self.equal(None,foreign.firstFailure)
+            self.equal(1 if name=='record' else 0,len(original.records))
+            # 교체 전 root 사전검사는 허용하며 교체 후에는 storage 이벤트가 추가되면 안 된다.
+            self.equal([['root']],at_swap); self.equal(at_swap[0],fx[4]); self.equal([name],callback_calls)
+            self.equal([],original.secondary); self.equal(False,fx[0]['receiptAttempted'])
+            self.equal(True,fx[1]['owner']._attempted); self.equal(name=='record',fx[1]['owner']._redeemed)
+            self.equal(10,len(fx[5].calls)); self.equal(True,fx[0]['journal'] is foreign)
+            self.equal(None,foreign.firstFailure); self.equal([],foreign.secondary); self.equal([],foreign.records)
 
     def test_clock_swap_immediately_before_save_prevents_storage(self):
         fx=self.fixture(); original=fx[0]['journal']; foreign=ObservationJournal(None); calls=[0]
