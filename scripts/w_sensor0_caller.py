@@ -1,7 +1,7 @@
 """W-SENSOR-0 준비와 주입식 receipt 저장을 담당한다. native 호출 경로는 없다."""
 import json
-from controller_os_observation import ObservationJournal, SensorError, check, copy_value, same_record
-from controller_self_windows import prepare_w_sensor0, static_abi
+from controller_os_observation import ObservationJournal, SensorError, check, copy_value, same_record, seconds_ns
+from controller_self_windows import prepare_w_sensor0, static_abi, SensorInvocation
 
 
 def prepare_caller(context, expected_context, clock, budget_clock, writer, *, now_unix_ms,
@@ -91,3 +91,126 @@ def save_receipt(caller, storage):
     return {'storedClaimOnly': stored, 'durabilityProven': False,
             'rootOwnershipVerified': False, 'globalReservationVerified': False,
             'admission': 'NOT_ADMITTED', 'complete': False}
+
+
+def consume_handoff(caller, handoff, storage, expected_context, clock, budget_clock,
+                    *, now_unix_ms, phase='PREPARE', expected_bytes=None):
+    """이미 준비된 Mock handoff만 한 번 소비한다. binder/owner 생성이나 root 준비는 하지 않는다."""
+    check(type(caller) is dict and type(caller.get('journal')) is ObservationJournal, 'WRITER')
+    journal = caller['journal']
+    before_records = len(journal.records)
+    error, failed_stage, receipt = None, None, None
+    stage, context_ready, root_ready, clock_usable = 'HANDOFF', False, False, None
+    capture_returned, elapsed_ns, receipt_changed, receipt_secondary = False, None, False, []
+
+    def failed(failure):
+        nonlocal error, failed_stage
+        if error is None:
+            error = failure
+        if failed_stage is None:
+            failed_stage = stage
+        journal.failure({'phase': stage,
+            'code': failure.code if isinstance(failure, SensorError) else 'OBSERVATION_UNKNOWN',
+            'exceptionType': type(failure).__name__})
+
+    def budget(limit):
+        nonlocal clock_usable, elapsed_ns
+        clock_usable = False
+        value = clock()
+        check(type(value) is int and 0 <= value <= 2**63-1
+              and value >= seconds_ns(caller['context']['startedSeconds']), 'CLOCK_WINDOW')
+        elapsed_ns = value-seconds_ns(caller['context']['startedSeconds'])
+        clock_usable = True
+        check(elapsed_ns < limit*1_000_000_000, 'PERIOD_EXPIRED')
+
+    def result():
+        staged = bool(journal.records)
+        return {'error': error, 'failureStage': failed_stage, 'captureReturned': capture_returned,
+                'observationStaged': staged, 'receipt': copy_value(receipt),
+                'narrowSuccess': staged and receipt is not None and receipt.get('storedClaimOnly') is True
+                    and journal.firstFailure is None and not journal.secondary and failed_stage is None,
+                'firstFailure': copy_value(journal.firstFailure), 'secondary': copy_value(journal.secondary),
+                'receiptCallSecondary': copy_value(receipt_secondary), 'receiptCallJournalChanged': receipt_changed,
+                'postSnapshotErrorsPersisted': False, 'rootPreparationCovered': False,
+                'receiptCustodyVerified': False, 'durabilityProven': False,
+                'nativeExecutionProven': False, 'apiExecutionVerified': False,
+                'sourceAttested': False, 'runtimeImageAttested': False,
+                'threadCount': None, 'complete': False, 'admission': 'NOT_ADMITTED',
+                'canProceed': False, 'stop': True}
+
+    if getattr(journal, '_handoff_consumed', False) is not False:
+        failed(SensorError('CAPTURE_RETRY_DENIED'))
+        return result()
+    journal._handoff_consumed = True
+    try:
+        check(caller['receiptAttempted'] is False, 'RECEIPT_REPLAY_DENIED')
+        check(type(handoff) is dict and set(handoff) ==
+              {'owner', 'error', 'journal', 'ownerReturned', 'complete', 'admission'}, 'INVOCATION_OWNER_MISMATCH')
+        check(handoff['journal'] is journal and getattr(journal, '_preowner_attempted', None) is True
+              and type(handoff['ownerReturned']) is bool and handoff['complete'] is False
+              and type(handoff['admission']) is str and handoff['admission'] == 'NOT_ADMITTED',
+              'INVOCATION_OWNER_MISMATCH')
+        owner = handoff['owner']
+        if handoff['ownerReturned']:
+            check(handoff['error'] is None and type(owner) is SensorInvocation
+                  and owner._journal is journal and same_record(owner._context, caller['context']),
+                  'INVOCATION_OWNER_MISMATCH')
+            check(owner._binding_kind == 'MOCK_ONLY' and owner._binder_call_observed is False
+                  and owner._sensor._binding_mode == 'FAKE_BINDING', 'WINDOWS_SENSOR_BIND_BLOCKED')
+            check(owner._attempted is False, 'CAPTURE_RETRY_DENIED')
+            check(owner._redeemed is False and owner._ticket is None and owner._issued_view is None
+                  and owner._capture is None, 'RECEIPT_REPLAY_DENIED')
+            check(journal.firstFailure is None and not journal.secondary and before_records == 0, 'RECORD_AFTER_FAILURE')
+            check(owner._sensor.clock is clock, 'CLOCK_CALLABLE_MISMATCH')
+        else:
+            check(owner is None and isinstance(handoff['error'], BaseException)
+                  and journal.firstFailure is not None, 'INVOCATION_OWNER_MISMATCH')
+            error, failed_stage = handoff['error'], 'PREOWNER'
+        check(same_record(caller['context'], caller['_receiptContext']), 'CONTEXT_MISMATCH')
+        check(callable(now_unix_ms) and (journal.writer is None or callable(journal.writer)), 'WRITER')
+        prepare_w_sensor0(caller['context'], expected_context, clock, budget_clock,
+                         now_unix_ms=now_unix_ms(), abi=static_abi())
+        context_ready = True
+        budget(100 if owner is not None else 120)
+        stage = 'ROOT'
+        check(type(storage) is dict and storage.get('injected_only') is True
+              and storage['check_root'](caller['root'], caller['context']['runId']) is True, 'WRITE_UNCONFIRMED')
+        root_ready = True
+        if owner is not None:
+            stage = 'CAPTURE'; budget(100)
+            ticket, view = owner.capture(phase, now_unix_ms=now_unix_ms())
+            capture_returned = True
+            check(owner._journal is journal and owner._attempted is True and owner._redeemed is False
+                  and ticket is owner._ticket and view is owner._issued_view, 'INVOCATION_OWNER_MISMATCH')
+            # 수집 후 오류/기간 만료도 cleanup reserve 안에서 record 한 번으로 진단 staging한다.
+            stage = 'RECORD'; budget(120)
+            summary = owner.record(ticket, view, expected_context, now_unix_ms=now_unix_ms(), expected_bytes=expected_bytes)
+            check(owner._journal is journal and owner._redeemed is True
+                  and same_record(summary, SensorInvocation.summary(owner)), 'INVOCATION_OWNER_MISMATCH')
+            if journal.firstFailure is None:
+                check(len(journal.records) == before_records+1, 'OBSERVATION_ADMISSION_INVALID')
+            else:
+                failed_stage = 'RECORD'
+            budget(100)
+    except BaseException as failure:
+        failed(failure)
+
+    # root/clock가 불명확하면 저장을 추측 시도하지 않는다. cleanup은 이 함수가 소유하지 않는다.
+    if context_ready and root_ready and clock_usable is True:
+        stage = 'RECEIPT'
+        previous = copy_value([journal.firstFailure, journal.secondary])
+        secondary_count = len(journal.secondary)
+        try:
+            budget(120)
+            receipt = save_receipt(caller, storage)
+            check(type(receipt) is dict and type(receipt.get('storedClaimOnly')) is bool
+                  and receipt.get('durabilityProven') is False and receipt.get('complete') is False
+                  and receipt.get('admission') == 'NOT_ADMITTED', 'WRITE_UNCONFIRMED')
+            if not receipt['storedClaimOnly'] and failed_stage is None:
+                failed_stage = 'RECEIPT'
+            budget(120)
+        except BaseException as failure:
+            failed(failure)
+        receipt_secondary = copy_value(journal.secondary[secondary_count:])
+        receipt_changed = not same_record(previous, [journal.firstFailure, journal.secondary])
+    return result()
