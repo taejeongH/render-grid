@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "runId": "0ee955adb1d84042b987cdbfdd076f35",
+  "sourceCommit": "5fb0bf4d1c30632a34355aa6058a48a4007bc3b9",
+  "previousPrHead": "25707ef88b10611c6b93114057e3a48d92e238f4",
+  "baseMain": "e4a21dbcc9a4eb21bb78f209ed5965175f4ddec1",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "command": "python -B -S -E scripts/test_w_sensor0_caller_handoff.py",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "planned": 33,
+    "pass": 33,
+    "fail": 0,
+    "errors": 0,
+    "skip": 0,
+    "not_run": 0
+  },
+  "exitCode": 0,
+  "elapsedSeconds": 0.1442499,
+  "runtime": {
+    "version": "3.12.1",
+    "image": "python.exe",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5"
+  },
+  "toolByteSha256": {
+    "test_w_sensor0_caller_handoff.py": "292a399ab0d46f343dbb24421235433f85feb056ece26f873afdb9e47b79784a",
+    "w_sensor0_caller.py": "ce36c28d9fa79b5ffd1256960668a83671ad3b4e50a4b9999538f2e578877679",
+    "controller_self_windows.py": "8d831f5beaf5a393808cd6fe3974e300125981c6f498d096d27c3291ae93e7c1",
+    "controller_os_observation.py": "cf18242d2393874e2996b4dd2ef869aef8df4a061fa15163780115737e2c8446",
+    "w_sensor0_filesystem.py": "8ae975f05ed43193e75acf8dbd8071fd2f0ba3497570a60d10ab18ace75743e6",
+    "test_w_sensor0_receipt.py": "5f827c1720b7a37f30055558ac8f2be85ec1cc627bc0ed812ee8b19b99df1745",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588"
+  },
+  "rawFile": "w-sensor-0-journal-root-assertion-0ee955adb1d84042b987cdbfdd076f35-raw.txt",
+  "rawSha256": "dc31002a2b791a1e61339a9d2725d247304a1cbc670136eca9df4deb715cc09f",
+  "changedTest": "test_capture_record_callbacks_journal_swap_keep_original_staging",
+  "changedRuntimeCodeFiles": 0,
+  "assertions": "교체 직전 events snapshot이 정확히 root 1개, 교체 후 동일; callback 1회; capture/record 각각 원본 records 0/1; 원본 firstFailure/secondary, J1 무변경 및 receiptAttempted=false 검증",
+  "previousFailure": {
+    "source": "7a35e582ea1637989888814989c280075af8f4e8",
+    "planned": 33,
+    "pass": 4,
+    "fail": 1,
+    "not_run": 28,
+    "rawSha256": "423fbe8499bf97c07a0ddbb99b7b45011aaf1d9b4d323f4149b89fcbe80eca9d",
+    "evidenceSha256": "7aebac591a870f4f90039c5e4560accc92c93d36659216344ed6e7c1e3fdbc4d",
+    "preserved": true,
+    "reclassified": false,
+    "tracebackAssertionLineAvailable": false
+  },
+  "importReview": {
+    "method": "SOURCE_ONLY_BEFORE_SUITE",
+    "separateAstSuiteExecutions": 0,
+    "closure": [
+      "sys_builtin",
+      "json_python_fallback__json_blocked",
+      "controller_os_observation_no_import",
+      "controller_self_windows_definition_only_import",
+      "w_sensor0_caller",
+      "test_w_sensor0_provenance_Fake",
+      "test_w_sensor0_receipt_memory_setup"
+    ],
+    "nativeGateFirstRaiseUnchanged": true,
+    "filesystemAdapterImported": false,
+    "oldSuiteMainEntered": false
+  },
+  "actualReceiptFilesystemIo": 0,
+  "actualNativeWinApiDllBinding": 0,
+  "actualJobG1G2CollectorOsExperiment": 0,
+  "tempRootProbeOrCleanup": 0,
+  "purePythonTestInterpreterInvocations": 1,
+  "artifactWrites": "NEW_RAW_EVIDENCE_REPORT_ONLY",
+  "preservedHistoricalHashes": {
+    "preservedTool": 11,
+    "priorEvidence": 39,
+    "priorReport": 20
+  },
+  "previousSuites": "NOT_RUN_NOT_INHERITED",
+  "scope": "COOPERATIVE_MEMORY_CALLBACK_JOURNAL_IDENTITY_ONLY",
+  "residuals": [
+    "ABA/동시 변경/악의적 interpreter는 범위 밖",
+    "snapshot 이후 secondary 영속 인수 미해결",
+    "root/operator custody/global reservation 미검증",
+    "pre-Journal 오류 및 hang/OOM/creator death receipt 보장 없음"
+  ],
+  "limitsChanged": false,
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "durabilityProven": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "threadCount": "UNSUPPORTED",
+  "canProceed": false,
+  "gates": {
+    "G2": "BLOCKED",
+    "sensor": "BLOCKED",
+    "D2": "NOT_STARTED",
+    "C1": "HOLD",
+    "collectorI3": "BLOCKED"
+  }
+}
