@@ -88,7 +88,8 @@ def bind_windows(*, clock=None, budget_clock=None, context=None, expected_contex
     def create_owner(mark):
         # 아래 후보 binding은 미실행 source다. fake 테스트는 이 함수도 호출하지 않는다.
         mark('PREPARE')
-        check(journal.writer is writer and callable(writer), 'WRITER')
+        check(type(journal) is ObservationJournal and journal.writer is writer
+              and (writer is None or callable(writer)), 'WRITER')
         mark('CTYPES_IMPORT')
         import ctypes as C
         mark('ABI')
@@ -237,7 +238,8 @@ class SensorInvocation:
         source.apis, source.clock = dict(table), clock
         source._binding_mode = 'OS_REPORTED_UNATTESTED'
         owner._context = copy_value(context)
-        check(type(journal) is ObservationJournal and journal.writer is writer, 'WRITER')
+        check(type(journal) is ObservationJournal and journal.writer is writer
+              and (writer is None or callable(writer)), 'WRITER')
         owner._sensor, owner._journal = source, journal
         owner._attempted = owner._redeemed = False
         owner._ticket = owner._issued_view = owner._capture = None
