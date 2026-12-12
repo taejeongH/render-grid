@@ -1,11 +1,24 @@
 """W-SENSOR-0 준비 경계의 직접 영향 subset. 실제 binder/WinAPI는 호출하지 않는다."""
 import sys
-# 직접 영향 subset에서도 JSON의 선택적 C 가속기를 불러오지 않는다.
-sys.modules['_json'] = None
 import controller_self_windows as adapter
 from controller_os_observation import (SensorError, ObservationJournal, prepared_observation,
                                        observation, seconds_ns, cpu_ns, copy_value)
-from w_sensor0_caller import prepare_caller, validate_precreate_admission
+
+# 명시한 독립 subset에서만 caller를 import한다. 일반 import/기존 subset에는 영향을 주지 않는다.
+_precreate_subset = __name__ == '__main__' and sys.argv[1:] == ['--precreate-only']
+if _precreate_subset:
+    _json_before = {name: value for name, value in sys.modules.items()
+                    if name == '_json' or name == 'json' or name.startswith('json.')}
+    try:
+        sys.modules['_json'] = None
+        from w_sensor0_caller import prepare_caller, validate_precreate_admission
+    finally:
+        # 부재/None/기존 module 객체를 그대로 복원한다. 새 순수 JSON 캐시도 외부에 남기지 않는다.
+        for _name in tuple(sys.modules):
+            if _name == '_json' or _name == 'json' or _name.startswith('json.'):
+                if _name not in _json_before:
+                    del sys.modules[_name]
+        sys.modules.update(_json_before)
 
 
 def context():
@@ -61,6 +74,8 @@ class Tests:
     def equal(self, expected, actual):
         if expected != actual: raise AssertionError('기대값과 실제값이 다릅니다.')
     def precreate_fixture(self):
+        if not _precreate_subset:
+            raise AssertionError('PRECHECK 테스트는 --precreate-only 독립 subset에서만 실행합니다.')
         fake = Fake(); clock = fake.clock; ctx = context()
         caller = prepare_caller(ctx, ctx, clock, clock, None, now_unix_ms=100_010,
                                 receipt_root=object(), reserved_bytes=16000)
@@ -69,6 +84,8 @@ class Tests:
                  'handles': 'count', 'threads': 'count', 'processes': 'count'}
         # 모든 수치는 형식 검증용 fixture다. 운영 상한 제안이나 승인값이 아니다.
         evidence = {'scope': 'TEST_ONLY_PRECHECK', 'stage': 'PRECHECK', 'context': copy_value(ctx),
+                    'time': {'origin': 'CALLER_SUPPLIED_UNPROVEN', 'clockId': ctx['clockId'],
+                             'startedNs': 10_000_000_000, 'observedNs': 10_000_000_100},
                     'review': {'origin': 'INDEPENDENT_PRESTART_REVIEW_RECORD', 'owner': 'reviewer',
                                'artifactId': 'review', 'pImageSha256': 'd'*64, 'conditionsSha256': 'e'*64,
                                'reviewedUnixMs': 99_000, 'pStartedUnixMs': 100_000},
@@ -84,18 +101,19 @@ class Tests:
                     'receipt': {'owner': 'receiver', 'deathCustodyOwner': 'parent',
                                 'planId': 'receipt', 'state': 'KNOWN_PLAN'}, 'attempts': {'M': 0, 'T': 0}}
         return caller, evidence, copy_value(evidence), fake
-    def precreate_result(self, fixture, *, elapsed_ns=100):
+    def precreate_result(self, fixture, *, elapsed_ns=100, now_unix_ms=100_010):
         caller, evidence, expected, fake = fixture
         before = (copy_value(caller['context']), copy_value(evidence), copy_value(expected),
                   copy_value(vars(caller['journal'])), dict(caller), list(fake.clock_values))
-        result = validate_precreate_admission(caller, evidence, expected, now_unix_ms=100_010, elapsed_ns=elapsed_ns)
+        result = validate_precreate_admission(caller, evidence, expected, now_unix_ms=now_unix_ms, elapsed_ns=elapsed_ns)
         after = (caller['context'], evidence, expected, vars(caller['journal']), caller, fake.clock_values)
         self.equal(before, after); self.equal([], fake.calls)
         self.equal(False, result['canProceed']); self.equal('BLOCKED', result['executionGate'])
         self.equal('NOT_ADMITTED', result['admission'])
         for key in ('nativeExecutionProven', 'apiExecutionVerified', 'sourceAttested',
                     'runtimeImageAttested', 'provenanceAuthenticated',
-                    'rootOwnershipVerified', 'globalReservationVerified'):
+                    'rootOwnershipVerified', 'globalReservationVerified',
+                    't0Proven', 'monotonicTimeProven', 'osResourceCapProven'):
             self.equal(False, result[key])
         return result
     def precreate_denied(self, fixture, **kwargs):
@@ -105,7 +123,7 @@ class Tests:
         self.equal('UNKNOWN', row['custodyObligation'])
     def test_precreate_model_only(self):
         fx = self.precreate_fixture(); row = self.precreate_result(fx)
-        self.equal(True, row['allowInTestModel']); self.equal('CREATE_READY', row['nextStage'])
+        self.equal(True, row['allowInTestModel']); self.equal('MODEL_ONLY_INPUT_VALID', row['nextStage'])
         self.equal(None, row['failureReason']); self.equal('MODEL_NO_CREATE_ATTEMPT', row['custodyObligation'])
         # 입력을 바꾸지 않아 같은 결과일 뿐 실행용 one-shot capability를 발급하지 않는다.
         self.equal(row, self.precreate_result(fx))
@@ -123,6 +141,34 @@ class Tests:
     def test_precreate_elapsed(self):
         for value in (-1, True, 100*1_000_000_000, 120*1_000_000_000):
             self.precreate_denied(self.precreate_fixture(), elapsed_ns=value)
+    def test_precreate_time_missing(self):
+        fx = self.precreate_fixture(); del fx[1]['time']; self.precreate_denied(fx)
+    def test_precreate_time_binding(self):
+        for key, value in (('clockId', 'other'), ('startedNs', 0), ('observedNs', 10_000_000_101),
+                           ('observedNs', True), ('origin', 'OS_PROVEN')):
+            fx = self.precreate_fixture()
+            fx[1]['time'][key] = value; fx[2]['time'][key] = value
+            self.precreate_denied(fx)
+    def test_precreate_time_domains_separate(self):
+        fx = self.precreate_fixture()
+        row = self.precreate_result(fx, now_unix_ms=100_020)
+        self.equal(True, row['allowInTestModel']); self.equal(False, row['t0Proven'])
+        self.equal(False, row['monotonicTimeProven'])
+    def test_precreate_observe_stop_is_not_ready(self):
+        fx = self.precreate_fixture()
+        row = self.precreate_result(fx)
+        self.equal(True, row['allowInTestModel']); self.equal('MODEL_ONLY_INPUT_VALID', row['nextStage'])
+        self.equal(False, row['osResourceCapProven']); self.equal(False, row['canProceed'])
+        for document in (fx[1], fx[2]):
+            for plan in document['caps'].values():
+                for limit in plan['limits'].values(): limit['enforcement'] = 'OS_HARD'
+        row = self.precreate_result(fx)
+        self.equal('MODEL_ONLY_INPUT_VALID', row['nextStage']); self.equal(False, row['osResourceCapProven'])
+    def test_precreate_json_cache_restored(self):
+        current = {name: value for name, value in sys.modules.items()
+                   if name == '_json' or name == 'json' or name.startswith('json.')}
+        self.equal(set(_json_before), set(current))
+        for name, value in _json_before.items(): self.equal(True, current[name] is value)
     def test_precreate_caps_unspecified(self):
         for actor in ('P', 'M'):
             for value in (None, 0, -1, True, 'pending'):
@@ -361,6 +407,8 @@ if __name__ == '__main__':
         names = [name for name in names if name.startswith('test_precreate_')]
     elif sys.argv[1:]:
         raise SystemExit('지원하지 않는 테스트 선택 인자입니다.')
+    else:
+        names = [name for name in names if not name.startswith('test_precreate_')]
     passed = 0
     for name in names:
         try:

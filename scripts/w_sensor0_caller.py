@@ -25,6 +25,7 @@ def validate_precreate_admission(caller, evidence, expected, *, now_unix_ms, ela
               'custodyObligation': 'UNKNOWN', 'executionGate': 'BLOCKED',
               'admission': 'NOT_ADMITTED', 'canProceed': False,
               'provenanceAuthenticated': False,
+              't0Proven': False, 'monotonicTimeProven': False, 'osResourceCapProven': False,
               'rootOwnershipVerified': False, 'globalReservationVerified': False,
               'nativeExecutionProven': False, 'apiExecutionVerified': False,
               'sourceAttested': False, 'runtimeImageAttested': False}
@@ -43,7 +44,7 @@ def validate_precreate_admission(caller, evidence, expected, *, now_unix_ms, ela
                     seen.add(id(value)); pending.extend(value)
                 else:
                     check(type(value) in (str, int, float, bool, type(None)), 'CONTEXT_FIELDS')
-        fields = {'scope', 'stage', 'context', 'review', 'caps', 'boundary', 'root', 'ledger', 'receipt', 'attempts'}
+        fields = {'scope', 'stage', 'context', 'time', 'review', 'caps', 'boundary', 'root', 'ledger', 'receipt', 'attempts'}
         units = {'userCpu': 'ns', 'kernelCpu': 'ns', 'cpuRate': 'basisPoints', 'affinity': 'bitmask',
                  'privateCommit': 'bytes', 'workingSet': 'bytes', 'virtualReservation': 'bytes',
                  'handles': 'count', 'threads': 'count', 'processes': 'count'}
@@ -51,6 +52,17 @@ def validate_precreate_admission(caller, evidence, expected, *, now_unix_ms, ela
             check(type(document) is dict and set(document) == fields, 'CONTEXT_FIELDS')
             check(document['scope'] == 'TEST_ONLY_PRECHECK' and document['stage'] == 'PRECHECK', 'CONTEXT_MISMATCH')
             validate_context(document['context'], caller['context'], now_unix_ms)
+            time_input = document['time']
+            check(type(time_input) is dict and set(time_input) == {'origin', 'clockId', 'startedNs', 'observedNs'}
+                  and time_input['origin'] == 'CALLER_SUPPLIED_UNPROVEN', 'CLOCK_WINDOW')
+            check(same_record(time_input['clockId'], document['context']['clockId'])
+                  and all(type(time_input[key]) is int and 0 <= time_input[key] <= 2**63-1
+                          for key in ('startedNs', 'observedNs'))
+                  and time_input['startedNs'] == seconds_ns(document['context']['startedSeconds'])
+                  and time_input['observedNs'] >= time_input['startedNs']
+                  and type(elapsed_ns) is int
+                  and time_input['observedNs']-time_input['startedNs'] == elapsed_ns, 'CLOCK_WINDOW')
+            # 같은 monotonic domain의 입력 일관성만 본다. wall clock과 빼지 않는다.
             review = document['review']
             check(type(review) is dict and set(review) == {'origin', 'owner', 'artifactId', 'pImageSha256',
                   'conditionsSha256', 'reviewedUnixMs', 'pStartedUnixMs'}, 'CONTEXT_FIELDS')
@@ -111,7 +123,8 @@ def validate_precreate_admission(caller, evidence, expected, *, now_unix_ms, ela
               and evidence['ledger']['logicalRequiredBytes'] <= caller['reservedBytes'] <= 16*1024*1024,
               'WRITE_UNCONFIRMED')
         check(caller.get('executionGate') == 'BLOCKED' and caller.get('admission') == 'NOT_ADMITTED', 'CONTEXT_MISMATCH')
-        result.update(allowInTestModel=True, nextStage='CREATE_READY', custodyObligation='MODEL_NO_CREATE_ATTEMPT')
+        # OBSERVE_STOP/OS_HARD는 계획 선언일 뿐 실행 준비 완료로 해석하지 않는다.
+        result.update(allowInTestModel=True, nextStage='MODEL_ONLY_INPUT_VALID', custodyObligation='MODEL_NO_CREATE_ATTEMPT')
     except SensorError as error:
         result['failureReason'] = error.code
     except (KeyError, TypeError, ValueError, OverflowError):
