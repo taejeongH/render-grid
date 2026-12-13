@@ -1,0 +1,1263 @@
+{
+  "scope": "LOCAL_SINGLE_INSTANCE_SYNTHETIC_BYTES_NOT_RENDERGRID_NOT_EXR",
+  "baseCommit": "688ad95e1b6878fa1a7ed0750f75a3be1799ed4d",
+  "run": {
+    "runId": "42d5736933a248c6af2ec32c79a7e9cb",
+    "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "imageReportedSizeBytes": 290807607,
+    "runtimeDeadlineSeconds": 900,
+    "testDataBudgetBytes": 536870912,
+    "containerMemoryMiB": 1024,
+    "dataTmpfsMiB": 448,
+    "cpuLimit": 1,
+    "containerRemoved": true,
+    "credentialsRemoved": true,
+    "status": "EXECUTED",
+    "priorAttemptSeconds": 0,
+    "priorAttemptLogicalBodyBytes": 0,
+    "javaExitCode": 0,
+    "discardedProcessOutputBytes": 213,
+    "logicalClientBodyBytes": 214474752,
+    "ownedDataUsedKiB": 281560,
+    "elapsedSeconds": 15.717999999997119,
+    "cleanupErrorTypes": [],
+    "toolSha256": "3b9f061ad4fa41e6caca3f23c802bf2c306dbe308b8971fe7948d14d88fea21c",
+    "probeSha256": "6d363b710aa1d55a3f98d625e27c7030c732420a86fef3f47dd5215520142bc4"
+  },
+  "api": {
+    "cases": [
+      {
+        "case": "worker_incoming_write",
+        "status": "PASS",
+        "bytes": 32768
+      },
+      {
+        "case": "worker_final_write",
+        "status": "REJECTED",
+        "http": 403,
+        "code": "AccessDenied"
+      },
+      {
+        "case": "worker_other_prefix",
+        "status": "REJECTED",
+        "http": 403,
+        "code": "AccessDenied"
+      },
+      {
+        "case": "single_bad_sha256",
+        "status": "REJECTED",
+        "http": 400,
+        "code": "BadDigest"
+      },
+      {
+        "case": "metadata_and_missing_checksum",
+        "status": "OBSERVED",
+        "userMetadata": {
+          "sha256": "deliberately-false"
+        },
+        "head": {
+          "checksumType": "ABSENT",
+          "versionId": "ABSENT",
+          "size": 32768,
+          "sha256": "ABSENT",
+          "etag": "\"a495cfaab09fc872eba54d6c42c61636\""
+        },
+        "actualSha256": "6fe3c6e40ca929ac7ff5bef72f037d1fd36381f8891fd89a70d42fd31303d393"
+      },
+      {
+        "case": "issued_put_reuse",
+        "status": "MUTABLE",
+        "changedSha256": "0539b242b35832ebfab2f01548dd2889b95e0828f8a66a3b256cdf311b568cb4",
+        "firstHttp": 200,
+        "secondHttp": 200
+      },
+      {
+        "case": "multipart_bad_part_checksum",
+        "status": "REJECTED",
+        "http": 400,
+        "code": "BadDigest"
+      },
+      {
+        "case": "multipart_sha256",
+        "status": "OBSERVED",
+        "computedComposite": "pE0OBzGL0j1DAKs7r4Ra2nTDE4n13jPGNorHIf4qvDk=-2",
+        "head": {
+          "checksumType": "COMPOSITE",
+          "versionId": "ABSENT",
+          "size": 6291456,
+          "sha256": "pE0OBzGL0j1DAKs7r4Ra2nTDE4n13jPGNorHIf4qvDk=-2",
+          "etag": "\"6dd7b2121895cb5aee4cad82d1735b4b-2\""
+        },
+        "fullSha256Base64": "gBFaNEgHvT9M/B6eeGKvs13tB385KkkT5ooTy8h2xko=",
+        "http": 200,
+        "fullSha256Hex": "80115a344807bd3f4cfc1e9e7862afb35ded077f392a4913e68a13cbc876c64a",
+        "responseChecksum": "pE0OBzGL0j1DAKs7r4Ra2nTDE4n13jPGNorHIf4qvDk=-2"
+      },
+      {
+        "case": "sha256_full_object_type_create",
+        "status": "UNSUPPORTED",
+        "http": 400,
+        "code": "InvalidRequest"
+      },
+      {
+        "case": "multipart_bad_complete",
+        "status": "REJECTED",
+        "http": 400,
+        "code": "BadDigest"
+      },
+      {
+        "case": "full_sha_good",
+        "status": "UNSUPPORTED_OR_ERROR",
+        "http": 400,
+        "code": "InvalidRequest"
+      },
+      {
+        "case": "full_sha_bad",
+        "status": "UNSUPPORTED_OR_ERROR",
+        "http": 400,
+        "code": "InvalidRequest"
+      },
+      {
+        "case": "presigned_part_signed_header_names",
+        "status": "OBSERVED",
+        "names": [
+          "host",
+          "x-amz-checksum-sha256"
+        ]
+      },
+      {
+        "case": "presigned_part_scope_and_complete",
+        "status": "OBSERVED",
+        "reused": 200,
+        "changedUploadId": 403,
+        "afterComplete": 404,
+        "changedChecksum": 403,
+        "changedPart": 403,
+        "missingChecksum": 403,
+        "changedKey": 403,
+        "good": 200
+      },
+      {
+        "case": "presigned_part_abort_expiry",
+        "status": "OBSERVED",
+        "expiredWithoutAbort": 403,
+        "afterAbort": 404,
+        "expiryIndependentOfAbort": true
+      },
+      {
+        "case": "copy_checksum",
+        "status": "OBSERVED",
+        "expectedShaBase64": "q/vKs8zzueydxoYAWsSzfQAbs6bMeDXpv3dBDByWpbw=",
+        "head": {
+          "checksumType": "ABSENT",
+          "versionId": "ABSENT",
+          "size": 65536,
+          "sha256": "q/vKs8zzueydxoYAWsSzfQAbs6bMeDXpv3dBDByWpbw=",
+          "etag": "\"6001f06b07631f2be34439ce092d6e0d\""
+        },
+        "copyChecksum": "ABSENT"
+      },
+      {
+        "case": "copy_source_if_match_stale",
+        "status": "REJECTED",
+        "http": 412,
+        "code": "PreconditionFailed"
+      },
+      {
+        "case": "copy_destination_if_none_match",
+        "status": "REJECTED",
+        "http": 412,
+        "code": "PreconditionFailed"
+      },
+      {
+        "case": "worker_overwrite_final",
+        "status": "REJECTED",
+        "http": 403,
+        "code": "AccessDenied"
+      },
+      {
+        "case": "source_overwrite_after_copy",
+        "status": "PASS",
+        "duringCopyRaceTested": false,
+        "finalUnchanged": true
+      },
+      {
+        "case": "copy_source_overwrite_race",
+        "status": "OBSERVED",
+        "newSha": "2dd61bdaa606b7625696eaeac6caba36900994d4fd16f9181c74811a9f1ff008",
+        "oldSha": "abfbcab3ccf3b9ec9dc686005ac4b37d001bb3a6cc7835e9bf77410c1c96a5bc",
+        "wholeKnownVersion": true,
+        "overwriteHttp": 200,
+        "copySha": "abfbcab3ccf3b9ec9dc686005ac4b37d001bb3a6cc7835e9bf77410c1c96a5bc",
+        "copyHttp": 200
+      },
+      {
+        "case": "copy_multipart_checksum",
+        "status": "OBSERVED",
+        "head": {
+          "checksumType": "COMPOSITE",
+          "versionId": "ABSENT",
+          "size": 6291456,
+          "sha256": "pE0OBzGL0j1DAKs7r4Ra2nTDE4n13jPGNorHIf4qvDk=-2",
+          "etag": "\"6dd7b2121895cb5aee4cad82d1735b4b-2\""
+        }
+      },
+      {
+        "case": "version_identity",
+        "status": "PASS",
+        "pinnedSha256": "7e69fd7c80b2865a0b412bddb85d51013bddc36f0aadf27f2dab625caf329ee4",
+        "firstVersion": "67142beae321cdc2a42b197a4fcca064",
+        "pinnedHead": {
+          "checksumType": "ABSENT",
+          "versionId": "67142beae321cdc2a42b197a4fcca064",
+          "size": 4096,
+          "sha256": "fmn9fICyhloLQSvduF1RATvdw28KrfJ/LatiXK8ynuQ=",
+          "etag": "\"209fde00851f976e1cfcfa855cafd470\""
+        },
+        "secondVersion": "67142beae2c483ff3065383cef2354d2"
+      }
+    ],
+    "safeSdkRequestHeaders": [
+      {
+        "headers": {},
+        "operation": "CreateBucketRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "32943"
+          ],
+          "x-amz-checksum-sha256": [
+            "b+PG5AypKax/9b73LwN9H9NjgfiJH9iacNQv0xMD05M="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "32943"
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "32943"
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "32943"
+          ],
+          "x-amz-checksum-sha256": [
+            "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "32943"
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ],
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ],
+          "x-amz-checksum-type": [
+            "COMPOSITE"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "5246566"
+          ],
+          "x-amz-checksum-sha256": [
+            "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0="
+          ]
+        },
+        "operation": "UploadPartRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "5246566"
+          ],
+          "x-amz-checksum-sha256": [
+            "uYg3TEilbegfER+VdHm3Tv4ZQ34ZmloeZDpvY5kUreM="
+          ]
+        },
+        "operation": "UploadPartRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "1049382"
+          ],
+          "x-amz-checksum-sha256": [
+            "i3xg+L2xtoHNWP5/VX4LCjyexhceitNIrN91a+aw8ig="
+          ]
+        },
+        "operation": "UploadPartRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "483"
+          ],
+          "x-amz-checksum-sha256": [
+            "pE0OBzGL0j1DAKs7r4Ra2nTDE4n13jPGNorHIf4qvDk=-2"
+          ],
+          "x-amz-checksum-type": [
+            "COMPOSITE"
+          ]
+        },
+        "operation": "CompleteMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ],
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ],
+          "x-amz-checksum-type": [
+            "FULL_OBJECT"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ],
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ],
+          "x-amz-checksum-type": [
+            "COMPOSITE"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "5246566"
+          ],
+          "x-amz-checksum-sha256": [
+            "uYg3TEilbegfER+VdHm3Tv4ZQ34ZmloeZDpvY5kUreM="
+          ]
+        },
+        "operation": "UploadPartRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "1049382"
+          ],
+          "x-amz-checksum-sha256": [
+            "i3xg+L2xtoHNWP5/VX4LCjyexhceitNIrN91a+aw8ig="
+          ]
+        },
+        "operation": "UploadPartRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "483"
+          ],
+          "x-amz-checksum-sha256": [
+            "bjQLnP+zepicpUTmu3gKLHiQHT+zNzh2hRGjBhevoB0=-2"
+          ],
+          "x-amz-checksum-type": [
+            "COMPOSITE"
+          ]
+        },
+        "operation": "CompleteMultipartUploadRequest"
+      },
+      {
+        "headers": {},
+        "operation": "AbortMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ],
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ],
+          "x-amz-checksum-type": [
+            "FULL_OBJECT"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ],
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ],
+          "x-amz-checksum-type": [
+            "FULL_OBJECT"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ],
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ],
+          "x-amz-checksum-type": [
+            "COMPOSITE"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {},
+        "operation": "ListPartsRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "1049382"
+          ],
+          "x-amz-checksum-sha256": [
+            "9lX1TbdihxwAlZpHIwT+X3QFSNI8rnMaJ9R81ym68tU="
+          ]
+        },
+        "operation": "UploadPartRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "483"
+          ],
+          "x-amz-checksum-sha256": [
+            "btfj9KMi6/+4ot8M7/bkfyQzoO5Cg8A03fCiJVwFEAw=-2"
+          ],
+          "x-amz-checksum-type": [
+            "COMPOSITE"
+          ]
+        },
+        "operation": "CompleteMultipartUploadRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {},
+        "operation": "AbortMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "0"
+          ]
+        },
+        "operation": "CreateMultipartUploadRequest"
+      },
+      {
+        "headers": {},
+        "operation": "AbortMultipartUploadRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "65712"
+          ],
+          "x-amz-checksum-sha256": [
+            "q/vKs8zzueydxoYAWsSzfQAbs6bMeDXpv3dBDByWpbw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "65712"
+          ],
+          "x-amz-checksum-sha256": [
+            "LdYb2qYGt2JWlurqxsq6NpAJlNT9FvkYHHSBGp8f8Ag="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "65712"
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "65712"
+          ],
+          "x-amz-checksum-sha256": [
+            "q/vKs8zzueydxoYAWsSzfQAbs6bMeDXpv3dBDByWpbw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "65712"
+          ],
+          "x-amz-checksum-sha256": [
+            "LdYb2qYGt2JWlurqxsq6NpAJlNT9FvkYHHSBGp8f8Ag="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "CreateBucketRequest"
+      },
+      {
+        "headers": {
+          "content-length": [
+            "161"
+          ],
+          "x-amz-checksum-crc32": [
+            "IsZ+8A=="
+          ],
+          "x-amz-sdk-checksum-algorithm": [
+            "CRC32"
+          ]
+        },
+        "operation": "PutBucketVersioningRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "4271"
+          ],
+          "x-amz-checksum-sha256": [
+            "fmn9fICyhloLQSvduF1RATvdw28KrfJ/LatiXK8ynuQ="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "4271"
+          ],
+          "x-amz-checksum-sha256": [
+            "RSIUpAFbnvxb/IJRVWiYxRYZBUYKeUkT5zxY8n5psrs="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {},
+        "operation": "GetObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      },
+      {
+        "headers": {
+          "content-encoding": [
+            "aws-chunked"
+          ],
+          "content-length": [
+            "16788822"
+          ],
+          "x-amz-checksum-sha256": [
+            "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw="
+          ]
+        },
+        "operation": "PutObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-algorithm": [
+            "SHA256"
+          ]
+        },
+        "operation": "CopyObjectRequest"
+      },
+      {
+        "headers": {
+          "x-amz-checksum-mode": [
+            "ENABLED"
+          ]
+        },
+        "operation": "HeadObjectRequest"
+      }
+    ],
+    "logicalClientBodyBytes": 214474752,
+    "costs": [
+      {
+        "getBytes": 0,
+        "order": "BCA",
+        "workerHashMs": 7.2474,
+        "totalMs": 299.1859,
+        "logicalCopyBytes": 0,
+        "path": "B",
+        "getHashMs": 0.0001,
+        "bytes": 16777216,
+        "copyMs": 0.0003,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 288.3145,
+        "headMs": 3.6236,
+        "round": 1,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 0,
+        "order": "BCA",
+        "workerHashMs": 6.821,
+        "totalMs": 1235.3681,
+        "logicalCopyBytes": 16777216,
+        "path": "C",
+        "getHashMs": 0.0002,
+        "bytes": 16777216,
+        "copyMs": 1043.0811,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 182.2512,
+        "headMs": 3.2146,
+        "round": 1,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 16777216,
+        "order": "BCA",
+        "workerHashMs": 7.1714,
+        "totalMs": 343.939,
+        "logicalCopyBytes": 16777216,
+        "path": "A",
+        "getHashMs": 97.9073,
+        "bytes": 16777216,
+        "copyMs": 73.8911,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 161.9259,
+        "headMs": 3.0433,
+        "round": 1,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 0,
+        "order": "CAB",
+        "workerHashMs": 6.6539,
+        "totalMs": 387.8796,
+        "logicalCopyBytes": 16777216,
+        "path": "C",
+        "getHashMs": 0.0,
+        "bytes": 16777216,
+        "copyMs": 213.609,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 164.8584,
+        "headMs": 2.7583,
+        "round": 2,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 16777216,
+        "order": "CAB",
+        "workerHashMs": 6.5579,
+        "totalMs": 337.7514,
+        "logicalCopyBytes": 16777216,
+        "path": "A",
+        "getHashMs": 95.8162,
+        "bytes": 16777216,
+        "copyMs": 88.5173,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 144.4191,
+        "headMs": 2.4409,
+        "round": 2,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 0,
+        "order": "CAB",
+        "workerHashMs": 6.6013,
+        "totalMs": 184.3069,
+        "logicalCopyBytes": 0,
+        "path": "B",
+        "getHashMs": 0.0,
+        "bytes": 16777216,
+        "copyMs": 0.0002,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 175.0007,
+        "headMs": 2.7047,
+        "round": 2,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 16777216,
+        "order": "ABC",
+        "workerHashMs": 6.6771,
+        "totalMs": 385.3162,
+        "logicalCopyBytes": 16777216,
+        "path": "A",
+        "getHashMs": 92.8347,
+        "bytes": 16777216,
+        "copyMs": 25.8739,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 257.2639,
+        "headMs": 2.6666,
+        "round": 3,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 0,
+        "order": "ABC",
+        "workerHashMs": 6.675,
+        "totalMs": 130.7408,
+        "logicalCopyBytes": 0,
+        "path": "B",
+        "getHashMs": 0.0,
+        "bytes": 16777216,
+        "copyMs": 0.0001,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 121.3515,
+        "headMs": 2.7142,
+        "round": 3,
+        "headWholeShaMatches": true
+      },
+      {
+        "getBytes": 0,
+        "order": "ABC",
+        "workerHashMs": 6.621,
+        "totalMs": 1209.5,
+        "logicalCopyBytes": 16777216,
+        "path": "C",
+        "getHashMs": 0.0001,
+        "bytes": 16777216,
+        "copyMs": 1041.6896,
+        "workerShaBase64": "HXPFa7Zr2x2LfIAaDDiERIrkXR2SacoCHIfZH0sy9mw=",
+        "uploadMs": 158.3829,
+        "headMs": 2.8064,
+        "round": 3,
+        "headWholeShaMatches": true
+      }
+    ],
+    "requestChecksumCalculation": "WHEN_REQUIRED",
+    "sdk": "2.59.10",
+    "automaticRetries": 0,
+    "responseChecksumValidation": "WHEN_REQUIRED"
+  },
+  "descriptiveN3Summary": {
+    "B": {
+      "totalMs": {
+        "median": 184.3069,
+        "min": 130.7408,
+        "max": 299.1859
+      },
+      "uploadMs": {
+        "median": 175.0007,
+        "min": 121.3515,
+        "max": 288.3145
+      },
+      "copyMs": {
+        "median": 0.0002,
+        "min": 0.0001,
+        "max": 0.0003
+      },
+      "headMs": {
+        "median": 2.7142,
+        "min": 2.7047,
+        "max": 3.6236
+      },
+      "getHashMs": {
+        "median": 0.0,
+        "min": 0.0,
+        "max": 0.0001
+      }
+    },
+    "C": {
+      "totalMs": {
+        "median": 1209.5,
+        "min": 387.8796,
+        "max": 1235.3681
+      },
+      "uploadMs": {
+        "median": 164.8584,
+        "min": 158.3829,
+        "max": 182.2512
+      },
+      "copyMs": {
+        "median": 1041.6896,
+        "min": 213.609,
+        "max": 1043.0811
+      },
+      "headMs": {
+        "median": 2.8064,
+        "min": 2.7583,
+        "max": 3.2146
+      },
+      "getHashMs": {
+        "median": 0.0001,
+        "min": 0.0,
+        "max": 0.0002
+      }
+    },
+    "A": {
+      "totalMs": {
+        "median": 343.939,
+        "min": 337.7514,
+        "max": 385.3162
+      },
+      "uploadMs": {
+        "median": 161.9259,
+        "min": 144.4191,
+        "max": 257.2639
+      },
+      "copyMs": {
+        "median": 73.8911,
+        "min": 25.8739,
+        "max": 88.5173
+      },
+      "headMs": {
+        "median": 2.6666,
+        "min": 2.4409,
+        "max": 3.0433
+      },
+      "getHashMs": {
+        "median": 95.8162,
+        "min": 92.8347,
+        "max": 97.9073
+      }
+    }
+  },
+  "unmeasured": [
+    "PHYSICAL_NETWORK_BYTES",
+    "PHYSICAL_DISK_COPY_OR_WRITE_BYTES",
+    "SERVER_CPU_RSS",
+    "STORAGE_CPU_RSS",
+    "EXR_FORMAT_VALIDATION",
+    "REAL_RENDERGRID_ATTEMPT_DB_CONFIRM",
+    "COPY_DESTINATION_CONDITIONAL_CONCURRENT_RACE",
+    "SOURCE_IFMATCH_COMBINED_WITH_CONCURRENT_OVERWRITE",
+    "PRESIGNED_VERSIONED_OVERWRITE_COMBINED_WITH_DB_PIN",
+    "BUCKET_POLICY_JSON_OR_STS",
+    "MULTIPART_COMPLETE_WITH_MISSING_CHECKSUM"
+  ],
+  "unitTests": {
+    "javaPassed": 3,
+    "pythonPassed": 4
+  },
+  "postRunFormatting": {
+    "executedImplementationCommit": "19e17ee",
+    "change": "REMOVE_EXTRA_BLANK_LINE_AT_EOF_IN_PYTHON_FILES_ONLY",
+    "originalRunnerSha256": "3b9f061ad4fa41e6caca3f23c802bf2c306dbe308b8971fe7948d14d88fea21c",
+    "finalRunnerSha256": "043d88b6ce94d8d65c6bfcffe64d83bfb760b9c74fa5bfc66432cc179b9381de",
+    "actualRunRepeated": false
+  }
+}
