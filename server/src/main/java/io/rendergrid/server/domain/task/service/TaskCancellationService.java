@@ -46,7 +46,7 @@ public class TaskCancellationService {
         Job job = jobRepository.findByIdForUpdate(jobId)
                 .orElseThrow(() -> new BusinessException(JobErrorCode.JOB_NOT_FOUND));
         if (job.getStatus() == JobStatus.CANCELLING || job.getStatus() == JobStatus.CANCELLED) return;
-        if (job.getStatus() != JobStatus.PENDING && job.getStatus() != JobStatus.RUNNING) {
+        if (!job.canBeginCancellation()) {
             throw new BusinessException(JobErrorCode.JOB_CANCEL_NOT_ALLOWED);
         }
         job.requestCancellation();

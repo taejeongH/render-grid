@@ -7,6 +7,7 @@ import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.common.exception.GlobalExceptionHandler;
 import io.rendergrid.server.domain.job.entity.Job;
 import io.rendergrid.server.domain.job.entity.JobStatus;
+import io.rendergrid.server.domain.job.exception.JobErrorCode;
 import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.task.controller.TaskController;
@@ -45,6 +46,63 @@ class TaskCancellationServiceTest {
         when(taskAttemptRepository.findJobIds(List.of(30L))).thenReturn(List.of(10L));
         when(taskRepository.findById(20L)).thenReturn(Optional.of(task));
         when(taskAttemptRepository.findById(30L)).thenReturn(Optional.of(attempt));
+    }
+
+    @Test void cancellationStartsOnlyForPendingAndRunningJobs() {
+        for (JobStatus initialStatus : List.of(JobStatus.PENDING, JobStatus.RUNNING)) {
+            ReflectionTestUtils.setField(job, "status", initialStatus);
+            Task pendingTask = new Task(10L, 2, TaskStatus.PENDING, 1, 0, null, NOW, NOW);
+            when(taskRepository.findByJobIdAndStatus(10L, TaskStatus.PENDING)).thenReturn(List.of(pendingTask));
+
+            service.cancel(10L);
+
+            assertEquals(JobStatus.CANCELLING, job.getStatus());
+            assertEquals(TaskStatus.CANCELLED, pendingTask.getStatus());
+            assertEquals(TaskStatus.RUNNING, task.getStatus());
+            assertEquals(AttemptStatus.ASSIGNED, attempt.getStatus());
+            assertEquals(NOW, job.getStartedAt());
+            assertNull(job.getFinishedAt());
+        }
+        verify(jobRepository, times(2)).findByIdForUpdate(10L);
+        verify(taskRepository, times(2)).findByJobIdAndStatus(10L, TaskStatus.PENDING);
+        verify(jobService, times(2)).aggregateJobStatus(10L);
+        verifyNoInteractions(taskAttemptRepository);
+    }
+
+    @Test void repeatedCancellationDoesNotRevisitTasksOrAggregateJob() {
+        for (JobStatus initialStatus : List.of(JobStatus.CANCELLING, JobStatus.CANCELLED)) {
+            ReflectionTestUtils.setField(job, "status", initialStatus);
+            ReflectionTestUtils.setField(job, "finishedAt", initialStatus == JobStatus.CANCELLED ? NOW.minusSeconds(1) : null);
+            Instant originalFinishedAt = job.getFinishedAt();
+
+            service.cancel(10L);
+            service.cancel(10L);
+
+            assertEquals(initialStatus, job.getStatus());
+            assertEquals(NOW, job.getStartedAt());
+            assertEquals(originalFinishedAt, job.getFinishedAt());
+            assertEquals(TaskStatus.RUNNING, task.getStatus());
+            assertEquals(AttemptStatus.ASSIGNED, attempt.getStatus());
+        }
+        verify(jobRepository, times(4)).findByIdForUpdate(10L);
+        verifyNoInteractions(taskRepository, taskAttemptRepository, jobService);
+    }
+
+    @Test void terminalJobsRejectCancellationWithoutChangingStateOrTimestamps() {
+        for (JobStatus initialStatus : List.of(JobStatus.COMPLETED, JobStatus.PARTIALLY_COMPLETED, JobStatus.FAILED)) {
+            ReflectionTestUtils.setField(job, "status", initialStatus);
+            ReflectionTestUtils.setField(job, "finishedAt", NOW.minusSeconds(1));
+
+            BusinessException exception = assertThrows(BusinessException.class, () -> service.cancel(10L));
+
+            assertEquals(JobErrorCode.JOB_CANCEL_NOT_ALLOWED, exception.getErrorCode());
+            assertEquals(initialStatus, job.getStatus());
+            assertEquals(NOW, job.getStartedAt());
+            assertEquals(NOW.minusSeconds(1), job.getFinishedAt());
+            assertEquals(TaskStatus.RUNNING, task.getStatus());
+            assertEquals(AttemptStatus.ASSIGNED, attempt.getStatus());
+        }
+        verifyNoInteractions(taskRepository, taskAttemptRepository, jobService);
     }
 
     @Test void expiredCancellationIsIdempotentAndDoesNotRestoreLeaseOrChangeDiagnostics() {
