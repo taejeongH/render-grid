@@ -1,0 +1,103 @@
+{
+  "scope": "PR132 생성자 부분 초기화 정리 및 대역 단위·정적 검사만",
+  "reviewedHead": "ba6435eaef770470bac7fccde6f6acc8324195dc",
+  "actualE2ERunsThisRevision": 0,
+  "workerTerminationsThisRevision": 0,
+  "databaseStartsThisRevision": 0,
+  "historicalResults": {
+    "A": "BLOCKED",
+    "B": "NOT TESTED",
+    "downloadsAndExtraIdempotency": "NOT TESTED",
+    "unchanged": true
+  },
+  "historicalEvidence": {
+    "gitBlobOid": "2b2b381f47852591aa6e6d91d1cac5ea11fc7ff9",
+    "gitNormalizedSha256": "736353a630a7cbc3acc4c96bd280a5625916d51870f6c135dca5d86cb9fd5d64",
+    "databaseDumpSha256": "268f2cc474296c9b5ea7735d555c1cbf8dba54a36d04f6bd7a8f295e68885f35",
+    "imageSamplesSha256": "018532bc30f086d28ad9fc22262c263f5e47f1b0b2d75f93afd8b6e7706b6ed4",
+    "executionToolSha256Preserved": {
+      "verify_attempt_adoption_race.py": "d376fc2b25b000eb371a4c5f805924406e3231b789731599a744f61bd41cf0e5",
+      "test_verify_attempt_adoption_race.py": "2362c1e97a8cbf8439b434e0bed8c13b795fb115d3bf1ee7de74ccebdcfca37d",
+      "verify_worker_restart_reuse.py": "5afa29cfd3f5eb7368b635bfde24927c2eda21635ca02d9dd7878543bc1777a1",
+      "verify_blender_recovery_e2e.py": "7ba7da3bb170af1ac6712799dfa650d8e7fc7c1dadc6df0fa47b15a192aeb532",
+      "windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c",
+      "blender_recovery_e2e_fixture.py": "841e5ab68fc1e829f34e860ea44dd4d8de61b4a3ad034aefce364128861c3c5f"
+    }
+  },
+  "beforeFixReproduction": {
+    "tests": 3,
+    "failures": 3,
+    "cases": [
+      "monitor 시작 실패 후 scope close0",
+      "proxy 생성 실패 후 부모 자원 정리0",
+      "부모 초기화 뒤 자식 필드 실패 후 proxy 및 부모 정리0"
+    ],
+    "resources": "전부 대역"
+  },
+  "constructionCleanup": {
+    "owners": [
+      "Run",
+      "RestartRun",
+      "AdoptionRaceRun",
+      "WorkerProxy",
+      "WindowsScope"
+    ],
+    "onlyDuringConstruction": true,
+    "reverseCleanup": true,
+    "missingFieldsNotRead": true,
+    "originalAndCleanupExceptionsPreserved": true,
+    "normalCloseUnchanged": true,
+    "nativeResourceBehaviorActuallyTested": false
+  },
+  "tests": {
+    "tests": 49,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "seconds": 0.2809999999990396,
+    "actualE2ERuns": 0,
+    "workerTerminations": 0,
+    "databaseStarts": 0,
+    "selection": {
+      "initialization": 17,
+      "existingFailureBoundaries": 17,
+      "adoption": 7,
+      "existing130Pure": 5,
+      "existing131Pure": 3
+    },
+    "guards": [
+      "subprocess.run",
+      "subprocess.Popen",
+      "socket.socket",
+      "ctypes.WinDLL",
+      "WindowsScope.__init__"
+    ]
+  },
+  "staticChecks": {
+    "astSyntaxFiles": 6,
+    "historicalEvidenceDumpImagesSha256": "일치"
+  },
+  "sharedDatabaseExclusion": {
+    "implemented": false,
+    "risk": "다른 worktree 및 동시 실행이 같은 전용 DB를 사용할 수 있음; 상태 JSON·컨테이너 라벨은 배타 Lock이 아님",
+    "prerequisiteForFutureActualRun": "지휘자 한 명이 준비·사용·덤프·정리 전체 기간에 동일 DB 단일 실행을 조율",
+    "followup": "DB 식별자 기준 공유 Lock의 수명·오래된 Lock·기존 하네스 적용 설계 필요"
+  },
+  "sourceHashBasis": "현재 작업 파일 SHA256와 LF 정규화 SHA256; 원래 실제 실행 도구 해시와 별개",
+  "currentSourceSha256": {
+    "scripts/harness_initialization.py": "65781060eddc937f3196f09ec8b9367e14d911e9a8caffa33a4a7a12ec279ae8",
+    "scripts/test_harness_initialization.py": "2128fe34045a08aab2d634c698fc8e6f232d5bdcaa4f71fdc3cb0876985c42b4",
+    "scripts/verify_attempt_adoption_race.py": "68a9914b0f5b2e51900277019dbc2cb49e5c72aaed0aca8f8f05b524cae139bf",
+    "scripts/verify_blender_recovery_e2e.py": "7e9c3122d1ae216c26e7a38b6c7982c52d5d40e3bbf4b8a153fdc18b9e101d6f",
+    "scripts/verify_worker_restart_reuse.py": "1c017e28828d74385a6d38c79d014345e07c06830ddb17e0d27b80d844f5d950",
+    "scripts/windows_e2e_scope.py": "c760ec4cb9ccfc9ee74d3cb049a82e9ad30987f7de40fd28aff8aa1c8405be2c"
+  },
+  "currentReviewBlobSha256": {
+    "scripts/harness_initialization.py": "65781060eddc937f3196f09ec8b9367e14d911e9a8caffa33a4a7a12ec279ae8",
+    "scripts/test_harness_initialization.py": "2128fe34045a08aab2d634c698fc8e6f232d5bdcaa4f71fdc3cb0876985c42b4",
+    "scripts/verify_attempt_adoption_race.py": "68a9914b0f5b2e51900277019dbc2cb49e5c72aaed0aca8f8f05b524cae139bf",
+    "scripts/verify_blender_recovery_e2e.py": "403b95599359db9b651a3c92ea14311eaf02dc364d7a15b233f923dbc2dbe18d",
+    "scripts/verify_worker_restart_reuse.py": "3b3860d5c3ca64fdb74bc5b26d6869c43c06ff24129389346873bf8d9f3884c3",
+    "scripts/windows_e2e_scope.py": "e028bc531b48d57cf9738592174cb35089835bfa205ba2953a2ef7e935ba0d07"
+  }
+}

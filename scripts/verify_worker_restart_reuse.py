@@ -15,10 +15,28 @@ import urllib.request
 import zipfile
 
 from verify_blender_recovery_e2e import Run, GateBlocked, require, render_events, parse_budget, owned_root, write_json
+from harness_initialization import initialization_safe, on_initialization_failure, stop_initialization_thread
+
+
+def observation_diagnostic(failure, pid=None, stage='inspect_pid', api='inspect_pid'):
+    """예외 본문·이미지 경로 대신 허용한 식별 정보만 진단에 남긴다."""
+    allowed_apis = {'OpenProcess', 'GetProcessTimes', 'QueryFullProcessImageNameW', 'GetProcessAffinityMask',
+                    'QueryInformationJobObject', 'inspect_pid', 'members'}
+    allowed_stages = {'open_process', 'process_times', 'image_name', 'affinity', 'job_members', 'inspect_pid', 'members'}
+    recorded_api = getattr(failure, 'observation_api', api)
+    recorded_stage = getattr(failure, 'observation_stage', stage)
+    recorded_pid = getattr(failure, 'observation_pid', pid)
+    code = getattr(failure, 'winerror', None)
+    return {'pid': recorded_pid if isinstance(recorded_pid, int) and recorded_pid >= 0 else None,
+            'api': recorded_api if isinstance(recorded_api, str) and recorded_api in allowed_apis else 'unknown',
+            'stage': recorded_stage if isinstance(recorded_stage, str) and recorded_stage in allowed_stages else 'unknown',
+            'win32Code': code if isinstance(code, int) else None,
+            'failureType': 'OSError' if isinstance(failure, OSError) else 'RuntimeError'}
 
 
 class WorkerProxy:
     """Worker 요청을 그대로 전달하되 경로·상태·허용된 판정만 보존한다. 본문·인증은 저장하지 않는다."""
+    @initialization_safe
     def __init__(self, run):
         self.run = run; self.events = []; self.active = 0; self.connections = set(); self.lock = threading.Lock()
         proxy = self
@@ -71,10 +89,15 @@ class WorkerProxy:
                 finally:
                     if request.fileno() == -1:
                         with proxy.lock: proxy.connections.discard(request)
-        self.server = TrackedServer(('127.0.0.1', 0), Handler)
+        # 소켓 생성 뒤 bind/listen 실패도 직접 소유한 서버의 정리 경계를 거치게 한다.
+        self.server = TrackedServer(('127.0.0.1', 0), Handler, bind_and_activate=False)
+        on_initialization_failure(self, self.server.server_close)
+        self.server.server_bind(); self.server.server_activate()
         self.server.daemon_threads = True; self.server.block_on_close = False
         self.base = 'http://127.0.0.1:' + str(self.server.server_port)
-        self.thread = threading.Thread(target=lambda: self.server.serve_forever(poll_interval=.1), daemon=True); self.thread.start()
+        self.thread = threading.Thread(target=lambda: self.server.serve_forever(poll_interval=.1), daemon=True)
+        on_initialization_failure(self, lambda thread=self.thread, shutdown=self.server.shutdown: stop_initialization_thread(thread, shutdown=shutdown))
+        self.thread.start()
 
     def snapshot(self):
         with self.lock: return list(self.events)
@@ -94,12 +117,16 @@ class WorkerProxy:
 class RestartRun(Run):
     expected_db_project = 'rendergrid-issue-128-restart'
 
+    @initialization_safe
     def __init__(self, args):
         self.image_samples = []; self.image_lock = threading.Lock(); self.restart_at = None
         self.stop_images = threading.Event()
         super().__init__(args)
-        self.image_thread = threading.Thread(target=self.observe_images, daemon=True); self.image_thread.start()
+        self.image_thread = threading.Thread(target=self.observe_images, daemon=True)
+        on_initialization_failure(self, lambda thread=self.image_thread, event=self.stop_images: stop_initialization_thread(thread, event))
+        self.image_thread.start()
         self.private_environments = {}; self.proxy = WorkerProxy(self)
+        on_initialization_failure(self, self.proxy.close)
         self.summary['scope'] = 'actual-worker-startup-reuse-after-natural-lease-expiry'
         self.summary['scenarios'] = {}; self.cleanup_started = None
         self.summary['harnessCandidateApiGuard'] = {'enforced': True, 'blockedAttempts': 0}
@@ -112,9 +139,12 @@ class RestartRun(Run):
 
     def observe_images(self):
         while not self.stop_images.wait(.2):
+            pid = None
+            stage = 'members'
             try:
                 sample = {'elapsedSeconds': time.monotonic() - self.started, 'processes': []}
                 for pid in self.scope.members():
+                    stage = 'inspect_pid'
                     try:
                         identity = self.scope.inspect_pid(pid)
                         sample['processes'].append({'pid': pid, 'creationFileTime': identity['creationFileTime'], 'image': Path(identity['image']).name})
@@ -122,7 +152,16 @@ class RestartRun(Run):
                         if failure.winerror not in (87, 1168): raise
                 with self.image_lock: self.image_samples.append(sample)
             except (OSError, RuntimeError) as failure:
-                self.abort = '전용 실행 이미지 관측 실패: ' + str(failure); return
+                diagnostic = observation_diagnostic(failure, pid, stage, 'members' if stage == 'members' else 'inspect_pid')
+                self.image_observation_error = failure
+                self.summary['imageObservationFailure'] = diagnostic
+                self.abort = ('전용 실행 이미지 관측 실패: '
+                    f"PID={diagnostic['pid']}, API={diagnostic['api']}, 단계={diagnostic['stage']}, Win32={diagnostic['win32Code']}")
+                try: self.event('image_observation_failed', **diagnostic)
+                except (OSError, RuntimeError) as recording_failure:
+                    self.summary['imageObservationFailure']['recordingFailureType'] = type(recording_failure).__name__
+                    self.image_observation_error = ExceptionGroup('관측 실패와 진단 기록 실패를 함께 보존합니다.', [failure, recording_failure])
+                return
 
     def spawn(self, name, args, env, core):
         if name.startswith('worker-'):

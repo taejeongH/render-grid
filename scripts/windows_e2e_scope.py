@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import time
+from harness_initialization import initialization_safe, on_initialization_failure
 
 
 class BasicLimits(C.Structure):
@@ -28,8 +29,10 @@ class MemoryCounters(C.Structure):
 
 
 class WindowsScope:
+    @initialization_safe
     def __init__(self):
         if os.name != 'nt': raise RuntimeError('이 검증의 프로세스 제한은 Windows에서만 지원합니다.')
+        self.processes = []; self.observed = []
         self.kernel = C.WinDLL('kernel32', use_last_error=True)
         signatures = {
             'CreateJobObjectW': ([C.c_void_p, W.LPCWSTR], W.HANDLE),
@@ -58,24 +61,37 @@ class WindowsScope:
         if len(self.cores) < 4: raise RuntimeError('서버·Worker·DB 제한을 분리할 논리 CPU 4개가 필요합니다.')
         self.job = self.kernel.CreateJobObjectW(None, None)
         if not self.job: raise C.WinError(C.get_last_error())
-        try:
-            limits = ExtendedLimits(); limits.basic.flags = 0x2000 | 0x200
-            limits.job_memory = 3 * 1024 ** 3
-            self.check(self.kernel.SetInformationJobObject(self.job, 9, C.byref(limits), C.sizeof(limits)))
-        except BaseException:
-            self.kernel.CloseHandle(self.job); self.job = None; raise
-        self.processes = []; self.observed = []
+        on_initialization_failure(self, self.close_initializing_job)
+        limits = ExtendedLimits(); limits.basic.flags = 0x2000 | 0x200
+        limits.job_memory = 3 * 1024 ** 3
+        self.check(self.kernel.SetInformationJobObject(self.job, 9, C.byref(limits), C.sizeof(limits)))
+
+    def close_initializing_job(self):
+        # 프로세스를 넣기 전 생성 중인 Job 핸들만 닫는다. 없는 필드는 읽지 않는다.
+        try: self.check(self.kernel.CloseHandle(self.job))
+        finally: self.job = None
 
     @staticmethod
     def check(result):
         if not result: raise C.WinError(C.get_last_error())
 
+    def check_observation(self, result, pid, api, stage):
+        """원래 Win32 예외를 보존하면서 경로 없는 최소 관측 문맥만 붙인다."""
+        try: self.check(result)
+        except OSError as failure:
+            failure.observation_pid = pid
+            failure.observation_api = api
+            failure.observation_stage = stage
+            raise
+
     def identity(self, process):
         handle = W.HANDLE(int(process._handle))
         creation, exit_time, kernel, user = (C.c_uint64() for _ in range(4))
-        self.check(self.kernel.GetProcessTimes(handle, C.byref(creation), C.byref(exit_time), C.byref(kernel), C.byref(user)))
+        self.check_observation(self.kernel.GetProcessTimes(handle, C.byref(creation), C.byref(exit_time), C.byref(kernel), C.byref(user)),
+                               process.pid, 'GetProcessTimes', 'process_times')
         size = W.DWORD(32768); path = C.create_unicode_buffer(size.value)
-        self.check(self.kernel.QueryFullProcessImageNameW(handle, 0, path, C.byref(size)))
+        self.check_observation(self.kernel.QueryFullProcessImageNameW(handle, 0, path, C.byref(size)),
+                               process.pid, 'QueryFullProcessImageNameW', 'image_name')
         return {'pid': process.pid, 'creationFileTime': creation.value, 'image': path.value}
 
     def open_shared(self, path):
@@ -100,14 +116,15 @@ class WindowsScope:
 
     def inspect_pid(self, pid):
         handle = self.kernel.OpenProcess(0x1000, False, pid)
-        if not handle: raise C.WinError(C.get_last_error())
+        self.check_observation(handle, pid, 'OpenProcess', 'open_process')
         try:
             class Reference:
                 pass
             reference = Reference(); reference.pid = pid; reference._handle = int(handle)
             identity = self.identity(reference)
             mask, system = C.c_size_t(), C.c_size_t()
-            self.check(self.kernel.GetProcessAffinityMask(handle, C.byref(mask), C.byref(system)))
+            self.check_observation(self.kernel.GetProcessAffinityMask(handle, C.byref(mask), C.byref(system)),
+                                   pid, 'GetProcessAffinityMask', 'affinity')
             identity['cpuMask'] = mask.value
             return identity
         finally: self.kernel.CloseHandle(handle)
@@ -151,7 +168,8 @@ class WindowsScope:
 
     def members(self):
         buffer = C.create_string_buffer(65536)
-        self.check(self.kernel.QueryInformationJobObject(self.job, 3, buffer, len(buffer), None))
+        self.check_observation(self.kernel.QueryInformationJobObject(self.job, 3, buffer, len(buffer), None),
+                               None, 'QueryInformationJobObject', 'job_members')
         assigned, returned = (W.DWORD * 2).from_buffer(buffer)
         if assigned > returned: raise RuntimeError('전용 Job 프로세스 목록을 전부 읽지 못했습니다.')
         return list((C.c_size_t * returned).from_buffer(buffer, 8))

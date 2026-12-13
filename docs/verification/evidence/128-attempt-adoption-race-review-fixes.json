@@ -1,0 +1,84 @@
+{
+  "scope": "PR132 하네스 관리·진단 수정과 대역 단위 검사만",
+  "reviewedHead": "b542f1a98921439a079801785c5f2e9e70870c2f",
+  "actualE2ERunsThisRevision": 0,
+  "workerTerminationsThisRevision": 0,
+  "databaseStartsThisRevision": 0,
+  "historicalResults": {
+    "A": "BLOCKED",
+    "B": "NOT TESTED",
+    "unchanged": true
+  },
+  "historicalEvidence": {
+    "gitBlobOid": "2b2b381f47852591aa6e6d91d1cac5ea11fc7ff9",
+    "gitNormalizedSha256": "736353a630a7cbc3acc4c96bd280a5625916d51870f6c135dca5d86cb9fd5d64",
+    "databaseDumpSha256": "268f2cc474296c9b5ea7735d555c1cbf8dba54a36d04f6bd7a8f295e68885f35",
+    "imageSamplesSha256": "018532bc30f086d28ad9fc22262c263f5e47f1b0b2d75f93afd8b6e7706b6ed4",
+    "executionToolSha256Preserved": {
+      "verify_attempt_adoption_race.py": "d376fc2b25b000eb371a4c5f805924406e3231b789731599a744f61bd41cf0e5",
+      "test_verify_attempt_adoption_race.py": "2362c1e97a8cbf8439b434e0bed8c13b795fb115d3bf1ee7de74ccebdcfca37d",
+      "verify_worker_restart_reuse.py": "5afa29cfd3f5eb7368b635bfde24927c2eda21635ca02d9dd7878543bc1777a1",
+      "verify_blender_recovery_e2e.py": "7ba7da3bb170af1ac6712799dfa650d8e7fc7c1dadc6df0fa47b15a192aeb532",
+      "windows_e2e_scope.py": "ea0fba3fa3060beba83110d64e61882cfc5d2d325692984834c92cd6f273ac1c",
+      "blender_recovery_e2e_fixture.py": "841e5ab68fc1e829f34e860ea44dd4d8de61b4a3ad034aefce364128861c3c5f"
+    }
+  },
+  "management": {
+    "default": "<current checkout>/data/issue128-race-management/status.json",
+    "preflightBeforeResourceCreation": true,
+    "ownedFileMarkerRequired": true,
+    "atomicUpdate": true,
+    "afterConstructionFailureFinallyCleanup": true,
+    "executionCleanupFinalWriteErrorsPreserved": true
+  },
+  "diagnosticFields": [
+    "pid",
+    "api",
+    "stage",
+    "win32Code",
+    "failureType"
+  ],
+  "accessDeniedPolicy": "fail-closed 유지; 원래 cause 보존; 과거 실패 PID/API는 소급 확인되지 않음",
+  "beforeFixReproduction": {
+    "tests": 2,
+    "failures": 2,
+    "cases": [
+      "관리 경로의 checkout 밖 계산",
+      "생성 후 관리 쓰기 실패 때 close 호출0"
+    ]
+  },
+  "tests": {
+    "tests": 32,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "actualE2ERuns": 0,
+    "workerTerminations": 0,
+    "databaseStarts": 0,
+    "childProcessesSocketsNativeJobs": "guarded by test doubles; no real creation",
+    "selection": {
+      "failureBoundaries": 17,
+      "adoptionHarness": 7,
+      "existing130Pure": 5,
+      "existing131Pure": 3
+    },
+    "excluded": "실제 Win32 공유 삭제1개 및 로컬 HTTP 소켓3개: 이번 범위에서 대역 사용만 승인되었고 해당 구현은 변경하지 않음"
+  },
+  "sourceHashBasis": "현재 작업 파일 SHA-256; 실제 E2E 실행을 증명하는 해시가 아니며 원래 실행 해시는 historicalEvidence에 별도 보존",
+  "currentSourceSha256": {
+    "verify_attempt_adoption_race.py": "0ae36cf0a50dda473ac9e54bdc6cb7473a3f6285cc485bf4d8f0dbbd6a997a22",
+    "verify_blender_recovery_e2e.py": "24eecbd34262110055d6ff1c46c921ab06a5eea5e98bb7dff3c8ecb85569358e",
+    "verify_worker_restart_reuse.py": "e485e98a9bdd1aab73d72494968ca22510076f2986dd3459ad923c4b2034c022",
+    "windows_e2e_scope.py": "11cc56401ddf4f6ed63cd6912a762f87f6df1b3ceb68106a2ee046df85b6ec94",
+    "test_verify_attempt_adoption_race.py": "991cba7f902c98b3cc7f3c8180f8a7abd0857562329d1a0be79f3d0b3e72de98",
+    "test_harness_failure_boundaries.py": "cb310064cd58f0d86455066412ee668e2c400ebcf16cdb517c0a18fc7874db0c"
+  },
+  "currentReviewBlobSha256": {
+    "verify_attempt_adoption_race.py": "0ae36cf0a50dda473ac9e54bdc6cb7473a3f6285cc485bf4d8f0dbbd6a997a22",
+    "verify_blender_recovery_e2e.py": "82ea594f15d2ed709c7f08074aab65a273bededfa10e6a10facae66acb925f7c",
+    "verify_worker_restart_reuse.py": "747f1dd4f973ca212e1c5054113bc70e3e33868982d6bc41cdb6325e96be2b8f",
+    "windows_e2e_scope.py": "06737a4ce983082e06b5947464c33581679330f09bbb87484e6c3988e18b951d",
+    "test_verify_attempt_adoption_race.py": "991cba7f902c98b3cc7f3c8180f8a7abd0857562329d1a0be79f3d0b3e72de98",
+    "test_harness_failure_boundaries.py": "cb310064cd58f0d86455066412ee668e2c400ebcf16cdb517c0a18fc7874db0c"
+  }
+}
