@@ -481,3 +481,39 @@ Blender 실행·보고 구현은 Windows, Microsoft JDK 21.0.10, Blender 5.2.3 L
 [Worker Source session 연결 설계](docs/verification/worker-source-session-migration-159.md)는 현재 open·검증·영속화·권한 경계와 D1~D5 도입안을 정리한다. 실제 업로드 연결 전에 보호 mode의 영속 재진입과 ACK·discard 수명이 필요하며, native I/O 종료와 플랫폼 지원은 미해결 gate다. 이번은 문서만 작성했고 구현·새 테스트·실험은 없으며 A 전체 SHA와 C1 HOLD를 유지한다.
 
 [D1 비활성 Source session 계약](docs/verification/inactive-source-session-d1-159.md)은 기존 caller를 연결하지 않는 worker 내부 타입3개를 추가했다. 보호 opener는 모든 플랫폼에서 UNSUPPORTED이며 일반 channel 수명·범위·오류 계약15항목만 제한 JVM에서 확인했다. 실제 보호 획득·native blocked I/O·Worker 통합은 미검증이고, 기존 full SHA와 C1 HOLD를 유지한다.
+
+[D1 JUnit 등록과 플랫폼 계약 검토](docs/verification/source-session-junit-platform-review-159.md)는 기존 15개 계약 adapter와 admission 경계 2개를 JUnit 소스로 등록한다. Gradle의 build/test JVM 동시 실행이 승인된 Job active1 제한과 충돌하여 컴파일·discovery·실행은 미검증이다. 제품 코드·opener·검증 횟수는 그대로이며 D2는 시작하지 않았다.
+
+이후 별도 승인된 단일 JVM Jupiter 경로는 javac 시작 직후 Job PID 목록 센서가2개를 보고하여1회 안전 중단됐다. 재시도는 없고 Jupiter 실행0회이므로17개 계약의 실제 검증은 여전히 미완료다. 새 FAIL 원장은 위 보고서에 별도로 보존했다.
+
+[Job 진단의 순수 합성 검증](docs/verification/windows-job-model-synthetic-159.md)은 decoder29개와 상태/오류 보존19개를 Python으로1회 확인했다.48개 PASS_SYNTHETIC_ONLY이며 실제 WinAPI/Job/JVM이나 JUnit17개 성공을 의미하지 않는다. 과거 PID2 관측 원인은 미확정이고 C1 HOLD를 유지한다.
+
+[실제 Windows Job 검증 계획](docs/verification/windows-job-live-verification-plan-159.md)은 자식 없는 소유 Job 기준선1회를 다음 승인 후보로 제안한다. 기존 runner의 자동 javac/JUnit 연결, 정리 deadline, 관측 비용·민감정보·수명 빈틈을 먼저 보완해야 한다. 이번에는 문서만 작성했고 실제 실행·새 테스트는0회다.
+
+[G1 전용 TEST 도구](docs/verification/g1-empty-job-tool-159.md)는 기존 JVM runner와 분리된 자식0개 Job 기준선 경로를 구현했다. AST 경계13항목만 확인했고 실제 G1·WinAPI·Job 실행은0회다. native timeout 위험과 완료 receipt 조건을 별도로 리뷰·승인하기 전에는 실행하지 않는다.
+
+[별도 승인된 G1 실제1회](docs/verification/g1-empty-job-run-159.md)는 두 빈 snapshot과 active1/512MiB/단일 affinity 재조회, 자기 Job close·receipt SHA를 확인해 PASS_JOB_BASELINE_ONLY였다. child/JVM/JUnit은0회이며 과거 PID2 원인은 미확정이다. G2나 다음 실행은 시작하지 않았다.
+
+[G2 고정 비Java helper 도구](docs/verification/g2-single-helper-tool-159.md)는 별도 controller/helper와 handle 수명·marker protocol을 구현했다. 최종 AST17항목만 확인했고 실제 G2/helper/WinAPI 실행은0회다. native 생성 결과 불명·정리 위험을 리뷰하고 별도 승인하기 전 실제 실행은 HOLD다.
+
+[G2 생성 소유권 P1 후속](docs/verification/g2-create-ownership-p1-159.md)은 Create→Assign 사이 고아 위험을 현재 방식으로 보장할 수 없어 실행을 BLOCKED로 잠갔다. 순수 오류 모델37개만 PASS_SYNTHETIC_ONLY이며 생성 시 Job 할당 대안은 아직 미구현·native 미검증이다. 실제 G2/helper 실행0회, C1 HOLD를 유지한다.
+
+[G2 생성 시 Job 할당 TEST 구현](docs/verification/g2-job-list-creation-contract-159.md)은 JOB_LIST/STARTUPINFOEXW adapter와 공유 순수 절차를 추가했다. 별도 합성 suite37개만 통과했고 native adapter는 import/실행하지 않았다. caller handle 수명 통합과 native 보증이 없어 G2 BLOCKED를 유지한다.
+
+[G2 controller 수명 통합](docs/verification/g2-controller-lifecycle-integration-159.md)은 factory lease와 Resume/handshake/정리/receipt를 공유 절차에 연결했다. 소스별 합성2회(초기61·최종63), 최종 AST20조건만 확인했고 실제 native 실행0회다. attribute 수명 불명이면 Job close도 보류하며 G2 BLOCKED와 C1 HOLD를 유지한다.
+
+[G2 실행 전 안전성 리뷰](docs/verification/g2-pre-execution-safety-review-159.md)는 factory budget 누락과 UNKNOWN 자원·creator 사망 위험을 P1 blocker로 남겼다. snapshot 진단 실패의 최초 원인 보존만 수정하고 순수68개를 확인했다. native 실행0회이며 G2 BLOCKED/NO-GO를 유지한다.
+
+[G2 R1/R5 보완](docs/verification/g2-budget-custody-followup-159.md)은 factory 전후 예산과 cleanup-only 구분, 초기 확정 불변 lease의 제한적 정리를 추가했다. 소스별 순수2회(최초176·최종178)/최종 AST24조건만 확인했으며 실제 native0회다. UNKNOWN·creator 사망·hang·OOM의 P1은 남아 G2 BLOCKED를 유지한다.
+
+[G2 잔여 native P1 독립 리뷰](docs/verification/g2-native-residual-risk-review-159.md)는 Job List·마지막 Job handle·creator 종료의 공식 계약과 UNKNOWN 참조 보존을 구분했다. 이번에는 문서만 추가했고 신규 테스트·실제 native 실행은0회다. 열린 Job 보류와 pin은 회수 보증이 아니므로 G2 BLOCKED/NO-GO와 C1 HOLD를 유지하며 위험 수용을 사용자 대신 결정하지 않는다.
+
+[G2 source 증거 P2 보완](docs/verification/g2-source-preflight-integrity-159.md)은 외부 clean Git snapshot과 로컬11개 byte manifest를 결합하는 TEST-only 계약을 추가했다. 단일 pure suite는41개 중40 PASS·1 FAIL로 중단했고 기존178 회귀는 NOT_RUN이다. AST 식별자 검사 false positive를 보존했으며 collector/native 실행0회, G2 BLOCKED를 유지한다.
+
+[G2 Call 기반 AST 후속](docs/verification/g2-call-ast-followup-159.md)은 정상 `system` 변수를 허용하고 금지 호출·alias를 분석하도록 TEST 검사만 바꿨다. 새 단일 suite도 alias 분석 상한에서41개 중40 PASS·1 FAIL로 중단했다. 신규44 반례와 기존178 회귀는 NOT_RUN이며 native0회/G2 BLOCKED를 유지한다.
+
+[G2 alias 출처 분리 회귀](docs/verification/g2-alias-domain-regression-159.md)는 위험 namespace/callable만 추적해 일반 `item.parent` 순회를 분리했다. 새 source의 단일 순수 suite272개(P2 39·구조2·기존 반례44·새 반례9·회귀178)가 PASS_SYNTHETIC_ONLY였고 AST24/24·import 부재 assertion 도달을 확인했다. 두 과거 FAIL은 불변이며 native0회/G2 BLOCKED를 유지한다.
+
+[PS→Python 증거 경계 리뷰](docs/verification/g2-preflight-wire-review-159.md)는 marker CreateNew·사전 읽기 예약·build 정수 타입·Git 전 checkout guard를 TEST-only로 보완했다. 새20개 golden/fake와 기존272개가 단일 순수 suite292 PASS였으며 실제 PS/Git 수집·native는0회다. 디렉터리 배타 소유권/외부 실행·자원 및 native P1은 미해결이므로 G2 BLOCKED를 유지한다.
+
+[S5/S6 소유권·외부 실행 책임 리뷰](docs/verification/g2-s5-s6-ownership-executor-review-159.md)는 root 배타 생성과 PS/Git 실행·출력·시각·합산16MiB의 미입증 경계를 정리했다. 이번에는 실행 코드/테스트 변경0·신규 검증 실행0이며 별도 정적 원장만 추가했다. Python G2의 BLOCKED가 독립 PS collector까지 차단하는 것은 아니므로 실제 수집/G2는 승인하지 않고 NO-GO를 유지한다.

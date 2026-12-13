@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 1,
+  "runId": "73a81f963b2749eba8615d5985c00c65",
+  "sourceCommit": "f9bc253a319a4e0121ea1ecbe2828fb692aa2d33",
+  "previousPrHead": "0a9b94ae946ebf71f23115b091cc1842859a6b23",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "planned": 25,
+    "skip": 0,
+    "errors": 0,
+    "pass": 25,
+    "fail": 0,
+    "not_run": 0
+  },
+  "exitCode": 0,
+  "elapsedSeconds": 0.0952597,
+  "runtime": {
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "image": "python.exe",
+    "version": "3.12.1",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "toolByteSha256": {
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588",
+    "w_sensor0_filesystem.py": "8ae975f05ed43193e75acf8dbd8071fd2f0ba3497570a60d10ab18ace75743e6",
+    "test_w_sensor0_caller_handoff.py": "b28d884474ccd4a0c4f02b2663cbb5a5cdeb20550a974289b819b11858614884",
+    "controller_self_windows.py": "8d831f5beaf5a393808cd6fe3974e300125981c6f498d096d27c3291ae93e7c1",
+    "w_sensor0_caller.py": "636a324bbaa252465fadf1f7b5aa1cb12788a6baa1d6cb50cb0d110feb5312dd",
+    "controller_os_observation.py": "cf18242d2393874e2996b4dd2ef869aef8df4a061fa15163780115737e2c8446",
+    "test_w_sensor0_receipt.py": "5f827c1720b7a37f30055558ac8f2be85ec1cc627bc0ed812ee8b19b99df1745"
+  },
+  "rawFile": "w-sensor-0-caller-handoff-73a81f963b2749eba8615d5985c00c65-raw.txt",
+  "rawSha256": "40256d191c7e4d3940d35f188bcf4f0594e28afc0de852ff05ba0938281d92a3",
+  "importReview": {
+    "method": "SOURCE_ONLY_BEFORE_SUITE",
+    "separateAstSuiteExecutions": 0,
+    "closure": [
+      "sys_builtin",
+      "json_python_fallback",
+      "controller_os_observation_no_import",
+      "controller_self_windows_pure_import_only",
+      "w_sensor0_caller",
+      "test_w_sensor0_provenance_definitions_only",
+      "test_w_sensor0_receipt_memory_fixture_setup_only"
+    ],
+    "actualFilesystemAdapterImported": false,
+    "oldSuiteMainEntered": false,
+    "optionalJsonNativeAcceleratorBlocked": true,
+    "actualBindOrNativeMintCalled": 0
+  },
+  "newPublicFunction": "consume_handoff",
+  "actualNativeCallerConnected": false,
+  "onlyMockOwnerAccepted": true,
+  "businessCanProceed": false,
+  "handoffConsumptionBoundToSameJournal": true,
+  "storageTest": "EXISTING_MEMORY_CALLBACKS_ONLY",
+  "actualReceiptFileIo": 0,
+  "tempRootProbeOrCleanup": 0,
+  "actualNativeWinApiDllBindingSensorJobG1G2CollectorProcessExperimentCalls": 0,
+  "purePythonInterpreterInvocations": 1,
+  "artifactWrites": "NEW_RAW_EVIDENCE_REPORT_ONLY",
+  "postSnapshotErrorsPersisted": false,
+  "rootPreparationCovered": false,
+  "privateErrorNotSerializedToReceipt": true,
+  "previousSuites": "NOT_RUN_NOT_INHERITED",
+  "durabilityProven": false,
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "threadCount": "UNSUPPORTED",
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "limitsChanged": false,
+  "gates": {
+    "C1": "HOLD",
+    "G2": "BLOCKED",
+    "D2": "NOT_STARTED",
+    "collectorI3": "BLOCKED",
+    "sensor": "BLOCKED"
+  },
+  "cleanup": {
+    "threads": 0,
+    "rawPreserved": true,
+    "newHelperProcesses": 0,
+    "jobs": 0,
+    "receiptTempFiles": 0
+  }
+}

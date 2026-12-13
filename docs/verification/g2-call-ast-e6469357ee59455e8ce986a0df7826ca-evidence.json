@@ -1,0 +1,762 @@
+{
+  "scope": "G2_SOURCE_PREFLIGHT_PURE_SYNTHETIC_ONLY",
+  "sourceCommit": "5d1c53bccace60f2bcabf504a8671d7bb11bcbef",
+  "runId": "e6469357ee59455e8ce986a0df7826ca",
+  "status": "FAIL",
+  "tests": 41,
+  "failures": 1,
+  "errors": 0,
+  "skipped": 0,
+  "cases": [
+    {
+      "case": "__main__.SourceTests.test_boolean_schema_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_boolean_time_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_build_mismatch_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_change_before_creation_denies_backend_and_closes_empty_owned_job",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_checkout_mismatch_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_dirty_statusAfter",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_dirty_statusBefore",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_duplicate_json_key_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_empty_read_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_expiry_before_creation_never_calls_backend",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_extra_manifest_file_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_final_read_then_aba_is_explicitly_not_attested",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_future_evidence_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_g1_binding_forgery_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_g1_current_bytes_changed_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_malformed_json_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_manifest_boolean_size_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_manifest_digest_mismatch_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_missing_evidence_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_missing_file_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_missing_safety_module_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_missing_time_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_nonmatching_scope_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_oversized_evidence_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_preflight_denial_prevents_setup_and_preserves_first_failure",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_reader_permission_error_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_run_replay_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_runtime_image_mismatch_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_same_size_file_changed_after_preflight_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_second_sweep_change_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_source_argument_forgery_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_stale_at_deadline_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_ttl_extension_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_unrecognized_schema_rejected",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_valid_is_snapshot_only_never_execution_approval",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_wrong_evidence_digest_rejected_before_reads",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_wrong_headAfter",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_wrong_headBefore",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceTests.test_wrong_sourceCommit",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceStaticTests.test_local_import_closure_and_collector_manifest_match",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.SourceStaticTests.test_source_checks_before_native_and_no_git_subprocess_in_g2",
+      "result": "FAIL",
+      "exceptionType": "AssertionError"
+    }
+  ],
+  "astChecks": {
+    "seven_sources_ast_only": true,
+    "execute_gate_before_owner": true,
+    "entry_uses_shared_controller": true,
+    "shared_uses_real_factory_procedure": true,
+    "no_legacy_create_or_assign_callsite": true,
+    "legacy_dispatch_rejected": true,
+    "resume_single_callsite": true,
+    "native_create_single_callsite": true,
+    "creation_backend_retained_before_factory": true,
+    "native_factory_entry_blocked": true,
+    "native_constructor_dispatch_gate": true,
+    "owner_io_methods_guarded": true,
+    "g2_api_constructor_guarded": true,
+    "shared_has_no_os_imports": true,
+    "no_lookup_shell_or_old_jvm_route": false,
+    "no_module_level_runtime_calls": true,
+    "helper_isolated_and_no_reentry": true,
+    "g1_execute_not_imported": true,
+    "fixed_job_list_flags": true,
+    "explicit_reference_retention": true,
+    "native_dispatch_budget_bridge": true,
+    "class9_budget_bridge": true,
+    "factory_budget_is_required": true,
+    "same_started_budget_and_cached_values": true
+  },
+  "sourceManifestNames": [
+    "g1_empty_job.py",
+    "g2_controller_contract.py",
+    "g2_job_list_contract.py",
+    "g2_job_list_native.py",
+    "g2_lifecycle_contract.py",
+    "g2_marker_helper.py",
+    "g2_safety_contract.py",
+    "g2_single_helper.py",
+    "g2_source_contract.py",
+    "prepare_g2_source_preflight.ps1",
+    "windows_job_model.py"
+  ],
+  "runtimeCallScan": {
+    "g1_empty_job.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 69,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 83,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 186,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 188,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 190,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 191,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 193,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 371,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 372,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 373,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 374,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 375,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 376,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 377,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 378,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 56,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 130,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 175,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 201,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 238,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 309,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 311,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 316,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 89,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 89,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 321,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 353,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 89,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 89,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 299,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 299,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 325,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 336,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 302,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_controller_contract.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 91,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 120,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 131,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 159,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 160,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 9,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 9,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 26,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 132,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 144,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_job_list_contract.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 12,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 50,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 52,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 26,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 34,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_job_list_native.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 120,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 69,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 82,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 124,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_lifecycle_contract.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 29,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 31,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 50,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 81,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 78,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_marker_helper.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 15,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 16,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 17,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 18,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 19,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 20,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 28,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 28,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 34,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 36,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 28,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 28,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 41,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 41,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 32,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 32,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 41,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 61,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 34,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 36,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 69,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 69,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 69,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 72,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_safety_contract.py": {
+      "forbidden": [],
+      "unresolved": [
+        {
+          "line": 7,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": false
+    },
+    "g2_single_helper.py": {
+      "forbidden": [
+        {
+          "line": 0,
+          "reason": "ALIAS_ANALYSIS_BOUND_REACHED"
+        }
+      ],
+      "unresolved": [
+        {
+          "line": 516,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 517,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 518,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 519,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 519,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 520,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 520,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 521,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 522,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 523,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 37,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 70,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 145,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 291,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 292,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 310,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 249,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 250,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 251,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 268,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 271,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 272,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 290,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 291,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 250,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 310,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        },
+        {
+          "line": 271,
+          "reason": "DYNAMIC_CALL_TARGET_UNRESOLVED"
+        }
+      ],
+      "completeSemanticProof": false,
+      "aliasAnalysisTruncated": true
+    }
+  },
+  "importAbsenceAssertionsReached": false,
+  "forbiddenCallCounterexamples": 33,
+  "allowedDataCounterexamples": 7,
+  "legacyRegressionExpected": 178,
+  "legacyRegressionExecuted": 0,
+  "hashes": {
+    "g2_single_helper.py": "6db2b23a82019c5a6e7cb3734e2677dcb6a37fba800d607d873b57bfef9fca21",
+    "g2_controller_contract.py": "465e197069bc3d75c2aae7576ad4d55c3f8082f98b933f18e162c8d1d200d2ad",
+    "g2_job_list_contract.py": "87926aecb6aae5c9f3a863b2c84403f7d70e0eb0f43821ae0020a176b186b7f0",
+    "g2_job_list_native.py": "ef518d8c7108d066a13d73a9f42ae7c20325bd8b0d7de6720071cc1d80402525",
+    "g2_marker_helper.py": "d4cffaf134980d4f9ed953d0f84a4b6da0d3cf58210d0e63323b85dc69095854",
+    "g2_lifecycle_contract.py": "4b19e3d4acd1ca545d2c33843510710938e7bfdcf858382d2bace98953b84a06",
+    "g2_safety_contract.py": "6cd3ade947e9e09d502617354f67cb255088d998bcf57cfe5839d65471fb87c9",
+    "g1_empty_job.py": "21ec31277857d89f19a02785a8f3d49a373c87aad18630d92741c29bfc5517b6",
+    "g2_source_contract.py": "23e99011ff4a5217da88cf3f5e194c61e68afeb51933da0ab37ea1716b42b2ed",
+    "prepare_g2_source_preflight.ps1": "e9664ceb0af4d0cb40846ef144188acbdb61a5fd01a948d183b90404cccbd798",
+    "windows_job_model.py": "11e4b8319af3d4b2843c043ce5b947ca81525e6b13b3a9e087a7d0d347e8f733",
+    "test_g2_source_synthetic.py": "ae091d1ea96446a9f555482b7f17d73ef6a52292d71d807be192fdcd50756bde",
+    "check_g2_static.py": "a5f35c3707c76bc9482b9b25bd68bface8be79aca190f789bf4aaa306a1a526e",
+    "test_g2_controller_synthetic.py": "4e1fd5aefc3ccfc220ab035e01d36b8394984842a34872679edd8f742a2dee88",
+    "test_g2_job_list_synthetic.py": "fa4614fff0e498f2fd273460662494350435c0750d30bf72e0e0fd2063610420",
+    "test_g2_safety_review_synthetic.py": "89197baee94d767b8e2f2281dee031115c2223500e49d01402efa61cc55b97de",
+    "test_g2_budget_custody_synthetic.py": "3a8e0c53d7ea6a3063a9c0f33f794fd67ff2ca94f619096bc9ff112b087c2036"
+  },
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "dontWriteBytecode": true,
+  "runtimeExecutableSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+  "g2Runs": 0,
+  "nativeCalls": 0,
+  "g1Runs": 0,
+  "helperRuns": 0,
+  "jvmRuns": 0,
+  "junitRuns": 0,
+  "collectorExecuted": false,
+  "nativeModulesImported": false,
+  "g2Execution": "BLOCKED",
+  "fakeG1AnchorsInSourceCasesOnly": true,
+  "runtimeOrDllAttested": false,
+  "toctouEliminated": false
+}

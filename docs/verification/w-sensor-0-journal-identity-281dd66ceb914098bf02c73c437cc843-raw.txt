@@ -1,0 +1,6 @@
+PASS test_accept_failure_after_snapshot
+PASS test_after_receipt_deadline_does_not_rewrite_file
+PASS test_api_error_staged_but_not_success
+PASS test_capture_error_private_original_retained
+FAIL test_capture_record_callbacks_journal_swap_keep_original_staging AssertionError
+SUMMARY planned=33 pass=4 fail=1 errors=0 skip=0 not_run=28

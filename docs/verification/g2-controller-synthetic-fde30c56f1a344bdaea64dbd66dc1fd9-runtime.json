@@ -1,0 +1,18 @@
+{
+  "scope": "POST_TEST_RUNTIME_FILE_METADATA_ONLY",
+  "runId": "fde30c56f1a344bdaea64dbd66dc1fd9",
+  "sourceCommit": "774f23ea87e2f2a4d6dc1be541c67fa107bc47ad",
+  "linkedEvidenceSha256": "2251d07c04ba3f8e70068d5508af56c8a9f730d7995eb6c9559ed81a292ff462",
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "pythonExecutableSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+  "executableBytes": 103192,
+  "fullRuntimeDependencyHash": false,
+  "testReruns": 0,
+  "nativeCalls": 0,
+  "g2Runs": 0,
+  "dontWriteBytecode": true
+}

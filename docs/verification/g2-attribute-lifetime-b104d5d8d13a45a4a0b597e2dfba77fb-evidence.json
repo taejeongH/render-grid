@@ -1,0 +1,433 @@
+{
+  "schemaVersion": 1,
+  "scope": "ATTRIBUTE_UPDATE_UNKNOWN_PURE_SYNTHETIC_ONLY",
+  "baselineCommit": "e0b79c953551fd8fe341f305c2eaa901c9770502",
+  "sourceCommit": "7dfad00f160e61f32df74f5b87c4388da1a6bb47",
+  "runId": "b104d5d8d13a45a4a0b597e2dfba77fb",
+  "suiteExecutions": 1,
+  "automaticRetries": 0,
+  "status": "PASS_SYNTHETIC_ONLY",
+  "plannedTests": 76,
+  "testsRun": 76,
+  "passed": 76,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "notRun": 0,
+  "cases": [
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_budget_proven_no_update_dispatch_still_cleans_initialized_list",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_controller_pins_update_unknown_and_defers_job_close",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_create_unknown_after_known_update_stays_without_handle_authority",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_forbidden_native_modules_remain_unimported",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_known_update_false_allows_delete_without_create",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_known_update_true_keeps_normal_delete_order",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_malformed_update_reply_does_not_authorize_release",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_unknown_update_pin_failure_preserves_first_failure",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_update_exception_without_outcome_retains_storage",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_attribute_lifetime_synthetic.AttributeLifetimeTests.test_update_side_effect_then_interrupt_is_still_unknown",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_confirmed_handle_owner_cleanup_follows_attribute_delete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_create_false_deletes_without_adopting_partial_information",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_create_unknown_retains_storage_and_never_guesses_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_delete_failure_does_not_lose_child_obligation",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_delete_void_return_does_not_use_boolean_or_stale_error",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_initialize_false_does_not_delete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_initialize_success_bad_size_still_deletes",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_initialize_unknown_retains_buffer_without_invalid_delete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_allocate",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_create",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_initialize",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_membership",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_precheck",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_size_query",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_injection_update",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_membership_false_retains_known_handle_custody_for_owner",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_normal_sequence_retains_suspended_child_handle_lease",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_release_failure_is_not_creation_success",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_bool",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_large",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_negative",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_overflow",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_success_unexpected",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_wrong_error",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_size_query_zero",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_success_with_incomplete_handles_keeps_cleanup_obligation",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_update_false_deletes_initialized_list",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.ProcedureTests.test_update_false_error_not_overwritten_by_delete_failure",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.StaticTests.test_entry_block_before_backend_construction",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.StaticTests.test_legacy_controller_create_and_assign_remain_denied",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.StaticTests.test_native_constructor_and_dispatch_gate_first",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.StaticTests.test_native_no_legacy_assign_reopen_shell_or_process_helpers",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.StaticTests.test_native_no_module_level_ctypes_import_or_execution",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_job_list_synthetic.StaticTests.test_startup_ex_and_void_delete_signature",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.StaticTests.test_shared_controller_ast_boundaries",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_factory_update_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_before_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_before_120",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_before_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_before_121",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_after_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_after_120",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_after_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_delete_after_121",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_before_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_before_120",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_before_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_before_121",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_after_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_after_120",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_after_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_cleanup_release_storage_after_121",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_dispatch_deadline_race_proves_no_native_create",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.BudgetTests.test_expired_after_create_still_cleans_confirmed_child",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.CustodyTests.test_only_final_requery_failure_uses_same_cached_lease",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.CustodyTests.test_first_failure_final_success_cannot_create_cleanup_authority",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.CustodyTests.test_changed_backend_refuses_cached_control",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.CustodyTests.test_returned_malformed_custody_never_falls_back_to_cache",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_budget_custody_synthetic.CustodyTests.test_cached_close_failure_still_attempts_other_handle_once",
+      "result": "PASS"
+    }
+  ],
+  "embeddedControllerAstEvaluations": 1,
+  "embeddedControllerAstChecks": [
+    {
+      "seven_sources_ast_only": true,
+      "execute_gate_before_owner": true,
+      "entry_uses_shared_controller": true,
+      "shared_uses_real_factory_procedure": true,
+      "no_legacy_create_or_assign_callsite": true,
+      "legacy_dispatch_rejected": true,
+      "resume_single_callsite": true,
+      "native_create_single_callsite": true,
+      "creation_backend_retained_before_factory": true,
+      "native_factory_entry_blocked": true,
+      "native_constructor_dispatch_gate": true,
+      "owner_io_methods_guarded": true,
+      "g2_api_constructor_guarded": true,
+      "shared_has_no_os_imports": true,
+      "no_lookup_shell_or_old_jvm_route": true,
+      "no_module_level_runtime_calls": true,
+      "helper_isolated_and_no_reentry": true,
+      "g1_execute_not_imported": true,
+      "fixed_job_list_flags": true,
+      "explicit_reference_retention": true,
+      "native_dispatch_budget_bridge": true,
+      "class9_budget_bridge": true,
+      "factory_budget_is_required": true,
+      "same_started_budget_and_cached_values": true
+    }
+  ],
+  "forbiddenModulesImported": [],
+  "toolByteSha256": {
+    "scripts/g2_job_list_contract.py": "6352bfd52fe279a582f33e61c9a14b087a30938d0a102c4ddf2b26685a066726",
+    "scripts/g2_controller_contract.py": "16138c7d71fda18a4cb2bb6c395db250b7e46d696c5483b534861af5d304b09b",
+    "scripts/g2_safety_contract.py": "6cd3ade947e9e09d502617354f67cb255088d998bcf57cfe5839d65471fb87c9",
+    "scripts/g2_lifecycle_contract.py": "4b19e3d4acd1ca545d2c33843510710938e7bfdcf858382d2bace98953b84a06",
+    "scripts/windows_job_model.py": "11e4b8319af3d4b2843c043ce5b947ca81525e6b13b3a9e087a7d0d347e8f733",
+    "scripts/check_g2_static.py": "1a2863015e0aeeadb6a64902f5db30781e111b53601a6387ead698702ae3de4b",
+    "scripts/test_g2_attribute_lifetime_synthetic.py": "d285abc5e5b05db5ea7e97444e323369ef721155a7858bec2fde3ad2a6bcda5b",
+    "scripts/test_g2_job_list_synthetic.py": "cf611308ad51e9d19ef48ae3791f5c40e98180ade7dc7ccab6c9703087b77492",
+    "scripts/test_g2_controller_synthetic.py": "4e1fd5aefc3ccfc220ab035e01d36b8394984842a34872679edd8f742a2dee88",
+    "scripts/test_g2_budget_custody_synthetic.py": "3a8e0c53d7ea6a3063a9c0f33f794fd67ff2ca94f619096bc9ff112b087c2036",
+    "scripts/test_g2_safety_review_synthetic.py": "89197baee94d767b8e2f2281dee031115c2223500e49d01402efa61cc55b97de"
+  },
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "pythonExecutableSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+  "dontWriteBytecode": true,
+  "elapsedSeconds": 0.1148372999999765,
+  "cpuRss": "NO_SENSOR_NO_OS_PROBE",
+  "priorEvidenceSha256": {
+    "g1-empty-job-3e42d8c18fc74b989a9b3c3012bac4bb-receipt.json": "ced11419ef1ef95c6ad3984841b7c28e0436b72433ad5002f84c4c731752129e",
+    "g1-empty-job-3e42d8c18fc74b989a9b3c3012bac4bb-summary.json": "bf2edb458a32544be8cfe06eb63efe9f64a4a113e12c042a3ace973bb6ef4cd0",
+    "source-session-junit-75af3dbad86c4788b9039c21064abf25-evidence.json": "c60aef894e7486c6dcafb3f5e31a11b597ddb305085fb69b85b3ce26ab7be9e3",
+    "windows-job-model-2ea66a1f0ff24d7e882dd8ddf51a8bbf-evidence.json": "26777a5f85501c24429a7bd420bb68a510276504694cdf050f9753673a8d59c2",
+    "g2-lifecycle-synthetic-9969fcd488c94d169ed3ca19ca4376b0-evidence.json": "e814f780aebe20224a4de91164f10d8a5e4aa1abd943e6ac029ca7f05653f211",
+    "g2-job-list-synthetic-72bc0163f74b457a803b03891c9df599-evidence.json": "396c840fd0e7f92122ca213dba5a0efae011a81fda15070a89f4b02f3ebbbeca",
+    "g2-controller-synthetic-31ae1daf523e47979d8837a0e5fa9beb-evidence.json": "093f983a70eef8f8134dced55de171bb541f8eea696ede84f4101e7ad54193d8",
+    "g2-safety-review-174386c933254fb6a04909edcd35b7f1-evidence.json": "e87bcf92e8859c7be8b5f769c48278db28d303e26eef52627e3a93974c5232e1",
+    "g2-budget-custody-4945c727ccce4e5f9049828b89d91025-evidence.json": "1ca12a197ce0b732adba7137a22a5dd88e9f9bbbe0ec2aff590fa4886952af19",
+    "g2-budget-custody-24ecfe45f91b420e940b0a9f611e6ba0-evidence.json": "20faad607d26fc43ca26aada02c20f2ab66d91966c35082994b22dcddf348f18",
+    "g2-source-preflight-e2ffede98a9f470fac4e8ad9aa1fb56c-evidence.json": "0da3a53d44b32c53653f4156c65a0255ee597367f22277e99ace657b38bae322",
+    "g2-call-ast-e6469357ee59455e8ce986a0df7826ca-evidence.json": "1bc5e49166506d5f14f5dce6d67bbc43d45060c673f71a865b6025d06906e329",
+    "g2-alias-domain-8d7c0490658345f5971328ec56aa1527-evidence.json": "ab30c7fed2547c0a977ae1b13399222b4707af6dda1aa004044e449c6f1a1bc0",
+    "g2-preflight-wire-0ba01a798bac4c759a67e529bedb98e0-evidence.json": "ac41f499fb9b692b18fb42200838d7a193834877f68f02866ae1433e2183b8c4",
+    "g2-s5-s6-static-582cd4747eb3-evidence.json": "0ec7395db0cf524821ddfbb22ee97706b87b6a35739c07a9eb188b6b2b5caf76",
+    "g2-s5-s6-options-8231b9645579-static.json": "67b8c67b9e0ee8d9b2ce26350f4adbc51327067e4730f8dd9ced34267ccd9346",
+    "g2-s5-s6-design-8b1f6e1e60b5-static.json": "92f2e09862ccec1702c9816536a943ef311dbb453b25e173bc182eb7aee284e5",
+    "g2-i0-i3-c1ac379b2313-static.json": "3d2ab866151944a0f4aa6640dc33e9b0e6fa6348eeb3c18d69a704b55f0b5856",
+    "g2-executor-survey-dffdc2f4a1c4-static.json": "27915c7e5c5a089d7d514607d9f0be03bd4e57f069e67f7495c4effb675436a1",
+    "g2-executor-cost-2d5b1cca697e-static.json": "9b69ec210c656cc7333a2f494a7a5527fa40f9f4faa34b57589c25f0ad9ec67d",
+    "g2-resume-provenance-c7399b42e0cd4b1b94e5866ddfd92ee2-evidence.json": "0100a8462725b28f1f85a0f5824616b39d4dab76a06ea7dbf33da6bf1a03fa4c"
+  },
+  "priorReportSha256": {
+    "g2-s5-s6-contract-options-159.md": "3b13200859cff6f98346fcba24d93b1f88165bded131897f75eaeefc40b552f1",
+    "g2-s5-s6-ownership-executor-review-159.md": "aadc312b5430b7431e00e0eba3a70e60778848fbddbff234310fa4d1b8197824",
+    "g2-s5-s6-operational-design-159.md": "8d25c999eeaa8e0abd9f94c1ff8672452f455bd1d9e90691acaedc2bbff72b6a",
+    "g2-i0-i3-trust-feasibility-159.md": "3295ab3bd60ce7938cef0f9d00a508593b40385f1dd57454698d1a9acf6bfa34",
+    "g2-executor-product-survey-159.md": "6b278dc9f1e7bca2e1c33a8a73f4d3cc6d4318d9707c70904c2a79b9ca7b6c4b",
+    "g2-independent-executor-cost-159.md": "01b5fb8561f82a05ea2bfd7f1d30b4159e05e037bb41420ecf32663e94cb88cd",
+    "g2-process-resume-provenance-159.md": "b12acfc2c22b906910fe80cc4fe05c55b7580e6e336316988c2f686c2eb935cc"
+  },
+  "bridgeFailureObservation": {
+    "requestId": "rendergrid-pr205-pjob-scope-g2-native-p1-testonly-targeted-fixes-20261210",
+    "status": "failed",
+    "outcomeReason": "execution_failed",
+    "nativeErrorCode": "usageLimitExceeded",
+    "reclassified": false,
+    "laterResumeCompleted": true
+  },
+  "previous186And292": "NOT_RERUN_NOT_CARRIED_FORWARD",
+  "nativeCalls": 0,
+  "g2Runs": 0,
+  "g1Runs": 0,
+  "helperRuns": 0,
+  "collectorRuns": 0,
+  "jvmJunitGradleRuns": 0,
+  "payloadReadBytes": 0,
+  "resources": "FAKE_API_HANDLES_CLOCK_ONLY_NO_PROCESS_JOB_FIXTURES",
+  "g2Execution": "BLOCKED",
+  "remainingP1": [
+    "UNKNOWN_NATIVE",
+    "CREATOR_DEATH",
+    "HANG",
+    "PERSISTENT_OOM",
+    "ATTRIBUTE_BACKING_JOB_HANDLE_UNRECOVERED"
+  ],
+  "exitCode": 0
+}

@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "reviewId": "W_SENSOR_0_SINGLE_FLOW_CUSTODY_D41BD7426E64",
+  "reviewDate": "2026-12-11",
+  "reviewedSourceCommit": "d41bd7426e64b50899be6b19628276de28b487f6",
+  "expectedBaseMain": "e4a21dbcc9a4eb21bb78f209ed5965175f4ddec1",
+  "status": "SOURCE_ONLY_NO_GO_NATIVE_FLOW_AND_WRITER_UNCONNECTED",
+  "cleanCheckoutAtStart": true,
+  "onlyCurrentBridgeRequestAndRootAgentObserved": true,
+  "reportFile": "w-sensor-0-single-flow-custody-159.md",
+  "reportByteSha256": "15e458a2ed19dcd8ae26b344df786735ed979abde3432a361a6c78f0f09f3ee5",
+  "reviewedCheckoutByteSha256": {
+    "controller_self_windows.py": "5f5bf72c0b4a4d31ac3cad79e5f8570b67a1d21e4ada9e023d56ff13bf059a35",
+    "w_sensor0_filesystem.py": "8ae975f05ed43193e75acf8dbd8071fd2f0ba3497570a60d10ab18ace75743e6",
+    "w_sensor0_caller.py": "3d0874ec374bb295117f848daf42650fd6fee43d6b99a9d946037806987bb10c",
+    "test_w_sensor0_filesystem.py": "94c004f130a296912dc00b6c6cf3e460fc824582d3f8294fdb23224d5430a6e4",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588",
+    "controller_os_observation.py": "2e5f7a76d544f2937e6b513184c3228d93d50f6c4662eb57c9cc526b2d584b20",
+    "test_w_sensor0_preowner.py": "c6422724d9c184171ad3ee31e59b37854988ba28a172ad0bcc997b159df4fac9"
+  },
+  "preservedHashGroups": {
+    "reviewedSourceByteSha256": 5,
+    "priorReportSha256": 20,
+    "priorEvidenceSha256": 39,
+    "preservedTestToolByteSha256": 11
+  },
+  "preservedRecentEvidenceByteSha256": {
+    "w-sensor-0-preowner-handoff-b302261250bd4ff99a52c399dfb814b0-raw.txt": "f3c49477aa85a236ad125b56013bda77bbf459d09d45d661de14db86d269578a",
+    "w-sensor-0-firstfailure-748fc98b941c480fa43442c385d6c2de-evidence.json": "d94c189b85fecd71364e0b1532bab723a9bfd0526e0d2c1eab3c973bcb87eb6d",
+    "w-sensor-0-filesystem-fixture-31e7a8cc1d7a40f58d50d6e6e31a1353-raw.txt": "9e725f2d5c1fec0e806e9e7975e4028dfc57add49087e3952e1bcc43a2eb6062",
+    "w-sensor-0-filesystem-4bb5254e7f904a578325a5541772cefb-raw.txt": "4099bb0b6ac83e82e532576595480ace7a87eb7dfa0f19e44344fee8f56c710d",
+    "w-sensor-0-receipt-6f6755b003be431086dd68b6151ca627-evidence.json": "eb6dd622bc072d206db5efa79f471a49498da8e4f7f5919bd90c5b54af018ec9",
+    "w-sensor-0-preowner-handoff-b302261250bd4ff99a52c399dfb814b0-evidence.json": "3e6d2ec0c91523d580699f6be26aa21d21b495a9af10fc8f80b2318441ad40d1",
+    "w-sensor-0-firstfailure-748fc98b941c480fa43442c385d6c2de-raw.txt": "0e832459dcf546406799198e11930e23314ce7df48bab95f785753cede63cdee",
+    "w-sensor-0-filesystem-fixture-31e7a8cc1d7a40f58d50d6e6e31a1353-evidence.json": "eae8bff69a035c91e609165cf79d8aaeca133a3f167007394f3ed8a541be7e5d",
+    "w-sensor-0-receipt-6f6755b003be431086dd68b6151ca627-raw.txt": "b25d4ad9046c62eb92aff3a386aac2bbc03f223e716ec33dda24a35ca1a32844",
+    "w-sensor-0-filesystem-4bb5254e7f904a578325a5541772cefb-evidence.json": "bcc37413e7288d7c2f1fa782b4be9d7e83752dade50eccbedf8213f179436a0c"
+  },
+  "method": [
+    "READ_SOURCE_WITH_LINE_NUMBERS",
+    "RG_SYMBOL_AND_CALLSITE_TEXT_SEARCH",
+    "READ_ONLY_GIT_AND_BYTE_HASH_COMPARISON"
+  ],
+  "testStatus": "NOT_RUN",
+  "suiteExecutions": 0,
+  "astExecutions": 0,
+  "syntheticExecutions": 0,
+  "filesystemTestExecutions": 0,
+  "tempRootProbeOrCleanupExecutions": 0,
+  "nativeWinApiDllBindingSensorJobG1G2CollectorJvmGradleExecutions": 0,
+  "codeRunnerFixtureConfigChanges": 0,
+  "priorSuiteResults": "PRESERVED_NOT_INHERITED",
+  "nativeGuards": {
+    "from_native_firstExecutableLine": 231,
+    "changed": false,
+    "bind_windows_firstExecutableLine": 85,
+    "bothUnconditionalRaise": "WINDOWS_SENSOR_BIND_BLOCKED"
+  },
+  "findings": [
+    {
+      "severity": "P1_BEFORE_ACTIVATION",
+      "fact": "No native single caller; bind guard precedes Journal; unreachable binder returns handoff dict and owns an inner call_preowner",
+      "id": "F1"
+    },
+    {
+      "severity": "P1_BEFORE_ACTIVATION",
+      "fact": "Journal row writer requires claimed byte/flush/fsync ack; filesystem final-snapshot callbacks do not implement that writer; failed writer can leave raw observation out of records",
+      "id": "F2"
+    },
+    {
+      "severity": "P1_BEFORE_ACTIVATION",
+      "fact": "Snapshot predates new save/accept/cleanup secondary errors; no external receiver handoff; fixture cleanup deletes final",
+      "id": "F3"
+    },
+    {
+      "severity": "P2_SOURCE_ONLY_NOT_REPRODUCED",
+      "fact": "create_new validation failure followed by close failure can replace outward error; original may exist only as Python exception context",
+      "id": "F4"
+    }
+  ],
+  "nextSingleCodeWork": "Narrow TEST-only Journal observation staging and final filesystem receipt ack alignment, with both native gates still blocked; requires separate approval",
+  "remainingP1": [
+    "outer Journal custody before prepare/root error",
+    "single caller result/exit and interruption handling",
+    "shared clock/deadline/preflight provenance",
+    "root lease/operator custody/global reservation",
+    "native hung call/creator death/persistent OOM not absolutely recoverable"
+  ],
+  "policyChanged": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "gates": {
+    "C1": "HOLD",
+    "collectorI3": "BLOCKED",
+    "G2": "BLOCKED",
+    "sensor": "BLOCKED",
+    "D2": "NOT_STARTED",
+    "pr205": "OPEN_DRAFT_UNMERGED",
+    "issue157": "OPEN",
+    "issue159": "OPEN"
+  }
+}

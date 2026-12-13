@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "runId": "281dd66ceb914098bf02c73c437cc843",
+  "sourceCommit": "7a35e582ea1637989888814989c280075af8f4e8",
+  "previousPrHead": "2f382323a8b2a10d1dc80b49bf0462320a101245",
+  "baseMain": "e4a21dbcc9a4eb21bb78f209ed5965175f4ddec1",
+  "status": "FAIL_SYNTHETIC_STOP",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "command": "python -B -S -E scripts/test_w_sensor0_caller_handoff.py",
+  "counts": {
+    "planned": 33,
+    "pass": 4,
+    "fail": 1,
+    "errors": 0,
+    "skip": 0,
+    "not_run": 28
+  },
+  "exitCode": 1,
+  "elapsedSeconds": 0.0863914,
+  "runtime": {
+    "version": "3.12.1",
+    "image": "python.exe",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5"
+  },
+  "toolByteSha256": {
+    "w_sensor0_caller.py": "ce36c28d9fa79b5ffd1256960668a83671ad3b4e50a4b9999538f2e578877679",
+    "test_w_sensor0_caller_handoff.py": "80067a00e4b6e0becab41ab943065c931839b09303c922cd54b92e9ef848ffa6",
+    "controller_self_windows.py": "8d831f5beaf5a393808cd6fe3974e300125981c6f498d096d27c3291ae93e7c1",
+    "controller_os_observation.py": "cf18242d2393874e2996b4dd2ef869aef8df4a061fa15163780115737e2c8446",
+    "w_sensor0_filesystem.py": "8ae975f05ed43193e75acf8dbd8071fd2f0ba3497570a60d10ab18ace75743e6",
+    "test_w_sensor0_receipt.py": "5f827c1720b7a37f30055558ac8f2be85ec1cc627bc0ed812ee8b19b99df1745",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588"
+  },
+  "rawFile": "w-sensor-0-journal-identity-281dd66ceb914098bf02c73c437cc843-raw.txt",
+  "rawSha256": "423fbe8499bf97c07a0ddbb99b7b45011aaf1d9b4d323f4149b89fcbe80eca9d",
+  "failedCase": "test_capture_record_callbacks_journal_swap_keep_original_staging",
+  "failureType": "AssertionError",
+  "failureTracebackAvailable": false,
+  "sourceOnlyFailureAnalysis": "새 테스트의 events==[] 기대는 capture 이전 정상 root 사전검사가 root 이벤트를 남기는 소스 경로와 모순된다. 원시 출력은 assertion line을 제공하지 않으며 실행 재현/수정/재실행은 하지 않았다.",
+  "identityP1Validation": "INCOMPLETE_NO_GO",
+  "newCodeAfterFailure": 0,
+  "testRerunsAfterFailure": 0,
+  "importReview": {
+    "method": "SOURCE_ONLY_BEFORE_SUITE",
+    "separateAstSuiteExecutions": 0,
+    "closure": [
+      "sys_builtin",
+      "json_python_fallback__json_blocked",
+      "controller_os_observation_no_import",
+      "controller_self_windows_pure_import_definitions",
+      "w_sensor0_caller",
+      "test_w_sensor0_provenance_Fake",
+      "test_w_sensor0_receipt_memory_setup"
+    ],
+    "nativeBinderAndMintFirstRaiseUnchanged": true,
+    "filesystemAdapterImported": false,
+    "oldSuiteMainEntered": false
+  },
+  "actualReceiptFilesystemIo": 0,
+  "actualNativeWinApiDllBinding": 0,
+  "actualJobG1G2CollectorOsExperiment": 0,
+  "tempRootProbeOrCleanup": 0,
+  "purePythonTestInterpreterInvocations": 1,
+  "artifactWrites": "NEW_RAW_EVIDENCE_REPORT_ONLY",
+  "residuals": [
+    "콜백 내부의 교체 후 복원 ABA/동시 변조/악의적 interpreter는 전후 identity 검사로 증명 불가",
+    "콜백이 반환/예외 전에 수행한 부작용은 rollback하지 않는다",
+    "snapshot 이후 secondary는 파일에 자동 반영되지 않는다",
+    "root/operator custody/global reservation/native hang/OOM/creator death 미검증"
+  ],
+  "previousEvidenceGroupsMatched": {
+    "priorEvidenceSha256": 39,
+    "priorReportSha256": 20,
+    "preservedTestToolSha256": 0
+  },
+  "previousSuites": "NOT_RUN_NOT_INHERITED",
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "durabilityProven": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "threadCount": "UNSUPPORTED",
+  "limitsChanged": false,
+  "gates": {
+    "C1": "HOLD",
+    "collectorI3": "BLOCKED",
+    "G2": "BLOCKED",
+    "D2": "NOT_STARTED",
+    "sensor": "BLOCKED"
+  }
+}

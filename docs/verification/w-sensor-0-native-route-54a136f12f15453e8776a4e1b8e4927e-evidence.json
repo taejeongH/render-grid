@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "runId": "54a136f12f15453e8776a4e1b8e4927e",
+  "sourceCommit": "83996fed40d5a2388e1276b0614de57b5de6d278",
+  "baseBeforeChange": "5ea7d56eff21bb3da0a70b7cd527063cfbdfbfa9",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "errors": 0,
+    "planned": 12,
+    "pass": 12,
+    "skip": 0,
+    "fail": 0,
+    "not_run": 0
+  },
+  "actualExitCode": 0,
+  "elapsedSeconds": 0.043246,
+  "runtime": {
+    "imageName": "python.exe",
+    "fileVersion": "3.12.1",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "tools": {
+    "controller_self_windows.py": "d2e64f10cc15e82647e1637e1d4edb22e9a9cca96d99b3ad03d9e09df4f8749a",
+    "controller_os_observation.py": "c7b9f9731020941f54c52370931c66944836da794f80a38686a0139598532ac6",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588",
+    "test_w_sensor0_native_route.py": "2933d7c8f32b6dbf7bc3f1fb2526189a04fc62e14176171f7cf6dbe08da3d51d"
+  },
+  "importReview": {
+    "method": "SOURCE_ONLY_MANUAL_TEXT_BEFORE_SUITE",
+    "directAndFixtureClosure": [
+      "sys_builtin",
+      "controller_self_windows",
+      "controller_os_observation",
+      "test_w_sensor0_provenance_fixture_definitions_only"
+    ],
+    "oldFixtureMainGuardNotEntered": true,
+    "bindWindowsCalls": 0,
+    "nativeOwnerMintCalls": 0,
+    "firstExecutableBinderLine": 46,
+    "firstExecutableOwnerLine": 180,
+    "bothFirstStatementsUnconditionalRaise": true,
+    "astSuiteExecutions": 0,
+    "staticAbiRuntimeVerified": false
+  },
+  "commitApprovalReview": {
+    "firstCommitRejected": true,
+    "reason": "native owner 경계가 열릴 가능성",
+    "sourceOnlyRecheck": "Both first executable statements remain unconditional raise; DLL/owner code is unreachable",
+    "reconsideredCommitAllowed": true,
+    "gatesWeakened": false
+  },
+  "rawFile": "w-sensor-0-native-route-54a136f12f15453e8776a4e1b8e4927e-raw.txt",
+  "rawSha256": "779aade32893df6be54e71fa373f757ca1fdcd8999f2191032684c484b61a757",
+  "rawBytes": 613,
+  "purePythonInterpreterInvocations": 1,
+  "actualNativeBindDllWinApiSensorJobG1G2CollectorOsExperimentJvmGradleBlenderNetworkExecutions": 0,
+  "newHelperJobThreadFixture": 0,
+  "nativeCandidateBodyExecuted": false,
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "threadCountSupported": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "old3549624376186292": "NOT_RUN_NOT_INHERITED",
+  "nativeSensorGate": "BLOCKED",
+  "g2EntryOwnerNative": "BLOCKED",
+  "collectorI3": "BLOCKED",
+  "C1": "HOLD",
+  "D2": "NOT_STARTED",
+  "cleanup": {
+    "rawPreserved": true,
+    "temporaryTestResources": 0,
+    "helperProcesses": 0,
+    "jobs": 0,
+    "newThreads": 0
+  },
+  "limitations": [
+    "native 후보는 코드 연결뿐이며 실행 불가. 실제 ABI/DLL/owner 생성은 NOT_TESTED.",
+    "기존35 테스트 파일은 fixture 정의만 재사용했고 기존 suite는 실행하지 않았다.",
+    "binding 관측과 OS attestation·관리 cap·global16MiB reservation은 별개다."
+  ]
+}

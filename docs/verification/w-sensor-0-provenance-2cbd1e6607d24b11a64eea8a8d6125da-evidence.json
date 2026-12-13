@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 1,
+  "runId": "2cbd1e6607d24b11a64eea8a8d6125da",
+  "sourceCommit": "0dfa4bf5983a34d6d3ab216d75a526b27ade91ee",
+  "baseBeforeChange": "2e5404fee3bf93d5fa03c74e3a7c165696cd7b0f",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "suiteExecutions": 1,
+  "reruns": 0,
+  "counts": {
+    "pass": 35,
+    "not_run": 0,
+    "errors": 0,
+    "fail": 0,
+    "skip": 0,
+    "planned": 35
+  },
+  "actualExitCode": 0,
+  "elapsedSeconds": 0.0511821,
+  "runtime": {
+    "imageName": "python.exe",
+    "fileVersion": "3.12.1",
+    "imageSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+    "flags": [
+      "-B",
+      "-S",
+      "-E"
+    ]
+  },
+  "tools": {
+    "controller_self_windows.py": "f65fb961f892365793801b2faf104678d0e135059bb9af9013ecdd8c4bfbd555",
+    "controller_os_observation.py": "c7b9f9731020941f54c52370931c66944836da794f80a38686a0139598532ac6",
+    "test_w_sensor0_provenance.py": "7c2182fe5bc0d66ea12143def63b8284fd8793e03e79c198e54849b879870588"
+  },
+  "importReview": {
+    "method": "SOURCE_ONLY_MANUAL_AND_TEXT_BEFORE_SUITE",
+    "testDirectImports": [
+      "sys_builtin",
+      "controller_self_windows",
+      "controller_os_observation"
+    ],
+    "adapterTopLevelImports": [
+      "controller_os_observation"
+    ],
+    "observationImports": [],
+    "bindWindowsCalls": 0,
+    "nativeOwnerMintCalls": 0,
+    "bothNativeBoundariesUnconditionallyBlocked": true,
+    "astSuiteExecutions": 0,
+    "nativeModuleAbsenceAssertionsExecuted": true
+  },
+  "rawFile": "w-sensor-0-provenance-2cbd1e6607d24b11a64eea8a8d6125da-raw.txt",
+  "rawSha256": "676857fe51c6b8dfa06b55b50d5c1eba6f5779176ba74d2116b93ada01d4ec1f",
+  "rawBytes": 1316,
+  "purePythonInterpreterInvocations": 1,
+  "actualNativeDllWinApiJobOsSensorG1G2CollectorProcessExperimentJvmGradleBlenderNetworkExecutions": 0,
+  "newHelperThreadJobFixture": 0,
+  "capabilityScope": "COOPERATIVE_PYTHON_OBJECT_IDENTITY_AND_STRICT_COPY_NOT_SECURITY_ATTESTATION",
+  "nativeExecutionProven": false,
+  "apiExecutionVerified": false,
+  "sourceAttested": false,
+  "runtimeImageAttested": false,
+  "threadCountSupported": false,
+  "complete": false,
+  "admission": "NOT_ADMITTED",
+  "durabilityProven": false,
+  "globalFileReservationVerified": false,
+  "old49624376186292": "NOT_RUN_NOT_INHERITED",
+  "nativeSensorGate": "BLOCKED",
+  "g2EntryOwnerNative": "BLOCKED",
+  "collectorI3": "BLOCKED",
+  "C1": "HOLD",
+  "D2": "NOT_STARTED",
+  "cleanup": {
+    "rawPreserved": true,
+    "fixture": 0,
+    "helperProcess": 0,
+    "job": 0,
+    "newThread": 0,
+    "temporaryTestResource": 0
+  },
+  "limitations": [
+    "owner ticket/view는 정상 API의 혼입·재사용을 거부하지만 Python reflection/monkeypatch 공격을 막지 않는다.",
+    "native binder/owner mint는 항상 raise이며 실제 native 유래 성공은 검증하지 않았다.",
+    "receipt binding과 fake fsync ack는 실제 raw byte write·영속 proof가 아니다.",
+    "과거49/62/43 결과는 재실행하거나 이번 PASS로 승계하지 않았다."
+  ]
+}

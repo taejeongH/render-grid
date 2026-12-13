@@ -1,0 +1,3 @@
+FAIL test_accept_content_mutation SensorError
+FILESYSTEM_RESULT {"rootName":"rendergrid-wsensor0-fs-4bb5254e7f904a578325a5541772cefb","rootCreated":true,"initialFiles":[],"caseResults":[],"durabilityProven":false,"actualNativeSensorCalls":0,"filesBeforeCleanup":[],"operations":[],"adapterWrittenBytes":0,"adapterReadBytes":0,"testAdditionalReadBytes":0,"testAdditionalWriteBytes":0,"cleanup":{"removed":false,"preservedOnUnexpectedFailure":true},"elapsedSeconds":0.0}
+SUMMARY planned=17 pass=0 fail=0 errors=1 skip=0 not_run=16 FAIL

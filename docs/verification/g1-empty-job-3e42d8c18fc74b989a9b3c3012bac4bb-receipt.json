@@ -1,0 +1,357 @@
+{
+  "schemaVersion": 1,
+  "scope": "G1_EMPTY_JOB_ONLY",
+  "status": "PASS_JOB_BASELINE_ONLY",
+  "runId": "3e42d8c18fc74b989a9b3c3012bac4bb",
+  "sourceCommit": "c6c4f37f67748c414673a079e4a05062e3e6dce7",
+  "snapshots": [
+    {
+      "phase": "SNAPSHOT_A",
+      "atomicSnapshot": false,
+      "beganMonotonic": 38378.609,
+      "limitsBefore": {
+        "returnLengthBytes": 144,
+        "expectedBytes": 144,
+        "flags": 8728,
+        "queryFailure": null,
+        "activeProcessLimit": 1,
+        "affinityMask": 1,
+        "jobMemoryLimitBytes": 536870912,
+        "peakJobCommitBytes": 0
+      },
+      "accountingBefore": {
+        "returnLengthBytes": 48,
+        "expectedBytes": 48,
+        "queryFailure": null,
+        "totalProcesses": 0,
+        "activeProcesses": 0,
+        "totalTerminatedProcesses": 0
+      },
+      "pidList": {
+        "success": true,
+        "winerror": null,
+        "bufferBytes": 65536,
+        "rawHeaderHex": "0000000000000000",
+        "returnLengthBytes": 8,
+        "pidOffsetBytes": 8,
+        "pointerBytes": 8,
+        "numberOfAssignedProcesses": 0,
+        "numberOfProcessIdsInList": 0,
+        "requiredBytes": 8,
+        "bounded": true,
+        "complete": true,
+        "rawPids": [],
+        "duplicatePids": false,
+        "zeroPid": false,
+        "invalidDwordPids": [],
+        "processQueriesAllowed": true,
+        "queryFailure": null
+      },
+      "accountingAfter": {
+        "returnLengthBytes": 48,
+        "expectedBytes": 48,
+        "queryFailure": null,
+        "totalProcesses": 0,
+        "activeProcesses": 0,
+        "totalTerminatedProcesses": 0
+      },
+      "limitsAfter": {
+        "returnLengthBytes": 144,
+        "expectedBytes": 144,
+        "flags": 8728,
+        "queryFailure": null,
+        "activeProcessLimit": 1,
+        "affinityMask": 1,
+        "jobMemoryLimitBytes": 536870912,
+        "peakJobCommitBytes": 0
+      },
+      "finishedMonotonic": 38378.609
+    },
+    {
+      "phase": "SNAPSHOT_B",
+      "atomicSnapshot": false,
+      "beganMonotonic": 38378.609,
+      "limitsBefore": {
+        "returnLengthBytes": 144,
+        "expectedBytes": 144,
+        "flags": 8728,
+        "queryFailure": null,
+        "activeProcessLimit": 1,
+        "affinityMask": 1,
+        "jobMemoryLimitBytes": 536870912,
+        "peakJobCommitBytes": 0
+      },
+      "accountingBefore": {
+        "returnLengthBytes": 48,
+        "expectedBytes": 48,
+        "queryFailure": null,
+        "totalProcesses": 0,
+        "activeProcesses": 0,
+        "totalTerminatedProcesses": 0
+      },
+      "pidList": {
+        "success": true,
+        "winerror": null,
+        "bufferBytes": 65536,
+        "rawHeaderHex": "0000000000000000",
+        "returnLengthBytes": 8,
+        "pidOffsetBytes": 8,
+        "pointerBytes": 8,
+        "numberOfAssignedProcesses": 0,
+        "numberOfProcessIdsInList": 0,
+        "requiredBytes": 8,
+        "bounded": true,
+        "complete": true,
+        "rawPids": [],
+        "duplicatePids": false,
+        "zeroPid": false,
+        "invalidDwordPids": [],
+        "processQueriesAllowed": true,
+        "queryFailure": null
+      },
+      "accountingAfter": {
+        "returnLengthBytes": 48,
+        "expectedBytes": 48,
+        "queryFailure": null,
+        "totalProcesses": 0,
+        "activeProcesses": 0,
+        "totalTerminatedProcesses": 0
+      },
+      "limitsAfter": {
+        "returnLengthBytes": 144,
+        "expectedBytes": 144,
+        "flags": 8728,
+        "queryFailure": null,
+        "activeProcessLimit": 1,
+        "affinityMask": 1,
+        "jobMemoryLimitBytes": 536870912,
+        "peakJobCommitBytes": 0
+      },
+      "finishedMonotonic": 38378.609
+    }
+  ],
+  "errors": [],
+  "controllerOutsideThisJob": true,
+  "childProcessesCreated": 0,
+  "payloadReadBytes": 0,
+  "javaRuns": 0,
+  "junitRuns": 0,
+  "gradleRuns": 0,
+  "processDetailQueries": 0,
+  "sourceBinding": "CONTROLLER_DECLARED_COMMIT_WITH_ACTUAL_TOOL_HASHES_NO_GIT_SUBPROCESS",
+  "limits": {
+    "jobActiveProcesses": 1,
+    "jobCommitBytes": 536870912,
+    "cpuCores": 1,
+    "javaHeapBytesUnused": 134217728,
+    "hostBytes": 16777216,
+    "logicalPayloadReadBytes": 16777216,
+    "totalSecondsCooperative": 120,
+    "cleanupReserveSeconds": 20,
+    "handshakeSecondsUnused": 5
+  },
+  "hostBytesDefinition": "LOGICAL_FILE_LENGTHS_PLUS_ROOT_STAT_AND_64KiB_RESERVE_NOT_PHYSICAL_ALLOCATION",
+  "nativeHardTimeoutGuaranteed": false,
+  "cleanup": {
+    "jobCreated": true,
+    "jobHandleClosed": true,
+    "beganMonotonic": 38378.609,
+    "finishedMonotonic": 38378.609
+  },
+  "abi": {
+    "actual": {
+      "pointer": 8,
+      "dword": 4,
+      "basic": 64,
+      "extended": 144,
+      "accounting": 48,
+      "pid": 16,
+      "pidOffset": 8,
+      "flagsOffset": 16,
+      "activeOffset": 40,
+      "affinityOffset": 48,
+      "memoryStatus": 64
+    },
+    "expected": {
+      "pointer": 8,
+      "dword": 4,
+      "basic": 64,
+      "extended": 144,
+      "accounting": 48,
+      "pid": 16,
+      "pidOffset": 8,
+      "flagsOffset": 16,
+      "activeOffset": 40,
+      "affinityOffset": 48,
+      "memoryStatus": 64
+    },
+    "matches": true
+  },
+  "python": {
+    "version": [
+      3,
+      12,
+      1
+    ],
+    "implementation": "cpython",
+    "executableSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5"
+  },
+  "toolHashes": {
+    "g1_empty_job.py": "21ec31277857d89f19a02785a8f3d49a373c87aad18630d92741c29bfc5517b6",
+    "windows_job_model.py": "11e4b8319af3d4b2843c043ce5b947ca81525e6b13b3a9e087a7d0d347e8f733"
+  },
+  "environment": {
+    "filesystem": "NTFS",
+    "availableMemoryBytes": 35633037312,
+    "availableDiskBytes": 462459580416
+  },
+  "selectedAffinityMask": 1,
+  "limitsRequery": {
+    "returnLengthBytes": 144,
+    "expectedBytes": 144,
+    "flags": 8728,
+    "queryFailure": null,
+    "activeProcessLimit": 1,
+    "affinityMask": 1,
+    "jobMemoryLimitBytes": 536870912,
+    "peakJobCommitBytes": 0
+  },
+  "apiCalls": [
+    {
+      "api": "GetVolumeInformationW",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "GlobalMemoryStatusEx",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "GetDiskFreeSpaceExW",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "GetCurrentProcess",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "GetProcessAffinityMask",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "CreateJobObjectW",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "SetInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "QueryInformationJobObject",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    },
+    {
+      "api": "CloseHandle",
+      "beganMonotonic": 38378.609,
+      "finishedMonotonic": 38378.609,
+      "success": true,
+      "winerror": null
+    }
+  ],
+  "elapsedSecondsThroughCleanup": 0.01599999999598367,
+  "receiptAuthoritativeOnlyWithMatchingSuccessfulSummary": true,
+  "peakObservedOwnedLogicalBytes": 70717
+}

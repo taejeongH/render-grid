@@ -1,0 +1,22 @@
+PASS test_bad_context
+PASS test_bad_context_type
+PASS test_binding_mismatch_ack
+PASS test_bool
+PASS test_float
+PASS test_fsync_unknown
+PASS test_import_absence_and_no_proof
+PASS test_invalid_binding_after_registered_first
+PASS test_invalid_row_after_registered_first
+PASS test_missing_none
+PASS test_negative
+PASS test_over_limit
+PASS test_postowner_semantics_unchanged
+PASS test_preexisting_first
+PASS test_retry_and_cleanup
+PASS test_sensor_code_preserved
+PASS test_string
+PASS test_valid_ack_no_duplicate
+PASS test_writer_exception
+PASS test_writer_short
+PASS test_zero
+SUMMARY planned=21 pass=21 fail=0 errors=0 skip=0 not_run=0 PASS_SYNTHETIC_ONLY

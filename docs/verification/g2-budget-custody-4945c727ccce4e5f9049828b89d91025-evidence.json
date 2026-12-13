@@ -1,0 +1,796 @@
+{
+  "scope": "R1_R5_PURE_SYNTHETIC_ONLY",
+  "sourceCommit": "2396c766ba3c4c8bbe24543f737d8eb9b3da8f79",
+  "runId": "4945c727ccce4e5f9049828b89d91025",
+  "status": "PASS_SYNTHETIC_ONLY",
+  "tests": 176,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "cases": [
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_cleanup_exit_timeout_is_not_job_close_success",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_confirmed_false_released_attributes_may_close_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_delete_unknown_keeps_reference_even_after_exit",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_false_never_resumes_or_controls_partial_handles",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_allocate",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_create",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_delete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_initialize",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_membership",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_precheck",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_release_storage",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_size_query",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_fault_update",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_factory_incomplete_handles_no_guessed_control",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_backend_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_cleanup_exit_code",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_cleanup_wait",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_close_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_close_process",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_close_thread",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_exit_wait",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_final_metadata",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_helper_files",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_helper_result",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_job_custody",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_new_backend",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_prepare",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_ready",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_receipt",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_release",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_setup_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_snapshot_after_handles",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_snapshot_exit_with_handle",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_snapshot_fresh_empty",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_snapshot_post_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_snapshot_suspended",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_write_after_handles_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_write_empty_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_write_running_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_fault_write_suspended_json",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_initialize_unknown_keeps_storage_and_open_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_normal_full_shared_sequence",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_normal_receipt_late_deadline_failure_invalidates_sha",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_pid2_first_anomaly_before_cleanup_and_writer_failure",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_pin_failure_cannot_turn_unknown_cleanup_into_success",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_primary_handshake_and_multiple_cleanup_errors_retained",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_ready_wrong_marker_cannot_release",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_resume_count_mismatch_no_second_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_accounting_length",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_accounting_two",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_after_accounting_transient",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_creation",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_exit_time_live",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_exit_time_missing",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_image",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_limits_length",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_snapshot_membership",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_unknown_create_retains_backend_and_open_job",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_unknown_factory_receipt_cannot_gain_authority_in_finally",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.ControllerTests.test_wrong_result_binding_never_becomes_complete",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_controller_synthetic.StaticTests.test_shared_controller_ast_boundaries",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_safety_review_synthetic.ReviewTests.test_capture_write_cleanup_failures_preserve_known_cause",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_safety_review_synthetic.ReviewTests.test_good_snapshot_capture_failure_stops_resume",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_safety_review_synthetic.ReviewTests.test_known_source_failure_before_copy_interrupt",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_safety_review_synthetic.ReviewTests.test_known_source_failure_before_copy_memory_error",
+      "result": "PASS"
+    },
+    {
+      "case": "test_g2_safety_review_synthetic.ReviewTests.test_validation_failure_precedes_copy_failure",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_after_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_after_120",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_after_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_after_121",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_before_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_before_120",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_before_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_delete_before_121",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_after_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_after_120",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_after_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_after_121",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_before_119_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_before_120",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_before_120_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_cleanup_release_storage_before_121",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_clock_error_does_not_suppress_cleanup_operation",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_controller_cleanup_beyond120_still_attempts_handles_and_fails",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_controller_preexpired_starts_no_job",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_createprocessw_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_deadline_race_proves_no_native_create",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_dispatch_queryinformationjobobject_class9_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_expired_after_create_still_cleans_confirmed_child",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_allocate_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_create_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_initialize_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_membership_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_precheck_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_size_query_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_after_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_after_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_after_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_after_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_before_100",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_before_100_01",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_before_101",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_factory_update_before_99_99",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_native_post_return_preserves_result_then_blocks_next_call",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_old_101_counterexample_is_blocked_before_create",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.BudgetTests.test_setup_postexpiry_still_closes_owned_job",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_cached_close_failure_still_attempts_other_handle_once",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_cached_terminate_failure_preserves_ready_error",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_changed_backend_refuses_cached_control",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_changed_handle_refuses_cached_control",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_first_failure_final_success_cannot_create_cleanup_authority",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_forged_final_false_cannot_upgrade",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_forged_final_incomplete_cannot_upgrade",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_forged_final_unknown_cannot_upgrade",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_initial_false_custody_final_true_stays_without_authority",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_lease_values_frozen_and_backend_identity_exact",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_only_final_requery_failure_uses_same_cached_lease",
+      "result": "PASS"
+    },
+    {
+      "case": "__main__.CustodyTests.test_prior_close_attempt_refuses_reuse",
+      "result": "PASS"
+    }
+  ],
+  "astChecks": {
+    "seven_sources_ast_only": true,
+    "execute_gate_before_owner": true,
+    "entry_uses_shared_controller": true,
+    "shared_uses_real_factory_procedure": true,
+    "no_legacy_create_or_assign_callsite": true,
+    "legacy_dispatch_rejected": true,
+    "resume_single_callsite": true,
+    "native_create_single_callsite": true,
+    "creation_backend_retained_before_factory": true,
+    "native_factory_entry_blocked": true,
+    "native_constructor_dispatch_gate": true,
+    "owner_io_methods_guarded": true,
+    "g2_api_constructor_guarded": true,
+    "shared_has_no_os_imports": true,
+    "no_lookup_shell_or_old_jvm_route": true,
+    "no_module_level_runtime_calls": true,
+    "helper_isolated_and_no_reentry": true,
+    "g1_execute_not_imported": true,
+    "fixed_job_list_flags": true,
+    "explicit_reference_retention": true,
+    "native_dispatch_budget_bridge": true,
+    "class9_budget_bridge": true,
+    "factory_budget_is_required": true,
+    "same_started_budget_and_cached_values": true
+  },
+  "hashes": {
+    "g2_single_helper.py": "25d24ba8ba5f0fba4aed5b15e58605d289b7c2628b8d845a9b69650e464cfe05",
+    "g2_controller_contract.py": "78d51b07c2fb698504de8cf80278a2c13e427abcdc7bf6aa11ea9f4932bd0cd1",
+    "g2_job_list_contract.py": "87926aecb6aae5c9f3a863b2c84403f7d70e0eb0f43821ae0020a176b186b7f0",
+    "g2_job_list_native.py": "4e5ffbaf19375c813d122062dbe025e06c089ea2355d8c13f6190b8b5a73505f",
+    "g2_marker_helper.py": "d4cffaf134980d4f9ed953d0f84a4b6da0d3cf58210d0e63323b85dc69095854",
+    "g2_lifecycle_contract.py": "4b19e3d4acd1ca545d2c33843510710938e7bfdcf858382d2bace98953b84a06",
+    "g2_safety_contract.py": "6cd3ade947e9e09d502617354f67cb255088d998bcf57cfe5839d65471fb87c9",
+    "test_g2_budget_custody_synthetic.py": "cfc69deab3020df7bfdfc3bba5707e7b2bb93e943a41ee0af7a945f4d2c9c158",
+    "check_g2_static.py": "656341690847be519e55874bcd364c6d7663e213ec5455890c6be59cd6977a1c",
+    "test_g2_job_list_synthetic.py": "fa4614fff0e498f2fd273460662494350435c0750d30bf72e0e0fd2063610420",
+    "test_g2_controller_synthetic.py": "4e1fd5aefc3ccfc220ab035e01d36b8394984842a34872679edd8f742a2dee88",
+    "test_g2_safety_review_synthetic.py": "89197baee94d767b8e2f2281dee031115c2223500e49d01402efa61cc55b97de"
+  },
+  "pythonVersion": [
+    3,
+    12,
+    1
+  ],
+  "pythonExecutableSha256": "cfd05f0ad320310c4891a5fd297ec96e25f4a23fe64f3fb06df67004198c4ab5",
+  "fullRuntimeDependencyHash": false,
+  "dontWriteBytecode": true,
+  "r1Witness": {
+    "classification": "REVIEW_RECHECK_AFTER_R1_FIX",
+    "fakeElapsedAtCreate": null,
+    "normalBudgetSeconds": 100,
+    "factoryAcceptedExpiredFakeClock": false,
+    "nativeDispatchHasDeadlineGuard": true,
+    "actualClockOrNativeCalls": 0,
+    "g2Gate": {
+      "status": "BLOCKED",
+      "exitCode": 4,
+      "reason": "G2_CREATE_OWNERSHIP_P1_UNRESOLVED",
+      "g2Runs": 0,
+      "nativeSafety": "NOT_TESTED"
+    }
+  },
+  "g2ModuleImported": false,
+  "nativeAdapterImported": false,
+  "helperImported": false,
+  "g2Runs": 0,
+  "nativeCalls": 0,
+  "g1Runs": 0,
+  "helperRuns": 0,
+  "jvmRuns": 0,
+  "junit17": "NOT_TESTED",
+  "g2Execution": "BLOCKED",
+  "cleanup": "FAKE_RESOURCES_ONLY",
+  "remainingP1": [
+    "UNKNOWN_NATIVE",
+    "CREATOR_DEATH",
+    "HANG",
+    "PERSISTENT_OOM"
+  ]
+}
