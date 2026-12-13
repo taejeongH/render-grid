@@ -74,12 +74,17 @@ public class Job {
         this.finishedAt = finishedAt;
     }
 
+    /** 새로운 취소를 시작할 수 있는 상태인지 판단하며 기존 상태는 변경하지 않는다. */
+    public boolean canBeginCancellation() {
+        return status == JobStatus.PENDING || status == JobStatus.RUNNING;
+    }
+
     /**
      * 대기·실행 Job을 취소 진행 상태로 바꿔 이후 할당을 차단한다.
      * Task 취소와 중단 확인 대기는 호출 서비스가 처리한다.
      */
     public void requestCancellation() {
-        if (status != JobStatus.PENDING && status != JobStatus.RUNNING) {
+        if (!canBeginCancellation()) {
             throw new IllegalStateException("대기 또는 실행 중인 Job만 취소를 시작할 수 있습니다.");
         }
         status = JobStatus.CANCELLING;

@@ -66,5 +66,30 @@ class JobStateTest {
         assertEquals(0.0, new TaskCounts(0, 0, 0, 0, 0).progressPercent());
     }
 
+    @Test
+    void cancellationPolicyAndTransitionCoverEveryJobStatus() {
+        for (JobStatus initialStatus : JobStatus.values()) {
+            Job job = job(initialStatus);
+            boolean cancellationAllowed = switch (initialStatus) {
+                case PENDING, RUNNING -> true;
+                case COMPLETED, PARTIALLY_COMPLETED, FAILED, CANCELLING, CANCELLED -> false;
+            };
+            assertEquals(cancellationAllowed, job.canBeginCancellation(), initialStatus.name());
+            assertEquals(initialStatus, job.getStatus());
+            if (cancellationAllowed) {
+                job.requestCancellation();
+                assertEquals(JobStatus.CANCELLING, job.getStatus());
+                assertFalse(job.canBeginCancellation());
+            } else {
+                IllegalStateException exception = assertThrows(IllegalStateException.class, job::requestCancellation);
+                assertEquals("대기 또는 실행 중인 Job만 취소를 시작할 수 있습니다.", exception.getMessage());
+                assertEquals(initialStatus, job.getStatus());
+            }
+            assertEquals(NOW, job.getCreatedAt());
+            assertNull(job.getStartedAt());
+            assertNull(job.getFinishedAt());
+        }
+    }
+
     private Job job(JobStatus status) { return new Job(1L, "main.blend", "Scene", 1, 2, status, NOW, null, null); }
 }
