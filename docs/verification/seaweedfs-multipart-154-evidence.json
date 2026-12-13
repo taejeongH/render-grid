@@ -1,0 +1,171 @@
+{
+  "scope": "NORMAL_SMALL_MULTIPART_WITH_STORAGE_COMPLETE_INTEGRITY_AND_IN_MEMORY_PIN_NO_DATABASE",
+  "baseCommit": "688ad95e1b6878fa1a7ed0750f75a3be1799ed4d",
+  "run": {
+    "runId": "5e6d38af455844b0bac973a2775bdca8",
+    "image": "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352",
+    "imageReportedSizeBytes": 290807607,
+    "runtimeDeadlineSeconds": 900,
+    "testDataGoalBytes": 67108864,
+    "containerMemoryMiB": 512,
+    "dataTmpfsMiB": 96,
+    "cpuLimit": 1,
+    "containerRemoved": true,
+    "credentialsRemoved": true,
+    "status": "EXECUTED",
+    "priorAttemptSeconds": 0,
+    "priorAttemptLogicalBodyBytes": 0,
+    "javaExitCode": 0,
+    "discardedProcessOutputBytes": 213,
+    "logicalClientBodyBytes": 6292480,
+    "ownedDataUsedKiB": 6492,
+    "elapsedSeconds": 7.875,
+    "cleanupErrorTypes": [],
+    "toolSha256": "ce936f442728c57bb8a26b1ce2e73baca7ebadf9ba9d13be06282f91547a577c",
+    "probeSha256": "d602e82a259614627bd03abf190cb56d118aae6acde3d4b059cda2c5acdc243c"
+  },
+  "api": {
+    "checksumCalculation": "WHEN_REQUIRED",
+    "scope": "NORMAL_MULTIPART_AND_OWN_DATA_INTEGRITY_WITH_IN_MEMORY_PIN_NO_DB",
+    "checksumValidation": "WHEN_REQUIRED",
+    "automaticRetries": 0,
+    "logicalClientBodyBytes": 6292480,
+    "serverDecisionGetRequests": 0,
+    "testDiagnosticGetRequests": 2,
+    "sdk": "2.59.10",
+    "cases": [
+      {
+        "case": "security_and_version_deletion",
+        "status": "BLOCKED",
+        "requestsExecuted": 0,
+        "reason": "PLATFORM_SAFETY_BOUNDARY_UNCHANGED"
+      },
+      {
+        "case": "strict_listparts_reproduction",
+        "status": "HELD",
+        "diagnostic": [
+          {
+            "index": 0,
+            "etagMatches": true,
+            "etagQuoteOnlyDifference": false,
+            "sizeMatches": true,
+            "partNumberMatches": true,
+            "storageChecksumPresent": false,
+            "checksumMatches": false
+          },
+          {
+            "index": 1,
+            "etagMatches": true,
+            "etagQuoteOnlyDifference": false,
+            "sizeMatches": true,
+            "partNumberMatches": true,
+            "storageChecksumPresent": false,
+            "checksumMatches": false
+          }
+        ],
+        "expectedParts": 2,
+        "listedParts": 2
+      },
+      {
+        "case": "signed_upload_receipts_and_supported_listparts",
+        "status": "READY_FOR_COMPLETE_PROOF",
+        "receipts": [
+          {
+            "partNumber": 1,
+            "signedSha256": "J1XQfBUDOB0NorFKdFxMu7im6GkjL2QXWlSH/RvEiZE=",
+            "etag": "\"e0f63e3bd8cf109753b5ab674f46f575\"",
+            "http": 200,
+            "responseChecksum": "J1XQfBUDOB0NorFKdFxMu7im6GkjL2QXWlSH/RvEiZE="
+          },
+          {
+            "partNumber": 2,
+            "signedSha256": "UK0VH8C5pK4Nk8D8cw6DNoBlhsm2eP1Cc88x2YR7hxo=",
+            "etag": "\"8fd28bc623ad5bda6fb80385695192a9\"",
+            "http": 200,
+            "responseChecksum": "UK0VH8C5pK4Nk8D8cw6DNoBlhsm2eP1Cc88x2YR7hxo="
+          }
+        ],
+        "reason": "READY_FOR_STORAGE_COMPLETE_PROOF"
+      },
+      {
+        "case": "complete_MISSING_PART",
+        "status": "PASS_STORAGE_INTEGRITY_REJECTION",
+        "code": "InvalidRequest",
+        "http": 400
+      },
+      {
+        "case": "complete_WRONG_PART",
+        "status": "PASS_STORAGE_INTEGRITY_REJECTION",
+        "code": "BadDigest",
+        "http": 400
+      },
+      {
+        "case": "complete_WRONG_COMPOSITE",
+        "status": "PASS_STORAGE_INTEGRITY_REJECTION",
+        "code": "BadDigest",
+        "http": 400
+      },
+      {
+        "case": "complete_and_exact_version_head",
+        "status": "PASS",
+        "responseVersionId": "67141fcc6dcb9960e955edd07772b998",
+        "headVersionId": "67141fcc6dcb9960e955edd07772b998",
+        "responseComposite": "qeSQjpjxMvLZQhXulpvEYJZ31PwL9LhTIxwU31bH7Rk=-2",
+        "headComposite": "qeSQjpjxMvLZQhXulpvEYJZ31PwL9LhTIxwU31bH7Rk=-2",
+        "http": 200,
+        "headChecksumType": "COMPOSITE",
+        "expectedComposite": "qeSQjpjxMvLZQhXulpvEYJZ31PwL9LhTIxwU31bH7Rk=-2",
+        "headSize": 6291456
+      },
+      {
+        "case": "model_pin_retry_loss_and_normal_new_version",
+        "status": "PASS_MODEL_AND_DIAGNOSTIC",
+        "newAuthorizedVersionId": "67141fcc672de704851fdae4496529fb",
+        "tcpResponseLossInjected": false,
+        "duplicateFinish": "ALREADY_CONFIRMED",
+        "claimedFullFileSha256Base64": "mZ6nnHB71fGv4k1u7JHR6Y2acAEPT6QYQaMSZVyawzg=",
+        "diagnosticFullSha256Hex": "999ea79c707bd5f1afe24d6eec91d1e98d9a70010f4fa41841a312655c9ac338",
+        "modelPinVersionId": "67141fcc6dcb9960e955edd07772b998",
+        "missingResponseVersion": "HELD",
+        "otherOwnerModelOnly": "HELD",
+        "wholeShaIndependentlyVerifiedForDecision": false,
+        "storageVerifiedComposite": "qeSQjpjxMvLZQhXulpvEYJZ31PwL9LhTIxwU31bH7Rk=-2"
+      },
+      {
+        "case": "normal_owned_multipart_abort",
+        "status": "PASS",
+        "ownUploadAbsent": true,
+        "http": 204
+      }
+    ]
+  },
+  "fieldSemantics": {
+    "receiptSignedSha256": "CONFIGURED_EXPECTED_SHA_IN_PRESIGN_REQUEST_HEADER_NAME_ASSERTED_NOT_A_WIRE_CAPTURE",
+    "receiptResponseChecksum": "ACTUAL_UPLOADPART_HTTP_X_AMZ_CHECKSUM_SHA256",
+    "strictDiscovery": "SDK_LISTPARTS_MODEL_VALUES_NOT_RAW_XML_CAPTURE",
+    "sameUploadId": "SAME_MANIFEST_UPLOAD_ID_USED_FOR_ALL_COMPLETE_CALLS_VALUE_NOT_RECORDED",
+    "claimedFullFileSha256": "TRUSTED_WORKER_CLAIM_NOT_SERVER_DECISION_FULL_GET_HASH"
+  },
+  "sourceSupport": {
+    "listParts": "https://github.com/seaweedfs/seaweedfs/blob/4.55/weed/s3api/filer_multipart.go#L1636-L1645",
+    "complete": "https://github.com/seaweedfs/seaweedfs/blob/4.55/weed/s3api/filer_multipart.go#L590-L626"
+  },
+  "executionSourceHashes": {
+    "spikes\\seaweedfs154\\src\\main\\java\\io\\rendergrid\\spike\\CompletionEvidence.java": "8e6be8aa704d9f9f6b6e42276669ff0c1dda3bd849babfcd95308f5078a50e3a",
+    "spikes\\seaweedfs154\\src\\main\\java\\io\\rendergrid\\spike\\PinModel.java": "538138dd38e63bc5a003310ecbd90c928dd2ebfc10fdd81cf624708b7ee9ddb6"
+  },
+  "tests": {
+    "javaPassed": 10,
+    "pythonPassed": 4
+  },
+  "unexecuted": [
+    "REAL_RENDERGRID_DB_LEASE_CANDIDATE_INTEGRATION",
+    "EXR_FORMAT_VALIDATION",
+    "VERSION_DELETION_OR_AUTHORIZATION_ATTACKS",
+    "OLD_URL_WITH_DIFFERENT_BYTES",
+    "TCP_RESPONSE_LOSS",
+    "PROCESS_RESTART_DURABILITY",
+    "PERFORMANCE_BENCHMARK"
+  ],
+  "adoption": "NORMAL_FUNCTIONAL_PATH_CONFIRMED_B_OPERATIONAL_ADOPTION_REMAINS_BLOCKED"
+}
