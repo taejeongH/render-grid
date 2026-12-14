@@ -324,9 +324,9 @@ VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RU
 
 ## TEST S3 CANDIDATE 채택 (#159)
 
-별도 S3 채택은 기존 후보의 복구 secret·실제 중단 보고·회차/fingerprint·취소·기존 성공 우선 결정을 그대로 사용한다. Project→Job TX에서 VERIFIED PUT의 정확한 출력 근거를 확정하고 기존 후보 전이 helper로 다른 동일 회차 Attempt 중단 요청·Task 채택·Job 집계를 함께 커밋한다. 이전 source Lease/current 참조는 복원하지 않는다. 만료와 중단 요청은 실제 프로세스 종료 확인이 아니며 stop_confirmed를 임의로 만들지 않는다. 기존 pending-stop 슬롯/삭제 보호를 유지한다.
+별도 S3 채택은 기존 후보의 복구 secret·실제 중단 보고·회차/fingerprint·취소·기존 성공 우선 결정을 그대로 사용한다. Project→Job TX에서 CANDIDATE/VERIFIED PUT 또는 근거 재검사를 통과한 CANDIDATE/VERIFIED/MULTIPART/COMPLETED의 정확한 출력을 확정하고 기존 후보 전이 helper로 다른 동일 회차 Attempt 중단 요청·Task 채택·Job 집계를 함께 커밋한다. Multipart의 plan·manifest·receipt·정확한 version·COMPOSITE 결합과 whole SHA 출처는 [서버 채택 API](api-spec.md#s3-candidate-최종-채택-159)의 계약을 따른다. 이전 source Lease/current 참조는 복원하지 않는다. 만료와 중단 요청은 실제 프로세스 종료 확인이 아니며 stop_confirmed를 임의로 만들지 않는다. 기존 pending-stop 슬롯/삭제 보호를 유지한다.
 
-동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. Worker/Blender 연결·Multipart·reader/GC와 운영 활성화는 후속이다.
+동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. 서버 CANDIDATE Multipart 채택은 지원하지만 Worker의 CANDIDATE Multipart 자동 복구는 미지원이다. 나머지 Worker/Blender 연결·reader/GC와 운영 활성화의 범위는 확대하지 않는다.
 
 ## Worker Multipart 영속 진행 (#159, TEST slice)
 
@@ -338,7 +338,7 @@ PREPARED를 먼저 저장하고 서버 Create를 요청한다. PREPARED가 재�
 
 ## TEST 서버 Multipart 진행권 (#159 / V20, 통합 검증 미완료)
 
-`ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니다. NORMAL은 아래 최종 확정 계약을 추가로 통과해야 하며 CANDIDATE Multipart 확정은 거부한다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.
+`ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니다. NORMAL은 아래 최종 확정 계약을 추가로 통과해야 하며 서버 CANDIDATE Multipart 채택은 위의 별도 후보 채택 계약을 따른다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.
 
 READY에서 ABORTING을 예약하고 미완료 세션 Abort 성공을 재검사한 뒤 HELD/ABORTED로 남긴다. 같은 Abort는 현재 자격도 여전히 유효할 때만 무변경 응답한다. 기발급 UploadPart URL 취소나 버전 삭제를 보장하지 않는다. 외부 결과/commit 불명·권한 철회는 HELD 보존을 우선하며 자동 재Create·자동 Complete 재진행·HELD 해제는 하지 않는다. 응답 없는 Create는 uploadId를 알 수 없으며 시간 경과만으로 정리하지 않는다.
 

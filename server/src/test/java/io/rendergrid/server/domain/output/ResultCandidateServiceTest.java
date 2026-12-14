@@ -8,6 +8,8 @@ import io.rendergrid.server.domain.job.service.JobService;
 import io.rendergrid.server.domain.output.dto.ResultCandidateRequest;
 import io.rendergrid.server.domain.output.entity.RenderOutput;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
+import org.mockito.ArgumentCaptor;
 import java.util.UUID;
 import java.util.Base64;
 import java.util.HexFormat;
@@ -54,6 +56,18 @@ class ResultCandidateServiceTest {
         assertThrows(BusinessException.class,()->resultCandidateService.adoptVerifiedS3(30,secret,request,s3Expected()));
         assertEquals(NOW,output.getAdoptedAt());verifyNoInteractions(outputStorage);
         verify(jobService,times(1)).aggregateJobStatus(10L);
+    }
+    @Test void diskAdoptionKeepsItsVerifiedFilePathWithoutS3Proof() throws Exception {
+        assertEquals("ACCEPTED",resultCandidateService.adopt(30,secret,request).status());
+        var captor=ArgumentCaptor.forClass(RenderOutput.class);
+        verify(renderOutputRepository).save(captor.capture());
+        var output=captor.getValue();
+        assertEquals(ResultStorageBackend.DISK,output.getStorageBackend());
+        assertEquals("attempt-results/30/result",output.getStoragePath());
+        assertEquals(request.sha256(),output.getSha256());
+        assertNull(output.getResultTransferId());assertNull(output.getStorageVersionId());
+        assertNull(output.getVerificationProof());assertNull(output.getStorageChecksumType());
+        assertEquals(NOW,current.getStopRequestedAt());assertNull(current.getStopConfirmedAt());
     }
     private static final Instant NOW = Instant.parse("2026-11-06T00:00:00Z");
     @TempDir Path directory;

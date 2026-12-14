@@ -94,19 +94,26 @@ public class ResultTransferFinalizeService {
         var attempt = taskAttemptRepository.findById(attemptId).orElseThrow(this::invalidOwnership);
         var task = taskRepository.findById(attempt.getTaskId()).orElseThrow(this::invalidOwnership);
         var transfer = resultTransferRepository.findById(transferId).orElseThrow(this::conflict);
+        if (!transferId.equals(transfer.getId())) throw conflict();
         return new Locked(job, task, attempt, transfer);
     }
     private void requireVerified(Locked context, ResultTransfer.Purpose purpose, S3PutGateway gateway) {
         var transfer = context.transfer();
         if (transfer.getPurpose() != purpose || transfer.getState() != ResultTransfer.State.VERIFIED
-                || !(transfer.hasPutAuthorization()||purpose==ResultTransfer.Purpose.NORMAL&&transfer.getUploadMode()==ResultTransfer.UploadMode.MULTIPART
+                || !(transfer.hasPutAuthorization()||transfer.getUploadMode()==ResultTransfer.UploadMode.MULTIPART
                     &&transfer.getMultipartOperation()==ResultTransfer.MultipartOperation.COMPLETED&&transfer.getStorageTargetFingerprint()!=null&&transfer.getUploadAuthorizedUntil()!=null)
                 || transfer.getAttemptId() != context.attempt().getId() || transfer.getTaskId() != context.task().getId()
                 || !s3PutProperties.bucket().equals(transfer.getBucket())
                 || !gateway.targetFingerprint().equals(transfer.getStorageTargetFingerprint())) throw conflict();
     }
     private RenderOutput expected(ResultTransfer transfer) {
-        try { return transfer.getUploadMode()==ResultTransfer.UploadMode.MULTIPART?RenderOutput.verifiedMultipartS3(transfer,clock.instant()):RenderOutput.verifiedS3(transfer, clock.instant()); }
+        try {
+            if (transfer.getUploadMode() != ResultTransfer.UploadMode.MULTIPART)
+                return RenderOutput.verifiedS3(transfer, clock.instant());
+            return transfer.getPurpose() == ResultTransfer.Purpose.CANDIDATE
+                    ? RenderOutput.verifiedCandidateMultipartS3(transfer, clock.instant())
+                    : RenderOutput.verifiedMultipartS3(transfer, clock.instant());
+        }
         catch (IllegalArgumentException invalidEvidence) { throw new BusinessException(OutputErrorCode.OUTPUT_CONFLICT, invalidEvidence); }
     }
 

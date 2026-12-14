@@ -872,7 +872,7 @@ SeaweedFS4.55 단일 PUT HEAD의 checksumType null을 위 허가 이력과 실�
 
 ### 서버 Multipart 제어 API (TEST 전용, 실제 통합 검증 미완료)
 
-기존 `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`가 모두 필요하다. 기본값은 변경하지 않는다. 공통 Bearer와 기존 NORMAL Worker ID / CANDIDATE recovery secret을 사용한다. 새 장기 Worker 자격은 발급하지 않는다. 아래 제어 API는 전송 VERIFIED 기록까지 담당한다. NORMAL의 Worker 저널 및 최종 확정은 뒤의 별도 절을 따르며 CANDIDATE Multipart 확정은 지원하지 않는다. 최초 실행의 Heartbeat 누락 실패는 [기존 기록](verification/s3-server-multipart-159.md)에 보존했다. 별도 승인된 [재검증](verification/s3-server-multipart-followup-159.md)에서 실제 NORMAL Create/3파트/Complete/exact HEAD/DB VERIFIED와 중복 무변경은 통과했다. 이 run은 취소·삭제 fixture에서 중단됐지만, 별도 승인된 [남은 gate](verification/s3-server-multipart-gates-159.md)에서 미완료 Abort·취소 확인 후 DELETE204·late receipt CAS를 실제 검증했다. 전체 장애 행렬이나 Worker 연결·운영 활성화를 뜻하지 않는다.
+기존 `s3-direct-test` profile과 `rendergrid.s3-put.test-enabled=true`가 모두 필요하다. 기본값은 변경하지 않는다. 공통 Bearer와 기존 NORMAL Worker ID / CANDIDATE recovery secret을 사용한다. 새 장기 Worker 자격은 발급하지 않는다. 아래 제어 API는 전송 VERIFIED 기록까지 담당한다. NORMAL의 Worker 저널 및 최종 확정과 서버 CANDIDATE Multipart 채택은 뒤의 별도 절을 따른다. Worker의 CANDIDATE Multipart 자동 복구는 아직 지원하지 않는다. 최초 실행의 Heartbeat 누락 실패는 [기존 기록](verification/s3-server-multipart-159.md)에 보존했다. 별도 승인된 [재검증](verification/s3-server-multipart-followup-159.md)에서 실제 NORMAL Create/3파트/Complete/exact HEAD/DB VERIFIED와 중복 무변경은 통과했다. 이 run은 취소·삭제 fixture에서 중단됐지만, 별도 승인된 [남은 gate](verification/s3-server-multipart-gates-159.md)에서 미완료 Abort·취소 확인 후 DELETE204·late receipt CAS를 실제 검증했다. 전체 장애 행렬이나 Worker 연결·운영 활성화를 뜻하지 않는다.
 
 | 메서드와 경로 | 요청과 책임 |
 |---|---|
@@ -887,7 +887,7 @@ Project→Job 잠금 안에서 기존 자격을 검사하고 CREATING/COMPLETING
 
 ListParts는 bucket/key/uploadId와 파트 번호/크기/ETag를 대조하며 체크섬이 있으면 반드시 대조한다. 체크섬 null만으로 승인하지 않는다. 고정 plan의 서명된 part SHA, Complete 요청의 ordered part SHA 및 예상 COMPOSITE, Complete 응답의 명시 COMPOSITE와 정확한 versionId, 그 버전 HEAD의 동일 COMPOSITE·크기·version이 모두 필요하다. missing/404/timeout/불명은 HELD 또는 보존 실패가 딸린 오류이며 latest HEAD/GET으로 추측하지 않는다. whole SHA는 관리 Worker의 별도 주장이다. COMPOSITE로부터 whole SHA를 도출하지 않는다. 신규 서비스의 정상 연쇄는 실제 SeaweedFS4.55와 PG에서1건 통과했고 ListParts의 part checksum은 세 개 모두 null이었다. 부정 요청·저장소 실패 행렬은 대역 테스트와 구분한다.
 
-외부 호출 뒤 권한 철회·DB 확정 실패는 HELD 보존을 시도하며 오류의 cause/suppressed를 유지한다. DB 자체 불능이면 보존 커밋도 보장할 수 없으므로 기존 진행권이 남을 수 있다. HELD/미완료 진행권은 자동 재개·GC하지 않는다. 도메인이 이미 삭제됐다면 기존 HELD snapshot의 동일 transfer/bucket/key/operation 안에 후속 관측만 append한다. 다른 관측으로 덮어쓰지 않는다. 객체 처분 권한은 추가하지 않는다. 오류는 기존400/413/409와503 `RESULT_TRANSFER_DISABLED`/`RESULT_TRANSFER_UNAVAILABLE`를 재사용한다. Multipart CANDIDATE adopt는 계속409다. NORMAL finalize는 아래 별도 근거 검사를 통과해야 한다.
+외부 호출 뒤 권한 철회·DB 확정 실패는 HELD 보존을 시도하며 오류의 cause/suppressed를 유지한다. DB 자체 불능이면 보존 커밋도 보장할 수 없으므로 기존 진행권이 남을 수 있다. HELD/미완료 진행권은 자동 재개·GC하지 않는다. 도메인이 이미 삭제됐다면 기존 HELD snapshot의 동일 transfer/bucket/key/operation 안에 후속 관측만 append한다. 다른 관측으로 덮어쓰지 않는다. 객체 처분 권한은 추가하지 않는다. 오류는 기존400/413/409와503 `RESULT_TRANSFER_DISABLED`/`RESULT_TRANSFER_UNAVAILABLE`를 재사용한다. 서버 CANDIDATE Multipart adopt는 아래 후보 최종 채택 계약을 따른다. NORMAL finalize는 아래 별도 근거 검사를 통과해야 한다.
 
 ### S3 출력 위치 선행 기반 (#159 / V19)
 
@@ -913,7 +913,9 @@ POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/finali
 
 POST `/api/v1/internal/attempts/{attemptId}/result-transfers/{transferId}/adopt`는 공통 Bearer와 기존 `X-Recovery-Secret`이 필요하다. Worker ID 헤더만으로 대체할 수 없다. 결과 필드는 본문으로 받지 않으며 추가 key/version/sha 등은400으로 거부한다. 기존 이중 TEST 조건이 필요하다.
 
-Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED/PUT 소유권·설정 대상·exact locator와 whole SHA/proof를 확인한다. 이후 기존 ResultCandidateService의 secret, started/stopped, 회차/fingerprint, 취소 및 이미 성공한 결과 우선 판정을 재사용한다. 새 HEAD/GET/presign은 하지 않는다. 잘못된 자격/근거는 기존409 오류다. Project 삭제 중에는409 PROJECT_DELETING이며 임의로 복구하지 않는다.
+Project→Job TX에서 서버에 기록된 CANDIDATE/VERIFIED 소유권·설정 대상·exact locator와 whole SHA/proof를 확인한다. PUT는 기존 단일 PUT 검증 근거를 사용한다. MULTIPART는 COMPLETED 상태와 고정 plan, ordered manifest, Complete receipt, 정확한 versionId, metadata 결합 및 SHA256/COMPOSITE 근거를 다시 검사한다. Output의 whole SHA는 관리 Worker의 주장이며 `verification_proof=TRUSTED_WORKER_MULTIPART`로 출처를 표시한다. 저장소 COMPOSITE에서 whole SHA를 도출하지 않는다. 이후 기존 ResultCandidateService의 secret, started/stopped, 회차/fingerprint, 취소 및 이미 성공한 결과 우선 판정을 재사용한다. 새 HEAD/GET/presign은 하지 않는다. 잘못된 자격/근거는 기존409 오류다. Project 삭제 중에는409 PROJECT_DELETING이며 임의로 복구하지 않는다.
+
+이 서버 채택 지원은 Worker의 CANDIDATE Multipart 자동 복구를 활성화하지 않는다. Worker는 여전히 SERVER_VERIFIED의 원본과 저널을 보존하고 claim을 차단한다. 서버 단위 테스트의 통과를 실제 S3/DB 경합이나 Worker 재시작 검증으로 확대하지 않는다.
 
 새 채택은 S3 RenderOutput 등록, 같은 회차의 다른 Attempt 중단 요청, 필요 시 source의 실행 권한 만료, Task.adoptResult와 Job 집계를 같은 TX에서 확정한다. 이전 Lease나 current Attempt 참조를 source로 되돌리지 않는다. 대체 실행의 stop_requested와 실제 stop_confirmed는 별개다. 실제 중단 보고 전에는 기존 슬롯/삭제 보호가 유지된다. DB 저장 실패는 출력·중단 요청·집계를 함께 롤백한다.
 
