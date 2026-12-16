@@ -30,7 +30,7 @@ def main():
     if root.exists():raise ValueError('이전 실행 루트를 재사용하지 않습니다.')
     root.mkdir();(root/'.journal-hash-owned').write_text(run,encoding='ascii')
     tools=['scripts/measure_multipart_journal_hash.py','scripts/journal_hash_cost_classpath.init.gradle',
-        'server/src/test/java/io/rendergrid/worker/MultipartJournalHashCostProbe.java','server/src/test/java/io/rendergrid/worker/JournalHashReadSensor.java']
+        'worker/src/test/java/io/rendergrid/worker/MultipartJournalHashCostProbe.java','worker/src/test/java/io/rendergrid/worker/JournalHashReadSensor.java']
     ledger={'runId':run,'sourceCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip(),
         'toolHashes':{p:digest(ROOT/p) for p in tools},'sourceManifestSha256':digest(manifest),'inputBytes':source.stat().st_size,'inputSha256':digest(source),
         'budget':{'seconds':900,'hostBytes':128*1024**2,'windowsJobBytes':3*1024**3,'heapMiB':512,'payloadLogicalReadBytes':512*1024**2},'networkServicesStarted':False}

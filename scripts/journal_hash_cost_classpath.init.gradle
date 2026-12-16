@@ -1,15 +1,13 @@
-// 제품 모듈 의존성을 바꾸지 않고 동일 패키지의 TEST 계측만 Worker main에 연결한다.
+// Worker 테스트 산출물과 런타임 의존성으로 측정용 클래스패스만 준비한다.
 gradle.projectsEvaluated {
-    def server = gradle.rootProject.project(':server')
     def worker = gradle.rootProject.project(':worker')
-    server.sourceSets.test.compileClasspath += worker.sourceSets.main.output
-    server.sourceSets.test.runtimeClasspath += worker.sourceSets.main.runtimeClasspath
-    server.tasks.named('compileTestJava').configure { dependsOn worker.tasks.named('classes') }
-    server.tasks.register('journalHashCostClasspath') {
+    worker.tasks.register('journalHashCostClasspath') {
+        dependsOn worker.tasks.named('testClasses')
+        dependsOn worker.sourceSets.test.runtimeClasspath
         doLast {
             def output = new File(gradle.rootProject.projectDir, 'data/issue159-hash/classpath.txt')
             output.parentFile.mkdirs()
-            output.text = server.sourceSets.test.runtimeClasspath.asPath
+            output.text = worker.sourceSets.test.runtimeClasspath.asPath
         }
     }
 }

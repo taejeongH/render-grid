@@ -59,8 +59,15 @@ public final class MultipartEvidence {
     }
     /** 원격 재검증 없이 서버가 보존한 계획·manifest·완료 근거를 다시 연결한다. whole SHA는 Worker 주장이다. */
     public static void requireVerifiedNormalTransfer(ResultTransfer transfer){
+        requireVerifiedTransfer(transfer, ResultTransfer.Purpose.NORMAL);
+    }
+    /** 후보 전용 진입점은 NORMAL 전송을 후보 권한으로 바꾸지 않는다. */
+    public static void requireVerifiedCandidateTransfer(ResultTransfer transfer){
+        requireVerifiedTransfer(transfer, ResultTransfer.Purpose.CANDIDATE);
+    }
+    private static void requireVerifiedTransfer(ResultTransfer transfer, ResultTransfer.Purpose purpose){
         try{
-            if(transfer.getPurpose()!=ResultTransfer.Purpose.NORMAL||transfer.getState()!=ResultTransfer.State.VERIFIED
+            if(transfer.getPurpose()!=purpose||transfer.getState()!=ResultTransfer.State.VERIFIED
                 ||transfer.getUploadMode()!=ResultTransfer.UploadMode.MULTIPART||transfer.getMultipartOperation()!=ResultTransfer.MultipartOperation.COMPLETED
                 ||transfer.getMultipartUploadId()==null||transfer.getMultipartUploadId().isBlank()||transfer.getStorageTargetFingerprint()==null||transfer.getUploadAuthorizedUntil()==null
                 ||transfer.getVerificationProof()!=ResultTransfer.VerificationProof.STORAGE_CHECKSUM||!"SHA256".equals(transfer.getStorageChecksumAlgorithm())||!"COMPOSITE".equals(transfer.getStorageChecksumType()))throw invalidProof();

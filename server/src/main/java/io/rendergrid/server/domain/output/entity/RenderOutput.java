@@ -98,6 +98,11 @@ public class RenderOutput {
         MultipartEvidence.requireVerifiedNormalTransfer(transfer);
         return s3Record(transfer,transfer.recordedLocator().orElseThrow(),ResultTransfer.VerificationProof.TRUSTED_WORKER_MULTIPART,now);
     }
+    /** 후보의 Multipart 증거만 구성하며 복구 자격과 채택 판단은 기존 후보 서비스가 검사한다. */
+    public static RenderOutput verifiedCandidateMultipartS3(ResultTransfer transfer, Instant now) {
+        MultipartEvidence.requireVerifiedCandidateTransfer(transfer);
+        return s3Record(transfer, transfer.recordedLocator().orElseThrow(), ResultTransfer.VerificationProof.TRUSTED_WORKER_MULTIPART, now);
+    }
     private static RenderOutput s3Record(ResultTransfer transfer,ResultLocator locator,ResultTransfer.VerificationProof proof,Instant now){
         RenderOutput output = new RenderOutput(transfer.getTaskId(), transfer.getAttemptId(), null,
                 transfer.getFileFormat(), transfer.getExpectedSize(), now);
