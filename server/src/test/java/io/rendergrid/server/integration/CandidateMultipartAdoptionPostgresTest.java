@@ -507,11 +507,13 @@ class CandidateMultipartAdoptionPostgresTest {
     private record RaceResult(List<Outcome> outcomes, Map<String, List<String>> firstCommit) {}
     private Outcome observed(Supplier<String> action, CountDownLatch entered, CountDownLatch returned,
                              CountDownLatch release, AtomicReference<Session> published,
-                             CountDownLatch acquired, CountDownLatch continueAfterAcquired) {
+                             CountDownLatch acquired, CountDownLatch continueAfterAcquired, boolean waitForJob) {
         List<String> trace = new ArrayList<>(); Session[] session = new Session[1];
         AtomicBoolean firstAcquisition = new AtomicBoolean();
         LOCK_OBSERVER.set(event -> {
             trace.add(event);
+            // 취소가 먼저 Job을 잠근 경우 후속 채택은 Project를 지나 Job 잠금까지 진행한다.
+            if (waitForJob && !event.startsWith("job:")) return;
             if (entered != null && event.endsWith(":before")) entered.countDown();
             if (acquired != null && event.endsWith(":acquired") && firstAcquisition.compareAndSet(false, true)) {
                 acquired.countDown(); await(continueAfterAcquired);
@@ -585,16 +587,16 @@ class CandidateMultipartAdoptionPostgresTest {
         });
         Throwable primary = null;
         try {
-            Future<Outcome> a = executor.submit(() -> observed(first, null, firstReturned, release, firstSession, null, null));
+            Future<Outcome> a = executor.submit(() -> observed(first, null, firstReturned, release, firstSession, null, null, false));
             await(firstReturned);
             verifyHeldLock("job", fixture.job()); if (projectLocked) verifyHeldLock("project", fixture.project());
-            Future<Outcome> b = executor.submit(() -> observed(second, secondEntered, null, null, secondSession, secondAcquired, continueSecond));
+            Future<Outcome> b = executor.submit(() -> observed(second, secondEntered, null, null, secondSession, secondAcquired, continueSecond, !projectLocked));
             await(secondEntered);
             awaitDatabaseBlocking(firstSession.get(), secondSession.get());
             assertFalse(b.isDone(), "선행 commit 전 후속 요청이 완료되면 안 됩니다."); release.countDown();
             Outcome one = a.get(30, TimeUnit.SECONDS);
             await(secondAcquired);
-            // 후속 요청은 첫 잠금만 획득한 채 멈춘다. 선행 commit과 후속 효과를 분리한다.
+            // 후속 요청은 경합한 잠금을 획득한 직후 멈춘다. 선행 commit과 후속 효과를 분리한다.
             Map<String, List<String>> firstCommit = snapshot(fixture); continueSecond.countDown();
             Outcome two = b.get(30, TimeUnit.SECONDS);
             assertNotEquals(one.session().backend(), two.session().backend());
