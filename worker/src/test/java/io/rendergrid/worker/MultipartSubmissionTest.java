@@ -20,6 +20,8 @@ import javax.imageio.ImageIO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.io.TempDir;
 import tools.jackson.databind.json.JsonMapper;
 import static org.junit.jupiter.api.Assertions.*;
@@ -31,6 +33,8 @@ class MultipartSubmissionTest {
     final JsonMapper json=JsonMapper.builder().build();final UUID transfer=UUID.randomUUID();
     int creates,urls,puts,completes,finishes,requests,statusLookups;boolean allowStatus,badStatus;String alteredStatusField;int statusFailureCode=503;boolean statusTimeout;boolean failPart,failComplete,missingVersion,wrongUpload,loseFinish,conflictingOutput;String decision="NORMAL";
     final MultipartConfiguration config=new MultipartConfiguration(true,1,5242880);
+    int adopts;
+    String disposition = "ACCEPTED";
     @BeforeEach void setup()throws Exception{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.createContext("/",exchange->{
             requests++;int status=200;Object body=Map.of();
@@ -44,6 +48,16 @@ class MultipartSubmissionTest {
                     assertEquals("Bearer test-token",exchange.getRequestHeaders().getFirst("Authorization"));
                     if(path.endsWith("/stopped"))status=204;
                     else if(path.endsWith("/check"))body=Map.of("status",decision);
+                    else if (path.endsWith("/adopt")) {
+                        adopts++;
+                        assertEquals("/api/v1/internal/attempts/1/result-transfers/" + transfer + "/adopt", path);
+                        assertEquals("s".repeat(43), exchange.getRequestHeaders().getFirst("X-Recovery-Secret"));
+                        assertEquals(0, bytes.length);
+                        assertEquals(MultipartReceipt.Stage.FINISH_STARTED, candidateReceipt().stage());
+                        if (loseFinish && adopts == 1) { decision = "ALREADY_COMPLETED"; exchange.close(); return; }
+                        if (conflictingOutput) { status = 409; body = Map.of("code", "OUTPUT_CONFLICT"); }
+                        else body = Map.of("status", disposition);
+                    }
                     else if(path.endsWith("/finalize")){
                         finishes++;assertEquals("7",exchange.getRequestHeaders().getFirst("X-Worker-Id"));
                         if(conflictingOutput)status=409;
@@ -140,9 +154,83 @@ class MultipartSubmissionTest {
         assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));
         assertTrue(Files.exists(journal.output(entry)));assertTrue(new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.NORMAL).held());assertEquals(1,finishes);
     }
-    @Test void candidate_multipart_stays_unsupported_and_preserved()throws Exception{
+    @Test void candidate_submission_stops_at_verification()throws Exception{
         decision="UPLOAD";var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
         assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));
         assertEquals(MultipartReceipt.Stage.SERVER_VERIFIED,new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.CANDIDATE).stage());assertEquals(0,finishes);assertTrue(Files.exists(journal.output(entry)));
+    }
+
+    MultipartReceipt candidateReceipt() throws IOException {
+        return new MultipartReceiptStore(journal).load(entry, S3TransferReceipt.Purpose.CANDIDATE);
+    }
+
+    boolean restart() throws Exception {
+        var policy = new SubmissionRetry.Policy(1, Duration.ofSeconds(3), Duration.ofMillis(1), Duration.ofMillis(2), 0);
+        return new SubmissionRecovery(root, client, new SubmissionConfiguration(policy, 1024, true, config), delay -> {}).recover();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"ACCEPTED", "CANCELLED", "ROUND_CHANGED", "ALREADY_COMPLETED"})
+    void candidate_restart_cleans_only_after_final_disposition(String result) throws Exception {
+        decision = "UPLOAD";
+        transfer();
+        disposition = result;
+        int before = requests;
+        assertTrue(restart());
+        assertEquals(before + 1, requests);
+        assertEquals(1, adopts);
+        assertTrue(journal.entries().isEmpty());
+    }
+
+    @Test void lost_adoption_response_replays_only_same_adoption() throws Exception {
+        decision = "UPLOAD";
+        transfer();
+        int before = requests;
+        loseFinish = true;
+        assertFalse(restart());
+        assertEquals(MultipartReceipt.Stage.FINISH_STARTED, candidateReceipt().stage());
+        assertFalse(candidateReceipt().held());
+        assertTrue(restart());
+        assertEquals(2, adopts);
+        assertEquals(before + 2, requests);
+        assertTrue(journal.entries().isEmpty());
+    }
+
+    @Test void acknowledged_candidate_needs_no_remote_request() throws Exception {
+        decision = "UPLOAD";
+        var receipt = transfer();
+        for (var stage : List.of(MultipartReceipt.Stage.FINISH_STARTED, MultipartReceipt.Stage.FINAL_ACKNOWLEDGED)) {
+            receipt = receipt.copy(purpose(), stage, transfer, receipt.uploadId(), receipt.targetFingerprint(),
+                    receipt.parts(), receipt.exactVersionId(), receipt.composite(), false);
+            new MultipartReceiptStore(journal).save(entry, receipt);
+        }
+        int before = requests;
+        assertTrue(restart());
+        assertEquals(before, requests);
+        assertTrue(journal.entries().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"conflict", "unknown", "corrupt", "changed", "complete"})
+    void unsafe_candidate_blocks_claim_and_fallback(String scenario) throws Exception {
+        decision = "UPLOAD";
+        if (scenario.equals("complete")) {
+            failComplete = true;
+            assertThrows(IOException.class, this::transfer);
+        } else transfer();
+        switch (scenario) {
+            case "conflict" -> conflictingOutput = true;
+            case "unknown" -> disposition = "UPLOAD";
+            case "corrupt" -> Files.writeString(journal.directory(entry).resolve("s3-multipart-CANDIDATE.json"), "{");
+            case "changed" -> Files.writeString(journal.output(entry), "changed");
+        }
+        int before = requests;
+        assertFalse(restart());
+        assertFalse(restart());
+        int expected = conflictingOutput || disposition.equals("UPLOAD") ? 1 : 0;
+        assertEquals(expected, adopts);
+        assertEquals(before + expected, requests);
+        assertTrue(Files.exists(journal.output(entry)));
+        if (expected == 1) assertTrue(candidateReceipt().held());
     }
 }
