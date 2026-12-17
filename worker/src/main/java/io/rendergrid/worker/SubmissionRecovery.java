@@ -68,8 +68,11 @@ final class SubmissionRecovery {
         if (!submissionConfiguration.s3DirectTestEnabled() && new S3TransferReceiptStore(resultJournal).hasAny(entry))
             throw new IOException("S3 영수증이 있는 결과는 HTTP 경로로 자동 전환하지 않고 보존합니다.");
         try {
-            submissionRetry.run(() -> {
+            submitWithAdoptionRetry(entry, round, () -> {
                 var receipt = round.readMultipart(entry, multipartStore);
+                if (round.newCandidateIntent != null && !round.newCandidateIntent.equals(receipt)) {
+                    throw new IOException("검증한 후보의 채택 기록이 변경되어 원본을 보존합니다.");
+                }
                 if (receipt != null) {
                     if (receipt.held()) throw new IOException("보류된 Multipart 원본을 보존합니다.");
                     if (receipt.stage() == MultipartReceipt.Stage.PREPARED
@@ -79,7 +82,7 @@ final class SubmissionRecovery {
                     }
                     if (receipt.stage() != MultipartReceipt.Stage.AUTHORIZED
                             && receipt.stage() != MultipartReceipt.Stage.UPLOADING) {
-                        finishMultipart(entry, receipt, round);
+                        finishMultipart(entry, receipt, round, false);
                         return;
                     }
                 }
@@ -115,7 +118,7 @@ final class SubmissionRecovery {
                 if (!List.of("ACCEPTED", "CANCELLED", "ROUND_CHANGED", "ALREADY_COMPLETED").contains(decision)) {
                     throw new IOException("결과 후보 처리가 확정되지 않았습니다.");
                 }
-            }, cancelled);
+            });
         } catch (WorkerApiException failure) {
             if (isRemovedTarget(failure)) throw holdRemovedTarget(entry, failure);
             throw failure;
@@ -125,6 +128,33 @@ final class SubmissionRecovery {
             throw new IOException("Multipart 최종 응답이 저장되지 않아 원본을 보존합니다.");
         }
         resultJournal.discard(entry);
+    }
+
+    /** 이번 제출에서 검증한 후보만 예산 소진 뒤 채택 전용 라운드를 한 번 더 허용한다. */
+    private void submitWithAdoptionRetry(ResultJournal.Entry entry, Round round, SubmissionRetry.Operation operation)
+            throws IOException, InterruptedException {
+        try {
+            submissionRetry.run(operation, round.cancelled);
+        } catch (IOException exhausted) {
+            if (round.newCandidateIntent == null || !(exhausted instanceof SubmissionRetry.LimitExceededException
+                    || exhausted instanceof WorkerTransportException
+                    || exhausted instanceof WorkerApiException api && api.isRetryable())) throw exhausted;
+
+            var adoption = new Round(round.cancelled);
+            var store = new MultipartReceiptStore(resultJournal);
+            try {
+                submissionRetry.run(() -> {
+                    var saved = adoption.readMultipart(entry, store);
+                    if (!round.newCandidateIntent.equals(saved)) {
+                        throw new IOException("검증한 후보의 채택 기록이 변경되어 원본을 보존합니다.");
+                    }
+                    finishMultipart(entry, saved, adoption, false);
+                }, round.cancelled);
+            } catch (IOException | InterruptedException failure) {
+                failure.addSuppressed(exhausted);
+                throw failure;
+            }
+        }
     }
 
     /** 각 응답의 정확한 version을 저장한 뒤 다음 단계로 진행하고 불명확한 PUT은 반복하지 않는다. */
@@ -138,8 +168,8 @@ final class SubmissionRecovery {
             }
             round.multipartPurpose = purpose;
             var verified=new MultipartSubmission(resultJournal,workerApiClient,multipart).transfer(entry,purpose,round::beforeRequest);
-            if(purpose!=S3TransferReceipt.Purpose.NORMAL)throw new IOException("Multipart 후보의 서버 검증 기록을 보존하고 복구 시 채택을 요청합니다.");
-            finishMultipart(entry,verified,round);return "ACCEPTED";
+            finishMultipart(entry, verified, round, true);
+            return "ACCEPTED";
         }
         new LocalResultValidator().validate(resultJournal.output(entry),entry.fileFormat());
         S3TransferReceiptStore store=new S3TransferReceiptStore(resultJournal);
@@ -183,7 +213,8 @@ final class SubmissionRecovery {
         return new S3TransferReceipt(receipt.transferId(),receipt.purpose(),receipt.uploadMode(),receipt.taskId(),receipt.attemptId(),receipt.workerId(),receipt.executionRound(),receipt.inputFingerprint(),receipt.fileFormat(),receipt.fileSize(),receipt.wholeSha256(),stage,version,held);
     }
     /** FINISH_STARTED 재개도 서버의 인증된 동일 Output lookup을 먼저 거친다. 일반 candidate 판정만으로 정리하지 않는다. */
-    private void finishMultipart(ResultJournal.Entry entry,MultipartReceipt receipt,Round round)throws IOException,InterruptedException{
+    private void finishMultipart(ResultJournal.Entry entry, MultipartReceipt receipt, Round round, boolean justVerified)
+            throws IOException, InterruptedException {
         if (receipt.held()) throw new IOException("보류된 Multipart 기록은 확정할 수 없습니다.");
         var store=new MultipartReceiptStore(resultJournal);
         if(receipt.stage()==MultipartReceipt.Stage.FINAL_ACKNOWLEDGED)return;
@@ -192,6 +223,9 @@ final class SubmissionRecovery {
         }
         if(receipt.stage()!=MultipartReceipt.Stage.FINISH_STARTED)throw new IOException("Multipart 최종 확정 진행 기록이 다릅니다.");
         var intent=receipt;
+        if (intent.purpose() == S3TransferReceipt.Purpose.CANDIDATE && justVerified) {
+            round.newCandidateIntent = intent;
+        }
         try{round.request(()->{workerApiClient.finishMultipart(entry,intent);return null;});}
         catch(WorkerApiException failure){
             if(!failure.isRetryable())try{MultipartSubmission.hold(entry,store,receipt);}catch(IOException|RuntimeException preservation){failure.addSuppressed(preservation);}
@@ -222,6 +256,7 @@ final class SubmissionRecovery {
         private final BooleanSupplier cancelled;
         private int requests;
         private S3TransferReceipt.Purpose multipartPurpose;
+        private MultipartReceipt newCandidateIntent;
 
         MultipartReceipt readMultipart(ResultJournal.Entry entry, MultipartReceiptStore store) throws IOException {
             if (!store.hasAny(entry)) {
