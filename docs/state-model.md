@@ -326,7 +326,7 @@ VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RU
 
 별도 S3 채택은 기존 후보의 복구 secret·실제 중단 보고·회차/fingerprint·취소·기존 성공 우선 결정을 그대로 사용한다. Project→Job TX에서 CANDIDATE/VERIFIED PUT 또는 근거 재검사를 통과한 CANDIDATE/VERIFIED/MULTIPART/COMPLETED의 정확한 출력을 확정하고 기존 후보 전이 helper로 다른 동일 회차 Attempt 중단 요청·Task 채택·Job 집계를 함께 커밋한다. Multipart의 plan·manifest·receipt·정확한 version·COMPOSITE 결합과 whole SHA 출처는 [서버 채택 API](api-spec.md#s3-candidate-최종-채택-159)의 계약을 따른다. 이전 source Lease/current 참조는 복원하지 않는다. 만료와 중단 요청은 실제 프로세스 종료 확인이 아니며 stop_confirmed를 임의로 만들지 않는다. 기존 pending-stop 슬롯/삭제 보호를 유지한다.
 
-동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. 서버 CANDIDATE Multipart 채택은 지원하지만 Worker의 CANDIDATE Multipart 자동 복구는 미지원이다. 나머지 Worker/Blender 연결·reader/GC와 운영 활성화의 범위는 확대하지 않는다.
+동일 후보 성공 재요청은 exact S3 identity까지 같을 때만 ACCEPTED 무변경이다. 다른 source의 성공은 ALREADY_COMPLETED로 보존하고 취소/회차 변경은 기존 disposition을 반환한다. CANDIDATE와 NORMAL 전송 권한을 서로 바꾸지 않는다. 새 Task/Attempt 상태와 실제 S3 객체 처분 정책은 추가하지 않는다. Worker의 채택 복구는 아래 최종 확정 절을 따른다. 나머지 Worker/Blender 연결·reader/GC와 운영 활성화의 범위는 확대하지 않는다.
 
 ## Worker Multipart 영속 진행 (#159, TEST slice)
 
@@ -334,7 +334,7 @@ VERIFIED 전송 자체는 완료가 아니다. 별도 NORMAL 확정은 현재 RU
 
 PREPARED를 먼저 저장하고 서버 Create를 요청한다. PREPARED가 재기동에서 발견되면 실제 요청 전이었더라도 Create 결과를 알 수 없으므로 HELD다. 새 Create를 자동 발급하지 않는다. AUTHORIZED 뒤 UPLOADING에서 part 성공마다 ETag를 원자적으로 추가한다. 성공 ETag와 고정 결합은 변경하지 않는다. 응답/저장 전에 중단된 part는 같은 세션·같은 checksum으로 덮어쓸 수 있을 때만 재허가 후 재전송한다. 서로 다른 세션/목적으로 자동 넘어가지 않는다.
 
-모든 part가 성공하면 COMPLETE_STARTED를 먼저 저장한다. 이 단계에서 응답이 없거나 확정 근거가 없으면 HELD이며 자동 Complete/재Create/버전 추측은 없다. 정상 근거는 SERVER_VERIFIED로 기록하지만 그 상태 자체는 최종 Task/Output 완료가 아니다. CANDIDATE의 다음 복구는 원본/기록을 보존하고 claim 불가를 반환한다. NORMAL은 아래 최종 확정 절을 따른다. 삭제·취소의 명시적 처분은 기존 recovery 계약을 따르며 새로운 스토리지 정리 정책은 없다. 최초 전송 slice의 실제 WorkerApplication·OS restart 미검증은 [기록](verification/worker-multipart-159.md)을 따른다.
+모든 part가 성공하면 COMPLETE_STARTED를 먼저 저장한다. 이 단계에서 응답이 없거나 확정 근거가 없으면 HELD이며 자동 Complete/재Create/버전 추측은 없다. 정상 근거는 SERVER_VERIFIED로 기록하지만 그 상태 자체는 최종 Task/Output 완료가 아니다. 두 목적의 복구는 아래 최종 확정 절을 따른다. 삭제·취소의 명시적 처분은 기존 recovery 계약을 따르며 새로운 스토리지 정리 정책은 없다. 최초 전송 slice의 실제 WorkerApplication·OS restart 미검증은 [기록](verification/worker-multipart-159.md)을 따른다.
 
 ## TEST 서버 Multipart 진행권 (#159 / V20, 통합 검증 미완료)
 
@@ -350,6 +350,6 @@ NORMAL VERIFIED/MULTIPART/COMPLETED의 고정 plan·순서 manifest·Complete re
 
 Worker는 SERVER_VERIFIED→FINISH_STARTED를 먼저 영속 저장한다. 재진입 때 일반 candidate/check에 앞서 authenticated finalize를 호출한다. 서버는 이미 완료된 같은 현재 소유자의 정확한 Output/transfer/version/proof를 먼저 조회하여 변경 없이 응답한다. 다른 Output을 발견한 성공은 로컬 정리 근거가 아니다. 기존 Output이 없으면 현재 완료 자격을 다시 검사한다. 영구 충돌은 HELD, 통신 오류는 FINISH_STARTED 보존이며 성공 뒤에만 FINAL_ACKNOWLEDGED→기존 ACK 정리→claim 재개다. 이미 영속 ACK된 경우만 원격 재호출 없이 정리할 수 있다.
 
-CANDIDATE Multipart는 SERVER_VERIFIED에서 원본/저널과 claim 차단을 유지한다. Complete 응답 불명은 여전히 HELD이고 새 Create/latest/HTTP fallback은 없다. 실제 OS 재시작·TCP drop·DB commit unknown은 이번 파일 fixture 검증 범위가 아니다. [근거와 제한](verification/s3-multipart-normal-finalizer-159.md).
+CANDIDATE Multipart 복구는 원본과 영수증을 검증하고 SERVER_VERIFIED에서 FINISH_STARTED를 먼저 저장한다. 같은 전송의 채택만 재요청하며 통신 장애나 일시적 거부 시 이 단계를 유지한다. 명시적 최종 처분은 FINAL_ACKNOWLEDGED로 저장한 뒤 정리한다. 이미 ACK가 있으면 원격 호출을 생략한다. OUTPUT_CONFLICT와 불명확한 처분은 HELD로 보존한다. 기존 HELD, COMPLETE_STARTED, 기록 손상 또는 원본 불일치 시 원본을 보존하고 claim과 대체 전송을 차단한다. 실제 OS 재시작·TCP drop·DB commit unknown은 이번 파일 fixture 검증 범위가 아니다. [근거와 제한](verification/s3-multipart-normal-finalizer-159.md).
 
 후속 NORMAL status 복구는 COMPLETE_STARTED에 모든 part ETag가 있고 로컬 version/COMPOSITE가 없는 경우에만 적용한다. HELD를 먼저 보존한 뒤 현재 권한과 동일한 고정 binding의 서버 VERIFIED/COMPLETED 기록을1회 조회한다. 원본/현재 파일/plan/manifest/대상·transfer/uploadId와 proof가 모두 일치할 때만 전용 원자 저장으로 SERVER_VERIFIED를 기록한다. 일반 save의 HELD 금지는 유지하고 다른 stage/목적은 재개하지 않는다. 불명/거부/timeout은 HELD를 유지한다. 조회도 기존 Round 요청/시간 예산에 포함되며 새 Create/Complete/part PUT/fallback은 없다. 이후 기존 FINISH_STARTED/finalizer의 별도 권한 검사와 ACK 정리를 따른다. 새 DB 상태나 스키마는 추가하지 않는다. [실제 재시작과 한계](verification/worker-multipart-status-recovery-159.md).

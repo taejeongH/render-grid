@@ -26,7 +26,12 @@ final class SubmissionRecovery {
 
     SubmissionRecovery(Path workDirectory, WorkerApiClient workerApiClient, SubmissionConfiguration submissionConfiguration,
                        SubmissionRetry.Sleeper sleeper) throws IOException {
-        this.resultJournal = new ResultJournal(workDirectory);
+        this(new ResultJournal(workDirectory), workerApiClient, submissionConfiguration, sleeper);
+    }
+
+    SubmissionRecovery(ResultJournal resultJournal, WorkerApiClient workerApiClient,
+                       SubmissionConfiguration submissionConfiguration, SubmissionRetry.Sleeper sleeper) {
+        this.resultJournal = resultJournal;
         this.workerApiClient = workerApiClient;
         this.submissionConfiguration = submissionConfiguration;
         this.submissionRetry = new SubmissionRetry(submissionConfiguration.retryPolicy(), System::nanoTime,
@@ -50,34 +55,32 @@ final class SubmissionRecovery {
         if (!"PENDING".equals(entry.phase())) throw new IOException("실제 렌더 종료 뒤 게시한 결과만 제출할 수 있습니다.");
         resultJournal.verify(entry);
         Round round = new Round(cancelled);
-        var multipartStore=new MultipartReceiptStore(resultJournal);
-        if(multipartStore.hasAny(entry)){
-            if(new S3TransferReceiptStore(resultJournal).hasAny(entry))throw new IOException("서로 다른 전송 방식 기록이 함께 있어 자동 선택하지 않습니다.");
-            if(!submissionConfiguration.s3DirectTestEnabled()||!submissionConfiguration.multipartConfiguration().enabled())throw new IOException("Multipart 기록이 있는 결과는 HTTP 또는 단일 PUT으로 자동 전환하지 않습니다.");
-            for(var purpose:S3TransferReceipt.Purpose.values()){
-                var receipt=multipartStore.load(entry,purpose);
-                if(receipt==null)continue;
-                if(receipt.purpose()==S3TransferReceipt.Purpose.NORMAL&&receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
-                    // 이 경계만 단 한 번 조회한다. 거부/유실/불명은 HELD 그대로이며 일반 보류는 재개하지 않는다.
-                    if(!receipt.held())MultipartSubmission.hold(entry,multipartStore,receipt);
-                    var held=multipartStore.load(entry,S3TransferReceipt.Purpose.NORMAL);
-                    var verified=round.request(()->workerApiClient.multipartStatus(entry,held));
-                    multipartStore.recoverCompleted(entry,held,verified);continue;
-                }
-                if(receipt.held()||receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL&&receipt.stage().ordinal()>=MultipartReceipt.Stage.SERVER_VERIFIED.ordinal())throw new IOException("Multipart 원본은 보존 중이며 지원되는 최종 확정 연결이 없습니다.");
-                if(receipt.stage()==MultipartReceipt.Stage.PREPARED||receipt.stage()==MultipartReceipt.Stage.COMPLETE_STARTED){
-                    MultipartSubmission.hold(entry,multipartStore,receipt);throw new IOException("이전 Multipart 제어 응답이 불명확해 원본을 보존합니다.");
-                }
-            }
+        var multipartStore = new MultipartReceiptStore(resultJournal);
+        var initial = round.readMultipart(entry, multipartStore);
+        // 기존 NORMAL Complete 불명 기록만 라운드 시작 시 한 번 조회한다.
+        if (initial != null && initial.purpose() == S3TransferReceipt.Purpose.NORMAL
+                && initial.stage() == MultipartReceipt.Stage.COMPLETE_STARTED) {
+            if (!initial.held()) MultipartSubmission.hold(entry, multipartStore, initial);
+            var held = round.readMultipart(entry, multipartStore);
+            var verified = round.request(() -> workerApiClient.multipartStatus(entry, held));
+            multipartStore.recoverCompleted(entry, held, verified);
         }
         if (!submissionConfiguration.s3DirectTestEnabled() && new S3TransferReceiptStore(resultJournal).hasAny(entry))
             throw new IOException("S3 영수증이 있는 결과는 HTTP 경로로 자동 전환하지 않고 보존합니다.");
         try {
             submissionRetry.run(() -> {
-                if(multipartStore.hasAny(entry)){
-                    var pendingMultipart=multipartStore.load(entry,S3TransferReceipt.Purpose.NORMAL);
-                    if(pendingMultipart!=null&&pendingMultipart.stage().ordinal()>=MultipartReceipt.Stage.SERVER_VERIFIED.ordinal()){
-                        finishMultipart(entry,pendingMultipart,round);return;
+                var receipt = round.readMultipart(entry, multipartStore);
+                if (receipt != null) {
+                    if (receipt.held()) throw new IOException("보류된 Multipart 원본을 보존합니다.");
+                    if (receipt.stage() == MultipartReceipt.Stage.PREPARED
+                            || receipt.stage() == MultipartReceipt.Stage.COMPLETE_STARTED) {
+                        MultipartSubmission.hold(entry, multipartStore, receipt);
+                        throw new IOException("이전 Multipart 제어 응답이 불명확해 원본을 보존합니다.");
+                    }
+                    if (receipt.stage() != MultipartReceipt.Stage.AUTHORIZED
+                            && receipt.stage() != MultipartReceipt.Stage.UPLOADING) {
+                        finishMultipart(entry, receipt, round);
+                        return;
                     }
                 }
                 round.request(() -> { workerApiClient.stopped(entry); return null; });
@@ -91,8 +94,7 @@ final class SubmissionRecovery {
                             decision = "ACCEPTED";
                         }
                     } catch (WorkerApiException failure) {
-                        if (failure.statusCode() != 409) throw failure;
-                        if(new MultipartReceiptStore(resultJournal).hasAny(entry))throw failure;
+                        if (failure.statusCode() != 409 || round.multipartPurpose != null) throw failure;
                         decision = round.request(() -> workerApiClient.candidate(entry, "check"));
                         if ("NORMAL".equals(decision)) throw failure;
                     }
@@ -105,7 +107,7 @@ final class SubmissionRecovery {
                             decision = round.request(() -> workerApiClient.candidate(entry, "adopt"));
                         }
                     } catch (WorkerApiException failure) {
-                        if (failure.statusCode() != 409) throw failure;
+                        if (failure.statusCode() != 409 || round.multipartPurpose != null) throw failure;
                         decision = round.request(() -> workerApiClient.candidate(entry, "check"));
                         if ("UPLOAD".equals(decision) || "NORMAL".equals(decision)) throw failure;
                     }
@@ -118,6 +120,10 @@ final class SubmissionRecovery {
             if (isRemovedTarget(failure)) throw holdRemovedTarget(entry, failure);
             throw failure;
         }
+        var completed = round.readMultipart(entry, multipartStore);
+        if (completed != null && (completed.held() || completed.stage() != MultipartReceipt.Stage.FINAL_ACKNOWLEDGED)) {
+            throw new IOException("Multipart 최종 응답이 저장되지 않아 원본을 보존합니다.");
+        }
         resultJournal.discard(entry);
     }
 
@@ -125,10 +131,14 @@ final class SubmissionRecovery {
     private String submitS3(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,Round round) throws IOException,InterruptedException {
         var multipart=submissionConfiguration.multipartConfiguration();
         boolean existingPut=new S3TransferReceiptStore(resultJournal).hasAny(entry);
-        if(new MultipartReceiptStore(resultJournal).hasAny(entry)||(multipart.enabled()&&entry.fileSize()>=multipart.thresholdBytes()&&!existingPut)){
+        if(round.multipartPurpose != null || new MultipartReceiptStore(resultJournal).hasAny(entry)||(multipart.enabled()&&entry.fileSize()>=multipart.thresholdBytes()&&!existingPut)){
             if(new S3TransferReceiptStore(resultJournal).hasAny(entry))throw new IOException("단일 PUT 기록을 Multipart로 자동 전환하지 않습니다.");
+            if (round.multipartPurpose != null && round.multipartPurpose != purpose) {
+                throw new IOException("기존 Multipart 목적을 변경할 수 없습니다.");
+            }
+            round.multipartPurpose = purpose;
             var verified=new MultipartSubmission(resultJournal,workerApiClient,multipart).transfer(entry,purpose,round::beforeRequest);
-            if(purpose!=S3TransferReceipt.Purpose.NORMAL)throw new IOException("Multipart CANDIDATE 최종 채택은 아직 지원하지 않아 원본을 보존합니다.");
+            if(purpose!=S3TransferReceipt.Purpose.NORMAL)throw new IOException("Multipart 후보의 서버 검증 기록을 보존하고 복구 시 채택을 요청합니다.");
             finishMultipart(entry,verified,round);return "ACCEPTED";
         }
         new LocalResultValidator().validate(resultJournal.output(entry),entry.fileFormat());
@@ -174,7 +184,7 @@ final class SubmissionRecovery {
     }
     /** FINISH_STARTED 재개도 서버의 인증된 동일 Output lookup을 먼저 거친다. 일반 candidate 판정만으로 정리하지 않는다. */
     private void finishMultipart(ResultJournal.Entry entry,MultipartReceipt receipt,Round round)throws IOException,InterruptedException{
-        if(receipt.held()||receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL)throw new IOException("보류되거나 지원하지 않는 Multipart 최종 확정입니다.");
+        if (receipt.held()) throw new IOException("보류된 Multipart 기록은 확정할 수 없습니다.");
         var store=new MultipartReceiptStore(resultJournal);
         if(receipt.stage()==MultipartReceipt.Stage.FINAL_ACKNOWLEDGED)return;
         if(receipt.stage()==MultipartReceipt.Stage.SERVER_VERIFIED){
@@ -211,6 +221,30 @@ final class SubmissionRecovery {
         private final long started = System.nanoTime();
         private final BooleanSupplier cancelled;
         private int requests;
+        private S3TransferReceipt.Purpose multipartPurpose;
+
+        MultipartReceipt readMultipart(ResultJournal.Entry entry, MultipartReceiptStore store) throws IOException {
+            if (!store.hasAny(entry)) {
+                if (multipartPurpose != null) throw new IOException("Multipart 기록이 사라졌습니다.");
+                return null;
+            }
+            if (!submissionConfiguration.s3DirectTestEnabled() || !submissionConfiguration.multipartConfiguration().enabled()
+                    || new S3TransferReceiptStore(resultJournal).hasAny(entry)) {
+                throw new IOException("기존 Multipart 전송 방식을 확정할 수 없습니다.");
+            }
+            var normal = store.load(entry, S3TransferReceipt.Purpose.NORMAL);
+            var candidate = store.load(entry, S3TransferReceipt.Purpose.CANDIDATE);
+            if ((normal == null) == (candidate == null)) {
+                throw new IOException("Multipart 기록이 사라졌거나 두 목적의 기록이 함께 있습니다.");
+            }
+            var current = normal != null ? normal : candidate;
+            if (multipartPurpose != null && multipartPurpose != current.purpose()) {
+                throw new IOException("Multipart 기록의 목적이 변경되었습니다.");
+            }
+            multipartPurpose = current.purpose();
+            return current;
+        }
+
         Round(BooleanSupplier cancelled) { this.cancelled = cancelled; }
         <T> T request(Request<T> request) throws IOException, InterruptedException {
             beforeRequest();return request.send();

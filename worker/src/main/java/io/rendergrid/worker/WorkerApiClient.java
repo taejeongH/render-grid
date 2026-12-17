@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.HashSet;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -228,11 +229,31 @@ public final class WorkerApiClient implements AutoCloseable {
         return true;
     }
     String finishS3(ResultJournal.Entry entry,S3TransferReceipt receipt) throws IOException,InterruptedException {
-        String action=receipt.purpose()==S3TransferReceipt.Purpose.NORMAL?"finalize":"adopt";
-        var response=send(transferRequest(entry,receipt.purpose(),"/result-transfers/"+receipt.transferId()+"/"+action).POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
-        checkStatus(response.statusCode(),200);String status=jsonMapper.readTree(response.body()).path("status").asString();
-        if(receipt.purpose()==S3TransferReceipt.Purpose.NORMAL){if(!"COMPLETED".equals(status))throw new IOException("S3 완료 응답이 유효하지 않습니다.");return "ACCEPTED";}
-        if(status==null || !List.of("ACCEPTED","CANCELLED","ROUND_CHANGED","ALREADY_COMPLETED").contains(status))throw new IOException("S3 후보 처분이 확정되지 않았습니다.");return status;
+        var result = finishTransfer(entry, receipt.purpose(), receipt.transferId());
+        return receipt.purpose() == S3TransferReceipt.Purpose.NORMAL ? "ACCEPTED" : result.path("status").asString();
+    }
+
+    private JsonNode finishTransfer(ResultJournal.Entry entry, S3TransferReceipt.Purpose purpose, UUID transferId)
+            throws IOException, InterruptedException {
+        boolean normal = purpose == S3TransferReceipt.Purpose.NORMAL;
+        String action = normal ? "finalize" : "adopt";
+        var request = transferRequest(entry, purpose, "/result-transfers/" + transferId + "/" + action)
+                .POST(HttpRequest.BodyPublishers.noBody()).build();
+        var response = send(request, HttpResponse.BodyHandlers.ofString());
+        checkStatus(response.statusCode(), 200);
+        JsonNode result;
+        try {
+            result = jsonMapper.readTree(response.body());
+        } catch (JacksonException failure) {
+            throw new IOException("S3 최종 확정 응답의 JSON이 유효하지 않습니다.", failure);
+        }
+        String status = result.path("status").stringValue();
+        if (normal) {
+            if (!"COMPLETED".equals(status)) throw new IOException("S3 완료 응답이 유효하지 않습니다.");
+        } else if (status == null || !List.of("ACCEPTED", "CANCELLED", "ROUND_CHANGED", "ALREADY_COMPLETED").contains(status)) {
+            throw new IOException("S3 후보 처분이 확정되지 않았습니다.");
+        }
+        return result;
     }
     private HttpRequest.Builder transferRequest(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,String suffix) {
         var builder=request("/api/v1/internal/attempts/"+entry.task().attemptId()+suffix);
@@ -336,10 +357,13 @@ public final class WorkerApiClient implements AutoCloseable {
         return new MultipartVerified(version,composite);
     }
     void finishMultipart(ResultJournal.Entry entry,MultipartReceipt receipt)throws IOException,InterruptedException{
-        if(receipt.purpose()!=S3TransferReceipt.Purpose.NORMAL||receipt.stage()!=MultipartReceipt.Stage.FINISH_STARTED||receipt.held())throw new IOException("지원되는 NORMAL 확정 intent가 아닙니다.");
-        var response=send(transferRequest(entry,receipt.purpose(),"/result-transfers/"+receipt.transferId()+"/finalize").POST(HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofString());
-        checkStatus(response.statusCode(),200);var result=jsonMapper.readTree(response.body());
-        if(!"COMPLETED".equals(result.path("status").asString())||result.path("taskId").longValue()!=entry.task().taskId())throw new IOException("Multipart 최종 확정 응답이 작업과 다릅니다.");
+        if (receipt.stage() != MultipartReceipt.Stage.FINISH_STARTED || receipt.held() || !receipt.matches(entry)) {
+            throw new IOException("Multipart 최종 확정 기록이 작업과 다릅니다.");
+        }
+        var result = finishTransfer(entry, receipt.purpose(), receipt.transferId());
+        if (receipt.purpose() == S3TransferReceipt.Purpose.NORMAL && result.path("taskId").longValue() != entry.task().taskId()) {
+            throw new IOException("Multipart 최종 확정 응답이 작업과 다릅니다.");
+        }
     }
     private JsonNode multipartPost(ResultJournal.Entry entry,S3TransferReceipt.Purpose purpose,String suffix,Map<String,Object> body)throws IOException,InterruptedException{
         var response=send(transferRequest(entry,purpose,suffix).header("Content-Type","application/json").POST(HttpRequest.BodyPublishers.ofString(jsonMapper.writeValueAsString(body))).build(),HttpResponse.BodyHandlers.ofString());
