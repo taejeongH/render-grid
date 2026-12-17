@@ -62,6 +62,7 @@ import io.rendergrid.server.domain.task.service.TaskCancellationService;
 import io.rendergrid.server.domain.worker.dto.HeartbeatRequest;
 import io.rendergrid.server.domain.worker.dto.RegisterWorkerRequest;
 import io.rendergrid.server.domain.worker.service.WorkerService;
+import io.rendergrid.server.domain.worker.service.WorkerDetectionService;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -87,6 +88,7 @@ import java.util.UUID;
 import javax.imageio.ImageIO;
 import java.security.MessageDigest;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.WebApplicationType;
@@ -333,6 +335,217 @@ class ResultTransferPutIntegrationTest {
             for(Process process:new Process[]{first,second})if(process!=null&&process.isAlive()){process.destroyForcibly();assertTrue(process.waitFor(10,TimeUnit.SECONDS));}
             evidence.put("workersExited",(first==null||!first.isAlive())&&(second==null||!second.isAlive()));evidence.put("jobsBeforeCleanup",jdbcTemplate.queryForList("SELECT id,status FROM job"));evidence.put("attemptsBeforeCleanup",WorkerS3Evidence.attempts(jdbcTemplate.queryForList("SELECT id,status,failure_reason FROM task_attempt")));OBSERVED.put("multipartPartOsRestart",evidence);
         }
+    }
+
+    private static String fileDigest(Path file) throws Exception {
+        return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)));
+    }
+
+    private JsonNode storageTraffic() throws Exception {
+        var request = HttpRequest.newBuilder(URI.create(System.getenv("TEST_S3_ENDPOINT") + "/__test_stats"))
+                .timeout(Duration.ofSeconds(5)).GET().build();
+        var response = HTTP.send(request, HttpResponse.BodyHandlers.ofString());
+        assertEquals(200, response.statusCode());
+        return MAPPER.readTree(response.body());
+    }
+
+    private Map<String,Object> committedCandidate() {
+        assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer", Long.class));
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+        assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt", Long.class));
+        return safeTimestamps(jdbcTemplate.queryForMap("""
+                SELECT r.id, r.row_version, r.version_id, o.id AS output_id, o.sha256, o.created_at,
+                       a.id AS attempt_id, a.status AS attempt_status, a.lease_expires_at,
+                       t.updated_at, j.finished_at
+                FROM result_transfer r
+                JOIN render_output o ON o.result_transfer_id=r.id AND o.storage_version_id=r.version_id
+                JOIN task_attempt a ON a.id=o.attempt_id AND a.id=r.attempt_id
+                JOIN task t ON t.id=o.task_id AND t.id=a.task_id
+                JOIN job j ON j.id=t.job_id
+                WHERE j.id=? AND j.status='COMPLETED' AND t.status='COMPLETED'
+                  AND r.purpose='CANDIDATE' AND r.upload_mode='MULTIPART'
+                  AND r.state='VERIFIED' AND r.multipart_operation='COMPLETED'
+                  AND o.storage_backend='S3' AND o.verification_proof='TRUSTED_WORKER_MULTIPART'
+                """, jobId));
+    }
+
+    private void awaitAccepted(CandidateRaceProxy.AdoptResponse gate) throws Exception {
+        assertTrue(gate.received.await(90, TimeUnit.SECONDS), "서버 채택 응답 대기 시간 초과");
+        assertEquals(200, gate.status);
+        assertEquals("ACCEPTED", MAPPER.readTree(gate.decision).path("status").asString());
+    }
+
+    // 연결 유지 시나리오는 실제 중단 보고 후 전용 DB에서 Lease 만료 시각만 앞당긴다.
+    @Test
+    @EnabledIfEnvironmentVariable(named="TEST_WORKER_MULTIPART_CANDIDATE_RESTART", matches="true")
+    void realWorkerMultipartCandidateRestart() throws Exception {
+        assertEquals("true", System.getenv("TEST_WORKER_MULTIPART_E2E"));
+        LiveWorker live = prepareLiveWorker();
+        var evidence = new LinkedHashMap<String,Object>();
+        OBSERVED.put("candidateRestart", evidence);
+        String scenario = System.getenv().getOrDefault("TEST_WORKER_CANDIDATE_SCENARIO", "RESTART");
+        assertTrue(List.of("DIRECT", "RESTART", "RECONNECT").contains(scenario));
+        boolean reconnect = scenario.equals("RECONNECT");
+        boolean restart = !scenario.equals("DIRECT");
+        evidence.put("scenario", scenario);
+        evidence.put("fixture", reconnect ? "첫 심사 격리로 실제 만료 후 채택 예산 소진과 Heartbeat 재연결"
+                : "실제 중단 후 전용 DB Lease 시각 조정 및 서버 만료 판정, Heartbeat 장애 주입 없음");
+        if (reconnect) {
+            live.builder().environment().putAll(Map.of("WORKER_SUBMISSION_MAX_ATTEMPTS", "7",
+                    "WORKER_SUBMISSION_INITIAL_DELAY_MILLIS", "50", "WORKER_SUBMISSION_MAX_DELAY_MILLIS", "100"));
+        } else {
+            live.builder().environment().put("WORKER_HEARTBEAT_INTERVAL_SECONDS", "30");
+        }
+        var lost = new CandidateRaceProxy.AdoptResponse();
+        var replay = new CandidateRaceProxy.AdoptResponse();
+        Process first = null, second = null;
+        try (var source = new CandidateRaceProxy(base, reconnect);
+             var restarted = new CandidateRaceProxy(base, false)) {
+            source.gateResponse(lost);
+            source.rejectAdopts(reconnect);
+            restarted.gateResponse(replay);
+            live.builder().environment().put("SERVER_URL", source.base());
+            first = live.builder().start();
+            evidence.put("firstPid", first.pid());
+            assertTrue(source.candidateReached.await(90, TimeUnit.SECONDS));
+            Path recovery = live.work().resolve("result-recovery");
+            Path directory;
+            try (var entries = Files.list(recovery)) {
+                var directories = entries.toList();
+                assertEquals(1, directories.size());
+                directory = directories.getFirst();
+            }
+            Path submission = directory.resolve("submission.json");
+            Path original = directory.resolve("output/result.exr");
+            Path receiptFile = directory.resolve("s3-multipart-CANDIDATE.json");
+            var journal = MAPPER.readTree(submission.toFile());
+            long attempt = journal.path("task").path("attemptId").longValue();
+            String hash = fileDigest(original);
+            assertEquals(journal.path("sha256").asString(), hash);
+            if (!reconnect) {
+                assertEquals(1, jdbcTemplate.update("""
+                        UPDATE task_attempt SET lease_expires_at=now()-interval '1 second'
+                        WHERE id=? AND execution_stopped_at IS NOT NULL AND process_exit_code=0
+                        """, attempt));
+                context.getBean(WorkerDetectionService.class).detectAttempt(attempt);
+            }
+            waitUntil(() -> "EXPIRED".equals(jdbcTemplate.queryForObject(
+                    "SELECT status FROM task_attempt WHERE id=?", String.class, attempt)), 80);
+            evidence.put("expiredAttempt", attempt);
+            if (reconnect) {
+                source.reconnect();
+                // 세 파트의 전송까지 요청 일곱 건을 쓰고 별도 채택 라운드도 소진시킨다.
+                waitUntil(() -> source.rejectedAdopts.get() == 7, 90);
+                var pending = MAPPER.readTree(receiptFile.toFile());
+                assertEquals("FINISH_STARTED", pending.path("stage").asString());
+                assertFalse(pending.path("held").asBoolean());
+                assertEquals(hash, fileDigest(original));
+                evidence.put("verifiedTransferId", pending.path("transferId").asString());
+                evidence.put("rejectedAdopts", source.rejectedAdopts.get());
+                source.rejectAdopts(false);
+                source.failOneHeartbeat();
+                assertTrue(source.heartbeatFailed.await(10, TimeUnit.SECONDS));
+                assertTrue(source.heartbeatRestored.await(10, TimeUnit.SECONDS));
+            } else {
+                source.checkRelease.countDown();
+            }
+            awaitAccepted(lost);
+            if (!reconnect) {
+                assertEquals(0, source.blocked.get());
+                assertEquals(1, source.heartbeatFailed.getCount());
+            }
+            evidence.put("recoveryTrigger", reconnect ? "TEST_HEARTBEAT_503_THEN_200" : "DIRECT_AFTER_VERIFY");
+            evidence.put("firstAdoptHttp", lost.status);
+            evidence.put("firstDisposition", "ACCEPTED");
+            var before = committedCandidate();
+            var receipt = MAPPER.readTree(receiptFile.toFile());
+            if (evidence.containsKey("verifiedTransferId"))
+                assertEquals(evidence.get("verifiedTransferId"), receipt.path("transferId").asString());
+            assertEquals("FINISH_STARTED", receipt.path("stage").asString());
+            assertFalse(receipt.path("held").asBoolean());
+            assertEquals("CANDIDATE", receipt.path("purpose").asString());
+            assertEquals(hash, receipt.path("wholeSha256").asString());
+            assertEquals(hash, before.get("sha256"));
+            assertEquals(attempt, before.get("attempt_id"));
+            assertEquals(receipt.path("exactVersionId").asString(), before.get("version_id"));
+            assertEquals(UUID.fromString(receipt.path("transferId").asString()), before.get("id"));
+            assertEquals("/api/v1/internal/attempts/" + attempt + "/result-transfers/" + before.get("id") + "/adopt",
+                    lost.path.get());
+            var traffic = storageTraffic();
+            int parts = receipt.path("parts").size();
+            assertTrue(parts >= 2);
+            assertEquals(parts, traffic.path("objectPut").asInt());
+            for (int part = 1; part <= parts; part++)
+                assertEquals(1, traffic.path("partForwardedPut").path(Integer.toString(part)).asInt());
+            var sdk = WorkerMultipartRuntimeProbe.storageCounts();
+            assertEquals(1, sdk.get("create"));
+            assertEquals(1, sdk.get("complete"));
+            evidence.put("committedBeforeKill", before);
+            evidence.put("trafficBeforeKill", traffic);
+            evidence.put("firstAcceptedPath", lost.path.get());
+            String receiptHash = fileDigest(receiptFile);
+            String journalHash = fileDigest(submission);
+            assertEquals(hash, fileDigest(original));
+            boolean stopped = jdbcTemplate.queryForObject("""
+                    SELECT execution_stopped_at IS NOT NULL AND process_exit_code=0
+                    FROM task_attempt WHERE id=? AND worker_id=?
+                    """, Boolean.class, attempt, journal.path("workerId").longValue());
+            boolean renderStopped = WorkerRestartSafety.renderStopped(journal.path("processId").longValue(),
+                    Instant.parse(journal.path("processStartedAt").asString()));
+            assertTrue(first.isAlive());
+            assertTrue(WorkerRestartSafety.allowed(renderStopped, stopped, WorkerRestartSafety.liveChildren(first)));
+            if (restart) {
+                // 첫 응답은 끝까지 열지 않는다. 첫 프록시의 재시도도 서버로 전달하지 않는다.
+                first.destroyForcibly();
+                assertTrue(first.waitFor(10, TimeUnit.SECONDS));
+                assertEquals(receiptHash, fileDigest(receiptFile));
+                assertEquals(journalHash, fileDigest(submission));
+                evidence.put("firstExitedWithoutAck", !first.isAlive() && lost.sent.getCount() == 1);
+                evidence.put("journalUnchangedAfterExit", true);
+                assertEquals(hash, fileDigest(original));
+
+                live.builder().environment().put("SERVER_URL", restarted.base());
+                live.builder().redirectOutput(live.root().resolve("private-worker-restarted.log").toFile());
+                second = live.builder().start();
+                evidence.put("secondPid", second.pid());
+                awaitAccepted(replay);
+                assertEquals(lost.path.get(), replay.path.get());
+                assertEquals(before, committedCandidate());
+                assertEquals(hash, fileDigest(original));
+                assertEquals(receiptHash, fileDigest(receiptFile));
+                assertTrue(Files.isRegularFile(submission));
+                evidence.put("replayAcceptedPath", replay.path.get());
+                evidence.put("replayAdoptHttp", replay.status);
+                evidence.put("replayDisposition", "ACCEPTED");
+            }
+            evidence.put("originalSha256BeforeAck", hash);
+            int claims = WorkerMultipartRuntimeProbe.emptyClaims();
+            var acknowledgement = restart ? replay : lost;
+            acknowledgement.deliver.countDown();
+            assertTrue(acknowledgement.sent.await(5, TimeUnit.SECONDS));
+            if (restart) assertEquals(1, lost.sent.getCount());
+            waitUntil(() -> Files.notExists(directory) && WorkerMultipartRuntimeProbe.emptyClaims() > claims, 50);
+            assertTrue((restart ? second : first).isAlive());
+            try (var entries = Files.list(recovery)) { assertTrue(entries.findAny().isEmpty()); }
+            var after = committedCandidate();
+            var finalTraffic = storageTraffic();
+            assertEquals(before, after);
+            assertEquals(traffic, finalTraffic);
+            assertEquals(sdk, WorkerMultipartRuntimeProbe.storageCounts());
+            assertTrue(restarted.events().stream().noneMatch(event -> "candidateCheck".equals(event.get("phase"))));
+            evidence.put("databaseAfterAck", after);
+            evidence.put("trafficAfterAck", finalTraffic);
+            evidence.put("journalRemovedAfterAck", true);
+        } finally {
+            for (Process process : new Process[]{first, second}) {
+                if (process != null && process.isAlive()) {
+                    process.destroyForcibly();
+                    assertTrue(process.waitFor(10, TimeUnit.SECONDS));
+                }
+            }
+        }
+        evidence.put("status", "PASS");
     }
 
     @Test void realWorkerMultipartRestartsAfterCommittedFinalize() throws Exception {
@@ -1312,7 +1525,7 @@ class ResultTransferPutIntegrationTest {
                 .profiles("s3-direct-test", "put-authorization-test").web(WebApplicationType.SERVLET)
                 .initializers(app -> app.getEnvironment().getPropertySources().addFirst(new MapPropertySource("put-test", Map.ofEntries(
                         Map.entry("server.address", "127.0.0.1"), Map.entry("server.port", "0"),
-                        Map.entry("rendergrid.worker.api-token", "temporary-internal-token"), Map.entry("rendergrid.worker.detection-enabled", System.getenv("TEST_WORKER_CANDIDATE_RACE")!=null || ("true".equals(System.getenv("TEST_WORKER_MULTIPART_REASSIGNMENT")) || "true".equals(System.getenv("TEST_WORKER_MULTIPART_ROUND_FENCING")))?"true":"false"),
+                        Map.entry("rendergrid.worker.api-token", "temporary-internal-token"), Map.entry("rendergrid.worker.detection-enabled", "true".equals(System.getenv("TEST_WORKER_MULTIPART_CANDIDATE_RESTART")) || System.getenv("TEST_WORKER_CANDIDATE_RACE")!=null || ("true".equals(System.getenv("TEST_WORKER_MULTIPART_REASSIGNMENT")) || "true".equals(System.getenv("TEST_WORKER_MULTIPART_ROUND_FENCING")))?"true":"false"),
                         Map.entry("spring.datasource.url", System.getenv("TEST_DB_URL")), Map.entry("spring.datasource.username", System.getenv("TEST_DB_USERNAME")),
                         Map.entry("spring.datasource.password", System.getenv("TEST_DB_PASSWORD")),
                         Map.entry("spring.datasource.hikari.schema", SCHEMA), Map.entry("spring.flyway.default-schema", SCHEMA),

@@ -20,11 +20,38 @@ import java.util.concurrent.TimeUnit;
 
 /** 자신의 Worker만 격리한다. 비밀값과 본문은 기록하지 않고 서버에는 가짜 중단을 보고하지 않는다. */
 final class CandidateRaceProxy implements AutoCloseable {
+    // 프로세스마다 독립된 프록시에서 최초 전송 채택만 서버로 보낸다.
+    static final class AdoptResponse {
+        final AtomicReference<String> path = new AtomicReference<>();
+        final CountDownLatch received = new CountDownLatch(1);
+        final CountDownLatch deliver = new CountDownLatch(1);
+        final CountDownLatch sent = new CountDownLatch(1);
+        volatile int status;
+        volatile String decision;
+
+        boolean reserve(String requestPath) {
+            return path.compareAndSet(null, requestPath);
+        }
+    }
+
+    private volatile AdoptResponse responseGate;
+    void gateResponse(AdoptResponse gate) { responseGate = gate; }
     private final URI target;
     private final HttpServer server;
     private final ExecutorService executor=Executors.newFixedThreadPool(4);
     private final AtomicBoolean isolated=new AtomicBoolean();
     private final AtomicBoolean firstCheck=new AtomicBoolean(true);
+    final CountDownLatch checkRelease = new CountDownLatch(1);
+    final AtomicInteger rejectedAdopts = new AtomicInteger();
+    private volatile boolean rejectAdopts;
+    void rejectAdopts(boolean reject) { rejectAdopts = reject; }
+
+    private final AtomicBoolean failNextHeartbeat = new AtomicBoolean();
+    final CountDownLatch heartbeatFailed = new CountDownLatch(1);
+    final CountDownLatch heartbeatRestored = new CountDownLatch(1);
+
+    void failOneHeartbeat() { failNextHeartbeat.set(true); }
+
     private final AtomicBoolean pauseHeartbeat=new AtomicBoolean();
     private final AtomicBoolean holdAdopt=new AtomicBoolean(),dropStop=new AtomicBoolean(),dropAck=new AtomicBoolean(),closed=new AtomicBoolean();
     private final AtomicBoolean holdStart=new AtomicBoolean();
@@ -51,8 +78,19 @@ final class CandidateRaceProxy implements AutoCloseable {
         server.createContext("/",exchange->{
             HttpURLConnection connection=null;
             try{
+                if (!isolateFirstCheck && responseGate != null && exchange.getRequestURI().getPath().endsWith("/candidate/check")
+                        && firstCheck.compareAndSet(true, false)) {
+                    candidateReached.countDown();
+                    if (!checkRelease.await(5, TimeUnit.SECONDS) || closed.get()) return;
+                }
                 if(this.isolateFirstCheck && exchange.getRequestURI().getPath().endsWith("/candidate/check") && firstCheck.compareAndSet(true,false)){isolated.set(true);candidateReached.countDown();}
                 if(isolated.get() || pauseHeartbeat.get() && exchange.getRequestURI().getPath().endsWith("/heartbeat")){blocked.incrementAndGet();exchange.sendResponseHeaders(503,-1);return;}
+                boolean heartbeat = exchange.getRequestURI().getPath().endsWith("/heartbeat");
+                if (heartbeat && failNextHeartbeat.compareAndSet(true, false)) {
+                    exchange.sendResponseHeaders(503, -1);
+                    heartbeatFailed.countDown();
+                    return;
+                }
                 if(exchange.getRequestURI().getPath().endsWith("/start") && holdStart.compareAndSet(true,false)){
                     startReached.countDown();
                     if(!startRelease.await(10,TimeUnit.SECONDS))throw new IOException("검증 start gate 대기 상한 초과");
@@ -64,6 +102,19 @@ final class CandidateRaceProxy implements AutoCloseable {
                     if(!adoptRelease.await(10,TimeUnit.SECONDS))throw new IOException("검증 adopt gate 대기 상한 초과");
                     if(closed.get())return;
                 }
+                String requestPath = exchange.getRequestURI().getPath();
+                AdoptResponse gate = requestPath.endsWith("/adopt") ? responseGate : null;
+                if (gate != null && rejectAdopts) {
+                    exchange.sendResponseHeaders(503, -1);
+                    rejectedAdopts.incrementAndGet();
+                    return;
+                }
+                if (gate != null && !gate.reserve(requestPath)) {
+                    blocked.incrementAndGet();
+                    exchange.sendResponseHeaders(503, -1);
+                    return;
+                }
+                if (gate != null && isolateFirstCheck) isolated.set(true);
                 connection=(HttpURLConnection)this.target.resolve(exchange.getRequestURI().toString()).toURL().openConnection();
                 connection.setRequestMethod(exchange.getRequestMethod());connection.setConnectTimeout(3000);connection.setReadTimeout(10000);connection.setInstanceFollowRedirects(false);
                 if(competingGate!=null && exchange.getRequestURI().getPath().endsWith("/adopt"))connection.setRequestProperty("X-RenderGrid-Test-Actor",actor);
@@ -77,6 +128,12 @@ final class CandidateRaceProxy implements AutoCloseable {
                 if(phase!=null && events.size()<256)events.add(Map.of("phase",phase,"status",status,"at",Instant.now().toString()));
                 var input=status>=400?connection.getErrorStream():connection.getInputStream();byte[] response;
                 try(input){response=input==null?new byte[0]:input.readNBytes(16*1024*1024+1);}if(response.length>16*1024*1024)throw new IOException("검증 응답 상한 초과");
+                if (gate != null) {
+                    gate.status = status;
+                    gate.decision = new String(response, StandardCharsets.UTF_8);
+                    gate.received.countDown();
+                    if (!gate.deliver.await(60, TimeUnit.SECONDS) || closed.get()) return;
+                }
                 if(status==204 && path.endsWith("/candidate/stopped") && dropStop.compareAndSet(true,false)){stoppedResponseDrops.incrementAndGet();return;}
                 if(status==204 && path.endsWith("/cancelled") && dropAck.compareAndSet(true,false)){ackResponseDrops.incrementAndGet();return;}
                 if(status==200){
@@ -90,6 +147,8 @@ final class CandidateRaceProxy implements AutoCloseable {
                 }
                 for(var header:connection.getHeaderFields().entrySet())if(header.getKey()!=null && !header.getKey().equalsIgnoreCase("Content-Length") && !header.getKey().equalsIgnoreCase("Transfer-Encoding"))exchange.getResponseHeaders().put(header.getKey(),header.getValue());
                 exchange.sendResponseHeaders(status,status==204?-1:response.length);if(status!=204)exchange.getResponseBody().write(response);
+                if (heartbeat && status == 200 && heartbeatFailed.getCount() == 0) heartbeatRestored.countDown();
+                if (gate != null) gate.sent.countDown();
             }catch(InterruptedException interrupted){Thread.currentThread().interrupt();}
             finally{if(connection!=null)connection.disconnect();exchange.close();}
         });server.start();
@@ -101,5 +160,5 @@ final class CandidateRaceProxy implements AutoCloseable {
     void holdNextAdopt(){holdAdopt.set(true);}
     void holdNextStart(){holdStart.set(true);}
     void dropNextStopAndAck(){dropStop.set(true);dropAck.set(true);}
-    @Override public void close(){closed.set(true);startRelease.countDown();adoptRelease.countDown();server.stop(0);executor.shutdownNow();}
+    @Override public void close(){closed.set(true);checkRelease.countDown();startRelease.countDown();adoptRelease.countDown();server.stop(0);executor.shutdownNow();}
 }

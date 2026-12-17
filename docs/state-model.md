@@ -350,6 +350,12 @@ NORMAL VERIFIED/MULTIPART/COMPLETED의 고정 plan·순서 manifest·Complete re
 
 Worker는 SERVER_VERIFIED→FINISH_STARTED를 먼저 영속 저장한다. 재진입 때 일반 candidate/check에 앞서 authenticated finalize를 호출한다. 서버는 이미 완료된 같은 현재 소유자의 정확한 Output/transfer/version/proof를 먼저 조회하여 변경 없이 응답한다. 다른 Output을 발견한 성공은 로컬 정리 근거가 아니다. 기존 Output이 없으면 현재 완료 자격을 다시 검사한다. 영구 충돌은 HELD, 통신 오류는 FINISH_STARTED 보존이며 성공 뒤에만 FINAL_ACKNOWLEDGED→기존 ACK 정리→claim 재개다. 이미 영속 ACK된 경우만 원격 재호출 없이 정리할 수 있다.
 
-CANDIDATE Multipart 복구는 원본과 영수증을 검증하고 SERVER_VERIFIED에서 FINISH_STARTED를 먼저 저장한다. 같은 전송의 채택만 재요청하며 통신 장애나 일시적 거부 시 이 단계를 유지한다. 명시적 최종 처분은 FINAL_ACKNOWLEDGED로 저장한 뒤 정리한다. 이미 ACK가 있으면 원격 호출을 생략한다. OUTPUT_CONFLICT와 불명확한 처분은 HELD로 보존한다. 기존 HELD, COMPLETE_STARTED, 기록 손상 또는 원본 불일치 시 원본을 보존하고 claim과 대체 전송을 차단한다. 실제 OS 재시작·TCP drop·DB commit unknown은 이번 파일 fixture 검증 범위가 아니다. [근거와 제한](verification/s3-multipart-normal-finalizer-159.md).
+### CANDIDATE Multipart 채택과 복구 (#210)
+
+CANDIDATE Multipart는 새 전송의 SERVER_VERIFIED를 저장하면 같은 제출 라운드에서 즉시 채택을 시도한다. 원본과 영수증을 검증하고 요청 전에 FINISH_STARTED를 저장한다. 이번 라운드에서 새로 검증한 후보의 채택이 요청 수 또는 시간 한도에 걸리거나 일시적 실패로 재시도를 소진하면 기존 설정의 채택 전용 라운드를 한 번만 추가한다. 매 시도 전에 처음 저장한 FINISH_STARTED 기록 전체와 원본을 다시 대조한다. 일반 후보 심사와 전송은 반복하지 않는다.
+
+추가 라운드까지 소진하면 원본을 유지하고 새 claim을 차단한다. 이후에는 기존 복구 계기를 기다린다. 이미 검증된 영수증으로 시작한 복구에는 추가 라운드를 부여하지 않는다. NORMAL의 제출 한도는 그대로다.
+
+통신 장애나 일시적 거부 시 FINISH_STARTED를 유지한다. 명시적 최종 처분은 FINAL_ACKNOWLEDGED로 저장한 뒤 정리한다. 이미 ACK가 있으면 원격 호출을 생략한다. OUTPUT_CONFLICT와 불명확한 처분은 HELD로 보존한다. 기존 HELD, COMPLETE_STARTED, 기록 손상 또는 원본 불일치 시 원본을 보존하고 claim과 대체 전송을 차단한다. 실제 OS 재시작·TCP drop·DB commit unknown은 이번 파일 fixture 검증 범위가 아니다. [근거와 제한](verification/s3-multipart-normal-finalizer-159.md).
 
 후속 NORMAL status 복구는 COMPLETE_STARTED에 모든 part ETag가 있고 로컬 version/COMPOSITE가 없는 경우에만 적용한다. HELD를 먼저 보존한 뒤 현재 권한과 동일한 고정 binding의 서버 VERIFIED/COMPLETED 기록을1회 조회한다. 원본/현재 파일/plan/manifest/대상·transfer/uploadId와 proof가 모두 일치할 때만 전용 원자 저장으로 SERVER_VERIFIED를 기록한다. 일반 save의 HELD 금지는 유지하고 다른 stage/목적은 재개하지 않는다. 불명/거부/timeout은 HELD를 유지한다. 조회도 기존 Round 요청/시간 예산에 포함되며 새 Create/Complete/part PUT/fallback은 없다. 이후 기존 FINISH_STARTED/finalizer의 별도 권한 검사와 ACK 정리를 따른다. 새 DB 상태나 스키마는 추가하지 않는다. [실제 재시작과 한계](verification/worker-multipart-status-recovery-159.md).

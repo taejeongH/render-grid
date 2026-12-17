@@ -35,7 +35,7 @@ class MultipartSubmissionTest {
     int creates,urls,puts,completes,finishes,requests,statusLookups;boolean allowStatus,badStatus;String alteredStatusField;int statusFailureCode=503;boolean statusTimeout;boolean failPart,failComplete,missingVersion,wrongUpload,loseFinish,conflictingOutput;String decision="NORMAL";
     final MultipartConfiguration config=new MultipartConfiguration(true,1,5242880);
     int adopts, checks, completeFailure;
-    boolean malformedAdopt, disconnectFinalize;
+    boolean malformedAdopt, disconnectFinalize, rejectAdopt;
     String disposition = "ACCEPTED";
     @BeforeEach void setup()throws Exception{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.createContext("/",exchange->{
@@ -57,7 +57,8 @@ class MultipartSubmissionTest {
                         assertEquals(0, bytes.length);
                         assertEquals(MultipartReceipt.Stage.FINISH_STARTED, candidateReceipt().stage());
                         if (loseFinish && adopts == 1) { decision = "ALREADY_COMPLETED"; exchange.close(); return; }
-                        if (conflictingOutput) { status = 409; body = Map.of("code", "OUTPUT_CONFLICT"); }
+                        if (rejectAdopt) status = 503;
+                        else if (conflictingOutput) { status = 409; body = Map.of("code", "OUTPUT_CONFLICT"); }
                         else body = Map.of("status", disposition);
                     }
                     else if(path.endsWith("/finalize")){
@@ -168,10 +169,75 @@ class MultipartSubmissionTest {
         assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));
         assertTrue(Files.exists(journal.output(entry)));assertTrue(new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.NORMAL).held());assertEquals(1,finishes);
     }
-    @Test void candidate_submission_stops_at_verification()throws Exception{
-        decision="UPLOAD";var policy=new SubmissionRetry.Policy(10,Duration.ofSeconds(3),Duration.ofMillis(1),Duration.ofMillis(2),0);
-        assertThrows(IOException.class,()->new SubmissionRecovery(root,client,new SubmissionConfiguration(policy,1024,true,config),delay->{}).submit(entry,()->false));
-        assertEquals(MultipartReceipt.Stage.SERVER_VERIFIED,new MultipartReceiptStore(journal).load(entry,S3TransferReceipt.Purpose.CANDIDATE).stage());assertEquals(0,finishes);assertTrue(Files.exists(journal.output(entry)));
+    @ParameterizedTest
+    @ValueSource(ints = {5, 6, 10})
+    void candidate_finishes_without_reconnect_even_at_upload_budget(int budget) throws Exception {
+        decision = "UPLOAD";
+        loseFinish = budget != 5;
+        assertTrue(candidateRecovery(budget).recover());
+        assertEquals(budget == 5 ? 1 : 2, adopts);
+        assertEquals(1, checks);
+        assertEquals(1, creates);
+        assertEquals(1, puts);
+        assertEquals(1, completes);
+        assertEquals(0, finishes);
+        assertTrue(journal.entries().isEmpty());
+    }
+
+    private SubmissionRecovery candidateRecovery(int budget) throws IOException {
+        var policy = new SubmissionRetry.Policy(budget, Duration.ofSeconds(10),
+                Duration.ofMillis(1), Duration.ofMillis(2), 0);
+        return new SubmissionRecovery(root, client, new SubmissionConfiguration(policy, 1024, true, config), delay -> {});
+    }
+
+    @Test void repeated_candidate_failures_stop_after_one_extra_round_and_block_claim() throws Exception {
+        decision = "UPLOAD";
+        rejectAdopt = true;
+        assertFalse(candidateRecovery(6).recover());
+        assertEquals(7, adopts);
+        assertEquals(1, checks);
+        assertEquals(1, puts);
+        assertEquals(MultipartReceipt.Stage.FINISH_STARTED, candidateReceipt().stage());
+        assertFalse(candidateReceipt().held());
+        journal.verify(entry);
+        rejectAdopt = false;
+        assertTrue(restart());
+        assertEquals(8, adopts);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {5, 10})
+    void changed_candidate_transfer_blocks_retry_in_both_rounds(int budget) throws Exception {
+        decision = "UPLOAD";
+        rejectAdopt = true;
+        var file = journal.directory(entry).resolve("s3-multipart-CANDIDATE.json");
+        var policy = new SubmissionRetry.Policy(budget, Duration.ofSeconds(10),
+                Duration.ofMillis(1), Duration.ofMillis(2), 0);
+        var recovery = new SubmissionRecovery(root, client, new SubmissionConfiguration(policy, 1024, true, config),
+                delay -> {
+                    try {
+                        Files.writeString(file, Files.readString(file).replace(transfer.toString(), UUID.randomUUID().toString()));
+                    } catch (IOException failure) {
+                        fail("후보 영수증 변경에 실패했습니다.", failure);
+                    }
+                });
+        assertFalse(recovery.recover());
+        assertNotEquals(transfer, candidateReceipt().transferId());
+        assertEquals(1, adopts);
+        assertEquals(1, checks);
+        assertEquals(1, puts);
+        journal.verify(entry);
+    }
+
+    @Test void fresh_candidate_conflict_is_held_without_an_extra_round() throws Exception {
+        decision = "UPLOAD";
+        conflictingOutput = true;
+        assertFalse(candidateRecovery(6).recover());
+        assertEquals(1, adopts);
+        assertTrue(candidateReceipt().held());
+        assertFalse(restart());
+        assertEquals(1, adopts);
+        journal.verify(entry);
     }
 
     MultipartReceipt candidateReceipt() throws IOException {

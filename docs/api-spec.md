@@ -941,7 +941,7 @@ Worker의 별도 Multipart TEST flag와 필수 threshold/part 크기는 [README]
 
 한 라운드의 기존 요청 수/시간 예산은 stopped/check와 Create·URL 재발급·각 part PUT·Complete를 모두 포함한다. 기존5초 HTTP timeout과 정책 초기값은 바꾸지 않는다. 객체 재생성 대역에서 성공 ETag가 없는 part는 현재 권한으로 URL을 재발급받고 **같은 uploadId/part/size/SHA**만 다시 쓴다. 이미 성공한 ETag가 있는 part는 건너뛴다. 원본/계획이 달라지면 진행하지 않는다. 목적이 바뀐 기존 Multipart를 새 transfer로 자동 전환하지 않는다.
 
-Complete 전에 별도 기록을 영속화한다. 응답 불명·필수 version/type/checksum 누락은 HELD로 보존하며 latest HEAD/GET·새 Create/Complete를 추측 호출하지 않는다. 정상 Complete의 VERIFIED/COMPLETED·exact version·명시 COMPOSITE가 예상값과 같으면 로컬 SERVER_VERIFIED로 기록한다. CANDIDATE는 다음 복구 때 위의 채택 계약을 따른다.
+Complete 전에 별도 기록을 영속화한다. 응답 불명·필수 version/type/checksum 누락은 HELD로 보존하며 latest HEAD/GET·새 Create/Complete를 추측 호출하지 않는다. 정상 Complete의 VERIFIED/COMPLETED·exact version·명시 COMPOSITE가 예상값과 같으면 로컬 SERVER_VERIFIED로 기록한다. CANDIDATE는 검증 직후 위의 채택 계약에 따라 같은 전송의 `/adopt`를 호출한다. 채택 요청의 예산과 재시도 조건은 [상태 모델](state-model.md#candidate-multipart-채택과-복구-210)을 따른다.
 
 NORMAL은 FINISH_STARTED를 원자 저장한 뒤 기존 `/result-transfers/{transferId}/finalize`를 호출한다. 서버는 NORMAL에 한해 영속 plan/manifest/Complete receipt와 검증 근거를 다시 검사하고 기존 Project→Job TX에서 확정한다. 외부 Storage 호출은 없다. Output의 `sha256`은 신뢰 Worker의 whole SHA이며 `verification_proof=TRUSTED_WORKER_MULTIPART`, 저장소 근거는 별도의 COMPOSITE다. COMPOSITE에서 whole SHA를 도출하지 않는다.
 

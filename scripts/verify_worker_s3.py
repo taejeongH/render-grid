@@ -17,9 +17,9 @@ from prepare_exr_measurement import free_memory, generated_bytes
 ROOT=Path(__file__).resolve().parents[1]
 SEAWEED_ARGS=["mini","-dir=/data","-ip=127.0.0.1","-ip.bind=0.0.0.0","-s3.config=/config/s3.json","-volume.max=2","-master.volumeSizeLimitMB=64"]
 
-def owned(info,identifier,name,run):
+def owned(info,identifier,name,run,issue="159"):
     labels=info.get("Config",{}).get("Labels",{})
-    return (info.get("Id")==identifier and info.get("Name")=="/"+name and labels.get("io.rendergrid.issue")=="159"
+    return (info.get("Id")==identifier and info.get("Name")=="/"+name and labels.get("io.rendergrid.issue")==issue
             and labels.get("io.rendergrid.run")==run and labels.get("io.rendergrid.disposable")=="true"
             and all(mount.get("Type")!="volume" for mount in info.get("Mounts",[])))
 
@@ -33,7 +33,26 @@ def run_root(run,configured=None):
     if any(parent.is_symlink() for parent in root.parents):raise ValueError("링크를 거치는 실행 경로는 사용할 수 없습니다.")
     return root
 
+CANDIDATE_RESTART = "TEST_WORKER_MULTIPART_CANDIDATE_RESTART"
+
+def candidate_restart_enabled(env):
+    if env.get(CANDIDATE_RESTART) != "true":
+        return False
+    if env.get("TEST_WORKER_CANDIDATE_SCENARIO", "RESTART") not in ("DIRECT", "RESTART", "RECONNECT"):
+        raise ValueError("후보 검증 시나리오가 올바르지 않습니다.")
+    for key, value in env.items():
+        if key in (CANDIDATE_RESTART, "TEST_WORKER_MULTIPART_E2E"):
+            continue
+        if ((key.startswith("TEST_WORKER_MULTIPART_") or key == "WORKER_S3_RESTART_TEST") and value == "true"
+                or key in ("TEST_WORKER_CANDIDATE_RACE", "TEST_WORKER_COMPETING_CANDIDATES", "TEST_WORKER_CANDIDATE_DELETION")):
+            raise ValueError("후보 재시작 검증과 다른 장애 모드를 함께 설정할 수 없습니다.")
+    return True
+
 def main():
+    candidate_restart = candidate_restart_enabled(os.environ)
+    if candidate_restart:
+        os.environ["TEST_WORKER_MULTIPART_E2E"] = "true"
+    issue = "210" if candidate_restart else "159"
     round_fencing=os.environ.get("TEST_WORKER_MULTIPART_ROUND_FENCING")=="true"
     if round_fencing:os.environ["TEST_WORKER_MULTIPART_E2E"]="true"
     reassignment=os.environ.get("TEST_WORKER_MULTIPART_REASSIGNMENT")=="true"
@@ -78,6 +97,9 @@ def main():
             result["sourceHashes"][name]=hashlib.sha256((ROOT/name).read_bytes()).hexdigest()
     if multipart:
         result["sourceHashes"]["server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java"]=hashlib.sha256((ROOT/"server/src/test/java/io/rendergrid/server/integration/WorkerMultipartRuntimeProbe.java").read_bytes()).hexdigest()
+        if candidate_restart:
+            result.update(mode="ACTUAL_WORKER_MULTIPART_CANDIDATE_RESTART", issue=issue,
+                          scenario=os.environ.get("TEST_WORKER_CANDIDATE_SCENARIO", "RESTART"))
         (root/"preflight.json").write_text(json.dumps(result,indent=2),encoding="utf-8")
     try:
         for role,image,options in [
@@ -85,29 +107,34 @@ def main():
             ("s3",IMAGE,["--memory","768m","--tmpfs","/data:rw,size=256m","--tmpfs","/tmp:rw,size=16m","-p",f"127.0.0.1:{s3_port}:8333","--mount",f"type=bind,source={config.resolve()},target=/config/s3.json,readonly"]),
         ]:
             name="rendergrid-worker-s3-"+role+"-"+run
-            args=["docker","create","--pull","never","--name",name,"--cpus","1","--pids-limit","128","--label","io.rendergrid.issue=159","--label","io.rendergrid.run="+run,"--label","io.rendergrid.disposable=true",*options,image]
+            args=["docker","create","--pull","never","--name",name,"--cpus","1","--pids-limit","128","--label","io.rendergrid.issue="+issue,"--label","io.rendergrid.run="+run,"--label","io.rendergrid.disposable=true",*options,image]
             if role=="s3":args.extend(SEAWEED_ARGS)
             identifier=command(args);identifiers.append((identifier,name))
             info=json.loads(command(["docker","inspect",identifier]))[0]
-            if not owned(info,identifier,name,run) or role=="s3" and info["Config"]["Cmd"]!=SEAWEED_ARGS:raise RuntimeError("전용 자원 또는 인자 검증 실패")
+            if not owned(info,identifier,name,run,issue) or role=="s3" and info["Config"]["Cmd"]!=SEAWEED_ARGS:raise RuntimeError("전용 자원 또는 인자 검증 실패")
             command(["docker","start",identifier])
         for _ in range(60):
             check=subprocess.run(["docker","exec",identifiers[0][0],"pg_isready","-U","rendergrid"],capture_output=True)
             if check.returncode==0:break
             time.sleep(.5)
         else:raise RuntimeError("전용 PostgreSQL 준비 실패")
-        if os.environ.get("WORKER_S3_RESTART_TEST")=="true" or part_restart:s3_proxy=S3FaultProxy(s3_port,root,multipart_part_gate=part_restart)
+        if os.environ.get("WORKER_S3_RESTART_TEST")=="true" or part_restart or candidate_restart:s3_proxy=S3FaultProxy(s3_port,root,multipart_part_gate=part_restart or candidate_restart)
         exposed_s3_port=s3_proxy.port if s3_proxy else s3_port
         env={**os.environ,"TEST_DB_URL":f"jdbc:postgresql://127.0.0.1:{pg_port}/rendergrid","TEST_DB_USERNAME":"rendergrid","TEST_DB_PASSWORD":password,
              "TEST_S3_ENDPOINT":f"http://127.0.0.1:{exposed_s3_port}","TEST_S3_ACCESS_KEY":access,"TEST_S3_SECRET_KEY":secret,"TEST_S3_BUCKET":"worker-s3-"+run,
              "TEST_PUT_EVIDENCE":str(root/"observed.json"),"TEST_RUN_ROOT":str(root),"TEST_MAX_FILE_SIZE":"16777216" if multipart else "65536","TEST_WORKER_CLASSPATH":str(ROOT/"worker/build/install/worker/lib/*"),"JAVA_TOOL_OPTIONS":"-XX:ActiveProcessorCount=1 -Xmx512m"}
         scope=WindowsScope()
         with (root/"private-gradle.log").open("w",encoding="utf-8") as log:
-            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartStatusRejectsChangedExecutionRound" if round_fencing else "realWorkerMultipartStatusRejectsReassignedAttempt" if reassignment else "realWorkerMultipartCancelAfterStatusOnly" if stale_cancel_only else "realWorkerMultipartStatusRejectsStaleAuthority" if stale_recheck else "realWorkerMultipartCompleteUnknownResumesFromStatus" if status_recovery else "realWorkerMultipartCompleteUnknownIsHeldAfterOsRestart" if complete_unknown else "realWorkerMultipartRestartsAfterPersistedPart" if part_restart else "realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
+            process,_=scope.spawn([os.environ["COMSPEC"],"/c",str(ROOT/"gradlew.bat"),":server:integrationTest","--tests","*ResultTransferPutIntegrationTest."+("realWorkerMultipartCandidateRestart" if candidate_restart else "realWorkerMultipartStatusRejectsChangedExecutionRound" if round_fencing else "realWorkerMultipartStatusRejectsReassignedAttempt" if reassignment else "realWorkerMultipartCancelAfterStatusOnly" if stale_cancel_only else "realWorkerMultipartStatusRejectsStaleAuthority" if stale_recheck else "realWorkerMultipartCompleteUnknownResumesFromStatus" if status_recovery else "realWorkerMultipartCompleteUnknownIsHeldAfterOsRestart" if complete_unknown else "realWorkerMultipartRestartsAfterPersistedPart" if part_restart else "realWorkerMultipartRestartsAfterCommittedFinalize" if multipart_restart else "realWorkerApplicationRendersAndFinalizesMultipart" if multipart else "realWorkerCompetingCandidates" if os.environ.get("TEST_WORKER_COMPETING_CANDIDATES")=="true" else "realWorkerCandidateDeletion" if os.environ.get("TEST_WORKER_CANDIDATE_DELETION")=="true" else "realWorkerCandidateRace" if os.environ.get("TEST_WORKER_CANDIDATE_RACE")=="true" else "realWorkerRestartAtSinglePutBoundary" if s3_proxy else "realWorkerApplicationRendersAndSubmitsSinglePutAutomatically"),"--no-daemon"],env,log,0)
             while process.poll() is None:
                 if time.monotonic()-started>budget or multipart and generated_bytes(root)>128*1024**2:raise TimeoutError("전용 Worker 검증 예산을 넘었습니다.")
                 time.sleep(.1)
             result["testExitCode"]=process.returncode
+        if candidate_restart and process.returncode == 0:
+            observed = json.loads((root/"observed.json").read_text(encoding="utf-8"))
+            candidate = observed.get("candidateRestart", {})
+            if candidate.get("status") != "PASS" or candidate.get("scenario") != result["scenario"]:
+                raise RuntimeError("후보 재시작 검증 성공 근거가 없습니다.")
         result["status"]="PASS" if result["testExitCode"]==0 else "FAIL"
     except Exception as caught:
         failure=caught;result["status"]="FAIL_OR_BLOCKED";result["failureType"]=type(caught).__name__
@@ -122,7 +149,7 @@ def main():
         for identifier,name in reversed(identifiers):
             try:
                 info=json.loads(command(["docker","inspect",identifier]))[0]
-                if not owned(info,identifier,name,run):raise RuntimeError("소유권 미확인 자원은 회수하지 않습니다.")
+                if not owned(info,identifier,name,run,issue):raise RuntimeError("소유권 미확인 자원은 회수하지 않습니다.")
                 command(["docker","rm","-f",identifier]);result["containersRemoved"].append(identifier)
             except Exception as cleanup:errors.append(cleanup)
         try:config.unlink();result["credentialsRemoved"]=True
