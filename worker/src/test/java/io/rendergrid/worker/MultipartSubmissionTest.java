@@ -7,6 +7,7 @@ import java.net.InetSocketAddress;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
@@ -33,7 +34,8 @@ class MultipartSubmissionTest {
     final JsonMapper json=JsonMapper.builder().build();final UUID transfer=UUID.randomUUID();
     int creates,urls,puts,completes,finishes,requests,statusLookups;boolean allowStatus,badStatus;String alteredStatusField;int statusFailureCode=503;boolean statusTimeout;boolean failPart,failComplete,missingVersion,wrongUpload,loseFinish,conflictingOutput;String decision="NORMAL";
     final MultipartConfiguration config=new MultipartConfiguration(true,1,5242880);
-    int adopts;
+    int adopts, checks, completeFailure;
+    boolean malformedAdopt, disconnectFinalize;
     String disposition = "ACCEPTED";
     @BeforeEach void setup()throws Exception{
         server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);server.createContext("/",exchange->{
@@ -47,7 +49,7 @@ class MultipartSubmissionTest {
                 }else{
                     assertEquals("Bearer test-token",exchange.getRequestHeaders().getFirst("Authorization"));
                     if(path.endsWith("/stopped"))status=204;
-                    else if(path.endsWith("/check"))body=Map.of("status",decision);
+                    else if(path.endsWith("/check")) { checks++; body=Map.of("status",decision); }
                     else if (path.endsWith("/adopt")) {
                         adopts++;
                         assertEquals("/api/v1/internal/attempts/1/result-transfers/" + transfer + "/adopt", path);
@@ -59,7 +61,13 @@ class MultipartSubmissionTest {
                         else body = Map.of("status", disposition);
                     }
                     else if(path.endsWith("/finalize")){
-                        finishes++;assertEquals("7",exchange.getRequestHeaders().getFirst("X-Worker-Id"));
+                        finishes++;
+                        if (disconnectFinalize && finishes == 1) {
+                            decision = "ALREADY_COMPLETED";
+                            exchange.close();
+                            return;
+                        }
+                        assertEquals("7",exchange.getRequestHeaders().getFirst("X-Worker-Id"));
                         if(conflictingOutput)status=409;
                         else{decision="ALREADY_COMPLETED";body=Map.of("status","COMPLETED","taskId",entry.task().taskId());if(loseFinish&&finishes==1)status=503;}
                     }
@@ -68,7 +76,11 @@ class MultipartSubmissionTest {
                         else{var binding=json.readValue(bytes,Map.class);var verification=new LinkedHashMap<String,Object>(Map.of("transferId",transfer,"state","VERIFIED","operation","COMPLETED","versionId","exact-version","checksumType","COMPOSITE","checksumValue",MultipartReceipt.expectedComposite(new MultipartReceiptStore(journal).load(entry,purpose()).parts()),"parts",List.of()));if(alteredStatusField!=null)verification.put(alteredStatusField,alteredStatusField.equals("versionId")?"null":"wrong");body=Map.of("binding",badStatus?Map.of("uploadId","wrong"):binding,"verification",verification);}
                     }
                     else if(path.endsWith("/complete")){
-                        completes++;if(failComplete)status=503;
+                        completes++;
+                        if (completeFailure != 0) {
+                            status = completeFailure;
+                            decision = "ALREADY_COMPLETED";
+                        } else if(failComplete)status=503;
                         else body=Map.of("transferId",transfer,"state","VERIFIED","operation","COMPLETED","versionId",missingVersion?"null":"exact-version","checksumType","COMPOSITE","checksumValue",MultipartReceipt.expectedComposite(new MultipartReceiptStore(journal).load(entry,purpose()).parts()));
                     }else if(path.endsWith("/multipart")||path.endsWith("/part-urls")){
                         if(path.endsWith("/multipart")){creates++;assertEquals(purpose().name(),json.readTree(bytes).get("metadata").get("purpose").asString());}else urls++;
@@ -76,7 +88,9 @@ class MultipartSubmissionTest {
                         body=Map.of("transferId",transfer,"state","ISSUED","operation","READY","parts",List.of(Map.of("partNumber",1,"size",entry.fileSize(),"sha256",entry.sha256(),"uploadUrl",base()+"/owned?uploadId="+(wrongUpload?"other":"fixed-upload")+"&partNumber=1&signature=private", "requiredHeaders",Map.of("content-length",List.of(Long.toString(entry.fileSize())),"x-amz-checksum-sha256",List.of(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(entry.sha256())))),"expiresAt",Instant.now().plusSeconds(30).toString())));
                     }else fail("예상하지 않은 API 호출입니다.");
                 }
-                byte[] response=json.writeValueAsBytes(body);exchange.sendResponseHeaders(status,status==204?-1:response.length);if(status!=204)exchange.getResponseBody().write(response);
+                byte[] response = malformedAdopt && path.endsWith("/adopt")
+                        ? new byte[]{'{'} : json.writeValueAsBytes(body);
+                exchange.sendResponseHeaders(status,status==204?-1:response.length);if(status!=204)exchange.getResponseBody().write(response);
             }catch(Exception failure){throw new RuntimeException(failure);}finally{exchange.close();}
         });server.start();
         client=new WorkerApiClient(new WorkerConfiguration("fixture",URI.create(base()),root,"unused","test-token",Duration.ofSeconds(10)));
@@ -232,5 +246,108 @@ class MultipartSubmissionTest {
         assertEquals(before + expected, requests);
         assertTrue(Files.exists(journal.output(entry)));
         if (expected == 1) assertTrue(candidateReceipt().held());
+    }
+
+    private SubmissionRecovery recoveryWithRetries() throws IOException {
+        var policy = new SubmissionRetry.Policy(20, Duration.ofSeconds(15), Duration.ofMillis(1), Duration.ofMillis(2), 0);
+        return new SubmissionRecovery(root, client, new SubmissionConfiguration(policy, 1024, true, config), delay -> {});
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void new_normal_retries_only_finalize_in_same_round(boolean disconnect) throws Exception {
+        disconnectFinalize = disconnect;
+        loseFinish = !disconnect;
+        assertTrue(recoveryWithRetries().recover());
+        assertEquals(2, finishes);
+        assertEquals(1, checks);
+        assertEquals(1, creates);
+        assertEquals(1, puts);
+        assertEquals(1, completes);
+        assertTrue(journal.entries().isEmpty());
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {409, 503})
+    void candidate_complete_failure_cannot_fall_back_to_check(int status) throws Exception {
+        decision = "UPLOAD";
+        completeFailure = status;
+        assertFalse(recoveryWithRetries().recover());
+        assertEquals(1, checks);
+        assertEquals(1, completes);
+        assertEquals(0, adopts);
+        assertTrue(candidateReceipt().held());
+        assertEquals(MultipartReceipt.Stage.COMPLETE_STARTED, candidateReceipt().stage());
+        journal.verify(entry);
+    }
+
+    @Test void malformed_adopt_blocks_claim_and_holds_original() throws Exception {
+        decision = "UPLOAD";
+        transfer();
+        malformedAdopt = true;
+        assertFalse(recoveryWithRetries().recover());
+        assertTrue(candidateReceipt().held());
+        assertFalse(restart());
+        assertEquals(1, adopts);
+        assertEquals(0, checks);
+        journal.verify(entry);
+    }
+
+    @Test void failed_ack_write_preserves_original_and_finish_intent() throws Exception {
+        decision = "UPLOAD";
+        transfer();
+        var failedWrites = new AtomicInteger();
+        var failingJournal = new ResultJournal(root, (source, target) -> {
+            if (Files.readString(source).contains("FINAL_ACKNOWLEDGED")) {
+                failedWrites.incrementAndGet();
+                throw new IOException("최종 응답 저장 실패 대역");
+            }
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        });
+        var policy = new SubmissionRetry.Policy(20, Duration.ofSeconds(15), Duration.ofMillis(1), Duration.ofMillis(2), 0);
+        var recovery = new SubmissionRecovery(failingJournal, client,
+                new SubmissionConfiguration(policy, 1024, true, config), delay -> {});
+        assertFalse(recovery.recover());
+        assertEquals(1, failedWrites.get());
+        assertEquals(MultipartReceipt.Stage.FINISH_STARTED, candidateReceipt().stage());
+        journal.verify(entry);
+        assertTrue(restart());
+        assertEquals(2, adopts);
+        assertEquals(0, checks);
+    }
+
+    @Test void same_round_partial_upload_resumes_existing_session() throws Exception {
+        failPart = true;
+        assertTrue(recoveryWithRetries().recover());
+        assertEquals(1, creates);
+        assertEquals(1, urls);
+        assertEquals(2, puts);
+        assertEquals(1, completes);
+        assertEquals(1, finishes);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"missing", "mixed", "corrupt"})
+    void changed_receipts_between_retries_block_general_review(String change) throws Exception {
+        loseFinish = true;
+        var normal = journal.directory(entry).resolve("s3-multipart-NORMAL.json");
+        var policy = new SubmissionRetry.Policy(20, Duration.ofSeconds(15), Duration.ofMillis(1), Duration.ofMillis(2), 0);
+        var recovery = new SubmissionRecovery(root, client, new SubmissionConfiguration(policy, 1024, true, config),
+                delay -> {
+                    try {
+                        switch (change) {
+                            case "missing" -> Files.delete(normal);
+                            case "mixed" -> Files.writeString(normal.resolveSibling("s3-multipart-CANDIDATE.json"),
+                                    Files.readString(normal).replace("NORMAL", "CANDIDATE"));
+                            case "corrupt" -> Files.writeString(normal, "{");
+                        }
+                    } catch (IOException failure) {
+                        fail("재시도 전 영수증 변경에 실패했습니다.", failure);
+                    }
+                });
+        assertFalse(recovery.recover());
+        assertEquals(1, finishes);
+        assertEquals(1, checks);
+        journal.verify(entry);
     }
 }

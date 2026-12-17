@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Locale;
 import java.util.HashMap;
 import java.util.HashSet;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -240,7 +241,12 @@ public final class WorkerApiClient implements AutoCloseable {
                 .POST(HttpRequest.BodyPublishers.noBody()).build();
         var response = send(request, HttpResponse.BodyHandlers.ofString());
         checkStatus(response.statusCode(), 200);
-        var result = jsonMapper.readTree(response.body());
+        JsonNode result;
+        try {
+            result = jsonMapper.readTree(response.body());
+        } catch (JacksonException failure) {
+            throw new IOException("S3 최종 확정 응답의 JSON이 유효하지 않습니다.", failure);
+        }
         String status = result.path("status").stringValue();
         if (normal) {
             if (!"COMPLETED".equals(status)) throw new IOException("S3 완료 응답이 유효하지 않습니다.");
