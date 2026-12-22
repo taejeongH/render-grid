@@ -10,6 +10,10 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.TimeUnit;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
@@ -29,8 +33,13 @@ public class OutputPreviewService {
      */
     public Preview create(Path original) throws IOException {
         Path directory = renderGridProperties.analysisDirectory().toAbsolutePath().normalize();
+        return create(original, directory);
+    }
+
+    Preview create(Path original, Path directory) throws IOException {
         Files.createDirectories(directory);
         Preview preview = new Preview(Files.createTempDirectory(directory, "preview-"));
+        Set<ProcessHandle> handles = new HashSet<>();
         try {
             Path script = preview.directory().resolve("preview.py");
             try (var input = new ClassPathResource("output/preview.py").getInputStream()) { Files.copy(input, script); }
@@ -40,28 +49,72 @@ public class OutputPreviewService {
                 executable = executablePath.toAbsolutePath().normalize().toString();
             }
             Path log = preview.directory().resolve("process.log");
-            Process process = new ProcessBuilder(executable, "--background", "--factory-startup", "--disable-autoexec",
+            ProcessBuilder builder = new ProcessBuilder(executable, "--background", "--factory-startup", "--disable-autoexec",
                     "--python-exit-code", "1", "--python", script.toString(), "--", original.toAbsolutePath().toString(),
                     preview.file().toString()).directory(preview.directory().toFile())
-                    .redirectErrorStream(true).redirectOutput(log.toFile()).start();
+                    .redirectErrorStream(true);
+            boolean staged = original.getParent() != null && original.getParent().equals(directory);
+            if (staged) {
+                for (String name : List.of("TMP", "TEMP", "TMPDIR")) {
+                    builder.environment().put(name, preview.directory().toString());
+                }
+            }
+            Path owner = preview.directory().resolve("blender.pids");
+            PreviewOwner.write(preview.directory(), handles);
+            Process process = builder.redirectOutput(staged ? ProcessBuilder.Redirect.DISCARD
+                    : ProcessBuilder.Redirect.to(log.toFile())).start();
+            handles.add(process.toHandle());
             try {
-                if (!process.waitFor(timeout().toMillis(), TimeUnit.MILLISECONDS)) {
-                    stop(process);
-                    throw new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
-                            diagnostic(log, "EXR 미리보기 제한 시간을 초과했습니다."));
+                long deadline = System.nanoTime() + timeout().toNanos();
+                int saved = 0;
+                do {
+                    observe(handles);
+                    if (handles.size() != saved) {
+                        PreviewOwner.write(preview.directory(), handles);
+                        saved = handles.size();
+                    }
+                    long left = deadline - System.nanoTime();
+                    if (left <= 0) {
+                        throw new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
+                                diagnostic(log, "EXR 미리보기 제한 시간을 초과했습니다."));
+                    }
+                    if (process.waitFor(Math.min(left, TimeUnit.MILLISECONDS.toNanos(50)), TimeUnit.NANOSECONDS)) break;
+                } while (true);
+                // 부모가 정상 종료한 직후 보조 프로세스가 정리되는 시간도 같은 기한에 포함한다.
+                while (process.exitValue() == 0 && handles.stream().anyMatch(ProcessHandle::isAlive)
+                        && System.nanoTime() < deadline) {
+                    observe(handles);
+                    if (handles.size() != saved) {
+                        PreviewOwner.write(preview.directory(), handles);
+                        saved = handles.size();
+                    }
+                    Thread.sleep(25);
                 }
                 if (process.exitValue() != 0 || !Files.isRegularFile(preview.file()) || Files.size(preview.file()) == 0) {
                     throw new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
                             diagnostic(log, "EXR 미리보기를 생성하지 못했습니다."));
                 }
-                return preview;
             } catch (InterruptedException failure) {
                 Thread.currentThread().interrupt();
                 throw new IOException("EXR 미리보기 대기가 중단되었습니다.", failure);
-            } finally {
-                if (process.isAlive()) stop(process);
             }
+            if (handles.stream().anyMatch(ProcessHandle::isAlive)) {
+                throw new BusinessException(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE,
+                        new IOException("Blender 하위 프로세스가 남아 있습니다."));
+            }
+            Files.delete(owner);
+            return preview;
         } catch (IOException | RuntimeException | Error failure) {
+            if (!handles.isEmpty()) {
+                try { stop(handles); }
+                catch (IOException | RuntimeException cleanup) {
+                    failure.addSuppressed(cleanup);
+                    try {
+                        PreviewOwner.write(preview.directory(), handles);
+                    } catch (IOException marker) { failure.addSuppressed(marker); }
+                    throw failure;
+                }
+            }
             try { preview.close(); } catch (IOException cleanupFailure) { failure.addSuppressed(cleanupFailure); }
             throw failure;
         }
@@ -76,24 +129,38 @@ public class OutputPreviewService {
      * 변환 실패 로그의 앞부분만 내부 원인 예외에 포함하며 클라이언트 메시지와 분리한다.
      */
     private static IOException diagnostic(Path log, String message) throws IOException {
+        if (Files.notExists(log)) return new IOException(message);
         try (var input = Files.newInputStream(log)) {
             return new IOException(message + System.lineSeparator() + new String(input.readNBytes(16384), StandardCharsets.UTF_8));
         }
     }
 
     /**
-     * 캡처한 자식 프로세스와 부모를 강제 종료하고 종료 확인 후 호출자의 인터럽트 상태를 복구한다.
+     * 부모 종료 후에도 이미 발견한 자식의 하위 프로세스를 추적한다.
      */
-    private static void stop(Process process) {
-        var descendants = process.descendants().toList();
-        process.destroyForcibly();
-        descendants.forEach(ProcessHandle::destroyForcibly);
-        boolean interrupted = false;
-        while (process.isAlive()) {
-            try { process.waitFor(); } catch (InterruptedException failure) { interrupted = true; }
+    private static void observe(Set<ProcessHandle> handles) {
+        for (ProcessHandle handle : List.copyOf(handles)) {
+            if (handle.isAlive()) handle.descendants().forEach(handles::add);
         }
-        descendants.forEach(handle -> handle.onExit().join());
-        if (interrupted) Thread.currentThread().interrupt();
+    }
+
+    private static void stop(Set<ProcessHandle> handles) throws IOException {
+        observe(handles);
+        for (ProcessHandle handle : handles) if (handle.isAlive()) handle.destroyForcibly();
+        boolean interrupted = Thread.interrupted();
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        try {
+            while (handles.stream().anyMatch(ProcessHandle::isAlive)) {
+                if (System.nanoTime() >= deadline) throw new IOException("Blender 종료를 확인하지 못했습니다.");
+                int before = handles.size();
+                observe(handles);
+                if (handles.size() != before) {
+                    for (var handle : handles) if (handle.isAlive()) handle.destroyForcibly();
+                }
+                LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(25));
+                interrupted |= Thread.interrupted();
+            }
+        } finally { if (interrupted) Thread.currentThread().interrupt(); }
     }
 
     public record Preview(Path directory) implements AutoCloseable {

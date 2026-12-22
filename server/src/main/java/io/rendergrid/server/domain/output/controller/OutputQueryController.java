@@ -69,7 +69,6 @@ public class OutputQueryController {
             @RequestHeader(value=HttpHeaders.RANGE,required=false) String range) throws IOException {
         ConfirmedOutput output = outputQueryService.get(jobId, frame);
         outputReadService.rejectRange(output,range);
-        if(!"PNG".equals(output.fileFormat()))output.requireDiskReader();
         // 전송 전에 확정 결과를 확인하고 캐시 또는 원본 스트림을 연다.
         try (InputStream input = "PNG".equals(output.fileFormat())
                 ? outputReadService.png(jobId,output)

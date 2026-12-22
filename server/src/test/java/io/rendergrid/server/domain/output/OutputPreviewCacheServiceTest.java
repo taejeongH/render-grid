@@ -11,6 +11,7 @@ import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
 import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
 import io.rendergrid.server.domain.output.service.OutputPreviewService;
+import io.rendergrid.server.domain.output.service.S3PreviewService;
 import io.rendergrid.server.domain.output.service.OutputStorage;
 import io.rendergrid.server.domain.output.service.OutputValidator;
 import java.io.IOException;
@@ -36,7 +37,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 class OutputPreviewCacheServiceTest {
-    @Test void rejectsUnsupportedBackendBeforeTransactionOrBlender() {
+    @Test void rejectsMissingVersionBeforeTransactionOrBlender() {
         var s3 = new ConfirmedOutput(11, 3, "EXR", 68, Instant.EPOCH, null, null,
                 ResultStorageBackend.S3);
         assertEquals(OutputErrorCode.OUTPUT_STORAGE_UNAVAILABLE,
@@ -68,7 +69,7 @@ class OutputPreviewCacheServiceTest {
 
     private OutputPreviewCacheService service() {
         return new OutputPreviewCacheService(outputPreviewService, outputStorage, jobRepository,
-                renderOutputRepository, transactionManager);
+                renderOutputRepository, transactionManager, mock(S3PreviewService.class));
     }
 
     private OutputPreviewService.Preview generated(byte[] bytes) throws IOException {
@@ -180,7 +181,7 @@ class OutputPreviewCacheServiceTest {
         IllegalStateException commitFailure = new IllegalStateException("커밋 실패 주입");
         doNothing().doThrow(commitFailure).when(transactionManager).commit(any());
         var service = new OutputPreviewCacheService(outputPreviewService, trackedStorage, jobRepository,
-                renderOutputRepository, transactionManager);
+                renderOutputRepository, transactionManager, mock(S3PreviewService.class));
         assertSame(commitFailure, assertThrows(IllegalStateException.class, () -> read(service)));
         verify(input).close();
         assertArrayEquals(new Throwable[]{closeFailure}, commitFailure.getSuppressed());
@@ -194,7 +195,7 @@ class OutputPreviewCacheServiceTest {
         OutputStorage checkedStorage = new OutputStorage(new RenderGridProperties(directory,
                 directory.resolve("outputs"), directory.resolve("analysis"), "blender"), outputValidator);
         var service = new OutputPreviewCacheService(outputPreviewService, checkedStorage, jobRepository,
-                renderOutputRepository, transactionManager);
+                renderOutputRepository, transactionManager, mock(S3PreviewService.class));
         BusinessException failure = assertThrows(BusinessException.class, () -> read(service));
         assertEquals(OutputErrorCode.OUTPUT_PREVIEW_UNAVAILABLE, failure.getErrorCode());
         assertSame(invalidCause, failure.getCause().getCause());
@@ -234,7 +235,7 @@ class OutputPreviewCacheServiceTest {
         OutputPreviewService actualConverter = spy(new OutputPreviewService(new RenderGridProperties(directory,
                 directory.resolve("outputs"), directory.resolve("analysis"), executable)));
         OutputPreviewCacheService actualCache = new OutputPreviewCacheService(actualConverter, outputStorage,
-                jobRepository, renderOutputRepository, transactionManager);
+                jobRepository, renderOutputRepository, transactionManager, mock(S3PreviewService.class));
         long start = System.nanoTime();
         byte[] first = read(actualCache);
         long firstMillis = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);

@@ -217,7 +217,7 @@ class JobDeletionIntegrationTest {
     @AfterAll static void stop() {
         if (context != null) {
             try {
-                if(System.getenv("TEST_RUN_ROOT")!=null){OWNERSHIP_AUDIT.put("fkMetadata",jdbc().queryForList("SELECT conname,confdeltype,condeferrable,condeferred FROM pg_constraint WHERE connamespace=(SELECT oid FROM pg_namespace WHERE nspname=?) AND conname IN ('fk_transfer_attempt','fk_output_transfer_owner') ORDER BY conname",SCHEMA));Files.writeString(Path.of(System.getenv("TEST_RUN_ROOT"),"observed.json"),AUDIT_JSON.writeValueAsString(OWNERSHIP_AUDIT));}
+                if(System.getenv("TEST_RUN_ROOT")!=null){OWNERSHIP_AUDIT.put("fkMetadata",jdbc().queryForList("SELECT conname,confdeltype,condeferrable,condeferred FROM pg_constraint WHERE connamespace=(SELECT oid FROM pg_namespace WHERE nspname=?) AND conname IN ('fk_transfer_attempt','fk_output_transfer_owner') ORDER BY conname",SCHEMA));Files.writeString(Path.of(System.getenv("TEST_RUN_ROOT"), "true".equals(System.getenv("TEST_READER_EXR")) ? "deletion-observed.json" : "observed.json"),AUDIT_JSON.writeValueAsString(OWNERSHIP_AUDIT));}
             }catch(IOException failure){throw new UncheckedIOException(failure);}
             finally {try{jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE");}finally{context.close();}}
         }

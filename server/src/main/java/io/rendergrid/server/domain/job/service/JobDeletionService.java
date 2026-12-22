@@ -8,6 +8,7 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.job.repository.JobDeletionRepository;
 import io.rendergrid.server.domain.job.repository.JobDeletionRepository.DeletionFile;
 import io.rendergrid.server.domain.project.repository.ProjectRepository;
+import io.rendergrid.server.domain.project.service.ProjectPreviewLocks;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
@@ -47,7 +48,12 @@ public class JobDeletionService {
     public void delete(long jobId) throws IOException {
         if (jobId <= 0) throw new BusinessException(CommonErrorCode.INVALID_REQUEST);
         try {
-            transactionTemplate.executeWithoutResult(status -> deleteDatabase(jobId));
+            Long projectId = jobRepository.findProjectId(jobId).orElse(null);
+            if (projectId != null) {
+                synchronized (ProjectPreviewLocks.forProject(projectId)) {
+                    transactionTemplate.executeWithoutResult(status -> deleteDatabase(jobId, projectId));
+                }
+            }
             cleanupFiles(jobId);
         } catch (UncheckedIOException failure) { throw failure.getCause(); }
     }
@@ -85,9 +91,10 @@ public class JobDeletionService {
      * Attempt 결과·로그·임시 로그와 확정 결과 경로를 정리 목록에 남긴다.
      * Project는 마지막 Job 삭제 후에도 보존하며 파일 삭제는 이후 단계로 미룬다.
      */
-    private void deleteDatabase(long jobId) {
+    private void deleteDatabase(long jobId, long expectedProjectId) {
         Long projectId = jobRepository.findProjectId(jobId).orElse(null);
         if (projectId == null) return;
+        if (projectId != expectedProjectId) throw new IllegalStateException("Job 소유 프로젝트가 변경되었습니다.");
         // 같은 프로젝트의 생성·삭제를 직렬화한 뒤 Job 잠금 아래 재실행과 경합한다.
         projectRepository.findByIdForUpdate(projectId);
         Job job = jobRepository.findByIdForUpdate(jobId).orElse(null);

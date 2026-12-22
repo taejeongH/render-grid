@@ -28,7 +28,7 @@ class MemoryCounters(C.Structure):
 
 
 class WindowsScope:
-    def __init__(self):
+    def __init__(self, *, reader=False):
         if os.name != 'nt': raise RuntimeError('이 검증의 프로세스 제한은 Windows에서만 지원합니다.')
         self.kernel = C.WinDLL('kernel32', use_last_error=True)
         signatures = {
@@ -55,11 +55,11 @@ class WindowsScope:
         mask, system = C.c_size_t(), C.c_size_t()
         self.check(self.kernel.GetProcessAffinityMask(self.kernel.GetCurrentProcess(), C.byref(mask), C.byref(system)))
         self.cores = [1 << index for index in range(C.sizeof(C.c_size_t) * 8) if mask.value & (1 << index)]
-        if len(self.cores) < 4: raise RuntimeError('서버·Worker·DB 제한을 분리할 논리 CPU 4개가 필요합니다.')
+        if not reader and len(self.cores) < 4: raise RuntimeError('서버·Worker·DB 제한을 분리할 논리 CPU 4개가 필요합니다.')
         self.job = self.kernel.CreateJobObjectW(None, None)
         if not self.job: raise C.WinError(C.get_last_error())
         try:
-            limits = ExtendedLimits(); limits.basic.flags = 0x2000 | 0x200
+            limits = ExtendedLimits(); limits.basic.flags = 0x2000 if reader else 0x2000 | 0x200
             limits.job_memory = 3 * 1024 ** 3
             self.check(self.kernel.SetInformationJobObject(self.job, 9, C.byref(limits), C.sizeof(limits)))
         except BaseException:
@@ -131,14 +131,15 @@ class WindowsScope:
         if status == 0xffffffff: raise C.WinError(C.get_last_error())
         return status == 0
 
-    def spawn(self, args, env, log, core):
+    def spawn(self, args, env, log, core, *, cwd=None):
         # Java가 코드를 실행하기 전에 전용 Job 및 CPU에 넣는다. 실패 시 정지 상태인 본인 프로세스만 종료한다.
-        process = subprocess.Popen(args, env=env, stdout=log, stderr=subprocess.STDOUT,
+        process = subprocess.Popen(args, cwd=cwd, env=env, stdout=log, stderr=subprocess.STDOUT,
             creationflags=subprocess.CREATE_NO_WINDOW | 0x4, close_fds=True)
         self.processes.append(process)
         try:
             self.check(self.kernel.AssignProcessToJobObject(self.job, W.HANDLE(int(process._handle))))
-            self.check(self.kernel.SetProcessAffinityMask(W.HANDLE(int(process._handle)), self.cores[core]))
+            if core is not None:
+                self.check(self.kernel.SetProcessAffinityMask(W.HANDLE(int(process._handle)), self.cores[core]))
             identity = self.identity(process)
             resume = C.WinDLL('ntdll').NtResumeProcess
             resume.argtypes = [W.HANDLE]; resume.restype = C.c_long

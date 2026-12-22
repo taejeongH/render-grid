@@ -6,6 +6,7 @@ import io.rendergrid.server.domain.job.repository.JobRepository;
 import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
+import io.rendergrid.server.domain.output.model.ResultStorageBackend;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
@@ -19,6 +20,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class OutputPreviewCacheService {
+    private final S3PreviewService s3PreviewService;
     private final OutputPreviewService outputPreviewService;
     private final OutputStorage outputStorage;
     private final JobRepository jobRepository;
@@ -29,7 +31,8 @@ public class OutputPreviewCacheService {
     public OutputPreviewCacheService(OutputPreviewService outputPreviewService, OutputStorage outputStorage,
                                      JobRepository jobRepository,
                                      RenderOutputRepository renderOutputRepository,
-                                     PlatformTransactionManager transactionManager) {
+                                     PlatformTransactionManager transactionManager, S3PreviewService s3PreviewService) {
+        this.s3PreviewService = s3PreviewService;
         this.outputPreviewService = outputPreviewService;
         this.outputStorage = outputStorage;
         this.jobRepository = jobRepository;
@@ -44,7 +47,9 @@ public class OutputPreviewCacheService {
      */
     @Transactional(propagation = Propagation.NEVER)
     public InputStream open(long jobId, ConfirmedOutput requestedOutput) throws IOException {
-        requestedOutput.requireDiskReader();
+        if (requestedOutput.storageBackend() == ResultStorageBackend.S3 && requestedOutput.versionId() == null) {
+            throw new BusinessException(OutputErrorCode.OUTPUT_STORAGE_UNAVAILABLE);
+        }
         GenerationLock generationLock = generationLocks.compute(requestedOutput.id(), (key, current) -> {
             GenerationLock selected = current == null ? new GenerationLock() : current;
             selected.users++;
@@ -52,6 +57,9 @@ public class OutputPreviewCacheService {
         });
         try {
             synchronized (generationLock) {
+                if (requestedOutput.storageBackend() == ResultStorageBackend.S3) {
+                    return s3PreviewService.open(jobId, requestedOutput);
+                }
                 Snapshot snapshot = transactionTemplate.execute(status -> snapshot(jobId, requestedOutput));
                 InputStream cached = openConfirmed(jobId, requestedOutput);
                 if (cached != null) return cached;

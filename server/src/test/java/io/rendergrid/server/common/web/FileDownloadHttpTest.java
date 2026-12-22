@@ -7,7 +7,7 @@ import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.service.OutputPreviewCacheService;
 import io.rendergrid.server.domain.output.service.OutputQueryService;
-import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.service.OutputReadService;
 import io.rendergrid.server.domain.project.controller.ProjectController;
 import io.rendergrid.server.domain.project.dto.ProjectArchiveFile;
 import io.rendergrid.server.domain.project.exception.ProjectErrorCode;
@@ -59,7 +59,7 @@ class FileDownloadHttpTest {
         @Bean ProjectDeletionService projectDeletionService() { return mock(ProjectDeletionService.class); }
         @Bean ProjectService projectService() { return mock(ProjectService.class); }
         @Bean OutputQueryService outputQueryService() { return mock(OutputQueryService.class); }
-        @Bean OutputStorage outputStorage() { return mock(OutputStorage.class); }
+        @Bean OutputReadService outputReadService() { return mock(OutputReadService.class); }
         @Bean OutputPreviewCacheService outputPreviewCacheService() { return mock(OutputPreviewCacheService.class); }
     }
 
@@ -106,10 +106,11 @@ class FileDownloadHttpTest {
             int frame = index == 0 ? -2 : 3;
             Path outputPath = directory.resolve(format);
             Files.write(outputPath, originalBytes[index]);
-            when(context.getBean(OutputQueryService.class).get(10, frame))
-                    .thenReturn(new ConfirmedOutput(index + 1, frame, format, originalBytes[index].length,
-                            Instant.EPOCH, format));
-            when(context.getBean(OutputStorage.class).confirmedResource(format)).thenReturn(new FileSystemResource(outputPath));
+            ConfirmedOutput output = new ConfirmedOutput(index + 1, frame, format, originalBytes[index].length,
+                    Instant.EPOCH, format);
+            when(context.getBean(OutputQueryService.class).get(10, frame)).thenReturn(output);
+            when(context.getBean(OutputReadService.class).resource(10, output))
+                    .thenReturn(new FileSystemResource(outputPath));
             for (int repeat = 0; repeat < 2; repeat++) {
                 assertDownload("/api/v1/jobs/10/outputs/" + frame + "/download",
                         index == 0 ? "image/png" : "image/x-exr",
@@ -127,9 +128,9 @@ class FileDownloadHttpTest {
                 .thenThrow(new BusinessException(OutputErrorCode.OUTPUT_NOT_FOUND));
         when(context.getBean(ProjectService.class).getProjectArchive(500))
                 .thenReturn(new ProjectArchiveFile(directory.resolve("missing.zip"), "missing.zip"));
-        when(context.getBean(OutputQueryService.class).get(10, 500))
-                .thenReturn(new ConfirmedOutput(500, 500, "PNG", 1, Instant.EPOCH, "missing-output"));
-        when(context.getBean(OutputStorage.class).confirmedResource("missing-output"))
+        ConfirmedOutput missingOutput = new ConfirmedOutput(500, 500, "PNG", 1, Instant.EPOCH, "missing-output");
+        when(context.getBean(OutputQueryService.class).get(10, 500)).thenReturn(missingOutput);
+        when(context.getBean(OutputReadService.class).resource(10, missingOutput))
                 .thenThrow(new IOException("결과 파일을 읽을 수 없습니다."));
         assertError("/api/v1/internal/projects/404/archive", 404, "PROJECT_NOT_FOUND");
         assertError("/api/v1/jobs/10/outputs/404/download", 404, "OUTPUT_NOT_FOUND");

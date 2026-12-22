@@ -51,6 +51,12 @@ public class ProjectDeletionService {
     /** Project 다음 Job ID 순으로 Lock을 걸고 삭제 표시와 취소를 원자적으로 접수한다. */
     @Transactional(propagation = Propagation.NEVER)
     public boolean request(long projectId) {
+        synchronized (ProjectPreviewLocks.forProject(projectId)) {
+            return requestUnderLock(projectId);
+        }
+    }
+
+    private boolean requestUnderLock(long projectId) {
         return Boolean.TRUE.equals(transactionTemplate.execute(status -> {
             var project = projectRepository.findByIdForUpdate(projectId).orElse(null);
             if (project == null) return false;
@@ -68,18 +74,21 @@ public class ProjectDeletionService {
     public void progress(long projectId) throws IOException {
         if (projectRepository.findById(projectId).filter(project -> project.isDeleting()).isEmpty()) return;
         projectAnalysisUseService.cancel(projectId);
-        boolean prepared = Boolean.TRUE.equals(transactionTemplate.execute(status -> {
-            var project = projectRepository.findByIdForUpdate(projectId).orElse(null);
-            if (project == null || !project.isDeleting() || projectAnalysisUseService.count(projectId) > 0) return false;
-            if (project.isDeletionPrepared()) return true;
-            if (!jobDeletionService.prepareProjectDeletion(projectId)) return false;
-            projectDeletionRepository.deleteMetadata(projectId);
-            Path archive = Path.of(project.getArchivePath());
-            if (archive.getParent() == null) throw new IllegalStateException("프로젝트 보관 경로가 올바르지 않습니다.");
-            projectDeletionRepository.remember(projectId, archive.getParent().toString().replace('\\', '/'));
-            project.prepareDeletion();
-            return true;
-        }));
+        boolean prepared;
+        synchronized (ProjectPreviewLocks.forProject(projectId)) {
+            prepared = Boolean.TRUE.equals(transactionTemplate.execute(status -> {
+                var project = projectRepository.findByIdForUpdate(projectId).orElse(null);
+                if (project == null || !project.isDeleting() || projectAnalysisUseService.count(projectId) > 0) return false;
+                if (project.isDeletionPrepared()) return true;
+                if (!jobDeletionService.prepareProjectDeletion(projectId)) return false;
+                projectDeletionRepository.deleteMetadata(projectId);
+                Path archive = Path.of(project.getArchivePath());
+                if (archive.getParent() == null) throw new IllegalStateException("프로젝트 보관 경로가 올바르지 않습니다.");
+                projectDeletionRepository.remember(projectId, archive.getParent().toString().replace('\\', '/'));
+                project.prepareDeletion();
+                return true;
+            }));
+        }
         if (!prepared) return;
         for (long jobId : jobDeletionRepository.projectCleanupIds(projectId)) jobDeletionService.cleanupFiles(jobId);
         try {
