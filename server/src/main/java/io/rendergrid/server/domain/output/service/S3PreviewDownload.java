@@ -25,7 +25,6 @@ final class S3PreviewDownload {
     private ResponseInputStream<?> stream;
     private boolean acquiring = true;
     private boolean expired;
-    private boolean unreleased;
 
     S3PreviewDownload(Duration timeout) { this.timeout = timeout.toNanos(); }
 
@@ -33,7 +32,7 @@ final class S3PreviewDownload {
 
     void run(Source source, Path file, long expected, S3PreviewCache.Work work) throws IOException {
         var task = new FutureTask<Void>(() -> {
-            copy(source, file, expected);
+            copy(source, file, expected, work);
             return null;
         });
         var finished = new CompletableFuture<Void>();
@@ -44,7 +43,6 @@ final class S3PreviewDownload {
         try {
             task.get(remaining(), TimeUnit.NANOSECONDS);
         } catch (ExecutionException failure) {
-            if (unreleased) work.quarantine();
             Throwable cause = failure.getCause();
             if (cause instanceof IOException io) throw io;
             if (cause instanceof RuntimeException runtime) throw runtime;
@@ -64,9 +62,12 @@ final class S3PreviewDownload {
             else Thread.ofVirtual().start(() -> {
                 try {
                     if (cancelAcquisition) worker.interrupt();
-                    else abort(pending, failure);
+                    else abort(pending, failure, work);
                 }
-                catch (RuntimeException | Error error) { unreleased = true; failure.addSuppressed(error); }
+                catch (RuntimeException | Error error) {
+                    if (pending != null) work.quarantine(pending);
+                    failure.addSuppressed(error);
+                }
                 finally { aborted.complete(null); }
             });
             var cleanup = CompletableFuture.allOf(finished, aborted);
@@ -78,7 +79,6 @@ final class S3PreviewDownload {
                 }
             });
             work.defer(cleanup.thenRun(() -> {
-                if (unreleased) work.quarantine();
                 if (task.state() == FutureTask.State.FAILED) failure.addSuppressed(task.exceptionNow());
                 if (failure.getSuppressed().length > 0) {
                     System.getLogger(getClass().getName()).log(System.Logger.Level.WARNING, "다운로드 중단 후 정리", failure);
@@ -95,19 +95,19 @@ final class S3PreviewDownload {
         return input;
     }
 
-    private void abort(ResponseInputStream<?> input, Throwable failure) {
+    private void abort(ResponseInputStream<?> input, Throwable failure, S3PreviewCache.Work work) {
         try { input.abort(); }
         catch (RuntimeException abortFailure) {
             failure.addSuppressed(abortFailure);
             try { input.close(); }
             catch (IOException | RuntimeException closeFailure) {
-                unreleased = true;
+                work.quarantine(input);
                 failure.addSuppressed(closeFailure);
             }
         }
     }
 
-    private void copy(Source source, Path file, long expected) throws IOException {
+    private void copy(Source source, Path file, long expected, S3PreviewCache.Work work) throws IOException {
         if (remaining() <= 0) throw unavailable();
         var input = source.open();
         try {
@@ -134,13 +134,13 @@ final class S3PreviewDownload {
                 if (count != expected || remaining() <= 0) throw unavailable();
             }
         } catch (IOException | RuntimeException | Error failure) {
-            if (take() != null) abort(input, failure);
+            if (take() != null) abort(input, failure, work);
             throw failure;
         }
         if (take() == null) throw unavailable();
         try { input.close(); }
         catch (IOException | RuntimeException failure) {
-            abort(input, failure);
+            abort(input, failure, work);
             throw failure;
         }
         if (remaining() <= 0) throw unavailable();

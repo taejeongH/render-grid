@@ -1,5 +1,9 @@
 """Windows에서 python -B scripts/verify_s3_reader.py로 실행한다.
 기본은 PNG, TEST_READER_EXR=true는 Blender 회귀다. 대용량 검증은 별도 도구로만 실행한다.
+시간 초과 시 STOP 전달 후 5초를 기다리고 전용 Job만 종료한 뒤 최대 5초간 확인한다.
+treeExited가 거짓이면 resource-receipt.json의 실행 정보와 하위 작업 종료를 확인한다.
+PID만으로 종료하지 않는다. 소유 레이블과 ID가 일치하는 전용 컨테이너만 회수한 뒤
+열린 핸들이 없고 소유권이 확인된 입력과 자격 파일만 정리한다. 불명확하면 보존한다.
 """
 import json
 import os
@@ -9,6 +13,11 @@ import socket
 import subprocess
 import time
 import uuid
+
+if __package__:
+    from .windows_e2e_scope import WindowsScope
+else:
+    from windows_e2e_scope import WindowsScope
 
 ROOT = Path(__file__).resolve().parents[1]
 IMAGE = "chrislusf/seaweedfs@sha256:340bc0cbb1eb0da6472bd45a7225dd9a48bae6d72771c98ead52200b5abd4352"
@@ -58,7 +67,45 @@ def remove_owned(path, identity):
     path.unlink()
 
 
-def main(large_mib=0, session=None):
+def run_owned(args, env, log, directory, deadline, evidence, grace=5):
+    # 정지 상태에서 전용 Job에 배정해 래퍼보다 오래 사는 자식도 추적한다.
+    scope = WindowsScope(reader=True)
+    evidence["treeExited"] = False
+    completed = False
+    try:
+        process, evidence["launcher"] = scope.spawn(args, env, log, None, cwd=ROOT)
+        while True:
+            if os.path.lexists(directory/"STOP"):
+                raise InterruptedError("검증 중단 요청")
+            if time.monotonic() >= deadline:
+                raise TimeoutError("검증 시간 초과")
+            if process.poll() is not None and not scope.members():
+                completed = True
+                return process.returncode
+            time.sleep(.05)
+    finally:
+        try:
+            if "launcher" in evidence and not completed:
+                try:
+                    exclusive(directory/"STOP", "")
+                except FileExistsError:
+                    if not (directory/"STOP").is_file():
+                        raise
+                evidence["stopRequested"] = True
+                end = time.monotonic() + grace
+                while scope.members() and time.monotonic() < end:
+                    time.sleep(.05)
+                evidence["beforeForcedStop"] = scope.members()
+        finally:
+            # 전용 Job 핸들로만 종료하고 루트 종료와 빈 구성원 목록을 모두 확인한다.
+            scope.cleanup_deadline = time.monotonic() + 5
+            scope.close()
+            evidence["treeExited"] = True
+
+
+def main(large_mib=0, session=None, *, evidence=None):
+    if evidence is None:
+        evidence = {}
     if large_mib:
         if not session or large_mib not in (8, 512, 1024):
             raise ValueError("대용량 검증은 measure_large_exr.py로 실행하세요.")
@@ -76,7 +123,7 @@ def main(large_mib=0, session=None):
     credential_stat = None
     identifiers = []
     creation = uuid.uuid4().hex
-    evidence = {"run":run,"budgetSeconds":900,"fixture":"새 2x2 PNG / 실제 Worker와 Blender 미실행","containersRemoved":[],"credentialRemoved":False}
+    evidence.update({"run":run,"budgetSeconds":900,"fixture":"새 2x2 PNG / 실제 Worker와 Blender 미실행","containersRemoved":[],"credentialRemoved":False,"treeExited":True,"creation":creation})
     started = time.monotonic()
     primary_failure = None
     try:
@@ -135,9 +182,9 @@ def main(large_mib=0, session=None):
                           "--tests", "*JobDeletionIntegrationTest.deletionDuringConversionDoesNotWaitForBlenderOrRecreateCache",
                           "--tests", "*JobDeletionIntegrationTest.previewSurvivesRestartWithoutChangingStateAndIsDeletedWithAttempt"])
         with (directory/"private-gradle.log").open("x",encoding="utf-8") as log:
-            completed = subprocess.run([str(ROOT/"gradlew.bat"),":server:integrationTest",*tests,"--no-daemon"],cwd=ROOT,env=env,stdout=log,stderr=subprocess.STDOUT,timeout=max(1,deadline-time.monotonic()))
-        evidence["testExitCode"] = completed.returncode
-        if not large_mib and env.get("TEST_READER_EXR") == "true" and completed.returncode == 0:
+            args = [str(ROOT/"gradlew.bat"), ":server:integrationTest", *tests, "--no-daemon"]
+            evidence["testExitCode"] = run_owned(args, env, log, directory, deadline, evidence)
+        if not large_mib and env.get("TEST_READER_EXR") == "true" and evidence["testExitCode"] == 0:
             # 기존 Reader 소비자의 observed.json 경로도 유지한다.
             reader = (directory / "observed.json").read_bytes()
             if "exrPreview" not in json.loads(reader) or "fkMetadata" not in json.loads((directory / "deletion-observed.json").read_bytes()):
@@ -150,6 +197,11 @@ def main(large_mib=0, session=None):
         primary_failure = failure
     finally:
         cleanup_failures = []
+        if not evidence["treeExited"]:
+            evidence["unconfirmedContainers"] = [name for _, name in identifiers]
+            evidence["retainedContainers"] = identifiers
+            cleanup_failures.append(RuntimeError("하위 작업 종료 미확인으로 전용 자원을 보존합니다."))
+            identifiers = []
         for identifier,name in reversed(identifiers):
             try:
                 if not identifier:
@@ -167,8 +219,9 @@ def main(large_mib=0, session=None):
                 evidence.setdefault("unconfirmedContainers", []).append(name)
                 cleanup_failures.append(cleanup)
         try:
-            remove_owned(credentials, credential_stat)
-            evidence["credentialRemoved"] = credential_stat is not None
+            if not cleanup_failures:
+                remove_owned(credentials, credential_stat)
+                evidence["credentialRemoved"] = credential_stat is not None
         except Exception as cleanup:
             evidence["credentialCleanupFailure"] = type(cleanup).__name__
             cleanup_failures.append(cleanup)

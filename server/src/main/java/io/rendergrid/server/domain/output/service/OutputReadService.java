@@ -7,7 +7,9 @@ import io.rendergrid.server.domain.output.dto.ConfirmedOutput;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import io.rendergrid.server.domain.output.model.ResultLocator;
 import io.rendergrid.server.domain.output.model.ResultStorageBackend;
+import java.io.Closeable;
 import java.io.IOException;
+import java.util.function.Consumer;
 import java.io.InputStream;
 import java.util.List;
 import java.util.Objects;
@@ -60,7 +62,7 @@ public class OutputReadService {
     public void rejectRange(ConfirmedOutput output,String range) {
         if(output.storageBackend()==ResultStorageBackend.S3 && range!=null)throw new BusinessException(OutputErrorCode.OUTPUT_RANGE_UNSUPPORTED);
     }
-    ResponseInputStream<GetObjectResponse> openVersion(long jobId, ConfirmedOutput output, Runnable onUnreleased) {
+    ResponseInputStream<GetObjectResponse> openVersion(long jobId, ConfirmedOutput output, Consumer<Closeable> onUnreleased) {
         if(TransactionSynchronizationManager.isActualTransactionActive())throw new IllegalStateException("S3 스트림은 DB 트랜잭션 밖에서 열어야 합니다.");
         S3PutGateway gateway=boundGateway(output);
         ResponseInputStream<GetObjectResponse> input;
@@ -77,7 +79,7 @@ public class OutputReadService {
                 failure.addSuppressed(abortFailure);
                 try { input.close(); }
                 catch (IOException | RuntimeException cleanup) {
-                    if (onUnreleased != null) onUnreleased.run();
+                    if (onUnreleased != null) onUnreleased.accept(input);
                     failure.addSuppressed(cleanup);
                 }
             }

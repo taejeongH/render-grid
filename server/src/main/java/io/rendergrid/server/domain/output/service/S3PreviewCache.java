@@ -5,6 +5,7 @@ import io.rendergrid.server.common.config.S3PreviewProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
 import java.io.FilterInputStream;
+import java.io.Closeable;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.DirectoryIteratorException;
@@ -243,7 +244,7 @@ public class S3PreviewCache {
         private final long bytes;
         private CompletableFuture<Void> pending;
         private boolean closed;
-        private boolean quarantined;
+        private Closeable quarantined;
 
         Work(Path directory, long bytes) {
             this.directory = directory;
@@ -251,24 +252,48 @@ public class S3PreviewCache {
         }
 
         void defer(CompletableFuture<Void> cleanup) { pending = cleanup; }
-        void quarantine() { quarantined = true; }
+        void quarantine(Closeable stream) { quarantined = stream; }
 
         @Override public synchronized void close() throws IOException {
             if (closed) return;
             closed = true;
-            if (pending == null) release();
-            else pending.whenComplete((ignored, error) -> Thread.ofVirtual().start(() -> {
+            if (pending == null && quarantined == null) {
+                release();
+                return;
+            }
+            var ready = pending == null ? CompletableFuture.<Void>completedFuture(null) : pending;
+            ready.whenComplete((ignored, error) -> Thread.ofVirtual().start(() -> {
                 if (error != null) { warn(directory, error); return; }
+                if (quarantined != null && !retryClose()) return;
                 try { release(); }
                 catch (IOException | UncheckedIOException failure) { warn(directory, failure); }
             }));
         }
 
-        private void release() throws IOException {
-            if (quarantined) {
-                warn(directory, new IOException("종료를 확인하지 못해 작업 슬롯을 보존합니다."));
-                return;
+        // GET과 중단 작업이 끝난 뒤 한 작업만 재시도한다. 지연된 close와 경합하지 않는다.
+        private boolean retryClose() {
+            var failure = new IOException("S3 본문 종료 미확인으로 슬롯과 예약 용량을 보존합니다.");
+            warn(directory, new IOException("S3 본문 종료를 최대 3회 재시도합니다."));
+            for (int attempt = 1; attempt <= 3; attempt++) {
+                try {
+                    Thread.sleep(100L * attempt);
+                    quarantined.close();
+                    System.getLogger(getClass().getName()).log(System.Logger.Level.INFO,
+                            "S3 본문 종료 확인 작업={0}, 재시도={1}", directory.getFileName(), attempt);
+                    return true;
+                } catch (InterruptedException interrupted) {
+                    Thread.currentThread().interrupt();
+                    failure.addSuppressed(interrupted);
+                    break;
+                } catch (IOException | RuntimeException retryFailure) {
+                    failure.addSuppressed(retryFailure);
+                }
             }
+            warn(directory, failure);
+            return false;
+        }
+
+        private void release() throws IOException {
             try {
                 if (PreviewOwner.inspect(directory) != PreviewOwner.State.NONE) {
                     synchronized (S3PreviewCache.this) { waiting.put(directory, this); }

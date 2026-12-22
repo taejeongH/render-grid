@@ -13,7 +13,10 @@ import threading
 import time
 import uuid
 
-import verify_s3_reader as reader
+if __package__:
+    from . import verify_s3_reader as reader
+else:
+    import verify_s3_reader as reader
 
 G = 1 << 30
 kernel = c.WinDLL("kernel32")
@@ -121,6 +124,13 @@ def sample(root, done, report):
         done.wait(.1)
 
 
+def cleanup_source(source, identity, report):
+    if not report["monitorExited"]:
+        raise RuntimeError("관측 종료 미확인으로 입력을 보존합니다.")
+    if report["treeExited"]:
+        reader.remove_owned(source, identity)
+
+
 def main(mib):
     if mib not in (8, 512, 1024) or not (7*G <= shutil.disk_usage(reader.ROOT).free and available() >= 20*G):
         raise RuntimeError("크기 또는 시작 여유 기준 미충족")
@@ -151,10 +161,11 @@ def main(mib):
                 reader.exclusive(root/"STOP", "")
 
     monitor = threading.Thread(target=observe, daemon=True)
+    evidence = {}
     monitor.start()
     try:
         report.update(fixture(source, mib, ownership))
-        reader.main(mib, (run, root, owner, ownership["source"]))
+        reader.main(mib, (run, root, owner, ownership["source"]), evidence=evidence)
         if report.get("stop") or not (report["blenderPeak"] > 64*(1 << 20) and report["samples"] and report["jvmPeak"] and report["stagePeak"]):
             raise RuntimeError("중단 또는 측정 누락")
         with (root/"result.png").open("rb") as f:
@@ -163,9 +174,11 @@ def main(mib):
                 raise RuntimeError("PNG 해상도 불일치")
     finally:
         done.set()
-        monitor.join()
+        monitor.join(timeout=5)
+        report["monitorExited"] = not monitor.is_alive()
+        report["treeExited"] = evidence.get("treeExited", True)
         try:
-            reader.remove_owned(source, ownership.get("source"))
+            cleanup_source(source, ownership.get("source"), report)
         except Exception as failure:
             report["sourceCleanupFailure"] = type(failure).__name__
             raise

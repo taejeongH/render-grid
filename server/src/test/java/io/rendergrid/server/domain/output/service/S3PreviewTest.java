@@ -217,6 +217,48 @@ class S3PreviewTest {
         }
     }
 
+    @Test void failedAbortAndCloseRecoverOnceOrKeepReservation() throws Exception {
+        for (boolean recover : new boolean[]{true, false}) {
+            var limits = new S3PreviewProperties(DataSize.ofBytes(3), 1, DataSize.ofBytes(6),
+                    DataSize.ofBytes(6), DataSize.ofBytes(3), Duration.ofSeconds(1));
+            var cache = spy(new S3PreviewCache(new RenderGridProperties(directory, directory, directory, "blender"), limits));
+            cache.initialize();
+            var work = cache.start(3);
+            var input = mock(ResponseInputStream.class);
+            when(input.read(any(byte[].class), anyInt(), anyInt())).thenReturn(-1);
+            doThrow(new IllegalStateException("중단 실패")).when(input).abort();
+            var close = doThrow(new IOException("종료 실패"));
+            var allowClose = new CountDownLatch(1);
+            if (recover) close.doAnswer(call -> {
+                assertTrue(allowClose.await(5, TimeUnit.SECONDS));
+                return null;
+            });
+            close.when(input).close();
+            Path source = work.directory.resolve("source");
+            assertThrows(BusinessException.class, () ->
+                    new S3PreviewDownload(Duration.ofSeconds(2)).run(() -> input, source, 3, work));
+            work.close();
+            work.close();
+            assertThrows(BusinessException.class, () -> cache.start(3));
+            assertTrue(Files.exists(source));
+            if (recover) {
+                allowClose.countDown();
+                awaitSlot(cache);
+                try (var next = cache.start(3)) {
+                    assertThrows(BusinessException.class, () -> cache.start(1));
+                }
+                verify(cache).cleanup(work.directory);
+                verify(input, times(2)).close();
+                assertFalse(Files.exists(source));
+            } else {
+                verify(input, timeout(3000).times(4)).close();
+                assertThrows(BusinessException.class, () -> cache.start(3));
+                verify(cache, never()).cleanup(work.directory);
+                assertTrue(Files.exists(source));
+            }
+        }
+    }
+
     @Test void failedCleanupRetainsBytesAndRetriesExactlyOnce() throws Exception {
         var limits = new S3PreviewProperties(DataSize.ofBytes(3), 2, DataSize.ofBytes(6),
                 DataSize.ofBytes(6), DataSize.ofBytes(3), Duration.ofSeconds(1));
