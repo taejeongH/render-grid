@@ -10,6 +10,26 @@ import software.amazon.awssdk.core.sync.RequestBody;
 import java.util.zip.ZipInputStream;
 import io.rendergrid.server.domain.output.dto.CompleteOutputRequest;
 import java.io.ByteArrayInputStream;
+import java.io.FilterInputStream;
+import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.channels.Channels;
+import java.nio.file.LinkOption;
+import jakarta.servlet.Filter;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.ServletException;
+import org.junit.jupiter.api.io.TempDir;
+import java.io.OutputStream;
+import java.nio.channels.FileChannel;
+import java.nio.file.StandardOpenOption;
+import java.security.DigestInputStream;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.test.util.ReflectionTestUtils;
+import io.rendergrid.server.common.config.S3PreviewProperties;
+import io.rendergrid.server.domain.output.service.PreviewRaceCache;
+import software.amazon.awssdk.core.ResponseInputStream;
+import software.amazon.awssdk.http.AbortableInputStream;
+import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import io.rendergrid.server.domain.output.service.ResultTransferPutService;
 import io.rendergrid.server.domain.output.service.OutputService;
 import io.rendergrid.server.domain.output.service.ResultTransferFinalizeService;
@@ -48,6 +68,7 @@ import io.rendergrid.server.domain.job.repository.JobDeletionRepository;
 import io.rendergrid.server.common.config.S3PutProperties;
 import io.rendergrid.server.common.exception.BusinessException;
 import io.rendergrid.server.domain.job.service.JobDeletionService;
+import io.rendergrid.server.domain.project.service.ProjectDeletionService;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutRequest;
 import io.rendergrid.server.domain.output.dto.ResultTransferVerifyRequest;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutResponse;
@@ -1131,6 +1152,329 @@ class ResultTransferPutIntegrationTest {
         return new LiveWorker(root,work,builder,fixture.pid());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"job", "project", "before", "after"})
+    @EnabledIfEnvironmentVariable(named = "TEST_READER_EXR", matches = "true")
+    void realReaderExrPinnedPreview(String boundary) throws Exception {
+        Path directory = Files.createDirectory(Path.of(System.getenv("TEST_RUN_ROOT")).resolve(boundary));
+        Path script = directory.resolve("fixture.py");
+        try (var input = getClass().getResourceAsStream("/output/create_fixture.py")) { Files.copy(input, script); }
+        Process process = new ProcessBuilder(System.getenv("BLENDER_EXECUTABLE"), "--background", "--factory-startup",
+                "--disable-autoexec", "--python-exit-code", "20", "--python", script.toString(), "--", directory.toString())
+                .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+        try {
+            assertTrue(process.waitFor(90, TimeUnit.SECONDS));
+            assertEquals(0, process.exitValue());
+        } finally { if (process.isAlive()) process.destroyForcibly().waitFor(); }
+        byte[] exr = Files.readAllBytes(directory.resolve("OPEN_EXR_MULTILAYER-ZIP.exr"));
+        var request = new ResultTransferPutRequest(ResultTransfer.Purpose.NORMAL, claim.inputFingerprint(),
+                claim.executionRound(), "EXR", exr.length, HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(exr)));
+        var response = post(request, null, workerId, claim.recoverySecret());
+        assertEquals(200, response.statusCode());
+        var authorization = MAPPER.readValue(response.body(), ResultTransferPutResponse.class);
+        var uploaded = signedPut(authorization, exr, "", "");
+        assertEquals(200, uploaded.statusCode());
+        String version = uploaded.headers().firstValue("x-amz-version-id").orElseThrow();
+        assertEquals(200, verifyPut(authorization.transferId(), version).statusCode());
+        assertEquals(200, finalizePut(authorization.transferId(), workerId).statusCode());
+        var locator = context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow().locator();
+        String checksum = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-256").digest(png));
+        var newer = fixtureClient.putObject(b -> b.bucket(locator.bucket()).key(locator.objectKey())
+                .checksumSHA256(checksum),
+                RequestBody.fromBytes(png));
+        assertNotEquals(version, newer.versionId());
+        String path = "/api/v1/jobs/" + jobId + "/outputs/1/preview";
+        var get = HttpRequest.newBuilder(URI.create(base + path)).GET().build();
+        var first = HTTP.send(get, HttpResponse.BodyHandlers.ofByteArray());
+        assertEquals(200, first.statusCode());
+        assertNotNull(ImageIO.read(new ByteArrayInputStream(first.body())));
+        assertEquals("no-store", first.headers().firstValue("Cache-Control").orElseThrow());
+        assertArrayEquals(first.body(), HTTP.send(get, HttpResponse.BodyHandlers.ofByteArray()).body());
+        verify(gateway, times(1)).getVersion(locator.bucket(), locator.objectKey(), version);
+        var settings = (MapPropertySource) context.getEnvironment().getPropertySources().get("put-test");
+        Map<String, Object> readOnlySettings = new LinkedHashMap<>(settings.getSource());
+        readOnlySettings.put("rendergrid.s3-put.test-enabled", "false");
+        readOnlySettings.remove("rendergrid.s3-put.url-ttl");
+        readOnlySettings.remove("rendergrid.s3-put.max-file-size");
+        try (var readOnly = new SpringApplicationBuilder(ServerApplication.class).profiles("s3-direct-test")
+                .web(WebApplicationType.SERVLET).initializers(app -> app.getEnvironment().getPropertySources()
+                        .addFirst(new MapPropertySource("read-only-exr", readOnlySettings))).run()) {
+            String address = "http://127.0.0.1:" + ((WebServerApplicationContext) readOnly).getWebServer().getPort();
+            var retained = HTTP.send(HttpRequest.newBuilder(URI.create(address + path)).GET().build(),
+                    HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200, retained.statusCode());
+            assertArrayEquals(first.body(), retained.body());
+        }
+        Path attemptRoot = context.getBean(OutputStorage.class).file(claim.attemptId()).getParent();
+        var cache = context.getBean(PreviewRaceCache.class);
+        Path target;
+        try (var files = Files.list(attemptRoot.resolve("previews/v1/s3"))) {
+            target = files.findFirst().orElseThrow();
+        }
+        cache.delete(target);
+        var reached = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var firstBytes = new AtomicInteger();
+        if (boundary.equals("job") || boundary.equals("project")) {
+            doAnswer(invocation -> {
+                assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+                @SuppressWarnings("unchecked")
+                var real = (ResponseInputStream<GetObjectResponse>) invocation.callRealMethod();
+                return new ResponseInputStream<>(real.response(), new FilterInputStream(real) {
+                    @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+                        int count = super.read(bytes, offset, Math.min(8192, length));
+                        if (count > 0 && firstBytes.compareAndSet(0, count)) {
+                            reached.countDown();
+                            try { assertTrue(release.await(30, TimeUnit.SECONDS)); }
+                            catch (InterruptedException failure) {
+                                Thread.currentThread().interrupt();
+                                throw new IOException("본문 대기 중단", failure);
+                            }
+                        }
+                        return count;
+                    }
+                });
+            }).when(gateway).getVersion(locator.bucket(), locator.objectKey(), version);
+        } else cache.arm(boundary, reached, release);
+        var racing = HTTP.sendAsync(get, HttpResponse.BodyHandlers.discarding());
+        var jobs = context.getBean(JobDeletionService.class);
+        try {
+            long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(90);
+            while (!reached.await(100, TimeUnit.MILLISECONDS)) {
+                if (racing.isDone()) fail("경합 이전에 미리보기 요청 종료 " + racing.get().statusCode());
+                assertTrue(System.nanoTime() < deadline, "경합 지점 대기 시간 초과");
+            }
+            if (boundary.equals("before")) assertFalse(Files.exists(target));
+            if (boundary.equals("after")) {
+                assertTrue(Files.exists(target));
+                // 게시 예약 중에는 삭제 목록을 보존하고 응답 종료 후 재시도한다.
+                assertThrows(IOException.class, () -> jobs.delete(jobId));
+            } else if (boundary.equals("job")) {
+                jobs.delete(jobId);
+            } else {
+                long projectId = context.getBean(JobRepository.class).findProjectId(jobId).orElseThrow();
+                var deletion = context.getBean(ProjectDeletionService.class);
+                assertTrue(deletion.request(projectId));
+                deletion.progress(projectId);
+            }
+        } finally { release.countDown(); }
+        assertEquals(404, racing.get(45, TimeUnit.SECONDS).statusCode());
+        if (boundary.equals("after")) jobs.cleanupFiles(jobId);
+        assertEquals(404, HTTP.send(get, HttpResponse.BodyHandlers.discarding()).statusCode());
+        assertFalse(Files.exists(attemptRoot));
+        OBSERVED.put("exrRace_" + boundary, Map.of("firstBytes", firstBytes.get(), "status", 404,
+                "attemptRemoved", true, "uploadOff", 200));
+        OBSERVED.put("exrPreview", Map.of("sourceBytes", exr.length, "pngBytes", first.body().length,
+                "version", version, "latest", newer.versionId(), "requests", 2, "gets", 1));
+    }
+
+    // measure_large_exr.py가 만든 일회용 실행만 허용한다. 저장소와 DB 준비보다 먼저 검사한다.
+    private static Path largeRoot;
+
+    static Path claimLargeRun(Path data, Map<String, String> env) throws IOException {
+        String id = env.getOrDefault("READER_RUN", "");
+        String size = env.getOrDefault("LARGE_EXR_MIB", "");
+        String nonce = env.getOrDefault("EXR_OWNER", "");
+        if (!id.matches("[a-f0-9]{32}") || !size.matches("8|512|1024") || !nonce.matches("[a-f0-9]{32}"))
+            throw new IOException("전용 측정 도구로 실행해야 합니다.");
+        Path root = data.toAbsolutePath().normalize().resolve("reader-" + id);
+        Path owner = root.resolve("owner");
+        Path source = root.resolve("input.exr");
+        if (!root.toString().equalsIgnoreCase(env.get("TEST_RUN_ROOT"))
+                || !root.resolve("observed.json").toString().equalsIgnoreCase(env.get("TEST_PUT_EVIDENCE"))
+                || !("reader-" + id).equals(env.get("TEST_S3_BUCKET"))
+                || !env.getOrDefault("TEST_S3_ENDPOINT", "").matches("http://127[.]0[.]0[.]1:[0-9]+")
+                || !env.getOrDefault("TEST_DB_URL", "").matches("jdbc:postgresql://127[.]0[.]0[.]1:[0-9]+/rendergrid")
+                || !root.toRealPath().equals(root) || !Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)
+                || !Files.isRegularFile(owner, LinkOption.NOFOLLOW_LINKS) || Files.size(owner) != 32
+                || !nonce.equals(Files.readString(owner))
+                || !Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS) || !source.toRealPath().equals(source)
+                || Files.size(source) != (Long.parseLong(size) << 20))
+            throw new IOException("측정 경로 또는 소유권 불일치");
+        try (var entries = Files.list(root)) {
+            if (entries.anyMatch(p -> !List.of("owner", "input.exr", "credentials.json", "private-gradle.log")
+                    .contains(p.getFileName().toString()) || !Files.isRegularFile(p, LinkOption.NOFOLLOW_LINKS)))
+                throw new IOException("기존 파일이 있는 실행 경로입니다.");
+        }
+        Files.createFile(root.resolve("claimed"));
+        return root;
+    }
+
+    static void checkStop(Path root) throws IOException {
+        if (!Files.notExists(root.resolve("STOP"), LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("측정 중단 요청");
+    }
+
+    // 실행 중인 호출에만 인터럽트를 보낸다. 감시 종료 후 요청 스레드를 풀에 반환한다.
+    static void watched(Path root, Interruptible action) throws Exception {
+        checkStop(root);
+        Thread target = Thread.currentThread();
+        try (var scheduler = Executors.newSingleThreadScheduledExecutor()) {
+            var watch = scheduler.scheduleWithFixedDelay(() -> {
+                if (!Files.notExists(root.resolve("STOP"), LinkOption.NOFOLLOW_LINKS)) target.interrupt();
+            }, 0, 100, TimeUnit.MILLISECONDS);
+            try { action.run(); }
+            finally { watch.cancel(false); }
+        }
+        checkStop(root);
+    }
+
+    interface Interruptible { void run() throws Exception; }
+
+    // 원본은 읽기 전용이다. 새 핸들로 만든 복제본만 수정하고 핸들을 닫을 때 자동 회수한다.
+    static FileChannel copyFixture(Path root, boolean extra) throws IOException {
+        checkStop(root);
+        Path temp = root.resolve("upload-" + UUID.randomUUID() + ".tmp");
+        FileChannel copy = FileChannel.open(temp, StandardOpenOption.CREATE_NEW, StandardOpenOption.READ,
+                StandardOpenOption.WRITE, StandardOpenOption.DELETE_ON_CLOSE, LinkOption.NOFOLLOW_LINKS);
+        try (var original = Files.newInputStream(root.resolve("input.exr"), LinkOption.NOFOLLOW_LINKS)) {
+            byte[] buffer = new byte[65536];
+            for (int n; (n = original.read(buffer)) != -1;) {
+                checkStop(root);
+                ByteBuffer block = ByteBuffer.wrap(buffer, 0, n);
+                while (block.hasRemaining()) copy.write(block);
+            }
+            if (extra) copy.write(ByteBuffer.wrap(new byte[1]));
+            return copy.position(0);
+        } catch (IOException | RuntimeException | Error failure) {
+            try { copy.close(); } catch (IOException cleanup) { failure.addSuppressed(cleanup); }
+            throw failure;
+        }
+    }
+
+    private static InputStream rewind(FileChannel copy, Path root) {
+        try {
+            checkStop(root);
+            copy.position(0);
+            return new FilterInputStream(Channels.newInputStream(copy)) {
+                @Override public int read(byte[] b, int off, int len) throws IOException {
+                    checkStop(root);
+                    return super.read(b, off, len);
+                }
+                @Override public int read() throws IOException { checkStop(root); return super.read(); }
+                @Override public void close() { /* 재시도에 사용하는 채널은 호출자가 닫는다. */ }
+            };
+        } catch (IOException failure) { throw new UncheckedIOException(failure); }
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "LARGE_EXR_MIB", matches = "8|512|1024")
+    void largePinnedExr() throws Exception {
+        Path run = largeRoot;
+        Path file = run.resolve("input.exr");
+        long bytes = Long.parseLong(System.getenv("LARGE_EXR_MIB")) << 20;
+        assertEquals(bytes, Files.size(file));
+        assertTrue(Files.getFileStore(run).getUsableSpace() > (5L << 30) + bytes);
+        var limits = context.getBean(S3PreviewProperties.class);
+        assertEquals(Math.max(bytes, 512L << 20), limits.maxSourceSize().toBytes());
+        assertEquals(120, limits.downloadTimeout().toSeconds());
+        assertEquals(1, limits.maxConcurrentGenerations());
+        assertEquals(2L << 30, limits.maxWorkingSize().toBytes());
+        assertEquals(2L << 30, limits.maxCacheSize().toBytes());
+        assertEquals(512L << 20, limits.maxPngSize().toBytes());
+        Files.writeString(run.resolve("jvm.pid"), Long.toString(ProcessHandle.current().pid()), StandardOpenOption.CREATE_NEW);
+        assertEquals("EXR", context.getBean(OutputStorage.class).validate(file));
+        // 작은 정상 결과의 참조 관계만 사용한다. 대용량 업로드 확정 절차는 검증 범위에서 제외한다.
+        Uploaded seed = uploaded(ResultTransfer.Purpose.NORMAL);
+        assertEquals(200, verifyPut(seed.authorization().transferId(), seed.version()).statusCode());
+        assertEquals(200, finalizePut(seed.authorization().transferId(), workerId).statusCode());
+        var output = context.getBean(RenderOutputRepository.class).findByTaskId(claim.taskId()).orElseThrow();
+        var locator = output.locator();
+        clearInvocations(gateway);
+        var get = HttpRequest.newBuilder(URI.create(base + "/api/v1/jobs/" + jobId + "/outputs/1/preview"))
+                .timeout(Duration.ofSeconds(210)).GET().build();
+        var cache = context.getBean(PreviewRaceCache.class);
+        for (int extra = bytes == limits.maxSourceSize().toBytes() ? 1 : 0; extra >= 0; extra--) {
+            byte[] hash;
+            String checksum;
+            var uploadedVersion = new AtomicReference<String>();
+            try (var copy = copyFixture(run, extra == 1)) {
+                long length = bytes + extra;
+                var digest = MessageDigest.getInstance("SHA-256");
+                try (var input = new DigestInputStream(rewind(copy, run), digest)) {
+                    assertEquals(length, input.transferTo(OutputStream.nullOutputStream()));
+                }
+                hash = digest.digest();
+                checksum = Base64.getEncoder().encodeToString(hash);
+                long started = System.nanoTime();
+                watched(run, () -> uploadedVersion.set(fixtureClient.putObject(b -> b.bucket(locator.bucket())
+                        .key(locator.objectKey()).checksumSHA256(checksum),
+                        RequestBody.fromContentProvider(() -> rewind(copy, run), length,
+                                "application/octet-stream")).versionId()));
+                OBSERVED.put("putMillis" + extra, (System.nanoTime() - started) / 1000000);
+            }
+            String version = uploadedVersion.get();
+            assertNotNull(version);
+            assertEquals(1, jdbcTemplate.update("""
+                    UPDATE render_output SET file_format='EXR', file_size=?, storage_version_id=?,
+                        sha256=?, storage_checksum_value=? WHERE id=?
+                    """, bytes + extra, version, HexFormat.of().formatHex(hash), checksum, output.getId()));
+            if (extra == 1) {
+                long before = System.nanoTime();
+                var rejected = HTTP.send(get, HttpResponse.BodyHandlers.discarding());
+                OBSERVED.put("oversizeMillis", (System.nanoTime()-before)/1000000);
+                OBSERVED.put("oversizeHttp", rejected.statusCode());
+                assertEquals(503, rejected.statusCode());
+                verify(gateway).headVersion(locator.bucket(), locator.objectKey(), version);
+                verify(gateway, never()).getVersion(anyString(), anyString(), anyString());
+                OBSERVED.put("oversizeGets", 0);
+                continue;
+            }
+            checkStop(run);
+            String latest = fixtureClient.putObject(b -> b.bucket(locator.bucket()).key(locator.objectKey())
+                    .checksumSHA256(Base64.getEncoder().encodeToString(HexFormat.of().parseHex(sha))),
+                    RequestBody.fromBytes(png)).versionId();
+            assertNotEquals(version, latest);
+            OBSERVED.put("version", version);
+            OBSERVED.put("latest", latest);
+            var received = new AtomicLong();
+            var gets = new AtomicInteger();
+            var elapsed = new AtomicLong();
+            doAnswer(call -> {
+                long begin = System.nanoTime();
+                gets.incrementAndGet();
+                assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+                @SuppressWarnings("unchecked")
+                var real = (ResponseInputStream<GetObjectResponse>) call.callRealMethod();
+                return new ResponseInputStream<>(real.response(), AbortableInputStream.create(new FilterInputStream(real) {
+                    @Override public int read(byte[] buffer, int offset, int length) throws IOException {
+                        checkStop(run);
+                        int n = super.read(buffer, offset, length);
+                        if (n > 0) received.addAndGet(n);
+                        elapsed.set(System.nanoTime() - begin);
+                        return n;
+                    }
+                }, real::abort), Duration.ZERO);
+            }).when(gateway).getVersion(locator.bucket(), locator.objectKey(), version);
+            Path result = run.resolve("result.png");
+            Path hit = run.resolve("hit.png");
+            checkStop(run);
+            long begin = System.nanoTime();
+            var first = HTTP.send(get, HttpResponse.BodyHandlers.ofFile(result, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE));
+            OBSERVED.put("coldMillis", (System.nanoTime()-begin)/1000000);
+            OBSERVED.put("http", first.statusCode());
+            OBSERVED.put("received", received.get());
+            OBSERVED.put("getMillis", elapsed.get()/1000000);
+            OBSERVED.put("gets", gets.get());
+            assertEquals(200, first.statusCode());
+            assertEquals(bytes, received.get());
+            assertEquals("PNG", context.getBean(OutputStorage.class).validate(result));
+            OBSERVED.put("pngBytes", Files.size(result));
+            begin = System.nanoTime();
+            assertEquals(200, HTTP.send(get, HttpResponse.BodyHandlers.ofFile(hit, StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)).statusCode());
+            OBSERVED.put("hitMillis", (System.nanoTime()-begin)/1000000);
+            assertEquals(-1, Files.mismatch(result, hit));
+            verify(gateway, times(1)).getVersion(anyString(), anyString(), anyString());
+            assertEquals(1, gets.get());
+            assertEquals(0, ReflectionTestUtils.getField(cache, "active"));
+            assertEquals(0L, ReflectionTestUtils.getField(cache, "working"));
+            try (var entries = Files.list((Path) ReflectionTestUtils.getField(cache, "staging"))) {
+                assertEquals(0, entries.count());
+            }
+            OBSERVED.put("released", true);
+        }
+    }
+
     @Test void realReaderPinsOriginalVersionStreamsMixedZipAndSurvivesUploadRollback() throws Exception {
         Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL);
         assertEquals(200,verifyPut(uploaded.authorization().transferId(),uploaded.version()).statusCode());
@@ -1484,6 +1828,24 @@ class ResultTransferPutIntegrationTest {
     @Configuration(proxyBeanMethods = false)
     @Profile("put-authorization-test")
     static class GatewayConfiguration {
+        @Bean Filter measurementStopFilter() {
+            return (request, response, chain) -> {
+                if (largeRoot == null || !(request instanceof HttpServletRequest http)
+                        || !http.getRequestURI().endsWith("/preview")) {
+                    chain.doFilter(request, response);
+                    return;
+                }
+                try { watched(largeRoot, () -> chain.doFilter(request, response)); }
+                catch (IOException | ServletException failure) { throw failure; }
+                catch (Exception failure) { throw new ServletException(failure); }
+            };
+        }
+
+        @Bean @Primary
+        PreviewRaceCache previewRaceCache(RenderGridProperties properties, S3PreviewProperties limits) {
+            return new PreviewRaceCache(properties, limits);
+        }
+
         @Bean @Primary S3PutGateway observedGateway(S3PutProperties properties) { return spy(new S3PutGateway(properties)); }
         @Bean static BeanPostProcessor competingAdoptionProbe() {
             return new BeanPostProcessor(){
@@ -1511,6 +1873,10 @@ class ResultTransferPutIntegrationTest {
     }
 
     @BeforeAll static void start() throws Exception {
+        if (System.getenv("LARGE_EXR_MIB") != null) {
+            largeRoot = claimLargeRun(Path.of("../data"), System.getenv());
+            checkStop(largeRoot);
+        }
         String endpoint = System.getenv("TEST_S3_ENDPOINT"), access = System.getenv("TEST_S3_ACCESS_KEY"), secret = System.getenv("TEST_S3_SECRET_KEY");
         assertNotNull(endpoint, "전용 S3 endpoint가 필요합니다.");
         fixtureClient = S3Client.builder().endpointOverride(URI.create(endpoint)).region(Region.US_EAST_1).forcePathStyle(true)
@@ -1542,7 +1908,13 @@ class ResultTransferPutIntegrationTest {
     }
     @AfterAll static void stop() {
         try {
-            if (System.getenv("TEST_PUT_EVIDENCE") != null) Files.writeString(Path.of(System.getenv("TEST_PUT_EVIDENCE")), MAPPER.writeValueAsString(OBSERVED));
+            if (largeRoot != null) {
+                Files.writeString(largeRoot.resolve("observed.json"), MAPPER.writeValueAsString(OBSERVED),
+                        StandardOpenOption.CREATE_NEW);
+            } else if (System.getenv("LARGE_EXR_MIB") == null && System.getenv("TEST_PUT_EVIDENCE") != null) {
+                Files.writeString(Path.of(System.getenv("TEST_PUT_EVIDENCE")), MAPPER.writeValueAsString(OBSERVED),
+                        StandardOpenOption.CREATE_NEW);
+            }
         } catch (IOException failure) { throw new UncheckedIOException(failure); }
         finally { stopResources(); }
     }
@@ -2000,4 +2372,48 @@ class ResultTransferPutIntegrationTest {
         assertEquals(200, verifyPut(id, uploaded.version()).statusCode());
     }
 
+}
+
+// 외부 저장소 없이 실행하는 검증 도구 자체의 회귀 검사다.
+class LargeExrGuardTest {
+    @TempDir Path directory;
+
+    @Test void copyAndStopPreserveInput() throws Exception {
+        Path source = Files.write(directory.resolve("input.exr"), new byte[]{1, 2, 3});
+        try (var copy = ResultTransferPutIntegrationTest.copyFixture(directory, true)) {
+            assertEquals(4, copy.size());
+        }
+        try (var entries = Files.list(directory)) { assertEquals(1, entries.count()); }
+        Files.createFile(directory.resolve("STOP"));
+        assertThrows(IOException.class, () -> ResultTransferPutIntegrationTest.copyFixture(directory, false));
+        assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(source));
+    }
+
+    @Test void stopInterruptsOnlyActiveCall() throws Exception {
+        assertThrows(InterruptedException.class, () -> ResultTransferPutIntegrationTest.watched(directory, () -> {
+            Files.createFile(directory.resolve("STOP"));
+            Thread.sleep(5000);
+        }));
+    }
+
+    @Test void rejectWrongPathExistingEvidenceAndReuse() throws Exception {
+        String id = UUID.randomUUID().toString().replace("-", "");
+        Path root = Files.createDirectory(directory.resolve("reader-" + id));
+        Files.writeString(root.resolve("owner"), id);
+        try (var channel = FileChannel.open(root.resolve("input.exr"), StandardOpenOption.CREATE_NEW, StandardOpenOption.WRITE)) {
+            channel.position((8L << 20) - 1).write(ByteBuffer.wrap(new byte[1]));
+        }
+        Path evidence = root.resolve("observed.json");
+        var env = Map.of("READER_RUN", id, "LARGE_EXR_MIB", "8", "EXR_OWNER", id, "TEST_RUN_ROOT", root.toString(),
+                "TEST_PUT_EVIDENCE", evidence.toString(), "TEST_S3_BUCKET", "reader-" + id,
+                "TEST_S3_ENDPOINT", "http://127.0.0.1:1234", "TEST_DB_URL", "jdbc:postgresql://127.0.0.1:1235/rendergrid");
+        assertThrows(IOException.class, () -> ResultTransferPutIntegrationTest.claimLargeRun(directory, Map.of()));
+        assertThrows(IOException.class, () -> ResultTransferPutIntegrationTest.claimLargeRun(root, env));
+        Files.writeString(evidence, "preserve");
+        assertThrows(IOException.class, () -> ResultTransferPutIntegrationTest.claimLargeRun(directory, env));
+        assertEquals("preserve", Files.readString(evidence));
+        Files.delete(evidence);
+        assertEquals(root, ResultTransferPutIntegrationTest.claimLargeRun(directory, env));
+        assertThrows(IOException.class, () -> ResultTransferPutIntegrationTest.claimLargeRun(directory, env));
+    }
 }

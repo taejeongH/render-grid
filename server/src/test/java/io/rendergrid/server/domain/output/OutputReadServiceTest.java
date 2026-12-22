@@ -40,6 +40,21 @@ class OutputReadServiceTest {
     private final ConfirmedOutput output=new ConfirmedOutput(1,2,"PNG",3,Instant.EPOCH,null,null,ResultStorageBackend.S3,"bucket","key","v1","target");
     private OutputReadService reader;
     private ByteArrayInputStream body;
+    private static GetObjectResponse getResponse(int status, String version, long size) {
+        var builder = GetObjectResponse.builder().versionId(version).contentLength(size);
+        builder.sdkHttpResponse(SdkHttpResponse.builder().statusCode(status).build());
+        return builder.build();
+    }
+
+    @Test void rejectsPartialAndWrongLength() throws Exception {
+        for (var response : List.of(getResponse(206, "v1", 3), getResponse(200, "v1", 4))) {
+            var input = spy(new ResponseInputStream<>(response, new ByteArrayInputStream(new byte[3])));
+            doReturn(input).when(gateway).getVersion("bucket", "key", "v1");
+            assertThrows(BusinessException.class, () -> reader.resource(10, output).getInputStream());
+            verify(input).abort();
+        }
+    }
+
     @BeforeEach void setup() {
         @SuppressWarnings("unchecked") ObjectProvider<S3PutGateway> provider=mock(ObjectProvider.class);
         when(provider.getIfAvailable()).thenReturn(gateway);when(gateway.targetFingerprint()).thenReturn("target");
@@ -47,7 +62,7 @@ class OutputReadServiceTest {
         when(queries.get(10,2)).thenReturn(output);when(queries.list(10)).thenReturn(List.of(output));
         var head=HeadObjectResponse.builder().versionId("v1").contentLength(3L);head.sdkHttpResponse(SdkHttpResponse.builder().statusCode(200).build());
         when(gateway.headVersion("bucket","key","v1")).thenReturn(head.build());
-        when(gateway.getVersion("bucket","key","v1")).thenAnswer(call->{body=spy(new ByteArrayInputStream(new byte[]{1,2,3}));return new ResponseInputStream<>(GetObjectResponse.builder().versionId("v1").contentLength(3L).build(),body);});
+        when(gateway.getVersion("bucket","key","v1")).thenAnswer(call->{body=spy(new ByteArrayInputStream(new byte[]{1,2,3}));return new ResponseInputStream<>(getResponse(200, "v1", 3L),body);});
     }
     @Test void resourceIsLazyLengthDoesNotReadAndClosedStreamUsesOnlyExactVersion() throws Exception {
         var resource=reader.resource(10,output);verify(gateway,never()).getVersion(anyString(),anyString(),anyString());
@@ -67,17 +82,20 @@ class OutputReadServiceTest {
     @Test void wrongGetVersionClosesStreamAndKeepsPrimaryAndCleanupFailure() throws Exception {
         var resource=reader.resource(10,output);body=spy(new ByteArrayInputStream(new byte[]{1,2,3}));
         IOException cleanup=new IOException("검증용 close 실패");doThrow(cleanup).when(body).close();
-        var failed = spy(new ResponseInputStream<>(GetObjectResponse.builder().versionId("wrong").contentLength(3L).build(),body));
+        var failed = spy(new ResponseInputStream<>(getResponse(200, "wrong", 3L),body));
+        doThrow(new IllegalStateException("검증용 중단 실패")).when(failed).abort();
         doThrow(cleanup).when(failed).close(); when(gateway.getVersion("bucket","key","v1")).thenReturn(failed);
-        var failure=assertThrows(BusinessException.class,resource::getInputStream);assertSame(cleanup,failure.getSuppressed()[0]);
+        var failure=assertThrows(BusinessException.class,resource::getInputStream);assertEquals(2, failure.getSuppressed().length); assertSame(cleanup,failure.getSuppressed()[1]);
     }
-    @Test void s3RangeIs416AndPngPreviewStreamsWhileExrPreviewStays503() throws Exception {
+    @Test void s3RangeIs416AndPngStreamsWhileExrUsesCache() throws Exception {
         var controller=new OutputQueryController(queries,reader,cache);
         var mvc=MockMvcBuilders.standaloneSetup(controller).setControllerAdvice(new GlobalExceptionHandler()).build();
         mvc.perform(get("/api/v1/jobs/10/outputs/2/download").header("Range","bytes=0-1")).andExpect(status().isRequestedRangeNotSatisfiable());
         mvc.perform(get("/api/v1/jobs/10/outputs/2/preview")).andExpect(status().isOk()).andExpect(content().bytes(new byte[]{1,2,3}));verify(body).close();
         when(queries.get(10,2)).thenReturn(new ConfirmedOutput(1,2,"EXR",3,Instant.EPOCH,null,null,ResultStorageBackend.S3,"bucket","key","v1","target"));
-        mvc.perform(get("/api/v1/jobs/10/outputs/2/preview")).andExpect(status().isServiceUnavailable());verifyNoInteractions(cache);
+        when(cache.open(eq(10L),any())).thenReturn(new ByteArrayInputStream(new byte[]{4}));
+        mvc.perform(get("/api/v1/jobs/10/outputs/2/preview")).andExpect(status().isOk()).andExpect(content().bytes(new byte[]{4}));
+        verify(cache).open(eq(10L),any());
     }
     @Test void zipFirstGetFailureWritesNoZipBytesAndHttpReturns503() throws Exception {
         when(gateway.getVersion("bucket","key","v1")).thenThrow(new IllegalStateException("검증용 첫 GET 실패"));

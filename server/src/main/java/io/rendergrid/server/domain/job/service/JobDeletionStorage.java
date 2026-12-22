@@ -2,6 +2,8 @@ package io.rendergrid.server.domain.job.service;
 
 import io.rendergrid.server.common.config.RenderGridProperties;
 import io.rendergrid.server.domain.output.service.OutputStorage;
+import io.rendergrid.server.domain.output.service.S3PreviewCache;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -15,6 +17,8 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class JobDeletionStorage {
+    @Autowired
+    private S3PreviewCache s3PreviewCache;
     private final Path projectsDirectory;
     private final Path outputsDirectory;
     private final OutputStorage outputStorage;
@@ -48,7 +52,11 @@ public class JobDeletionStorage {
         catch (NoSuchFileException missing) { return; }
         Files.walkFileTree(target, new SimpleFileVisitor<>() {
             @Override public FileVisitResult visitFile(Path file, BasicFileAttributes attributes) throws IOException {
-                Files.deleteIfExists(file);
+                if (s3PreviewCache != null && "OUTPUT".equals(storageKind) && file.getParent().endsWith("previews/v1/s3")) {
+                    s3PreviewCache.delete(file);
+                } else {
+                    Files.deleteIfExists(file);
+                }
                 return FileVisitResult.CONTINUE;
             }
             @Override public FileVisitResult postVisitDirectory(Path directory, IOException failure) throws IOException {

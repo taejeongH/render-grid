@@ -671,7 +671,7 @@ Attempt 조회 오류 코드는 `404 TASK_NOT_FOUND`(해당 Job의 Task 없음),
 | `OUTPUT_INVALID` | 422 | 빈 파일 또는 PNG·EXR 기본 형식 검사 실패 |
 | `OUTPUT_CONFLICT` | 409 | 기존 제출 파일과 바이트가 다르거나 완료 요청의 형식이 다름 |
 | `OUTPUT_NOT_FOUND` | 404 | 해당 Job·프레임에 확정된 결과물이 없음 |
-| `OUTPUT_PREVIEW_UNAVAILABLE` | 503 | EXR 미리보기 변환 실패 또는 60초 제한 초과 |
+| `OUTPUT_PREVIEW_UNAVAILABLE` | 503 | EXR 미리보기 생성 한도 초과, 다운로드 기한 초과 또는 변환 실패 |
 
 결과 업로드·완료 처리도 현재 실행 권한이 없으면 `409 TASK_OWNERSHIP_INVALID`를 반환한다. 이미 완료한 현재 Attempt의 같은 요청 재전송은 상태 변경 없이 성공 응답을 반환한다.
 
@@ -949,9 +949,9 @@ FINISH_STARTED 재진입은 일반 candidate/check보다 먼저 같은 finalize 
 
 ### S3 확정 결과 Reader (#159)
 
-`s3-direct-test` profile과 `rendergrid.s3-read.test-enabled=true`를 모두 지정할 때만 S3 원본 PNG/EXR 다운로드, PNG 미리보기, DISK/S3 혼합 ZIP을 지원한다. 기본값은 false다. 기존 `rendergrid.s3-put`의 endpoint/region/bucket/서버 자격을 읽기에도 사용하며 해당 저장소의 fingerprint가 원본 전송 기록과 일치해야 한다. 읽기 활성에는 PUT TTL/크기 설정이 필요하지 않다. 업로드 활성 플래그를 false로 되돌려도 읽기만 true이면 기존 S3 결과를 조회할 수 있다. endpoint/자격을 제거하거나 target이 다르면503 `OUTPUT_STORAGE_UNAVAILABLE`다. Worker에 읽기 credential이나 URL을 반환하지 않는다.
+`s3-direct-test` profile과 `rendergrid.s3-read.test-enabled=true`를 모두 지정할 때만 S3 원본 PNG/EXR 다운로드, PNG와 EXR 미리보기, DISK/S3 혼합 ZIP을 지원한다. 기본값은 false다. 기존 `rendergrid.s3-put`의 endpoint/region/bucket/서버 자격을 읽기에도 사용하며 해당 저장소의 fingerprint가 원본 전송 기록과 일치해야 한다. 읽기 활성에는 PUT TTL/크기 설정이 필요하지 않다. 업로드 활성 플래그를 false로 되돌려도 읽기만 true이면 기존 S3 결과를 조회할 수 있다. endpoint/자격을 제거하거나 target이 다르면503 `OUTPUT_STORAGE_UNAVAILABLE`다. Worker에 읽기 credential이나 URL을 반환하지 않는다.
 
-기존 원본/ZIP/preview URL과 표시 파일명은 유지한다. 서버는 DB가 확정한 정확한 bucket/key/version으로 HEAD하고 응답 version/size를 확인한다. Job/결과 projection을 재조회한 뒤 GET을 지연해서 연다. GET 응답 version/size와 DB projection을 다시 확인하고 스트림을 전송한다. HEAD/GET은 DB TX 밖이다. 미사용 리소스는 GET을 열지 않고 Content-Length는 DB 크기를 사용한다. S3 Range 요청은416 `OUTPUT_RANGE_UNSUPPORTED`이며 Accept-Ranges는 none이다. DISK의 기존 Range 처리는 변경하지 않는다. S3 EXR **원본 다운로드**는 지원하지만 EXR 변환 preview/cache는503을 유지한다.
+기존 원본/ZIP/preview URL과 표시 파일명은 유지한다. 서버는 DB가 확정한 정확한 bucket/key/version으로 HEAD하고 응답 version/size를 확인한다. Job/결과 projection을 재조회한 뒤 GET을 지연해서 연다. GET 응답 version/size와 DB projection을 다시 확인하고 스트림을 전송한다. HEAD/GET은 DB TX 밖이다. 미사용 리소스는 GET을 열지 않고 Content-Length는 DB 크기를 사용한다. S3 Range 요청은416 `OUTPUT_RANGE_UNSUPPORTED`이며 Accept-Ranges는 none이다. DISK의 기존 Range 처리는 변경하지 않는다. S3 EXR 미리보기는 캐시 적중 시에도 확정 버전 HEAD를 확인한다. 캐시가 없거나 손상되면 해당 버전만 다운로드해 기존 Blender 변환 정책을 적용한다. 생성 한도 초과와 변환 실패는 503 `OUTPUT_PREVIEW_UNAVAILABLE`로 처리한다. 원본 다운로드에는 미리보기 전용 크기 제한을 적용하지 않는다.
 
 ZIP은 모든 결과의 HEAD 및 목록 재조회를 마친 뒤 첫 GET을 열고 ZIP 바이트를 쓰기 시작한다. 첫 GET 실패 시 아직 응답이 commit되지 않았다면 응답을 reset해 기존 오류 처리기로 전달한다. 첫 전송 후 다른 항목의 GET/읽기가 실패하면 이미 나간200/ZIP 일부를 취소하거나 JSON 오류로 바꿀 수 없다. HEAD 성공이 이후 GET 성공이나 동시 삭제 부재를 보장하지 않는다. 전체 ZIP/결과 본문을 서버 heap에 적재하지 않으며 입력 스트림은 순서대로 닫는다. 읽는 동안 삭제가 뒤늦게 발생하면 요청이 끝까지 전송될 가능성은 남는다. 객체 재생성·상태 복원·자동 삭제는 수행하지 않는다.
 
