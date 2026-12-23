@@ -31,6 +31,7 @@ import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.http.AbortableInputStream;
 import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import io.rendergrid.server.domain.output.service.ResultTransferPutService;
+import io.rendergrid.server.domain.output.service.ResultTransferVerifyService;
 import io.rendergrid.server.domain.output.service.OutputService;
 import io.rendergrid.server.domain.output.service.ResultTransferFinalizeService;
 import io.rendergrid.server.domain.output.repository.RenderOutputRepository;
@@ -45,6 +46,7 @@ import io.rendergrid.server.domain.task.repository.TaskRepository;
 import io.rendergrid.server.domain.task.repository.TaskAttemptRepository;
 import java.sql.DriverManager;
 import java.sql.SQLException;
+import org.springframework.dao.DataAccessException;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.ZoneOffset;
@@ -2310,7 +2312,7 @@ class ResultTransferPutIntegrationTest {
         assertEquals(before.getStorageChecksumValue(), after.getStorageChecksumValue());
         assertEquals(before.getRowVersion(), after.getRowVersion()); assertEquals(before.getUpdatedAt(), after.getUpdatedAt());
     }
-    @ParameterizedTest @ValueSource(strings = {"hold", "cancel", "delete", "expire"})
+    @ParameterizedTest @ValueSource(strings = {"hold", "cancel", "delete", "projectDelete", "expire"})
     void rechecksTransferAndDomainAfterHeadWaitWithoutHoldingJobLock(String operation) throws Exception {
         Uploaded uploaded = uploaded(ResultTransfer.Purpose.NORMAL); UUID id = uploaded.authorization().transferId();
         CountDownLatch inHead = new CountDownLatch(1), release = new CountDownLatch(1);
@@ -2334,20 +2336,296 @@ class ResultTransferPutIntegrationTest {
                 } else if ("expire".equals(operation)) jdbcTemplate.update("UPDATE task_attempt SET lease_expires_at=now()-interval '1 second' WHERE id=?", claim.attemptId());
                 else {
                     var cancellation = context.getBean(TaskCancellationService.class); cancellation.cancel(jobId);
-                    if ("delete".equals(operation)) { cancellation.confirm(claim.attemptId(), workerId); context.getBean(JobDeletionService.class).delete(jobId); }
+                    if ("delete".equals(operation) || "projectDelete".equals(operation)) {
+                        cancellation.confirm(claim.attemptId(), workerId);
+                        if ("delete".equals(operation)) {
+                            context.getBean(JobDeletionService.class).delete(jobId);
+                        } else {
+                            long projectId = context.getBean(JobRepository.class).findProjectId(jobId).orElseThrow();
+                            var deletion = context.getBean(ProjectDeletionService.class);
+                            assertTrue(deletion.request(projectId));
+                            deletion.progress(projectId);
+                        }
+                        assertNull(latePutReceipt(id));
+                    }
                 }
                 release.countDown();
                 assertEquals("hold".equals(operation) ? 200 : 409, verifying.get(10, TimeUnit.SECONDS).statusCode());
             } finally { release.countDown(); }
         }
-        if ("delete".equals(operation)) assertEquals(1L, jdbcTemplate.queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, id));
-        else {
+        if ("delete".equals(operation) || "projectDelete".equals(operation)) {
+            var receipt = MAPPER.readTree(latePutReceipt(id));
+            assertEquals(uploaded.version(), receipt.get("version_id").asText());
+            assertEquals(png.length, receipt.get("content_length").asInt());
+            assertEquals(fixtureHead(uploaded.version()).checksumSHA256(), receipt.get("storage_checksum_value").asText());
+            assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer", Long.class));
+            assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+        } else {
             var transfer = context.getBean(ResultTransferRepository.class).findById(id).orElseThrow();
             assertEquals("hold".equals(operation) ? ResultTransfer.State.HELD : ResultTransfer.State.ISSUED, transfer.getState());
             assertNull(transfer.getVersionId());
         }
         OBSERVED.put("verifyRace_"+operation, "Job NOWAIT 성공·HEAD TX 없음·재검사 거부/보존 확인");
     }
+    private String latePutReceipt(UUID id) {
+        return jdbcTemplate.queryForObject("""
+                SELECT (source_snapshot->'late_put_receipt')::text
+                FROM held_result_transfer WHERE transfer_id = ? AND state = 'HELD'
+                """, String.class, id);
+    }
+
+    private void assertPutReceipt(String receipt, String version, String checksumType) {
+        var actual = MAPPER.readTree(receipt);
+        var expected = MAPPER.createObjectNode()
+                .put("version_id", version)
+                .put("content_length", png.length)
+                .put("storage_checksum_algorithm", "SHA256")
+                .put("storage_checksum_value", fixtureHead(version).checksumSHA256())
+                .put("verification_proof", checksumType == null ? "AUTHORIZED_SINGLE_PUT" : "STORAGE_CHECKSUM");
+        if (checksumType == null) expected.putNull("storage_checksum_type");
+        else expected.put("storage_checksum_type", checksumType);
+        assertEquals(expected, actual);
+    }
+
+    private BusinessException rejectedVerification(UUID id, String version) {
+        var service = context.getBean(ResultTransferVerifyService.class);
+        var failure = assertThrows(BusinessException.class,
+                () -> service.verify(claim.attemptId(), id, workerId, claim.recoverySecret(), version));
+        assertEquals(OutputErrorCode.OUTPUT_CONFLICT, failure.getErrorCode());
+        return failure;
+    }
+
+    private String deleteJobDuringHead(UUID id) throws IOException {
+        var cancellation = context.getBean(TaskCancellationService.class);
+        cancellation.cancel(jobId);
+        cancellation.confirm(claim.attemptId(), workerId);
+        context.getBean(JobDeletionService.class).delete(jobId);
+        assertNull(latePutReceipt(id));
+        return jdbcTemplate.queryForObject("""
+                SELECT to_jsonb(h)::text FROM held_result_transfer h WHERE transfer_id = ?
+                """, String.class, id);
+    }
+
+    private void assertDeletionPreserved(UUID id, String original) {
+        assertTrue(jdbcTemplate.queryForObject("""
+                SELECT (to_jsonb(h) #- '{source_snapshot,late_put_receipt}') = CAST(? AS jsonb)
+                FROM held_result_transfer h WHERE transfer_id = ?
+                """, Boolean.class, original, id));
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM result_transfer", Long.class));
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM render_output", Long.class));
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM task", Long.class));
+        assertEquals(0L, jdbcTemplate.queryForObject("SELECT count(*) FROM task_attempt", Long.class));
+    }
+
+    @Test void competingVersionsWaitOnSameHeldRowAndKeepOneCompleteReceipt() throws Exception {
+        UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
+        var inHead = new CountDownLatch(2);
+        var release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            String version = invocation.getArgument(2);
+            inHead.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS));
+            var head = fixtureHead(version);
+            return "v1".equals(version) ? head : head.toBuilder().checksumType((String) null).build();
+        }).when(gateway).headVersion(anyString(), anyString(), anyString());
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> rejectedVerification(id, "v1"));
+            var second = executor.submit(() -> rejectedVerification(id, "v2"));
+            String original;
+            try (var connection = DriverManager.getConnection(System.getenv("TEST_DB_URL"),
+                    System.getenv("TEST_DB_USERNAME"), System.getenv("TEST_DB_PASSWORD"))) {
+                assertTrue(inHead.await(5, TimeUnit.SECONDS));
+                original = deleteJobDuringHead(id);
+                connection.setAutoCommit(false);
+                try (var statement = connection.createStatement()) {
+                    statement.execute("SET search_path TO " + SCHEMA);
+                    int blocker;
+                    try (var row = statement.executeQuery("SELECT pg_backend_pid() FROM held_result_transfer FOR UPDATE")) {
+                        assertTrue(row.next());
+                        blocker = row.getInt(1);
+                        assertFalse(row.next());
+                    }
+                    release.countDown();
+                    // 두 번째 UPDATE는 첫 번째 대기자를 거쳐 같은 행의 잠금을 기다릴 수 있다.
+                    assertTrue(bothUpdatesBlockedBy(blocker));
+                } finally {
+                    connection.rollback();
+                }
+            } finally {
+                release.countDown();
+            }
+            assertEquals(0, first.get(5, TimeUnit.SECONDS).getSuppressed().length);
+            assertEquals(0, second.get(5, TimeUnit.SECONDS).getSuppressed().length);
+            var receipt = latePutReceipt(id);
+            String version = MAPPER.readTree(receipt).get("version_id").asText();
+            assertTrue("v1".equals(version) || "v2".equals(version));
+            assertPutReceipt(receipt, version, "v1".equals(version) ? "FULL_OBJECT" : null);
+            assertDeletionPreserved(id, original);
+        }
+    }
+
+    private boolean bothUpdatesBlockedBy(int blocker) throws InterruptedException {
+        for (int attempt = 0; attempt < 150; attempt++) {
+            if (jdbcTemplate.queryForObject("""
+                    WITH RECURSIVE blocked(pid) AS (
+                        SELECT CAST(? AS integer)
+                        UNION
+                        SELECT a.pid FROM pg_stat_activity a JOIN blocked b ON b.pid = ANY(pg_blocking_pids(a.pid))
+                        WHERE a.datname = current_database() AND a.wait_event_type = 'Lock'
+                          AND a.query LIKE '%UPDATE held_result_transfer%'
+                    )
+                    SELECT count(*) = 3 FROM blocked
+                    """, Boolean.class, blocker)) return true;
+            Thread.sleep(20);
+        }
+        return false;
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"same", "version", "type", "value", "rollback"})
+    void deletionChecksVerifiedEvidenceAndRollsBackFailedReceipt(String mode) throws Exception {
+        UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
+        var inHead = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            inHead.countDown();
+            assertTrue(release.await(10, TimeUnit.SECONDS));
+            return fixtureHead("v1");
+        }).when(gateway).headVersion(anyString(), anyString(), anyString());
+        boolean rollback = "rollback".equals(mode);
+        try (var executor = Executors.newSingleThreadExecutor()) {
+            var verifying = executor.submit(() -> rejectedVerification(id, "v1"));
+            String original;
+            try {
+                assertTrue(inHead.await(5, TimeUnit.SECONDS));
+                if (!rollback) {
+                    // HEAD가 대기하는 동안 다른 검증이 먼저 저장한 근거를 재현한다.
+                    var repository = context.getBean(ResultTransferRepository.class);
+                    var transfer = repository.findById(id).orElseThrow();
+                    String checksum = fixtureHead("v1").checksumSHA256();
+                    if ("type".equals(mode)) {
+                        transfer.recordAuthorizedPutVerification("v1", checksum, Instant.now());
+                    } else {
+                        transfer.recordVerification("version".equals(mode) ? "v2" : "v1", "SHA256", "FULL_OBJECT",
+                                "value".equals(mode) ? Base64.getEncoder().encodeToString(new byte[32]) : checksum,
+                                Instant.now());
+                    }
+                    repository.saveAndFlush(transfer);
+                }
+                original = deleteJobDuringHead(id);
+                if (!rollback) {
+                    assertEquals("VERIFIED", MAPPER.readTree(original).get("source_snapshot").get("state").asText());
+                } else {
+                    jdbcTemplate.execute("""
+                            CREATE FUNCTION reject_late_put() RETURNS trigger LANGUAGE plpgsql AS $$
+                            BEGIN
+                                RAISE EXCEPTION '검증용 PUT 관측 저장 실패' USING ERRCODE = 'P0213';
+                            END $$
+                            """);
+                    jdbcTemplate.execute("""
+                            CREATE TRIGGER reject_late_put AFTER UPDATE ON held_result_transfer
+                            FOR EACH ROW WHEN (jsonb_exists(NEW.source_snapshot, 'late_put_receipt'))
+                            EXECUTE FUNCTION reject_late_put()
+                            """);
+                }
+            } finally {
+                release.countDown();
+            }
+            try {
+                var failure = verifying.get(5, TimeUnit.SECONDS);
+                if (rollback) {
+                    assertEquals(1, failure.getSuppressed().length);
+                    var storageFailure = assertInstanceOf(DataAccessException.class, failure.getSuppressed()[0]);
+                    var cause = assertInstanceOf(SQLException.class, storageFailure.getMostSpecificCause());
+                    assertEquals("P0213", cause.getSQLState());
+                } else {
+                    assertEquals(0, failure.getSuppressed().length);
+                }
+                if ("same".equals(mode)) assertPutReceipt(latePutReceipt(id), "v1", "FULL_OBJECT");
+                else assertNull(latePutReceipt(id));
+                assertDeletionPreserved(id, original);
+            } finally {
+                if (rollback) {
+                    jdbcTemplate.execute("DROP TRIGGER reject_late_put ON held_result_transfer");
+                    jdbcTemplate.execute("DROP FUNCTION reject_late_put()");
+                }
+            }
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"duplicate", "conflict", "job", "project", "task_id", "attempt_id", "bucket",
+            "object_key", "storage_target_fingerprint", "version", "size", "checksum", "type"})
+    void onlyFirstMatchingHeadSurvivesDeletion(String mode) throws Exception {
+        UUID id = authorized(ResultTransfer.Purpose.NORMAL).transferId();
+        var service = context.getBean(ResultTransferVerifyService.class);
+        boolean repeated = "duplicate".equals(mode) || "conflict".equals(mode);
+        var waiting = new CountDownLatch(repeated ? 2 : 1);
+        var first = new CountDownLatch(1);
+        var second = new CountDownLatch(1);
+        String nextVersion = "conflict".equals(mode) ? "v2" : "v1";
+        var originalWaiting = new CountDownLatch(1);
+        doAnswer(invocation -> {
+            assertFalse(TransactionSynchronizationManager.isActualTransactionActive());
+            var gate = originalWaiting.getCount() == 1 ? first : second;
+            originalWaiting.countDown();
+            waiting.countDown();
+            assertTrue(gate.await(10, TimeUnit.SECONDS));
+            var builder = fixtureHead(invocation.getArgument(2)).toBuilder().checksumType((String) null);
+            switch (mode) {
+                case "version" -> builder.versionId("other");
+                case "size" -> builder.contentLength(1L);
+                case "checksum" -> builder.checksumSHA256("invalid");
+                case "type" -> builder.checksumType("COMPOSITE");
+            }
+            return builder.build();
+        }).when(gateway).headVersion(anyString(), anyString(), anyString());
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            try {
+                var original = executor.submit(() -> assertThrows(BusinessException.class,
+                        () -> service.verify(claim.attemptId(), id, workerId, claim.recoverySecret(), "v1")));
+                assertTrue(originalWaiting.await(5, TimeUnit.SECONDS));
+                var retry = repeated ? executor.submit(() -> assertThrows(BusinessException.class,
+                        () -> service.verify(claim.attemptId(), id, workerId, claim.recoverySecret(), nextVersion))) : null;
+                assertTrue(waiting.await(5, TimeUnit.SECONDS));
+                var cancellation = context.getBean(TaskCancellationService.class);
+                cancellation.cancel(jobId);
+                cancellation.confirm(claim.attemptId(), workerId);
+                context.getBean(JobDeletionService.class).delete(jobId);
+                switch (mode) {
+                    case "job" -> jdbcTemplate.update("UPDATE held_result_transfer SET job_id=job_id+1");
+                    case "project" -> jdbcTemplate.update("UPDATE held_result_transfer SET project_id=project_id+1");
+                    case "task_id", "attempt_id", "bucket", "object_key", "storage_target_fingerprint" ->
+                        jdbcTemplate.update("""
+                                UPDATE held_result_transfer SET source_snapshot =
+                                    source_snapshot || jsonb_build_object(CAST(? AS text), 'other')
+                                """, mode);
+                }
+                String snapshot = jdbcTemplate.queryForObject("SELECT source_snapshot::text FROM held_result_transfer", String.class);
+                first.countDown();
+                original.get(5, TimeUnit.SECONDS);
+                if (repeated) {
+                    String receipt = latePutReceipt(id);
+                    assertPutReceipt(receipt, "v1", null);
+                    second.countDown();
+                    retry.get(5, TimeUnit.SECONDS);
+                    assertEquals(receipt, latePutReceipt(id));
+                } else {
+                    assertNull(latePutReceipt(id));
+                }
+                assertTrue(jdbcTemplate.queryForObject("""
+                        SELECT source_snapshot - 'late_put_receipt' = CAST(? AS jsonb) FROM held_result_transfer
+                        """, Boolean.class, snapshot));
+            } finally {
+                first.countDown();
+                second.countDown();
+            }
+        }
+    }
+
     @Test void candidateVerifyKeepsExpiredLeaseAndDoesNotCompleteTask() throws Exception {
         jdbcTemplate.update("UPDATE task_attempt SET status='EXPIRED',lease_expires_at=now()-interval '1 second' WHERE id=?", claim.attemptId());
         jdbcTemplate.update("UPDATE task SET status='PENDING' WHERE id=?", claim.taskId());
