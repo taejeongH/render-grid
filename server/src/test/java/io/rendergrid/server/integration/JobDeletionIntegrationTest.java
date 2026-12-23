@@ -45,6 +45,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
@@ -217,7 +218,15 @@ class JobDeletionIntegrationTest {
     @AfterAll static void stop() {
         if (context != null) {
             try {
-                if(System.getenv("TEST_RUN_ROOT")!=null){OWNERSHIP_AUDIT.put("fkMetadata",jdbc().queryForList("SELECT conname,confdeltype,condeferrable,condeferred FROM pg_constraint WHERE connamespace=(SELECT oid FROM pg_namespace WHERE nspname=?) AND conname IN ('fk_transfer_attempt','fk_output_transfer_owner') ORDER BY conname",SCHEMA));Files.writeString(Path.of(System.getenv("TEST_RUN_ROOT"), "true".equals(System.getenv("TEST_READER_EXR")) ? "deletion-observed.json" : "observed.json"),AUDIT_JSON.writeValueAsString(OWNERSHIP_AUDIT));}
+                String runRoot = System.getenv("TEST_RUN_ROOT");
+                if (runRoot != null) {
+                    OWNERSHIP_AUDIT.put("fkMetadata",jdbc().queryForList("SELECT conname,confdeltype,condeferrable,condeferred FROM pg_constraint WHERE connamespace=(SELECT oid FROM pg_namespace WHERE nspname=?) AND conname IN ('fk_transfer_attempt','fk_output_transfer_owner') ORDER BY conname",SCHEMA));
+                    // 단독 삭제 검증의 기존 파일명은 유지하고 PUT과 함께 실행할 때는 분리한다.
+                    boolean shared = System.getenv("TEST_PUT_EVIDENCE") != null
+                            || "true".equals(System.getenv("TEST_READER_EXR"));
+                    Path target = Path.of(runRoot, shared ? "deletion-observed.json" : "observed.json");
+                    Files.writeString(target, AUDIT_JSON.writeValueAsString(OWNERSHIP_AUDIT), StandardOpenOption.CREATE_NEW);
+                }
             }catch(IOException failure){throw new UncheckedIOException(failure);}
             finally {try{jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE");}finally{context.close();}}
         }

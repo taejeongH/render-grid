@@ -20,6 +20,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.security.MessageDigest;
 import java.sql.Timestamp;
 import java.time.Duration;
@@ -109,7 +110,17 @@ class MultipartRoundToctouIntegrationTest {
             assertTrue(mockingDetails(gateway).getInvocations().stream().allMatch(call->call.getMethod().getName().equals("targetFingerprint")));evidence.put("putGatewayMethods",mockingDetails(gateway).getInvocations().stream().map(call->call.getMethod().getName()).toList());evidence.put("remoteSdkCalls",0);evidence.put("workerApplicationStarted",false);evidence.put("storageProof","MODEL_FIXTURE_NO_S3_NO_BYTES");evidence.put("status","PASS_PG_HTTP_TEST_CLOCK_ROUND_TOCTOU");evidence.put("finalDomainTime",clock.instant().toString());evidence.put("databaseWallTime",jdbcTemplate.queryForObject("SELECT CURRENT_TIMESTAMP",Timestamp.class).toInstant().toString());
         }catch(Exception|Error failure){primary=failure;evidence.put("status","FAIL");evidence.put("failureType",failure.getClass().getSimpleName());throw failure;}
         finally{
-            try{if(jdbcTemplate!=null)evidence.put("beforeCleanup",snapshot());Files.writeString(root.resolve("observed.json"),JSON.writeValueAsString(evidence));}catch(Exception capture){if(primary!=null)primary.addSuppressed(capture);else throw capture;}
+            try {
+                if (jdbcTemplate != null) evidence.put("beforeCleanup", snapshot());
+                // 전용 실행기만 기존 파일명을 사용한다. 전체 실행은 PUT 및 삭제 근거와 분리한다.
+                boolean standalone = "true".equals(System.getenv("TEST_ROUND_TOCTOU_ONLY"))
+                        && System.getenv("TEST_PUT_EVIDENCE") == null;
+                Path target = root.resolve(standalone ? "observed.json" : "multipart-observed.json");
+                Files.writeString(target, JSON.writeValueAsString(evidence), StandardOpenOption.CREATE_NEW);
+            } catch (Exception capture) {
+                if (primary != null) primary.addSuppressed(capture);
+                else throw capture;
+            }
             finally{if(context!=null)try{if(jdbcTemplate!=null)jdbcTemplate.execute("DROP SCHEMA "+schema+" CASCADE");}finally{context.close();}}
         }
     }

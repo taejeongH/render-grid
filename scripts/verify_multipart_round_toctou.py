@@ -49,7 +49,8 @@ def main():
             time.sleep(.5)
         else:raise RuntimeError('새 PostgreSQL 준비에 실패했습니다.')
         env={**os.environ,'TEST_DB_URL':f'jdbc:postgresql://127.0.0.1:{port}/rendergrid','TEST_DB_USERNAME':'rendergrid',
-            'TEST_DB_PASSWORD':password,'TEST_RUN_ROOT':str(root),'JAVA_TOOL_OPTIONS':'-XX:ActiveProcessorCount=1 -Xmx512m'}
+            'TEST_DB_PASSWORD':password,'TEST_RUN_ROOT':str(root),'TEST_ROUND_TOCTOU_ONLY':'true','JAVA_TOOL_OPTIONS':'-XX:ActiveProcessorCount=1 -Xmx512m'}
+        env.pop('TEST_PUT_EVIDENCE', None)
         scope=WindowsScope()
         with (root/'private-gradle.log').open('w',encoding='utf-8') as log:
             process,_=scope.spawn([os.environ['COMSPEC'],'/c',str(ROOT/'gradlew.bat'),':server:integrationTest',
