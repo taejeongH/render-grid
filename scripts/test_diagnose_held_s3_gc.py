@@ -207,8 +207,7 @@ class LateReceiptTest(unittest.TestCase):
             self.assertIn(f'LATE_MULTIPART_{field}_MISSING', reasons)
         self.assertIn('MULTIPART_COMPLETE_OUTCOME_UNKNOWN', reasons)
 
-    def test_part_boundaries_and_ordered_composite(self):
-        source_size = 5 * 1024 * 1024
+    def two_part_projection(self, source_size):
         p = late_projection('MULTIPART')
         source = p['held']['source_snapshot']
         receipt = source['late_multipart_receipt']
@@ -224,6 +223,60 @@ class LateReceiptTest(unittest.TestCase):
         receipt['listParts'][0]['partNumber'] = 2
         receipt['listParts'].insert(0, dict(partNumber=1, size=source_size, etag='private-first',
                                             checksumSHA256=b64encode(first).decode()))
+        return p
+
+    def test_plan_minimum_size_with_matching_manifest_and_observation(self):
+        minimum = 5 * 1024**2
+        p = self.two_part_projection(minimum - 1)
+        reasons = self.diagnose(p)
+        self.assertIn('LATE_MULTIPART_PLAN_SIZE_INVALID', reasons)
+        self.assertFalse(any(r.endswith('_CONFLICT') for r in reasons))
+        del p['held']['source_snapshot']['late_multipart_receipt']
+        self.assertIn('MULTIPART_PLAN_SIZE_INVALID', self.diagnose(p))
+
+        # 두 파트 중 마지막과 단일 파트는 모두 3바이트다.
+        for valid in (self.two_part_projection(minimum), late_projection('MULTIPART')):
+            self.assertFalse(any('SIZE' in r for r in self.diagnose(valid)))
+
+    def test_plan_total_without_observation(self):
+        p = self.two_part_projection(5 * 1024**2)
+        source = p['held']['source_snapshot']
+        del source['late_multipart_receipt']
+        plan = json.loads(source['multipart_plan'])
+        plan['metadata']['fileSize'] += 1
+        source['expected_size'] = plan['metadata']['fileSize']
+        source['multipart_plan'] = json.dumps(plan)
+        self.assertIn('MULTIPART_PLAN_TOTAL_SIZE_CONFLICT', self.diagnose(p))
+        for value, status in ((None, 'MISSING'), (True, 'INVALID'), ('3', 'INVALID')):
+            with self.subTest(value=value):
+                plan['metadata']['fileSize'] = value
+                source['multipart_plan'] = json.dumps(plan)
+                reasons = self.diagnose(p)
+                self.assertIn('MULTIPART_PLAN_TOTAL_SIZE_' + status, reasons)
+                self.assertNotIn('MULTIPART_PLAN_TOTAL_SIZE_CONFLICT', reasons)
+
+    def test_plan_size_without_manifest_or_observation(self):
+        p = late_projection('MULTIPART')
+        source = p['held']['source_snapshot']
+        del source['late_multipart_receipt'], source['multipart_completion_manifest']
+        plan = json.loads(source['multipart_plan'])
+        part = plan['parts'][0]
+        del part['size']
+        source['multipart_plan'] = json.dumps(plan)
+        self.assertIn('MULTIPART_PLAN_SIZE_MISSING', self.diagnose(p))
+        for size in (True, '3', 3.0, [], {}, 0, -1, 5 * 1024**3 + 1):
+            with self.subTest(size=size):
+                part['size'] = size
+                source['multipart_plan'] = json.dumps(plan)
+                reasons = self.diagnose(p)
+                self.assertIn('MULTIPART_PLAN_SIZE_INVALID', reasons)
+                self.assertNotIn('MULTIPART_PLAN_TOTAL_SIZE_CONFLICT', reasons)
+
+    def test_part_boundaries_and_ordered_composite(self):
+        p = self.two_part_projection(5 * 1024**2)
+        source = p['held']['source_snapshot']
+        receipt = source['late_multipart_receipt']
+        manifest = json.loads(source['multipart_completion_manifest'])
         self.assertFalse(any(r.endswith('_CONFLICT') for r in self.diagnose(p)))
         manifest['parts'].reverse()
         source['multipart_completion_manifest'] = json.dumps(manifest)

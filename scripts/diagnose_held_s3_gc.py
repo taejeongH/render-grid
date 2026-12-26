@@ -114,6 +114,10 @@ def listed_sha(value):
             return digest
 
 
+def part_size(value):
+    return value if positive(value) and value <= 5 * 1024**3 else None
+
+
 def check_manifest(source, planned, listed, issues):
     raw = source.get('multipart_completion_manifest')
     manifest = stored_object(raw)
@@ -141,7 +145,7 @@ def check_manifest(source, planned, listed, issues):
         observed = listed[index] if index < len(listed) else None
         for key, label, normalize in (
                 ('partNumber', 'PART_NUMBER', lambda n: n if positive(n) and n <= 10000 else None),
-                ('size', 'SIZE', lambda n: n if positive(n) and n <= 5 * 1024**3 else None),
+                ('size', 'SIZE', part_size),
                 ('sha256', 'SHA256', sha_bytes), ('etag', 'ETAG', normalized_etag)):
             values = [read(part, key, 'MANIFEST_' + label, normalize)]
             if key == 'partNumber':
@@ -181,18 +185,32 @@ def multipart_parts(source, receipt, issues):
         for key, field in [('purpose', 'purpose'), ('inputFingerprint', 'input_fingerprint'), ('fileFormat', 'file_format')]:
             compare(issues, 'OWNERSHIP', metadata.get(key), source.get(field))
         compare(issues, 'OWNERSHIP', metadata.get('executionRound'), source.get('execution_round'), positive)
-        compare(issues, 'SIZE', metadata.get('fileSize'), source.get('expected_size'), positive)
+        file_size = metadata.get('fileSize')
+        compare(issues, 'SIZE', file_size, source.get('expected_size'), positive)
+        if not positive(file_size):
+            issues.append('PLAN_TOTAL_SIZE_MISSING' if file_size is None else 'PLAN_TOTAL_SIZE_INVALID')
         for key, label in [('inputFingerprint', 'INPUT_FINGERPRINT'), ('sha256', 'WHOLE_SHA256')]:
             if metadata.get(key) is not None and sha_bytes(metadata[key]) is None:
                 issues.append('PLAN_' + label + '_INVALID')
         compare(issues, 'WHOLE_SHA256', metadata.get('sha256'), source.get('worker_whole_sha256'))
     else:
         issues.append('PLAN_METADATA_MISSING')
+        file_size = None
     if listed and len(parts) != len(listed):
         issues.append('PART_COUNT_CONFLICT')
     digest = hashlib.sha256()
+    planned_total = 0
     for number, part in enumerate(parts, 1):
         compare(issues, 'PART_NUMBER', part.get('partNumber'), number, positive)
+        size = part_size(part.get('size'))
+        if size is None:
+            issues.append('PLAN_SIZE_MISSING' if part.get('size') is None else 'PLAN_SIZE_INVALID')
+            planned_total = None
+        else:
+            if number < len(parts) and size < 5 * 1024**2:
+                issues.append('PLAN_SIZE_INVALID')
+            if planned_total is not None:
+                planned_total += size
         checksum = sha_bytes(part.get('sha256'))
         if checksum is None:
             issues.append('PLAN_CHECKSUM_MISSING')
@@ -210,6 +228,8 @@ def multipart_parts(source, receipt, issues):
                     issues.append('PART_CHECKSUM_INVALID')
                 elif checksum and actual != checksum:
                     issues.append('PART_CHECKSUM_CONFLICT')
+    if planned_total is not None and positive(file_size) and planned_total != file_size:
+        issues.append('PLAN_TOTAL_SIZE_CONFLICT')
     if receipt is not None and 'PLAN_CHECKSUM_MISSING' not in issues:
         composite = b64encode(digest.digest()).decode() + '-' + str(len(parts))
         compare(issues, 'CHECKSUM', receipt.get('checksum'), composite)

@@ -68,6 +68,8 @@ URL이 만료돼도 만료 전에 시작한 요청은 진행 중일 수 있다. 
 
 ### 삭제 전 관측과 완료 명세
 
+완료 명세나 ListParts가 없어도 `MultipartTransferRequest` 기준으로 계획을 검사한다. 각 파트는 1바이트 이상 5 GiB 이하의 정수 크기여야 한다. 마지막을 제외한 파트는 5 MiB 이상이어야 한다. 단일 파트도 마지막 파트로 본다. 파트 크기 누락이나 위반은 `PLAN_SIZE_MISSING` 또는 `PLAN_SIZE_INVALID`로 표시한다. 계산 가능한 합계가 계획의 `metadata.fileSize`와 다르면 `PLAN_TOTAL_SIZE_CONFLICT`로 표시한다.
+
 `ResultTransfer.holdMultipart`와 `completeMultipartEvidence`가 삭제 전에 저장한 `multipart_receipt`는 TEXT다. 삭제 후 추가하는 `late_multipart_receipt`는 JSON 객체다. 각각 `STORED_MULTIPART_`와 `LATE_MULTIPART_` 사유로 구분한다. 계획과 완료 명세를 포함한 TEXT 내부 JSON에서도 중첩 중복 키를 거부한다. 손상된 문자열에서 버전을 추출하지 않는다. COMPLETE의 관측 버전이 원본과 달라도 살아 있는 Output이 그 버전을 참조하면 보호한다. 두 관측끼리 버전이 다르면 일반 진단에서 `MULTIPART_RECEIPT_VERSION_CONFLICT`로 표시한다.
 
 COMPLETING에서는 `multipart_completion_manifest`의 파트를 순서대로 계획과 ListParts에 대조한다. `MultipartCompletionRequest`와 `MultipartEvidence`에 맞춰 파트 번호와 크기는 정수로 검사한다. SHA256은 계획과 명세의 16진수 및 관측의 Base64를 바이트로 비교한다. ETag는 양끝 공백과 큰따옴표 한 쌍을 제거해 비교한다. `MISSING`은 필수 값 누락, `INVALID`는 형식 손상, `CONFLICT`는 유효한 값 사이의 상충을 나타낸다. 관측이 없어도 명세와 계획을 대조한다.
