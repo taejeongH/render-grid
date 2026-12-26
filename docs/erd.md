@@ -233,6 +233,12 @@ V18은 `verification_proof`를 추가해 Storage 명시 타입(`STORAGE_CHECKSUM
 
 필수 HEAD 값 불명은 ISSUED→HELD로 남기고 미검증 HEAD 값을 verified 필드에 넣지 않는다. 기존 VERIFIED의 재검증 실패는 저장 근거를 변경하지 않는다. 이 기능은 V15 DISK-only RenderOutput 제약과 Task 상태를 바꾸지 않는다. 단일 PUT 호환성 근거와 검증 범위는 [실측 보고서](verification/s3-put-verification-159.md)를 따른다.
 
+### 단일 PUT의 삭제 후 관측 (#213)
+
+V16의 `held_result_transfer.source_snapshot`에 선택 필드 `late_put_receipt`를 추가한다. 원본 필드는 그대로 둔다. 관측에는 요청과 일치한 `version_id`, 실제 크기 `content_length`, `storage_checksum_algorithm`(SHA256), `storage_checksum_value`, `storage_checksum_type`, `verification_proof`를 저장한다. 타입 미제공은 JSON null과 AUTHORIZED_SINGLE_PUT으로 보존한다. FULL_OBJECT는 STORAGE_CHECKSUM으로 기록한다.
+
+조건부 UPDATE는 HELD/DOMAIN_DELETION 행의 transfer_id와 Job 및 Project ID를 대조한다. snapshot에서도 전송 ID와 Task/Attempt, 실행 회차와 입력 fingerprint, 목적과 파일 메타데이터, 저장 대상과 bucket/key가 HEAD 전 허가와 일치해야 한다. PUT 허가 이력이 필요하며 Multipart uploadId는 없어야 한다. 원본에 버전이 있으면 버전과 체크섬 근거 전체도 대조한다. 관측 필드가 비어 있는 최초 한 번만 추가하므로 동일 요청의 재시도와 상충하는 응답 모두 기존 관측을 변경하지 않는다.
+
 ## S3 출력 위치 선행 기반 (#159 / V19, 최종 확정 미구현)
 
 V19는 V15의 DISK-only CHECK를 backend별 locator CHECK로 대체한다. 기존 DISK 행과 생성자는 storage_path를 그대로 사용하고 새 객체 필드는 모두 null이다. S3는 storage_path가 null이며 storage_bucket/storage_object_key/storage_version_id가 정확한 위치다. result_transfer_id, sha256, verification_proof, storage_checksum_type/value를 별도 보존한다. null 타입의 AUTHORIZED_SINGLE_PUT와 명시 FULL_OBJECT의 STORAGE_CHECKSUM만 출력 모델에 허용하며 COMPOSITE를 whole SHA로 확장하지 않는다. Task당 UNIQUE와 기존 `(task_id,attempt_id)` FK는 유지한다.

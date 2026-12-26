@@ -336,6 +336,14 @@ PREPARED를 먼저 저장하고 서버 Create를 요청한다. PREPARED가 재�
 
 모든 part가 성공하면 COMPLETE_STARTED를 먼저 저장한다. 이 단계에서 응답이 없거나 확정 근거가 없으면 HELD이며 자동 Complete/재Create/버전 추측은 없다. 정상 근거는 SERVER_VERIFIED로 기록하지만 그 상태 자체는 최종 Task/Output 완료가 아니다. 두 목적의 복구는 아래 최종 확정 절을 따른다. 삭제·취소의 명시적 처분은 기존 recovery 계약을 따르며 새로운 스토리지 정리 정책은 없다. 최초 전송 slice의 실제 WorkerApplication·OS restart 미검증은 [기록](verification/worker-multipart-159.md)을 따른다.
 
+## 단일 PUT 검증 중 삭제된 전송 (#213)
+
+서버는 HEAD 전에 전송 자격과 소유 Job 및 Project를 확인한다. 트랜잭션과 잠금을 해제한 뒤 요청한 versionId로 HEAD를 실행한다. 대기 중 Job 또는 Project 삭제가 전송을 HELD로 인계하면 재검증은 계속 거부한다.
+
+재검증 롤백 후 별도 트랜잭션에서 성공한 HEAD의 버전이 요청과 같고 크기와 SHA-256이 허가 내용에 맞을 때만 [삭제 원본에 관측을 추가한다](erd.md#단일-put의-삭제-후-관측-213). 체크섬 타입은 FULL_OBJECT 또는 서버가 허가한 단일 PUT의 타입 미제공만 허용한다. 기존 검증 근거와 충돌하면 추가하지 않는다. 보존 실패는 원래 거부 예외에 suppressed로 남긴다.
+
+관측은 전송 복원이나 VERIFIED 전이가 아니다. Task 완료와 Output 생성에 사용하지 않으며 S3 삭제나 GC를 실행하지 않는다.
+
 ## TEST 서버 Multipart 진행권 (#159 / V20, 통합 검증 미완료)
 
 `ResultTransfer.state`와 별개인 서버 작업 진행권을 저장한다. ISSUED/CREATING을 먼저 커밋한 뒤 외부 Create가 성공하고 현재 자격 재검사도 성공하면 ISSUED/READY다. READY에서 COMPLETING을 먼저 예약하고 고정 manifest·저장소 COMPOSITE·응답 exact version·version HEAD가 모두 일치할 때만 VERIFIED/COMPLETED다. VERIFIED는 Task/Attempt/Job 완료가 아니다. NORMAL은 아래 최종 확정 계약을 추가로 통과해야 하며 서버 CANDIDATE Multipart 채택은 위의 별도 후보 채택 계약을 따른다. CANDIDATE도 전송 허가에 기존 UPLOAD 심사·secret·실제 중단·회차/fingerprint를 그대로 사용한다.

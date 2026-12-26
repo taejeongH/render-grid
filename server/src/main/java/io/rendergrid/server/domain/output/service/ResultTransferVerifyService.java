@@ -6,6 +6,7 @@ import io.rendergrid.server.domain.output.dto.ResultTransferVerifyResponse;
 import io.rendergrid.server.domain.output.dto.ResultTransferVerifyRequest;
 import io.rendergrid.server.domain.output.entity.ResultTransfer;
 import io.rendergrid.server.domain.output.exception.OutputErrorCode;
+import io.rendergrid.server.domain.output.repository.PutReceiptRepository;
 import io.rendergrid.server.domain.output.repository.ResultTransferRepository;
 import java.security.MessageDigest;
 import java.time.Clock;
@@ -23,6 +24,7 @@ import software.amazon.awssdk.services.s3.model.HeadObjectResponse;
 
 @Service
 public class ResultTransferVerifyService {
+    private final PutReceiptRepository putReceiptRepository;
     private final ResultTransferRepository resultTransferRepository;
     private final ResultTransferPutService resultTransferPutService;
     private final ObjectProvider<S3PutGateway> s3PutGatewayProvider;
@@ -32,7 +34,8 @@ public class ResultTransferVerifyService {
 
     public ResultTransferVerifyService(ResultTransferRepository resultTransferRepository, ResultTransferPutService resultTransferPutService,
             ObjectProvider<S3PutGateway> s3PutGatewayProvider, S3PutProperties s3PutProperties,
-            Clock clock, PlatformTransactionManager transactionManager) {
+            Clock clock, PlatformTransactionManager transactionManager, PutReceiptRepository putReceiptRepository) {
+        this.putReceiptRepository = putReceiptRepository;
         this.resultTransferRepository = resultTransferRepository; this.resultTransferPutService = resultTransferPutService;
         this.s3PutGatewayProvider = s3PutGatewayProvider; this.s3PutProperties = s3PutProperties;
         this.clock = clock; this.transactionTemplate = new TransactionTemplate(transactionManager);
@@ -44,7 +47,12 @@ public class ResultTransferVerifyService {
         new ResultTransferVerifyRequest(versionId);
         S3PutGateway gateway = s3PutGatewayProvider.getIfAvailable();
         if (!s3PutProperties.testEnabled() || gateway == null) throw new BusinessException(OutputErrorCode.RESULT_TRANSFER_DISABLED);
-        ResultTransfer before = transactionTemplate.execute(status -> authorizedTransfer(attemptId, transferId, workerId, secret, gateway));
+        record AuthorizedPut(ResultTransfer transfer, PutReceiptRepository.Owner owner) {}
+        var authorized = transactionTemplate.execute(status -> {
+            var transfer = authorizedTransfer(attemptId, transferId, workerId, secret, gateway);
+            return new AuthorizedPut(transfer, putReceiptRepository.findOwner(transfer.getTaskId()));
+        });
+        ResultTransfer before = authorized.transfer();
         if (before.getState() == ResultTransfer.State.HELD) return response(before, "ALREADY_HELD");
         if (before.getState() == ResultTransfer.State.VERIFIED && !Objects.equals(versionId, before.getVersionId())) throw conflict();
         HeadObjectResponse head = null;
@@ -81,6 +89,17 @@ public class ResultTransferVerifyService {
         });
         } catch (RuntimeException finalFailure) {
             if (observedFailure != null && observedFailure != finalFailure) finalFailure.addSuppressed(observedFailure);
+            // 재검증 트랜잭션이 종료된 뒤 삭제로 인계된 원본에만 관측을 남긴다.
+            if (observedFailure == null && matchesEvidence(before, versionId, observed)
+                    && (before.getState() != ResultTransfer.State.VERIFIED
+                        || Objects.equals(before.getStorageChecksumType(), observed.checksumTypeAsString()))) {
+                try {
+                    transactionTemplate.executeWithoutResult(status ->
+                            putReceiptRepository.retain(authorized.owner(), before, observed));
+                } catch (RuntimeException retentionFailure) {
+                    if (retentionFailure != finalFailure) finalFailure.addSuppressed(retentionFailure);
+                }
+            }
             throw finalFailure;
         }
         // 보류 기록을 먼저 커밋하고 원인 체인을 보존해 공통 오류 응답을 반환한다.

@@ -42,17 +42,44 @@ tasks.register<Test>("blenderTest") {
     }
 }
 
+val rg159TestClass = "io.rendergrid.server.integration.CandidateMultipartAdoptionPostgresTest"
+
 tasks.register<Test>("integrationTest") {
-    description = "실제 PostgreSQL에서 스키마와 JPA 저장 계층을 검증한다."
+    description = "일반 PostgreSQL 통합 테스트를 실행한다. 별도 승인이 필요한 RG159는 rg159PostgresTest로 실행한다."
     group = "verification"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     useJUnitPlatform { includeTags("postgres") }
+    filter { excludeTestsMatching(rg159TestClass) }
     shouldRunAfter(tasks.test)
     outputs.upToDateWhen { false }
     doFirst {
+        logger.lifecycle("일반 통합 검증 범위에서 RG159 전용 테스트를 분리했습니다. 전체 판정에는 :server:rg159PostgresTest 결과도 필요합니다.")
+        if (dryRun.get()) return@doFirst
         require(!System.getenv("TEST_DB_URL").isNullOrBlank()) { "TEST_DB_URL 환경 변수를 설정해야 합니다." }
         require(!System.getenv("TEST_DB_USERNAME").isNullOrBlank()) { "TEST_DB_USERNAME 환경 변수를 설정해야 합니다." }
         require(!System.getenv("TEST_DB_PASSWORD").isNullOrBlank()) { "TEST_DB_PASSWORD 환경 변수를 설정해야 합니다." }
+    }
+}
+
+tasks.register<Test>("rg159PostgresTest") {
+    description = "별도 승인된 RG159 전용 PostgreSQL에서 Multipart 후보 채택을 검증한다."
+    group = "verification"
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    useJUnitPlatform { includeTags("postgres") }
+    filter { includeTestsMatching(rg159TestClass) }
+    outputs.upToDateWhen { false }
+    doFirst {
+        // 발견만 확인하는 경우에는 테스트 본문과 DB 초기화가 실행되지 않는다.
+        if (!dryRun.get()) {
+            val run = System.getenv("RG159_PG_RUN_ID")
+            require(!run.isNullOrBlank() && run == System.getenv("RG159_PG_EXECUTION_APPROVAL")) {
+                "BLOCKED: RG159_PG_RUN_ID와 해당 실행의 별도 RG159_PG_EXECUTION_APPROVAL 승인이 필요합니다."
+            }
+            require(run == System.getenv("RG159_PG_DDL_APPROVAL")) {
+                "BLOCKED: RG159 전용 검증에는 별도 RG159_PG_DDL_APPROVAL 승인이 필요합니다."
+            }
+        }
     }
 }
