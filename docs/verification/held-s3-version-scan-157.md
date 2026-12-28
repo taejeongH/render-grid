@@ -59,6 +59,9 @@ python -B scripts/scan_held_s3_versions.py --environment isolated-1 --state priv
    원본 HELD에 인계 행을 만들거나 새 HEAD를 receipt로 합성하지 않는다.
    COMPLETING 중 Complete 응답을 잃은 경우 버전이 보여도 성공이나 소유권을 확정하지 않는다.
    입력 256 KiB 또는 참조 목록별 256개를 넘으면 `PROJECTION_LIMIT`으로 분류를 생략한다.
+   크기 범위 안에서 기존 진단기가 거부하는 손상 TEXT는 원문 그대로 진단한다.
+   PostgreSQL이 거부한 TEXT를 Python이 객체로 읽는 경우에는 손상 근거 채택을 막기 위해
+   `diagnosticSkipped=INVALID_MULTIPART_RECEIPT`로 표시한다. 두 경로 모두 live exact 보호를 유지한다.
    상한 확인용 257번째 행을 포함해 잘라낸 목록을 진단기에 넘기지 않는다.
    PostgreSQL에서 JSON 텍스트 자체가 너무 크면 탐색용 필드만 읽는다. 이 경우에도 exact 조회는 독립적이다.
 
@@ -307,3 +310,51 @@ fixture는 postgres와 전용 작성자 키로 준비했다. 탐색기는 세 �
 첫 합동 실행의 COMPOSITE 출력에 PUT 증명 유형이 남아 있었다. fixture에서 V21의
 `TRUSTED_WORKER_MULTIPART`를 지정한 뒤 새 환경에서 재검증했다. 실패한 실행을 포함해 전용 컨테이너
 8개 모두 제거 후 각 ID의 부재를 확인했다. 데이터는 tmpfs만 사용했다. 기존 이미지와 공용 엔진은 유지했다.
+
+## Draft PR #220 후속 인계 검증
+
+기준 HEAD는 `5cebb1a7632ddce7cf1324ce79b2bcbc505472b2`다. 위 P2 재검증과 동일한 Python 및 SDK 버전과
+고정 이미지 ID를 사용했다. 저장소 루트에서 아래 순서로 재현한다.
+
+```text
+python -B -X utf8 -m unittest discover -s scripts -p "test_*held_s3*.py"
+python -B -X utf8 scripts/verify_held_s3_scan_219.py postgres
+python -B -X utf8 scripts/verify_held_s3_scan_219.py joint
+```
+
+기존 89개와 추가 4개가 모두 통과했다. 실패와 오류 및 건너뜀은 0개다.
+실제 PostgreSQL 18.6 V1~V21에서 아래 4종을 각각 live exact 유무로 나누어 8건을 확인했다.
+참조가 없으면 최상위 분류는 BLOCKED였다. 참조가 있으면 모두 PROTECTED였고 사유는
+LIVE_EXACT_OUTPUT_REFERENCE였다. 손상된 버전은 탐색 근거에 포함되지 않았다.
+
+| 인계 영수증 | 참조가 없을 때 기존 진단 또는 생략 사유 |
+| --- | --- |
+| 잘린 JSON | STORED_MULTIPART_RECEIPT_MISSING_OR_INVALID |
+| 중첩 중복 키 | STORED_MULTIPART_RECEIPT_MISSING_OR_INVALID |
+| 이스케이프된 U+0000을 포함한 COMPLETE | INVALID_MULTIPART_RECEIPT |
+| 정상 JSON에 400,000자 패딩 | PROJECTION_LIMIT |
+
+앞의 두 경우에는 원문 스냅샷을 #215에 전달했다. 정확한 출력이 연결되면 #215도 보호를 우선했다.
+나머지 두 경우에는 축약 정보로 영수증을 재구성하지 않았다.
+
+인계 SQL은 JobDeletionRepository.retainResultTransfers의 순서를 따른다. 출력 삭제 전
+전송 원본에 출력 전체 행을 confirmed_output으로 추가했다. 인계 직후와 커밋 후의 스냅샷을
+인계 전 두 행으로 만든 기대값과 비교했다. 롤백 시에는 스냅샷이 없고 두 원본 행이 그대로 남았다.
+PostgreSQL 개별 검증의 첫 실행에서 기존 두 파트 크기 검증이 한 파트 출력과 같은 버전을 사용해
+파트 수 충돌도 발생했다. 두 파트 검증의 버전을 분리한 뒤 새 인스턴스에서 전체 통과했다.
+
+실제 SeaweedFS 4.55와 PostgreSQL을 함께 연결한 CLI에서 PUT과 Multipart의 일치 및 충돌을 확인했다.
+MaxKeys 1로 6회 실행해 후발 포함 3개 버전을 모두 관측했다. 실제 HEAD 응답 직후 열린 DB 트랜잭션은
+0개였다. 롤백은 ORIGINAL과 PROTECTED였고 커밋은 MOVED와 BLOCKED였다. 소형 인계의 #215 결과는
+NOT_ENOUGH_EVIDENCE였고 DETACHED_CONFIRMED_OUTPUT_REQUIRES_RETENTION_REVIEW를 포함했다.
+모든 출력은 HELD와 canDelete=false를 유지했다. 서버 Java 메서드 직접 실행과 전체 Job 그래프 삭제는 검증하지 않았다.
+
+전용 컨테이너 4개는 모두 제거 후 ID 부재를 확인했다. 아래 이름은 공통 접두사
+`rendergrid-issue219-`를 생략했으며 ID는 앞 12자리다.
+
+| 실행 | 이름 뒷부분 | ID |
+| --- | --- | --- |
+| PostgreSQL 첫 실행 | 717b89f7ab56 | b6c04da76f2d |
+| PostgreSQL 재검증 | b0025b7c5318 | 5ddcf44a82ed |
+| 합동 PostgreSQL | ce9a0e893514 | 205259d3bc72 |
+| 합동 SeaweedFS | 3661ec8408f1 | 897b16941972 |

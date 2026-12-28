@@ -244,23 +244,23 @@ def postgres_fixture():
             yield admin, config, reader_key
 
 
-def seed_transfer(admin, endpoint):
+def seed_transfer(admin, endpoint, uid=UID):
     target = scan.fingerprint(endpoint, REGION, BUCKET)
     admin.execute("""
         INSERT INTO result_transfer(id,task_id,attempt_id,execution_round,input_fingerprint,purpose,
             bucket,object_key,expected_size,file_format,worker_whole_sha256,state,created_at,updated_at,
             storage_target_fingerprint,upload_authorized_until)
         VALUES(%s,1,3,1,repeat('a',64),'NORMAL',%s,%s,1,'PNG',repeat('b',64),'HELD',now(),now(),%s,now())
-    """, (UID, BUCKET, KEY, target))
+    """, (uid, BUCKET, KEY, target))
 
 
-def seed_output(admin, version):
+def seed_output(admin, version, uid=UID):
     admin.execute("""
         INSERT INTO render_output(task_id,attempt_id,file_format,file_size,created_at,storage_backend,
             storage_bucket,storage_object_key,storage_version_id,result_transfer_id,sha256,
             verification_proof,storage_checksum_type,storage_checksum_value)
         VALUES(1,3,'PNG',1,now(),'S3',%s,%s,%s,%s,repeat('a',64),'STORAGE_CHECKSUM','FULL_OBJECT',%s)
-    """, (BUCKET, KEY, version, UID, SHA))
+    """, (BUCKET, KEY, version, uid, SHA))
 
 
 def receipt_cases(admin, db, version, original):
@@ -294,14 +294,76 @@ def receipt_cases(admin, db, version, original):
     print("파트 합계 28건, 손상 8건, 독립 exact 보호 통과", flush=True)
 
 
-def handoff(admin):
-    admin.execute("""
-        WITH moved AS (DELETE FROM result_transfer WHERE id=%s RETURNING *)
-        INSERT INTO held_result_transfer(transfer_id,job_id,project_id,source_snapshot,state,
-                                         reason,held_at)
-        SELECT id,1,1,to_jsonb(moved),'HELD','DOMAIN_DELETION',now() FROM moved
-    """, (UID,))
-    admin.execute("DELETE FROM render_output WHERE result_transfer_id=%s", (UID,))
+def handoff(admin, rollback):
+    def snapshot():
+        return admin.execute("SELECT source_snapshot FROM held_result_transfer WHERE transfer_id=%s",
+                             (UID,)).fetchone()
+
+    def live():
+        return admin.execute("""SELECT to_jsonb(t), to_jsonb(o) FROM result_transfer t
+                                JOIN render_output o ON o.result_transfer_id=t.id WHERE t.id=%s""",
+                             (UID,)).fetchone()
+
+    before = live()
+    transfer, output = before
+    expected = (dict(transfer, confirmed_output=output),)
+    with admin.transaction(force_rollback=rollback):
+        # JobDeletionRepository.retainResultTransfers와 같이 출력 삭제 전에 전체 행을 인계한다.
+        admin.execute("""
+            WITH moved AS (
+                DELETE FROM result_transfer transfer USING task
+                WHERE transfer.task_id=task.id AND task.job_id=1 RETURNING transfer.*
+            )
+            INSERT INTO held_result_transfer(transfer_id,job_id,project_id,source_snapshot,state,reason,held_at)
+            SELECT moved.id,1,1,CASE WHEN EXISTS (
+                SELECT 1 FROM render_output output WHERE output.result_transfer_id=moved.id)
+                THEN to_jsonb(moved) || jsonb_build_object('confirmed_output', (
+                    SELECT to_jsonb(output) FROM render_output output WHERE output.result_transfer_id=moved.id))
+                ELSE to_jsonb(moved) END,'HELD','DOMAIN_DELETION',now() FROM moved
+        """)
+        check(snapshot() == expected, "출력 전체 행 인계 불일치")
+        admin.execute("DELETE FROM render_output WHERE task_id IN (SELECT id FROM task WHERE job_id=1)")
+    check(snapshot() == (None if rollback else expected), "인계 후 스냅샷 불일치")
+    check(live() == (before if rollback else None), "인계 후 원본 또는 출력 불일치")
+
+
+def check_handoff(row, rollback):
+    check(row["ownership"] == ("ORIGINAL" if rollback else "MOVED")
+          and row["liveExact"] == rollback and row["liveTransfer"] == rollback
+          and row["classification"] == ("PROTECTED" if rollback else "BLOCKED")
+          and row["protectionReason"] == ("LIVE_EXACT_OUTPUT_REFERENCE" if rollback else None),
+          "인계 후 보호 판정 오류")
+
+
+def handoff_receipt_cases(admin, db, endpoint, large):
+    bad = '{"operation":"COMPLETE","versionId":"bad",'
+    cases = [(bad, None), (bad+'"nested":{"a":1,"a":2}}', None),
+             (bad+r'"x":"\u0000"}', "INVALID_MULTIPART_RECEIPT"), (large, "PROJECTION_LIMIT")]
+    for live in (False, True):
+        if live:
+            # 별도 전송이 같은 위치를 참조하는 상황을 만들고 탐색 대상은 인계 행으로 한정한다.
+            other = owner(2)["transfer_id"]
+            seed_transfer(admin, endpoint, other)
+            admin.execute("UPDATE result_transfer SET state='ISSUED' WHERE id=%s", (other,))
+            seed_output(admin, VERSION, other)
+        for raw, skipped in cases:
+            admin.execute("""UPDATE held_result_transfer SET source_snapshot =
+                jsonb_set(source_snapshot,'{multipart_receipt}',to_jsonb(%s::text)) WHERE transfer_id=%s""",
+                (raw, UID))
+            source = db.owners(UID)[0]["source_snapshot"]
+            check("bad" not in scan.evidence_versions(source), "손상된 버전 채택")
+            with tempfile.TemporaryDirectory() as directory:
+                result, rows, _ = run_scan(endpoint, directory, credentials(), db)
+            row, = rows
+            check(not result and row["liveExact"] == live and row["ownership"] == "HANDOFF"
+                  and row["classification"] == ("PROTECTED" if live else "BLOCKED")
+                  and row["protectionReason"] == ("LIVE_EXACT_OUTPUT_REFERENCE" if live else None)
+                  and row.get("diagnosticSkipped") == skipped, "인계 분류 오류")
+            if skipped is None:
+                reasons = row["existingEvidence"]["reasons"]
+                check(("LIVE_EXACT_OUTPUT_REFERENCE" if live else
+                       "STORED_MULTIPART_RECEIPT_MISSING_OR_INVALID") in reasons, "기존 진단 불일치")
+        print("인계 영수증 4건 통과, liveExact", live, flush=True)
 
 
 def postgres_cases():
@@ -330,14 +392,18 @@ def postgres_cases():
             check(len(scan.encode(db.owners(UID))) < 4096, "대형 원본 수신")
             check(db.refresh(UID, BUCKET, KEY, set())[1] == {VERSION}, "대형 근거 보호 누락")
             receipt_cases(admin, db, VERSION, receipt)
+            admin.execute("""UPDATE result_transfer SET version_id=%s, storage_checksum_algorithm='SHA256',
+                             storage_checksum_type='COMPOSITE', storage_checksum_value=%s,
+                             verification_proof='STORAGE_CHECKSUM'""", (VERSION, SHA+"-1"))
+            admin.execute("""UPDATE render_output SET verification_proof='TRUSTED_WORKER_MULTIPART',
+                             storage_checksum_type='COMPOSITE', storage_checksum_value=%s""", (SHA+"-1",))
             pid = reader.info.backend_pid
             for rollback in (True, False):
                 def move():
                     idle, = admin.execute("SELECT state='idle' AND xact_start IS NULL FROM pg_stat_activity "
                                           "WHERE pid=%s", (pid,)).fetchone()
                     check(idle, "HEAD 중 열린 트랜잭션")
-                    with admin.transaction(force_rollback=rollback):
-                        handoff(admin)
+                    handoff(admin, rollback)
 
                 server.callback = move
                 with tempfile.TemporaryDirectory() as directory:
@@ -346,15 +412,16 @@ def postgres_cases():
                     raise server.error
                 check(result == 0 and len(rows) == 1, "인계 조회 실패")
                 row = rows[0]
-                check(row["ownership"] == ("ORIGINAL" if rollback else "MOVED"), "인계 판정 실패")
-                check(row["liveExact"] == rollback, "인계 이후 참조 불일치")
+                check_handoff(row, rollback)
                 if not rollback:
                     check(row["diagnosticSkipped"] == "PROJECTION_LIMIT"
                           and len(scan.encode(db.owners(UID))) < 4096, "대형 인계 오류")
                 print(row["ownership"], row["liveExact"], "HEAD 중 열린 TX 0", flush=True)
             check(db.ids("handoff", "", 1) == [UID], "인계 UUID 조회")
+            server.callback = None
+            handoff_receipt_cases(admin, db, endpoint, receipt)
             for field in ("multipart_receipt", "late_multipart_receipt"):
-                receipt = dict(operation="COMPLETE", versionId=VERSION, checksumType="COMPOSITE",
+                receipt = dict(operation="COMPLETE", versionId="two-parts", checksumType="COMPOSITE",
                                checksum=SHA+"-2", listParts=[dict(size=1), dict(size=2)], padding="x"*300000)
                 value = json.dumps(receipt) if field == "multipart_receipt" else receipt
                 admin.execute("""UPDATE held_result_transfer SET source_snapshot =
@@ -365,7 +432,7 @@ def postgres_cases():
                 check(rows[0]["oversize"] and len(scan.encode(rows).encode()) < 4096, "인계 축약 실패")
                 check(source["complete_versions"][0]["size"] == 3, "인계 합계 누락")
                 head = dict(ContentLength=1, ChecksumType="COMPOSITE", ChecksumSHA256=SHA+"-2")
-                check(scan.compare_head(head, VERSION, source) == ["SIZE_CONFLICT"], "인계 충돌 누락")
+                check(scan.compare_head(head, "two-parts", source) == ["SIZE_CONFLICT"], "인계 충돌 누락")
             print("대형 인계 원본과 지연 receipt 합계 3, 충돌 확인", flush=True)
 
 
@@ -595,18 +662,29 @@ def joint_cases():
             check(len(seen) == 3 and seen == expected and row["walk"] == "END", "후발 버전 누락")
             print("MaxKeys 1, CLI", step+1, "회, 후발 포함 3/3", flush=True)
 
+        # 정확한 출력과 일치하는 소형 근거로 인계 후 기존 진단까지 검증한다.
+        admin.execute("""UPDATE result_transfer SET version_id=%s, storage_checksum_algorithm='SHA256',
+                         storage_checksum_type='COMPOSITE', storage_checksum_value=%s,
+                         verification_proof='STORAGE_CHECKSUM', multipart_operation='COMPLETED',
+                         multipart_receipt=%s""",
+                      (multi, composite, json.dumps(dict(operation="COMPLETE", versionId=multi,
+                       checksumType="COMPOSITE", checksum=composite, uploadId=upload,
+                       listParts=[dict(size=len(data))]))))
         for rollback in (True, False):
             def move(**kwargs):
                 active, = admin.execute("""SELECT count(*) FROM pg_stat_activity WHERE usename='scan_reader'
                                          AND state='idle' AND xact_start IS NULL""").fetchone()
                 check(active == 1, "HEAD 중 유휴 연결 확인 실패")
-                with admin.transaction(force_rollback=rollback):
-                    handoff(admin)
+                handoff(admin, rollback)
 
             with tempfile.TemporaryDirectory() as directory:
                 row, = cli(directory, 1, move)
-            check(row["ownership"] == ("ORIGINAL" if rollback else "MOVED")
-                  and row["liveExact"] == rollback, "실제 HEAD 인계 오류")
+            check_handoff(row, rollback)
+            if not rollback:
+                evidence = row["existingEvidence"]
+                check(evidence["classification"] == "NOT_ENOUGH_EVIDENCE"
+                      and "DETACHED_CONFIRMED_OUTPUT_REQUIRES_RETENTION_REVIEW" in evidence["reasons"],
+                      "인계 출력 보존 진단 누락")
             print(row["ownership"], row["classification"], "열린 TX 0", flush=True)
 
 

@@ -80,8 +80,8 @@ OWNERS = """
         FROM held_result_transfer WHERE transfer_id = %s
     )
     SELECT kind, transfer_id::text, state, reason, snapshot_schema_version, job_id, project_id,
-           CASE WHEN kind = 'handoff' AND octet_length(s::text) <= %s
-                     AND (raw IS NULL OR usable) THEN s END AS full_source,
+           CASE WHEN kind = 'handoff' AND octet_length(s::text) <= %s THEN s END AS full_source,
+           raw IS NOT NULL AND NOT usable AS invalid_receipt,
            jsonb_build_object('id', s->'id', 'attempt_id', s->'attempt_id',
               'task_id', s->'task_id', 'execution_round', s->'execution_round',
               'bucket', s->'bucket', 'object_key', s->'object_key',
@@ -168,7 +168,13 @@ class Database:
         rows = self.connection.execute(OWNERS, (transfer, transfer, diagnostic.MAX_BYTES)).fetchall()
         for row in rows:
             full = row.pop("full_source")
-            row["oversize"] = full is None
+            row["oversize"] = row["kind"] == "handoff" and full is None
+            # 기존 진단기가 거부하는 손상 TEXT는 원문으로 진단한다. JSONB에서만 거부되는
+            # 객체는 Python에서 유효한 COMPLETE 근거로 해석될 수 있어 축약 정보만 쓴다.
+            if (row.pop("invalid_receipt") and full is not None
+                    and diagnostic.stored_object(full.get("multipart_receipt")) is not None):
+                row["diagnosticSkipped"] = "INVALID_MULTIPART_RECEIPT"
+                full = None
             row["source_snapshot"] = full if full is not None else row["metadata"]
             del row["metadata"]
         return rows
@@ -214,6 +220,8 @@ def review(initial, refreshed, bucket, target):
     report["ownership"] = "MOVED" if initial["kind"] == "original" else "HANDOFF"
     if row["oversize"] or max(len(outputs), len(transfers)) > diagnostic.MAX_REFERENCES:
         return dict(report, diagnosticSkipped="PROJECTION_LIMIT")
+    if "diagnosticSkipped" in row:
+        return dict(report, diagnosticSkipped=row["diagnosticSkipped"])
     held = {k: v for k, v in row.items() if k not in ("oversize", "kind")}
     projection = dict(schemaVersion=1, capturedAt=now(), held=held,
                       liveOutputs=outputs, liveTransfers=transfers)

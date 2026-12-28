@@ -188,6 +188,46 @@ class ScanTests(unittest.TestCase):
             self.assertTrue(self.run_once()[0]["liveExact"])
             classify.assert_not_called()
 
+    def check_handoff_receipt(self, raw, expected_skip=None, large=False):
+        row = owner()
+        source = row.pop("source_snapshot")
+        full = None if large else dict(source, multipart_receipt=raw, upload_mode="MULTIPART")
+        metadata = dict(source, upload_mode="MULTIPART", multipart_receipt=None)
+        if large:
+            metadata["complete_versions"] = [dict(version="secret-version", type="COMPOSITE",
+                                                  sha=SHA+"-1", parts=1, size=1)]
+        connection = FakeConnection()
+        connection.rows = [dict(row, metadata=metadata, full_source=full, invalid_receipt=not large)]
+        with patch.object(connection, "execute", return_value=connection):
+            self.db.rows = scan.Database(connection).owners(row["transfer_id"])
+        self.assertEqual(large, self.db.rows[0]["oversize"])
+        for live in (False, True):
+            self.db.live = {"secret-version"} if live else set()
+            with patch.object(scan.diagnostic, "classify", wraps=scan.diagnostic.classify) as classify:
+                record = self.run_once()[0]
+            self.assertEqual("PROTECTED" if live else "BLOCKED", record["classification"])
+            self.assertEqual(live, record["liveExact"])
+            self.assertEqual(large, record["observations"][0]["inEvidence"])
+            self.assertEqual(expected_skip, record.get("diagnosticSkipped"))
+            if expected_skip:
+                classify.assert_not_called()
+            else:
+                self.assertEqual(full, classify.call_args.args[0]["held"]["source_snapshot"])
+                self.assertIn("STORED_MULTIPART_RECEIPT_MISSING_OR_INVALID", record["existingEvidence"]["reasons"])
+
+    def test_small_broken_handoff(self):
+        self.check_handoff_receipt('{"operation":"COMPLETE",')
+
+    def test_nested_duplicate_handoff(self):
+        self.check_handoff_receipt('{"operation":"COMPLETE","versionId":"secret-version","x":{"a":1,"a":2}}')
+
+    def test_jsonb_incompatible_handoff(self):
+        self.check_handoff_receipt(r'{"operation":"COMPLETE","versionId":"secret-version","x":"\u0000"}',
+                                    "INVALID_MULTIPART_RECEIPT")
+
+    def test_large_valid_handoff(self):
+        self.check_handoff_receipt(None, "PROJECTION_LIMIT", large=True)
+
     def test_other_version_does_not_protect_observation(self):
         self.db.rows[0]["source_snapshot"]["multipart_receipt"] = json.dumps(
             dict(operation="COMPLETE", versionId="old"))
@@ -620,7 +660,7 @@ class FakeConnection:
             row = owner()
             source = row.pop("source_snapshot")
             source.update(version_id="prior")
-            self.rows = [dict(row, metadata=source, full_source=None)]
+            self.rows = [dict(row, metadata=source, full_source=None, invalid_receipt=False)]
         elif "ANY(" in sql:
             self.actions.append(("EXACT", self.in_transaction))
             self.versions = set(params[-1])
