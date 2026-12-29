@@ -96,6 +96,30 @@ class ResultTransferIntegrationTest {
         }
     }
 
+    @Test void upgradeDoesNotPromoteHistoricalConfirmedSnapshots() {
+        String schema = "rg_cleanup_upgrade_" + UUID.randomUUID().toString().replace("-", "");
+        String url = System.getenv("TEST_DB_URL"), username = System.getenv("TEST_DB_USERNAME"), password = System.getenv("TEST_DB_PASSWORD");
+        var isolated = new JdbcTemplate(new DriverManagerDataSource(
+                url + (url.contains("?") ? "&" : "?") + "currentSchema=" + schema, username, password));
+        try {
+            Flyway.configure().dataSource(url, username, password).schemas(schema).defaultSchema(schema).target("21").load().migrate();
+            UUID id = UUID.randomUUID();
+            isolated.update("""
+                    INSERT INTO held_result_transfer(transfer_id, job_id, project_id, source_snapshot, state, reason, held_at)
+                    VALUES (?, 1, 1, jsonb_build_object('id', ?, 'confirmed_output', jsonb_build_object('result_transfer_id', ?)),
+                            'HELD', 'DOMAIN_DELETION', now())
+                    """, id, id, id);
+            String before = isolated.queryForObject("SELECT source_snapshot::text FROM held_result_transfer", String.class);
+            Flyway.configure().dataSource(url, username, password).schemas(schema).defaultSchema(schema).load().migrate();
+            assertEquals(before, isolated.queryForObject("SELECT source_snapshot::text FROM held_result_transfer", String.class));
+            assertEquals(0L, isolated.queryForObject("SELECT count(*) FROM confirmed_output_cleanup", Long.class));
+            assertThrows(DataIntegrityViolationException.class,
+                    () -> isolated.update("UPDATE held_result_transfer SET confirmed_cleanup_target=true"));
+        } finally {
+            isolated.execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+        }
+    }
+
     @Test void upgradesV18WithoutChangingLegacyPathsAndRefusesMixedS3Outputs() {
         String schema = "rg_transfer_upgrade_" + UUID.randomUUID().toString().replace("-", "");
         String url = System.getenv("TEST_DB_URL"), username = System.getenv("TEST_DB_USERNAME"), password = System.getenv("TEST_DB_PASSWORD");
