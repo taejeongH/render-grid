@@ -1,6 +1,13 @@
 package io.rendergrid.server.domain.job.repository;
 
+import com.fasterxml.jackson.annotation.JsonAutoDetect.Visibility;
+import com.fasterxml.jackson.annotation.PropertyAccessor;
+import io.rendergrid.server.domain.output.entity.ResultTransfer;
+import io.rendergrid.server.domain.output.model.MultipartEvidence;
 import java.util.List;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.json.JsonMapper;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Propagation;
@@ -8,6 +15,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class JobDeletionRepository {
+    private static final JsonMapper SNAPSHOT_MAPPER = JsonMapper.builder()
+            .changeDefaultVisibility(visibility -> visibility.withVisibility(PropertyAccessor.ALL, Visibility.NONE)
+                    .withVisibility(PropertyAccessor.FIELD, Visibility.ANY))
+            .propertyNamingStrategy(PropertyNamingStrategies.SNAKE_CASE)
+            .build();
+
     private final JdbcTemplate jdbcTemplate;
     public JobDeletionRepository(JdbcTemplate jdbcTemplate) { this.jdbcTemplate = jdbcTemplate; }
 
@@ -50,22 +63,38 @@ public class JobDeletionRepository {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public void retainResultTransfers(long jobId, long projectId) {
-        jdbcTemplate.update("""
+        jdbcTemplate.query("""
                 WITH moved AS (
                     DELETE FROM result_transfer transfer
                     USING task
                     WHERE transfer.task_id = task.id AND task.job_id = ?
                     RETURNING transfer.*
+                ), retained AS (
+                    INSERT INTO held_result_transfer(
+                        transfer_id, job_id, project_id, source_snapshot, state, reason, held_at, confirmed_cleanup_target)
+                    SELECT moved.id, ?, ?, CASE WHEN output.id IS NULL THEN to_jsonb(moved)
+                        ELSE to_jsonb(moved) || jsonb_build_object('confirmed_output', to_jsonb(output)) END,
+                        'HELD', 'DOMAIN_DELETION', CURRENT_TIMESTAMP, output.id IS NOT NULL
+                    FROM moved
+                    LEFT JOIN render_output output ON output.result_transfer_id = moved.id
+                    RETURNING source_snapshot, confirmed_cleanup_target
                 )
-                INSERT INTO held_result_transfer(
-                    transfer_id, job_id, project_id, source_snapshot, state, reason, held_at)
-                SELECT moved.id, ?, ?, CASE WHEN EXISTS (
-                    SELECT 1 FROM render_output output WHERE output.result_transfer_id = moved.id)
-                    THEN to_jsonb(moved) || jsonb_build_object('confirmed_output', (
-                        SELECT to_jsonb(output) FROM render_output output WHERE output.result_transfer_id = moved.id))
-                    ELSE to_jsonb(moved) END, 'HELD', 'DOMAIN_DELETION', CURRENT_TIMESTAMP
-                FROM moved
-                """, jobId, jobId, projectId);
+                SELECT (source_snapshot - 'confirmed_output')::text AS transfer_snapshot
+                FROM retained
+                WHERE confirmed_cleanup_target AND source_snapshot->>'upload_mode' = 'MULTIPART'
+                """, row -> {
+            // 실제 삽입된 행만 같은 트랜잭션에서 재검증한다. 실패하면 인계와 원행 삭제가 함께 취소된다.
+            ResultTransfer transfer = SNAPSHOT_MAPPER.readValue(row.getString("transfer_snapshot"), ResultTransfer.class);
+            try {
+                if (transfer.getPurpose() == ResultTransfer.Purpose.CANDIDATE) {
+                    MultipartEvidence.requireVerifiedCandidateTransfer(transfer);
+                } else {
+                    MultipartEvidence.requireVerifiedNormalTransfer(transfer);
+                }
+            } catch (IllegalArgumentException failure) {
+                throw new DataIntegrityViolationException("확정 Multipart 전송의 인계 근거가 일치하지 않습니다.", failure);
+            }
+        }, jobId, jobId, projectId);
     }
 
     /**

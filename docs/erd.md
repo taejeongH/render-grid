@@ -264,3 +264,15 @@ V21은 기존 ck_output_locator에 `TRUSTED_WORKER_MULTIPART` Output 분기만 �
 Output sha256은 신뢰 Worker의 전체 파일 SHA다. storage_checksum_value는 검증된 파트 COMPOSITE이고 둘을 동일시하지 않는다. `TRUSTED_WORKER_MULTIPART`는 Output 신뢰 출처이며 ResultTransfer의 저장소 검증 proof는 계속 `STORAGE_CHECKSUM`이다. 전송의 enum 공유 때문에 새 식별자가 보이더라도 V18 transfer CHECK와 recordVerification은 이 값을 transfer 저장 근거로 허용하지 않는다. 모델은 영속 plan/manifest/receipt와 transfer 결합을 검사하며 도메인 권한은 finalizer가 검사한다.
 
 기존 V19 복합 FK/unique Output 및 삭제 TX의 confirmed_output snapshot 인계를 그대로 사용한다. S3를 DISK 삭제 경로로 보내거나 객체를 삭제하지 않는다. 기존 Reader의 정확 version 조회를 재사용한다. 새 빈 PG에서 V1~V21 적용과 rollback-only legacy PUT 형태 제약은 확인했으며 기존 데이터가 채워진 V20→V21 이관 전체는 미검증이다.
+
+## 확정 S3 Output 정리 대상 (#221 / V22)
+
+Job 삭제와 Project 일괄 삭제는 Project → Job 잠금 아래 기존 인계 행을 만들 때만 `confirmed_cleanup_target`을 표시한다. 원본은 `held_result_transfer.source_snapshot`과 그 안의 `confirmed_output`이다. 상태는 계속 HELD다. 이전 인계는 기본값 false로 유지한다. 늦은 PUT 관측이나 결과가 불명확한 Multipart도 이 표시를 만들지 않는다.
+
+저장소 fingerprint는 확정 시 검증한 원 전송에서 가져온다. Output에는 별도 fingerprint가 없으므로 동일 전송 ID와 Task 및 Attempt를 확인한다. PUT 또는 Multipart 근거와 정확한 객체 위치가 일치해야 한다. 저장 당시 fingerprint의 형식과 결합을 검사할 수 있지만 현재 저장소가 동일하다는 사실을 독립적으로 재증명할 수는 없다.
+
+V22는 JSON 타입과 양수 식별자, 크기, 허가 시각 및 proof별 체크섬을 검사한다. 삭제 서비스는 INSERT RETURNING으로 받은 확정 Multipart 스냅샷을 같은 트랜잭션에서 기존 MultipartEvidence로 검증한다. 계획과 manifest 및 완료 응답의 파트 결합 검사는 이 서비스 경로가 담당한다.
+
+긴 원문을 보존하면서 B-tree 항목 크기를 제한하기 위해 부분 고유 인덱스에는 fingerprint와 bucket, key, versionId 각각의 MD5 값을 넣는다. 해시는 인덱스 용도로만 사용한다. 참조 판단은 원문까지 비교한다. 고유 인덱스 충돌은 해시 충돌이어도 인계 전체를 롤백하며 기존 기록을 재사용하거나 덮어쓰지 않는다.
+
+`confirmed_output_cleanup` 뷰는 현재 살아 있는 Output과 같은 키의 전송을 다시 확인한다. 다른 HELD 인계와 소유권이 겹치거나 불명확해도 `reference_blocked`가 참이다. 예를 들어 v1이 인계된 뒤 같은 키로 v2가 전송 중이면 v1을 보호한다. v2도 독립적으로 확정되어 인계되면 각 행은 자신의 버전만 가리킨다. 조회 결과는 이후의 쓰기 종료를 보장하지 않는다. `can_delete`는 항상 false이며 #220의 관측 결과는 사용하지 않는다.
