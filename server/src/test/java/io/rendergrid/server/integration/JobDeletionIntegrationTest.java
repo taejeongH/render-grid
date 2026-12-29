@@ -19,6 +19,7 @@ import io.rendergrid.server.domain.output.dto.MultipartTransferRequest;
 import io.rendergrid.server.domain.output.dto.MultipartCompletionRequest;
 import io.rendergrid.server.domain.output.dto.ResultTransferPutRequest;
 import io.rendergrid.server.domain.output.model.MultipartEvidence;
+import io.rendergrid.server.domain.output.model.ResultLocator;
 import io.rendergrid.server.domain.output.repository.MultipartReceiptRepository;
 import tools.jackson.databind.json.JsonMapper;
 import java.util.LinkedHashMap;
@@ -110,7 +111,18 @@ class JobDeletionIntegrationTest {
     }
     @AfterEach void verifyStorageCalls() {
         var gateway = context.getBean(S3PutGateway.class);
-        verify(gateway, atLeast(0)).targetFingerprint();
+        verifyNoMoreInteractions(gateway);
+        clearInvocations(gateway);
+    }
+
+    private static void closeVerifiedContext() {
+        var gateway = context.getBean(S3PutGateway.class);
+        try {
+            verifyNoMoreInteractions(gateway);
+        } finally {
+            context.close();
+        }
+        verify(gateway).close();
         verifyNoMoreInteractions(gateway);
     }
 
@@ -257,7 +269,7 @@ class JobDeletionIntegrationTest {
             assertTrue(second.get(10, TimeUnit.SECONDS));
         }
         String before = heldSnapshot(transferId);
-        context.close();
+        closeVerifiedContext();
         context = open();
         service().delete(jobId);
         assertEquals(before, heldSnapshot(transferId));
@@ -351,6 +363,7 @@ class JobDeletionIntegrationTest {
             });
             for (var waiter : waiters) waiter.get(10, TimeUnit.SECONDS);
         }
+        verify(context.getBean(S3PutGateway.class), times(accepted ? 1 : 0)).targetFingerprint();
         if (path.equals("job")) service().delete(jobId);
         else {
             deletion.progress(projectId);
@@ -418,6 +431,53 @@ class JobDeletionIntegrationTest {
         assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM held_result_transfer WHERE transfer_id=?", Long.class, transfer.getId()));
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"bucket", "object_key", "version_id", "multipart_upload_id"})
+    void rejectsMatchingBlankIdentifiersAndPreservesOriginalText(String field) throws Exception {
+        long jobId = job(project(), "COMPLETED");
+        UUID id;
+        if (field.equals("multipart_upload_id")) {
+            long attemptId = attempts(jobId);
+            jdbc().update("DELETE FROM render_output WHERE attempt_id=?", attemptId);
+            var transfer = normalMultipart(attemptId, "VERIFIED");
+            context.getBean(RenderOutputRepository.class).saveAndFlush(RenderOutput.verifiedMultipartS3(transfer, Instant.now()));
+            id = transfer.getId();
+        } else {
+            id = s3OutputFixture(jobId);
+        }
+
+        for (String blank : List.of("\t", "\n", " \r\n\t", "\u001c\u1680\u2003\u2028\u205f\u3000")) {
+            assertTrue(blank.isBlank());
+            assertThrows(IllegalArgumentException.class, () -> ResultLocator.s3("bucket", blank, "v1"));
+            setMatchingIdentifiers(id, field, blank);
+            var failure = assertThrows(DataIntegrityViolationException.class, () -> service().delete(jobId));
+            assertTrue(failure.getMostSpecificCause().getMessage().contains("ck_confirmed_cleanup_target"));
+            assertNoTarget(id);
+        }
+
+        String original = "\t 원문 " + id + " \n";
+        setMatchingIdentifiers(id, field, original);
+        service().delete(jobId);
+        assertEquals(original, jdbc().queryForObject("""
+                SELECT source_snapshot->>CAST(? AS text) FROM held_result_transfer
+                WHERE transfer_id=? AND confirmed_cleanup_target
+                """, String.class, field, id));
+        assertFalse(jdbc().queryForObject("SELECT can_delete FROM confirmed_output_cleanup WHERE transfer_id=?", Boolean.class, id));
+    }
+
+    private void setMatchingIdentifiers(UUID id, String field, String value) {
+        if (field.equals("multipart_upload_id")) {
+            assertEquals(1, jdbc().update("""
+                    UPDATE result_transfer SET multipart_upload_id=?,
+                        multipart_receipt=jsonb_set(multipart_receipt::jsonb,'{uploadId}',to_jsonb(?::text))::text
+                    WHERE id=?
+                    """, value, value, id));
+        } else {
+            assertEquals(1, jdbc().update("UPDATE result_transfer SET " + field + "=? WHERE id=?", value, id));
+            assertEquals(1, jdbc().update("UPDATE render_output SET storage_" + field + "=? WHERE result_transfer_id=?", value, id));
+        }
+    }
+
     @Test void malformedSnapshotCannotPassCleanupCheck() throws Exception {
         long jobId = job(project(), "COMPLETED");
         UUID id = s3OutputFixture(jobId);
@@ -470,6 +530,7 @@ class JobDeletionIntegrationTest {
     }
 
     @Test void upgradeLongLocatorsAndDeleteThroughService() throws Exception {
+        verifyStorageCalls();
         var previous = context;
         String schema = SCHEMA + "_long";
         try {
@@ -494,7 +555,7 @@ class JobDeletionIntegrationTest {
                                 + " WHERE result_transfer_id='" + id + "'"));
                 assertEquals("54000", assertInstanceOf(SQLException.class, failure.getMostSpecificCause()).getSQLState());
             }
-            context.close();
+            closeVerifiedContext();
             context = open(schema, "latest");
             var deletion = context.getBean(ProjectDeletionService.class);
             assertTrue(deletion.request(projectId));
@@ -504,9 +565,12 @@ class JobDeletionIntegrationTest {
                 assertEquals(key, jdbc().queryForObject("SELECT object_key FROM confirmed_output_cleanup WHERE transfer_id=?", String.class, id));
             });
         } finally {
-            if (context != previous) context.close();
-            context = previous;
-            jdbc().execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+            try {
+                if (context != previous && context.isActive()) closeVerifiedContext();
+            } finally {
+                context = previous;
+                jdbc().execute("DROP SCHEMA IF EXISTS " + schema + " CASCADE");
+            }
         }
     }
 
@@ -673,7 +737,7 @@ class JobDeletionIntegrationTest {
                     Files.writeString(target, AUDIT_JSON.writeValueAsString(OWNERSHIP_AUDIT), StandardOpenOption.CREATE_NEW);
                 }
             }catch(IOException failure){throw new UncheckedIOException(failure);}
-            finally {try{jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE");}finally{context.close();}}
+            finally {try{jdbc().execute("DROP SCHEMA " + SCHEMA + " CASCADE");}finally{closeVerifiedContext();}}
         }
     }
     private static JdbcTemplate jdbc() { return context.getBean(JdbcTemplate.class); }
@@ -749,7 +813,7 @@ class JobDeletionIntegrationTest {
         assertEquals("COMPLETED", jdbc().queryForObject("SELECT status FROM task WHERE job_id = ?", String.class, jobId));
         assertEquals(1L, jdbc().queryForObject("SELECT count(*) FROM render_output", Long.class));
         verify(context.getBean(OutputPreviewService.class), times(1)).create(any());
-        context.close();
+        closeVerifiedContext();
         context = open();
         try (var input = context.getBean(OutputPreviewCacheService.class).open(jobId, output)) { assertArrayEquals(first, input.readAllBytes()); }
         verifyNoInteractions(context.getBean(OutputPreviewService.class));
@@ -936,7 +1000,7 @@ class JobDeletionIntegrationTest {
         assertSame(failure, assertThrows(IOException.class, () -> service().delete(jobId)));
         assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job", Long.class));
         assertTrue(jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class) > 0);
-        context.close();
+        closeVerifiedContext();
         context = open();
         service().delete(jobId);
         assertEquals(0L, jdbc().queryForObject("SELECT count(*) FROM job_deletion_file", Long.class));

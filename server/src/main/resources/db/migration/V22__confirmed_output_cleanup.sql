@@ -1,6 +1,12 @@
 -- 원본은 기존 인계 스냅샷 하나뿐이다. 이전 인계나 늦게 도착한 관측은 대상으로 올리지 않는다.
 ALTER TABLE held_result_transfer ADD COLUMN confirmed_cleanup_target BOOLEAN NOT NULL DEFAULT FALSE;
 
+-- Java String.isBlank()와 같은 공백 집합을 사용한다. 식별자 원문은 변경하지 않는다.
+CREATE FUNCTION has_identifier_text(identifier text) RETURNS boolean
+LANGUAGE sql IMMUTABLE STRICT AS $$
+    SELECT btrim(identifier, U&'\0009\000A\000B\000C\000D\001C\001D\001E\001F\0020\1680\2000\2001\2002\2003\2004\2005\2006\2008\2009\200A\2028\2029\205F\3000') <> ''
+$$;
+
 -- NULL로 인한 CHECK 통과를 막는다. 결합이 깨졌다면 삭제 트랜잭션 전체를 되돌린다.
 CREATE FUNCTION matches_confirmed_output(src jsonb, result jsonb) RETURNS boolean
 LANGUAGE sql STABLE STRICT AS $$
@@ -32,8 +38,9 @@ LANGUAGE sql STABLE STRICT AS $$
         AND result->>'storage_bucket' = src->>'bucket'
         AND result->>'storage_object_key' = src->>'object_key'
         AND result->>'storage_version_id' = src->>'version_id'
-        AND btrim(src->>'bucket') <> '' AND btrim(src->>'object_key') <> ''
-        AND btrim(src->>'version_id') NOT IN ('', 'null')
+        AND has_identifier_text(src->>'bucket')
+        AND has_identifier_text(src->>'object_key')
+        AND has_identifier_text(src->>'version_id') AND btrim(src->>'version_id') <> 'null'
         AND result->>'file_format' = src->>'file_format'
         AND result->>'file_size' = src->>'expected_size'
         AND result->>'sha256' = src->>'worker_whole_sha256'
@@ -50,7 +57,7 @@ LANGUAGE sql STABLE STRICT AS $$
                 AND src->>'multipart_operation' = 'COMPLETED'
                 AND src->>'storage_checksum_type' = 'COMPOSITE'
                 AND jsonb_typeof(src->'multipart_upload_id') = 'string'
-                AND btrim(src->>'multipart_upload_id') <> ''
+                AND has_identifier_text(src->>'multipart_upload_id')
                 AND jsonb_typeof(src->'multipart_receipt') = 'string'
                 AND jsonb_typeof(src->'multipart_plan') = 'string'
                 AND jsonb_typeof(src->'multipart_completion_manifest') = 'string'
